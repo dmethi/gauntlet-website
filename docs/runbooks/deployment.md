@@ -22,8 +22,8 @@ production.
                                     └──────────────┘
 ```
 
-No GitHub Actions run for this repo. CI runs locally (`scripts/ci-local.sh`, see
-`docs/AGENTS.md`), and the former scheduled workflows are now manual scripts.
+No GitHub Actions run for this repo. The former scheduled workflows are now manual
+scripts.
 
 ## How Deploys Happen
 
@@ -37,8 +37,7 @@ deploy.
 - A merge to `main` makes a production deployment and posts a
   `Vercel – gauntlet-website` commit status.
 - Every pushed branch gets a preview deployment.
-- Merge with `scripts/merge-pr.sh <N>` after
-  `scripts/ci-local.sh --pr <N> --post-status` passes. The merge is the deploy.
+- Merging the PR is the deploy.
 - Neither project defines Vercel Cron jobs.
 
 To check a deploy, read the statuses on the commit:
@@ -342,8 +341,7 @@ git revert <commit-hash>
 git push -u origin HEAD
 ```
 
-Open a PR, then run `scripts/ci-local.sh --pr <N> --post-status` and
-`scripts/merge-pr.sh <N>`. The merge deploys.
+Open a PR and merge it. The merge deploys.
 
 ## Monitoring
 
@@ -523,5 +521,4 @@ After successful deployment:
 
 - Check Vercel status: [status.vercel.com](https://status.vercel.com)
 - Review function logs in Vercel Dashboard
-- For CI failures, rerun `scripts/ci-local.sh` and read its output
 - See `docs/runbooks/local-dev.md` for local development help
