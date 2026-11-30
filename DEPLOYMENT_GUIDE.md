@@ -7,7 +7,7 @@ short summary.
 ## How It Runs
 
 ```
-Merge to main (scripts/merge-pr.sh) → Vercel Git integration → gauntletff.com
+Merge to main → Vercel Git integration → gauntletff.com
 driveFF scheduler                   → live-odds feed read by API routes
 cron-job.org                        → POST /api/cron/recap-report
 Manual scripts                      → variance data, backup odds snapshots
@@ -15,8 +15,6 @@ Manual scripts                      → variance data, backup odds snapshots
 
 - **Deploys**: Vercel builds every pushed branch as a preview and deploys `main`
   to production. No GitHub Actions run.
-- **CI**: `scripts/ci-local.sh --pr <N> --post-status` on the Mac Studio, then
-  `scripts/merge-pr.sh <N>`. See "CI runs locally" in `docs/AGENTS.md`.
 - **Variance models**: run `scripts/update-variance-models.sh` weekly after
   Monday Night Football. It needs no secrets and doesn't commit. Review the diff
   and open a PR.

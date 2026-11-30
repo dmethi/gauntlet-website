@@ -53,8 +53,7 @@
   in legacy packages (`packages/models`).
 - Coverage thresholds configured in `apps/web` and `apps/sim-engine`; cron
   runners should avoid I/O reliance for deterministic tests.
-- CI runs locally with `scripts/ci-local.sh`. No GitHub Actions run (see
-  `docs/AGENTS.md`).
+- No GitHub Actions run for this repo.
 
 ## Deployment & Operations
 
