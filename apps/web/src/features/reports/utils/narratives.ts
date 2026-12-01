@@ -61,7 +61,7 @@ export interface Narrative {
   severity: NarrativeSeverity;
   type: string;
   narrative: string;
-  data: any;
+  data: unknown;
 }
 
 // ============================================================================

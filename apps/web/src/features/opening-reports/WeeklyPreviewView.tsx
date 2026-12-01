@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { Badge } from '@/components/ui/badge';
 import { gradeBadgeClass, neutralBadgeClass } from '@/lib/stat-colors';
 import type { OpeningSlateRaces } from './slate-simulation';
-import { raceLabels, topRaceCandidates } from './weekly-preview';
+import { raceKeys, raceLabels, topRaceCandidates } from './weekly-preview';
 import type { PreviewTeam, WeeklyPreviewReport } from './weekly-preview';
 import { MatchupScoreCurve } from './MatchupScoreCurve';
 import { NflTeamMark, PlayerPortrait, TeamAvatar } from './OpeningReportMedia';
@@ -74,7 +74,7 @@ const RaceBoard = ({
         : 'grid gap-px overflow-hidden border border-border bg-border md:grid-cols-2 xl:grid-cols-3'
     }
   >
-    {(Object.keys(raceLabels) as Array<keyof OpeningSlateRaces>).map((key) => (
+    {raceKeys.map((key) => (
       <article key={key} className={compact ? 'border-t border-border pt-4' : 'bg-background p-5'}>
         <h3 className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">{raceLabels[key]}</h3>
         <ol className="mt-4 space-y-3">

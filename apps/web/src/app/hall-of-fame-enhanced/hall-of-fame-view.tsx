@@ -192,22 +192,23 @@ const SeasonalCard = ({
   );
 };
 
-const ViewMatchupLink = ({ leagueId, week, matchupId }: { leagueId: string; week: number; matchupId: number }) => (
-  <Link
-    href={`/matchups/${leagueId}/${week}/${matchupId}`}
-    className="inline-flex items-center gap-1 text-xs text-primary hover:underline"
-  >
-    <svg className="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-      <path
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        strokeWidth={2}
-        d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"
-      />
-    </svg>
-    View Matchup
-  </Link>
-);
+const ViewMatchupLink = ({ leagueId, week, matchupId }: { leagueId: string; week?: number; matchupId: number }) =>
+  week === undefined ? null : (
+    <Link
+      href={`/matchups/${leagueId}/${week}/${matchupId}`}
+      className="inline-flex items-center gap-1 text-xs text-primary hover:underline"
+    >
+      <svg className="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <path
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          strokeWidth={2}
+          d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"
+        />
+      </svg>
+      View Matchup
+    </Link>
+  );
 
 export const HallOfFameView = (): JSX.Element => {
   const { data, isLoading, error } = useHallOfFameEnhanced();
@@ -366,7 +367,7 @@ export const HallOfFameView = (): JSX.Element => {
                                       {matchupId && (
                                         <ViewMatchupLink
                                           leagueId={record.leagueId}
-                                          week={record.week!}
+                                          week={record.week}
                                           matchupId={matchupId}
                                         />
                                       )}
@@ -447,7 +448,7 @@ export const HallOfFameView = (): JSX.Element => {
                                       {record.contextData?.matchupId && (
                                         <ViewMatchupLink
                                           leagueId={record.leagueId}
-                                          week={record.week!}
+                                          week={record.week}
                                           matchupId={record.contextData.matchupId}
                                         />
                                       )}
@@ -498,7 +499,7 @@ export const HallOfFameView = (): JSX.Element => {
                                           {matchupId && (
                                             <ViewMatchupLink
                                               leagueId={record.leagueId}
-                                              week={record.week!}
+                                              week={record.week}
                                               matchupId={matchupId}
                                             />
                                           )}
@@ -591,7 +592,7 @@ export const HallOfFameView = (): JSX.Element => {
                                       {record.contextData?.matchupId && (
                                         <ViewMatchupLink
                                           leagueId={record.leagueId}
-                                          week={record.week!}
+                                          week={record.week}
                                           matchupId={record.contextData.matchupId}
                                         />
                                       )}
@@ -642,7 +643,7 @@ export const HallOfFameView = (): JSX.Element => {
                                           {matchupId && (
                                             <ViewMatchupLink
                                               leagueId={record.leagueId}
-                                              week={record.week!}
+                                              week={record.week}
                                               matchupId={matchupId}
                                             />
                                           )}
@@ -735,7 +736,7 @@ export const HallOfFameView = (): JSX.Element => {
                                           {matchupId && (
                                             <ViewMatchupLink
                                               leagueId={record.leagueId}
-                                              week={record.week!}
+                                              week={record.week}
                                               matchupId={matchupId}
                                             />
                                           )}
@@ -764,7 +765,7 @@ export const HallOfFameView = (): JSX.Element => {
                                           {matchupId && (
                                             <ViewMatchupLink
                                               leagueId={record.leagueId}
-                                              week={record.week!}
+                                              week={record.week}
                                               matchupId={matchupId}
                                             />
                                           )}

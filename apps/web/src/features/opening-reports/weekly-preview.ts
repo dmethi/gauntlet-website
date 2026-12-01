@@ -86,6 +86,15 @@ export interface WeeklyPreviewReport {
   leagues: LeaguePreview[];
 }
 
+export const raceKeys = [
+  'highestScore',
+  'lowestScore',
+  'closestMatchup',
+  'biggestBlowout',
+  'highestMatchupTotal',
+  'lowestMatchupTotal',
+] as const satisfies readonly (keyof OpeningSlateRaces)[];
+
 export const raceLabels: Record<keyof OpeningSlateRaces, string> = {
   highestScore: 'Highest score',
   lowestScore: 'Lowest score',

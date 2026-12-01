@@ -83,7 +83,7 @@ interface WeeklyReportData {
   standings?: {
     leagueId: string;
     leagueName: string;
-    divisions: Record<string, any[]>;
+    divisions: Record<string, unknown[]>;
   }[];
   powerRankings?: {
     leagueId: string;
@@ -91,7 +91,7 @@ interface WeeklyReportData {
     name: string;
     score: number;
   }[];
-  upcoming?: Record<string, any[]>; // By league ID
+  upcoming?: Record<string, unknown[]>; // By league ID
   callouts?: Record<string, string>; // By manager ID or team name
   hallOfFame?: Array<{
     category: string;

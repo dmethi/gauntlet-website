@@ -95,7 +95,7 @@ export const TeamPerformanceChart = ({ weeklyData, teamId }: TeamChartsProps & {
   const key = useWindowSizeKey();
 
   // Use team color assignment for consistent team identification
-  const teamColor = teamId ? getTeamColor(teamId, theme as 'light' | 'dark') : chartColors.primary;
+  const teamColor = teamId ? getTeamColor(teamId, theme === 'dark' ? 'dark' : 'light') : chartColors.primary;
 
   if (!weeklyData || weeklyData.length === 0) {
     return <div>No data available</div>;
@@ -158,7 +158,7 @@ export const TeamExpectedPerformanceChart = ({ weeklyData, teamId }: TeamChartsP
   const key = useWindowSizeKey();
 
   // Use team color assignment for consistent team identification
-  const teamColor = teamId ? getTeamColor(teamId, theme as 'light' | 'dark') : chartColors.primary;
+  const teamColor = teamId ? getTeamColor(teamId, theme === 'dark' ? 'dark' : 'light') : chartColors.primary;
 
   if (!weeklyData || weeklyData.length === 0) {
     return <div>No data available</div>;
@@ -219,7 +219,7 @@ export const TeamPositionalBarChart = ({ data, teamId }: { data: PositionalScori
   const key = useWindowSizeKey();
 
   // Use team color assignment for consistent team identification
-  const teamColor = teamId ? getTeamColor(teamId, theme as 'light' | 'dark') : chartColors.primary;
+  const teamColor = teamId ? getTeamColor(teamId, theme === 'dark' ? 'dark' : 'light') : chartColors.primary;
 
   if (!data || data.length === 0) {
     return <div>No data available</div>;
@@ -273,7 +273,7 @@ export const TeamPositionalRadarChart = ({
   const key = useWindowSizeKey();
 
   // Use team color assignment for consistent team identification
-  const teamColor = teamId ? getTeamColor(teamId, theme as 'light' | 'dark') : '#ef4444'; // fallback red
+  const teamColor = teamId ? getTeamColor(teamId, theme === 'dark' ? 'dark' : 'light') : '#ef4444'; // fallback red
 
   if (!data || data.length === 0) {
     return <div>No data available</div>;

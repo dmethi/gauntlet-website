@@ -529,14 +529,17 @@ export const buildDraftReport = ({
     };
   });
 
-  const completeDurations = leagues
-    .filter((league) => league.finishedAt)
-    .map((league) => ({
-      leagueId: league.leagueId,
-      leagueName: league.leagueName,
-      durationMinutes:
-        (new Date(league.finishedAt as string).getTime() - new Date(league.startedAt).getTime()) / 60_000,
-    }));
+  const completeDurations = leagues.flatMap((league) =>
+    league.finishedAt
+      ? [
+          {
+            leagueId: league.leagueId,
+            leagueName: league.leagueName,
+            durationMinutes: (new Date(league.finishedAt).getTime() - new Date(league.startedAt).getTime()) / 60_000,
+          },
+        ]
+      : [],
+  );
   const fastestDraft = [...completeDurations].sort((a, b) => a.durationMinutes - b.durationMinutes)[0];
 
   const droughts = draftTeams.flatMap((team) => {

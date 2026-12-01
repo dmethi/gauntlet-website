@@ -110,8 +110,10 @@ describe('getManagerHistory', () => {
 
     const result = await getManagerHistory(OWNER_ID, client, 1);
 
-    expect(result!.displayName).toBe('New Name');
-    expect(result!.seasons.map((s) => s.season)).toEqual(['2025', '2024']);
+    expect(result).toMatchObject({
+      displayName: 'New Name',
+      seasons: [{ season: '2025' }, { season: '2024' }],
+    });
   });
 
   it('aggregates wins/losses/points across leagues correctly', async () => {

@@ -3,9 +3,12 @@
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
+import { z } from 'zod';
 import type { ProfileTeamOption } from '@gauntlet/types';
 import { NFL_TEAMS } from '../constants';
 import { ProfilePhotoField } from './profile-photo-field';
+
+const errorResponseSchema = z.object({ error: z.string().optional() });
 
 interface ProfileFormDefaults {
   identityKey: string;
@@ -54,7 +57,7 @@ export const ProfileForm = ({ mode, teamOptions, defaults }: ProfileFormProps) =
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
       });
-      const result = (await response.json()) as { error?: string };
+      const result = errorResponseSchema.parse(await response.json());
       if (!response.ok) {
         setError(result.error ?? 'We could not save your profile. Try again.');
         return;
