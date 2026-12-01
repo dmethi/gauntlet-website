@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { LeagueView } from './LeagueView';
-import type { LeagueViewProps, TeamData } from '@/features/stats/types';
+import type { LeagueViewProps } from './LeagueView';
+import type { PositionData, TeamData } from '@/features/stats/types';
 import type { PlainStatsDataset, TrackedPosition } from '@/shared/utils/stats';
 
 const createMockDataset = (): PlainStatsDataset => ({
@@ -39,7 +40,7 @@ const createMockTeamEntry = (key: string, teamName: string, totalPoints: number)
 ];
 
 describe('LeagueView', () => {
-  const mockPositionsMap = new Map<TrackedPosition, { teams: Array<[string, unknown]> }>([
+  const mockPositionsMap = new Map<TrackedPosition, PositionData>([
     ['QB', { teams: [] }],
     ['RB', { teams: [] }],
     ['WR', { teams: [] }],

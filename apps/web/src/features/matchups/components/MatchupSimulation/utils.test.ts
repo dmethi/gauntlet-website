@@ -46,8 +46,8 @@ describe('calculateWinProbFromSpread', () => {
       total: 240.5,
     },
     teams: [
-      { teamName: 'Team A', rosterId: 1 },
-      { teamName: 'Team B', rosterId: 2 },
+      { teamName: 'Team A', rosterId: 1, ownerName: 'Owner', players: [] },
+      { teamName: 'Team B', rosterId: 2, ownerName: 'Owner', players: [] },
     ],
   };
 
@@ -116,8 +116,8 @@ describe('getOverUnderDisplay', () => {
       total: 240.5,
     },
     teams: [
-      { teamName: 'Team A', rosterId: 1 },
-      { teamName: 'Team B', rosterId: 2 },
+      { teamName: 'Team A', rosterId: 1, ownerName: 'Owner', players: [] },
+      { teamName: 'Team B', rosterId: 2, ownerName: 'Owner', players: [] },
     ],
   };
 

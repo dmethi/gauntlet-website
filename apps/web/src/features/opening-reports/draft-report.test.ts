@@ -250,8 +250,8 @@ describe('buildDraftReport', () => {
       benchmarkValue: 44.2,
       valueDelta: -10.8,
     });
-    expect(report.superlatives.longestPurchaseDrought.unit).toBe('picks');
-    expect(report.superlatives.longestPurchaseDrought.value).toBe(5);
-    expect(report.superlatives.fastestDraft.leagueName).toBe('Legion II');
+    expect(report.superlatives.longestPurchaseDrought?.unit).toBe('picks');
+    expect(report.superlatives.longestPurchaseDrought?.value).toBe(5);
+    expect(report.superlatives.fastestDraft?.leagueName).toBe('Legion II');
   });
 });

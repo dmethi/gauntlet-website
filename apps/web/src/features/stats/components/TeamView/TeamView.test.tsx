@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { PositionalTeamData, PositionData, TeamData, TeamInfo, TeamViewProps } from '@/features/stats/types';
 import type { PlainStatsDataset, TrackedPosition } from '@/shared/utils/stats';
 import { TeamView } from './TeamView';
+import { datasetPosition, datasetTeamInfo } from './test-dataset';
 
 const trackedPositions: TrackedPosition[] = ['QB', 'RB', 'WR', 'TE', 'DEF'];
 
@@ -48,7 +49,7 @@ const buildDataset = (
   teams: entries.map(([key, data]) => [
     key,
     {
-      teamInfo: data.teamInfo,
+      teamInfo: datasetTeamInfo(data.teamInfo),
       teamScores: data.teamScores,
       opponentScores: data.opponentScores,
       seasonTotals: {
@@ -63,7 +64,7 @@ const buildDataset = (
       },
     },
   ]),
-  positions: Array.from(positionMap.entries()).map(([position, value]) => [position, { position, teams: value.teams }]),
+  positions: Array.from(positionMap.entries()).map(([position, value]) => [position, datasetPosition(position, value)]),
   weeklyPlayerData,
   weeklyMedians: {},
   weeklyAverages: {},

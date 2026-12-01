@@ -47,16 +47,16 @@ vi.mock('@/config/leagues', () => ({
   getCurrentLeagues: () => FAKE_LEAGUES,
 }));
 
-const fetchLeague = vi.fn(async () => ({ scoring_settings: { rec: 1 } }));
-const fetchAllPlayers = vi.fn(async () => ({
+const fetchLeague = vi.fn(async (..._args: unknown[]) => ({ scoring_settings: { rec: 1 } }));
+const fetchAllPlayers = vi.fn(async (..._args: unknown[]) => ({
   p1: { position: 'QB' },
   p2: { position: 'QB' },
 }));
-const fetchMatchups = vi.fn(async () => [{ roster_id: 1, starters: ['p1'], players: ['p1', 'p2'] }]);
-const fetchWeeklyProjections = vi.fn(async () => ({ p1: { rec: 5 }, p2: { rec: 5 } }));
-const fetchWeeklyPlayerStats = vi.fn(async () => ({ p1: { rec: 4 }, p2: { rec: 6 } }));
-const fetchUsers = vi.fn(async () => [{ user_id: 'u1', display_name: 'Manager One' }]);
-const fetchRosters = vi.fn(async () => [{ roster_id: 1, owner_id: 'u1' }]);
+const fetchMatchups = vi.fn(async (..._args: unknown[]) => [{ roster_id: 1, starters: ['p1'], players: ['p1', 'p2'] }]);
+const fetchWeeklyProjections = vi.fn(async (..._args: unknown[]) => ({ p1: { rec: 5 }, p2: { rec: 5 } }));
+const fetchWeeklyPlayerStats = vi.fn(async (..._args: unknown[]) => ({ p1: { rec: 4 }, p2: { rec: 6 } }));
+const fetchUsers = vi.fn(async (..._args: unknown[]) => [{ user_id: 'u1', display_name: 'Manager One' }]);
+const fetchRosters = vi.fn(async (..._args: unknown[]) => [{ roster_id: 1, owner_id: 'u1' }]);
 
 vi.mock('@/lib/sleeper/unified-client', () => ({
   sleeperClient: {

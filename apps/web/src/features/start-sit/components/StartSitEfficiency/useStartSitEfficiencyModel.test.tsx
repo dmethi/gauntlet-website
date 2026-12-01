@@ -331,12 +331,25 @@ describe('useStartSitEfficiencyModel', () => {
           startingLineup: [
             {
               position: 'RB',
-              player: { playerId: 'player1' },
+              player: { playerId: 'player1', projectedPoints: 0, actualPoints: 0 },
               pointsScored: 18.5,
             },
           ],
-          benchPlayers: [{ player: { playerId: 'player2' } }],
-          waiverAlternatives: [{ player: { playerId: 'player3' } }],
+          benchPlayers: [
+            {
+              player: { playerId: 'player2', projectedPoints: 0, actualPoints: 0 },
+              pointsScored: 0,
+              wasAlternativeFor: [],
+            },
+          ],
+          waiverAlternatives: [
+            {
+              player: { playerId: 'player3', projectedPoints: 0, actualPoints: 0 },
+              pointsScored: 0,
+              wasAlternativeFor: [],
+              adjustedPoints: 0,
+            },
+          ],
           decisions: [],
         },
       ],

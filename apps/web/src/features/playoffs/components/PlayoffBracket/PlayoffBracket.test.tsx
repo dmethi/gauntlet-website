@@ -25,13 +25,6 @@ describe('PlayoffBracket', () => {
       const teams = createMockTeams();
       const props: PlayoffBracketProps = {
         teams,
-        league: {
-          name: 'Test League',
-          leagueId: 'league-1',
-          season: '2025',
-          previousLeagueId: null,
-        },
-        playoffBracket: null,
       };
 
       render(<PlayoffBracket {...props} />);
@@ -41,13 +34,6 @@ describe('PlayoffBracket', () => {
       const teams = createMockTeams();
       const props: PlayoffBracketProps = {
         teams,
-        league: {
-          name: 'Test League',
-          leagueId: 'league-1',
-          season: '2025',
-          previousLeagueId: null,
-        },
-        playoffBracket: null,
       };
 
       render(<PlayoffBracket {...props} />);
@@ -61,12 +47,6 @@ describe('PlayoffBracket', () => {
       const teams = createMockTeams();
       const props: PlayoffBracketProps = {
         teams,
-        league: {
-          name: 'Test League',
-          leagueId: 'league-1',
-          season: '2025',
-          previousLeagueId: null,
-        },
         playoffBracket: {
           winners_bracket: [
             {
@@ -93,12 +73,6 @@ describe('PlayoffBracket', () => {
       const teams = createMockTeams();
       const props: PlayoffBracketProps = {
         teams,
-        league: {
-          name: 'Test League',
-          leagueId: 'league-1',
-          season: '2025',
-          previousLeagueId: null,
-        },
         playoffBracket: {
           winners_bracket: [
             {
@@ -128,13 +102,6 @@ describe('PlayoffBracket', () => {
       const teams = createMockTeams();
       const props: PlayoffBracketProps = {
         teams,
-        league: {
-          name: 'Test League',
-          leagueId: 'league-1',
-          season: '2025',
-          previousLeagueId: null,
-        },
-        playoffBracket: null,
       };
 
       render(<PlayoffBracket {...props} />);
@@ -147,13 +114,6 @@ describe('PlayoffBracket', () => {
       const teams = createMockTeams();
       const props: PlayoffBracketProps = {
         teams,
-        league: {
-          name: 'Test League',
-          leagueId: 'league-1',
-          season: '2025',
-          previousLeagueId: null,
-        },
-        playoffBracket: null,
       };
 
       render(<PlayoffBracket {...props} />);
@@ -170,13 +130,6 @@ describe('PlayoffBracket', () => {
       const teams = createMockTeams();
       const props: PlayoffBracketProps = {
         teams,
-        league: {
-          name: 'Test League',
-          leagueId: 'league-1',
-          season: '2025',
-          previousLeagueId: null,
-        },
-        playoffBracket: null,
       };
 
       render(<PlayoffBracket {...props} />);
@@ -189,13 +142,6 @@ describe('PlayoffBracket', () => {
       const teams = createMockTeams();
       const props: PlayoffBracketProps = {
         teams,
-        league: {
-          name: 'Test League',
-          leagueId: 'league-1',
-          season: '2025',
-          previousLeagueId: null,
-        },
-        playoffBracket: null,
       };
 
       render(<PlayoffBracket {...props} />);
@@ -214,13 +160,6 @@ describe('PlayoffBracket', () => {
     it('handles empty teams array', () => {
       const props: PlayoffBracketProps = {
         teams: [],
-        league: {
-          name: 'Test League',
-          leagueId: 'league-1',
-          season: '2025',
-          previousLeagueId: null,
-        },
-        playoffBracket: null,
       };
 
       render(<PlayoffBracket {...props} />);
@@ -232,13 +171,6 @@ describe('PlayoffBracket', () => {
       const teams = [createMockTeams()[0]];
       const props: PlayoffBracketProps = {
         teams,
-        league: {
-          name: 'Test League',
-          leagueId: 'league-1',
-          season: '2025',
-          previousLeagueId: null,
-        },
-        playoffBracket: null,
       };
 
       render(<PlayoffBracket {...props} />);
@@ -248,7 +180,6 @@ describe('PlayoffBracket', () => {
       const teams = createMockTeams();
       const props: PlayoffBracketProps = {
         teams,
-        playoffBracket: null,
       };
 
       render(<PlayoffBracket {...props} />);
@@ -260,12 +191,6 @@ describe('PlayoffBracket', () => {
       const teams = createMockTeams();
       const props: PlayoffBracketProps = {
         teams,
-        league: {
-          name: 'Test League',
-          leagueId: 'league-1',
-          season: '2025',
-          previousLeagueId: null,
-        },
         playoffBracket: {
           winners_bracket: [
             {

@@ -12,7 +12,7 @@ import { PositionRankingsSection } from './PositionRankingsSection';
 import { PositionalAdvantagesCard } from './PositionalAdvantagesCard';
 import { ColorLegend } from './ColorLegend';
 
-interface LeagueViewProps {
+export interface LeagueViewProps {
   readonly selectedWeek: string;
   readonly allTeamEntries: [string, TeamData][];
   readonly positionsMap: Map<TrackedPosition, PositionData>;

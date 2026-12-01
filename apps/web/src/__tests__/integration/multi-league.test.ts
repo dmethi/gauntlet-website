@@ -22,8 +22,16 @@ const createMockLeague = (conference: 'AFC' | 'NFC'): SleeperLeague => ({
   status: 'in_season',
   sport: 'nfl',
   season_type: 'regular',
+  draft_id: 'draft-1',
   settings: {
+    max_keepers: 0,
+    draft_rounds: 15,
+    trade_deadline: 11,
+    waiver_type: 2,
+    waiver_day_of_week: 2,
+    start_week: 1,
     playoff_week_start: 15,
+    num_teams: 12,
   },
   scoring_settings: {},
   roster_positions: ['QB', 'RB', 'RB', 'WR', 'WR', 'TE', 'FLEX', 'K', 'DEF'],
@@ -92,7 +100,7 @@ const calculateStats = (rosters: SleeperRoster[], league: string) => {
 // Calculate league-specific ranks
 const addLeagueRank = (rosters: SleeperRoster[]) => {
   return rosters
-    .sort((a, b) => b.settings.fpts - a.settings.fpts)
+    .sort((a, b) => (b.settings.fpts ?? 0) - (a.settings.fpts ?? 0))
     .map((r, idx) => ({
       rosterId: r.roster_id,
       leagueId: r.league_id,
@@ -343,7 +351,7 @@ describe('Multi-League System Integration', () => {
         .map((r) => ({
           rosterId: r.roster_id,
           leagueId: r.league_id,
-          league: r.league_id.startsWith('afc') ? 'AFC' : 'NFC',
+          league: r.league_id?.startsWith('afc') ? 'AFC' : 'NFC',
           points: r.settings.fpts,
         }))
         .sort((a, b) => b.points - a.points)

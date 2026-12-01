@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { TrendsView } from './TrendsView';
-import type { TeamData, TrendsViewProps } from '@/features/stats/types';
+import type { PositionData, TeamData, TrendsViewProps } from '@/features/stats/types';
 import type { PlainStatsDataset, TrackedPosition } from '@/shared/utils/stats';
 
 const createMockDataset = (): PlainStatsDataset => ({
@@ -39,7 +39,7 @@ const createMockTeamEntry = (key: string, teamName: string): [string, TeamData] 
 ];
 
 describe('TrendsView', () => {
-  const mockPositionsMap = new Map<TrackedPosition, { teams: Array<[string, unknown]> }>([
+  const mockPositionsMap = new Map<TrackedPosition, PositionData>([
     ['QB', { teams: [] }],
     ['RB', { teams: [] }],
     ['WR', { teams: [] }],

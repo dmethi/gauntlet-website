@@ -138,6 +138,7 @@ describe('findManagerHallOfFameBadges', () => {
           {
             rosterId: 2,
             teamName: 'Legion Champs',
+            managerName: 'Manager',
             type: 'win',
             length: 8,
             startWeek: 1,
@@ -173,6 +174,7 @@ describe('findManagerHallOfFameBadges', () => {
           {
             rosterId: 5,
             teamName: 'Drake Maye Lover',
+            managerName: 'Manager',
             leagueId: 'league_afc',
             leagueName: 'Gauntlet AFC',
             season: '2025',
@@ -234,6 +236,7 @@ describe('findManagerHallOfFameBadges', () => {
           {
             rosterId: 2,
             teamName: 'Legion Champs',
+            managerName: 'Manager',
             type: 'win',
             length: 8,
             startWeek: 1,

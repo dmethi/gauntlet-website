@@ -86,7 +86,7 @@ describe('ManagerProfilePage', () => {
     mockAuth.mockResolvedValue({ userId: null });
     mockGetManagerHistory.mockResolvedValue(HISTORY);
 
-    const jsx = await ManagerProfilePage({ params: { ownerId: 'owner_42' } });
+    const jsx = await ManagerProfilePage({ params: Promise.resolve({ ownerId: 'owner_42' }) });
     render(jsx);
 
     expect(mockGetManagerHistory).toHaveBeenCalledWith('owner_42');
@@ -112,7 +112,7 @@ describe('ManagerProfilePage', () => {
     mockAuth.mockResolvedValue({ userId: null });
     mockGetManagerHistory.mockResolvedValue(null);
 
-    const jsx = await ManagerProfilePage({ params: { ownerId: 'unknown_owner' } });
+    const jsx = await ManagerProfilePage({ params: Promise.resolve({ ownerId: 'unknown_owner' }) });
     render(jsx);
 
     expect(screen.getByText('Manager not found')).not.toBeNull();
@@ -140,7 +140,7 @@ describe('ManagerProfilePage', () => {
     };
     mockGetManagerHistory.mockResolvedValue(historyWithUnplayedSeason);
 
-    const jsx = await ManagerProfilePage({ params: { ownerId: 'owner_42' } });
+    const jsx = await ManagerProfilePage({ params: Promise.resolve({ ownerId: 'owner_42' }) });
     render(jsx);
 
     expect(screen.getByText('Best Season')).not.toBeNull();
@@ -172,7 +172,7 @@ describe('ManagerProfilePage', () => {
     };
     mockGetManagerHistory.mockResolvedValue(singlePlayedSeason);
 
-    const jsx = await ManagerProfilePage({ params: { ownerId: 'owner_42' } });
+    const jsx = await ManagerProfilePage({ params: Promise.resolve({ ownerId: 'owner_42' }) });
     render(jsx);
 
     expect(screen.queryByText('Best Season')).toBeNull();
@@ -184,7 +184,7 @@ describe('ManagerProfilePage', () => {
     mockGetManagerHistory.mockResolvedValue(HISTORY);
     mockGetManagerProfiles.mockResolvedValue(new Map([['owner_42', PROFILE]]));
 
-    const jsx = await ManagerProfilePage({ params: { ownerId: 'owner_42' } });
+    const jsx = await ManagerProfilePage({ params: Promise.resolve({ ownerId: 'owner_42' }) });
     render(jsx);
 
     expect(screen.getByText('Dhruv Methi')).not.toBeNull();
@@ -198,7 +198,7 @@ describe('ManagerProfilePage', () => {
     mockAuth.mockResolvedValue({ userId: null });
     mockGetManagerHistory.mockResolvedValue(HISTORY);
 
-    const jsx = await ManagerProfilePage({ params: { ownerId: 'owner_42' } });
+    const jsx = await ManagerProfilePage({ params: Promise.resolve({ ownerId: 'owner_42' }) });
     render(jsx);
 
     expect(mockGetManagerProfiles).not.toHaveBeenCalled();

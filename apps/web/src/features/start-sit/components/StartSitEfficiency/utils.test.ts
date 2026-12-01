@@ -220,9 +220,24 @@ describe('Start/Sit efficiency utils', () => {
           managerName: 'Manager One',
           leagueId: 'league-44209',
           week: 2,
-          startingLineup: [{ position: 'QB', player: { playerId: 'player-q' }, pointsScored: 18 }],
-          benchPlayers: [{ player: { playerId: 'player-r' }, pointsScored: 12 }],
-          waiverAlternatives: [{ player: { playerId: 'player-s' }, adjustedPoints: 14 }],
+          startingLineup: [
+            { position: 'QB', player: { playerId: 'player-q', projectedPoints: 0, actualPoints: 0 }, pointsScored: 18 },
+          ],
+          benchPlayers: [
+            {
+              player: { playerId: 'player-r', projectedPoints: 0, actualPoints: 0 },
+              pointsScored: 12,
+              wasAlternativeFor: [],
+            },
+          ],
+          waiverAlternatives: [
+            {
+              player: { playerId: 'player-s', projectedPoints: 0, actualPoints: 0 },
+              pointsScored: 0,
+              wasAlternativeFor: [],
+              adjustedPoints: 14,
+            },
+          ],
           decisions: [],
         },
       ],

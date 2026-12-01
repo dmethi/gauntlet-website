@@ -34,6 +34,7 @@ describe('Transaction Utilities', () => {
   describe('firstOwnedWeek', () => {
     it('returns null when player was never owned', () => {
       const facts: TransactionFacts = {
+        weeks: [],
         weekRosterPlayers: new Map(),
         weekRosterStarters: new Map(),
         weekOpponent: new Map(),
@@ -47,6 +48,7 @@ describe('Transaction Utilities', () => {
 
     it('returns first week when player was owned', () => {
       const facts: TransactionFacts = {
+        weeks: [],
         weekRosterPlayers: new Map(),
         weekRosterStarters: new Map(),
         weekOpponent: new Map(),
@@ -62,6 +64,7 @@ describe('Transaction Utilities', () => {
   describe('lastOwnedWeek', () => {
     it('returns null when player was never owned', () => {
       const facts: TransactionFacts = {
+        weeks: [],
         weekRosterPlayers: new Map(),
         weekRosterStarters: new Map(),
         weekOpponent: new Map(),
@@ -75,6 +78,7 @@ describe('Transaction Utilities', () => {
 
     it('returns last week when player was owned', () => {
       const facts: TransactionFacts = {
+        weeks: [],
         weekRosterPlayers: new Map(),
         weekRosterStarters: new Map(),
         weekOpponent: new Map(),

@@ -136,7 +136,7 @@ describe('useTransactionAnalysisModel', () => {
 
     await waitFor(() => expect(result.current.transactionsProcessed).toBe(true));
 
-    const requestedUrls = fetchMock.mock.calls.map(([url]: [string]) => url);
+    const requestedUrls = fetchMock.mock.calls.map((call) => String(call[0]));
     expect(requestedUrls).toContain('/api/league/teams?season=2026');
     getLeaguesForSeason('2026').forEach((league) => {
       expect(requestedUrls).toContain(`/api/league/${league.id}/transactions`);
