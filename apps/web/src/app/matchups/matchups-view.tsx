@@ -11,6 +11,8 @@ import Link from 'next/link';
 import { MatchupOddsPreview } from '@/features/matchups';
 import { LeagueWideOdds } from '@/components/league-wide-odds';
 import type { LeagueMatchups, MatchupData, MatchupTeam } from '@/features/matchups/types';
+import { toMatchupData, weekMatchupsResponseSchema } from './matchups-schema';
+import { nflStateSchema } from '@/lib/sleeper/schemas';
 import { debugLog } from '@/lib/debug-log';
 import { WarRoomLoader } from '@gauntlet/ui';
 import { GauntletLogo } from '@/components/gauntlet-logo';
@@ -94,53 +96,10 @@ const MatchupsViewContent = ({ leagues }: { leagues: MatchupsLeague[] }) => {
             throw new Error(`Failed to fetch matchups for ${league.name}`);
           }
 
-          const data = await response.json();
+          const data: unknown = await response.json();
           debugLog('📊 [MATCHUPS CLIENT] Raw API response for', league.name, ':', data);
 
-          const matchups: MatchupData[] = data.matchups.map((matchup: any) => ({
-            matchupId: matchup.matchupId,
-            teams: matchup.teams.map((team: any) => ({
-              rosterId: team.rosterId,
-              teamName: team.teamName || `Team ${team.rosterId}`,
-              ownerName: team.ownerName || 'Unknown',
-              points: team.points || 0,
-              projectedPoints: team.projectedPoints || 0,
-              projectionSource: team.projectionSource,
-              roster: {
-                id: team.rosterId,
-                players: team.players || [],
-                starters: team.starters || [],
-                owner: team.owner,
-                playerProjections: team.playerProjections || {},
-                starterProjections: team.starterProjections || {},
-              },
-            })),
-            winner: matchup.summary?.winnerRosterId
-              ? (() => {
-                  const winnerTeam = matchup.teams.find(
-                    (team: any) => team.rosterId === matchup.summary.winnerRosterId,
-                  );
-                  if (!winnerTeam) return null;
-
-                  return {
-                    rosterId: matchup.summary.winnerRosterId,
-                    teamName: winnerTeam.teamName || `Team ${matchup.summary.winnerRosterId}`,
-                    ownerName: winnerTeam.ownerName || 'Unknown',
-                    points: winnerTeam.points || 0,
-                    roster: {
-                      id: matchup.summary.winnerRosterId,
-                      players: [],
-                      starters: [],
-                      owner: winnerTeam.owner,
-                    },
-                  };
-                })()
-              : null,
-            isComplete:
-              typeof matchup.isComplete === 'boolean'
-                ? matchup.isComplete
-                : matchup.summary?.winnerRosterId !== null && matchup.summary?.winnerRosterId !== undefined,
-          }));
+          const matchups = toMatchupData(weekMatchupsResponseSchema.parse(data));
 
           debugLog('📋 [MATCHUPS CLIENT] Processed matchups for', league.name, ':', matchups);
 
@@ -201,7 +160,7 @@ const MatchupsViewContent = ({ leagues }: { leagues: MatchupsLeague[] }) => {
           headers: { 'Cache-Control': 'no-cache' },
         });
         if (res.ok) {
-          const nflState = await res.json();
+          const nflState = nflStateSchema.parse(await res.json());
           const currentWeek = nflState.display_week || nflState.week || 2;
           debugLog(`📅 [MATCHUPS CLIENT] Current NFL week from Sleeper: ${currentWeek}`);
 
