@@ -3,6 +3,7 @@ import { NextResponse } from 'next/server';
 import { isProfileIdentityConflict } from '@/features/profiles/repository';
 import { saveProfile } from '@/features/profiles/service';
 import { profileInputSchema } from '@/features/profiles/validation';
+import type { ProfileResponse } from '@/shared/types/api';
 
 export const runtime = 'nodejs';
 
@@ -37,7 +38,10 @@ export const PUT = async (request: Request) => {
       return NextResponse.json({ error }, { status: 409 });
     }
 
-    return NextResponse.json({ profile: result.profile });
+    const { profile } = result;
+    return NextResponse.json<ProfileResponse>({
+      profile: { ...profile, createdAt: profile.createdAt.toISOString(), updatedAt: profile.updatedAt.toISOString() },
+    });
   } catch (error) {
     if (isProfileIdentityConflict(error)) {
       return NextResponse.json(

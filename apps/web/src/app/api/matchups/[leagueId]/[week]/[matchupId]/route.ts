@@ -4,20 +4,15 @@ import { sleeperClient } from '@/lib/sleeper/unified-client';
 import { calculateLeagueProjections } from '@/lib/calculate-league-projections';
 import type { ScoringSettings } from '@/lib/calculate-league-projections';
 import type { SleeperRoster, SleeperUser } from '@gauntlet/types';
-import type { PlayerDetails, TeamRoster } from '@/features/matchups/types';
+import type { MatchupDetailResponse } from '@/shared/types/api';
+
+type MatchupTeam = MatchupDetailResponse['matchup']['teams'][number];
+type PlayerDetails = MatchupTeam['starters'][number];
 import { getLeagueConfig } from '@/config/leagues';
 import { getDriveFFLiveOdds } from '@/lib/driveff-live-odds';
 import { resolveCompletedWeeks } from '@/shared/utils/season-weeks';
 
 export const dynamic = 'force-dynamic';
-
-interface MatchupDetails {
-  matchupId: number;
-  teams: [TeamRoster, TeamRoster];
-  winner: TeamRoster | null;
-  isComplete: boolean;
-  margin: number;
-}
 
 export const GET = async (
   _req: NextRequest,
@@ -56,20 +51,16 @@ export const GET = async (
 
     // Find the specific matchup
     const targetMatchups = matchups.filter((m) => m.matchup_id === targetMatchupId);
-    if (targetMatchups.length !== 2) {
+    const [matchupA, matchupB] = targetMatchups;
+    if (targetMatchups.length !== 2 || !matchupA || !matchupB) {
       return NextResponse.json({ error: 'Matchup not found or incomplete' }, { status: 404 });
     }
 
     // Process projections
-    const rawProjectionsArray: any[] = Array.isArray(rawProjections)
-      ? rawProjections
-      : rawProjections
-        ? Object.entries(rawProjections).map(([playerId, projection]) =>
-            Object.assign({}, typeof projection === 'object' && projection !== null ? projection : null, {
-              player_id: playerId,
-            }),
-          )
-        : [];
+    const rawProjectionsArray = Object.entries(rawProjections).map(([playerId, projection]) => ({
+      ...projection,
+      player_id: playerId,
+    }));
 
     const scoringSettings: ScoringSettings = league?.scoring_settings || {};
     const leagueProjections = calculateLeagueProjections(rawProjectionsArray, scoringSettings);
@@ -80,20 +71,20 @@ export const GET = async (
     const rostersById = new Map<number, SleeperRoster>(rosters.map((r) => [r.roster_id, r]));
 
     // Build team data
-    const teams: TeamRoster[] = targetMatchups.map((matchup) => {
+    const buildTeam = (matchup: (typeof matchups)[number]): MatchupTeam => {
       const roster = rostersById.get(matchup.roster_id);
       const owner = roster ? usersById.get(roster.owner_id ?? '') : null;
       const starters = matchup.starters || [];
       const players = roster?.players || [];
       const bench = players.filter((p: string) => !starters.includes(p));
-      const starterPoints = (matchup.starters_points as Record<string, number> | undefined) || {};
+      const starterPoints = matchup.starters_points || [];
 
       // Build starter players
       const starterPlayers: PlayerDetails[] = starters
         .filter((playerId: string) => playerId !== '0') // Filter out empty roster slots
         .map((playerId: string, index: number) => {
           const player = playersData[playerId] || {};
-          const actualPoints = Number(starterPoints[index.toString()] || 0);
+          const actualPoints = Number(starterPoints[index] || 0);
 
           // Ensure position is valid for sim-engine validation
           // Valid positions: QB, RB, WR, TE, K, DEF, DST
@@ -171,28 +162,25 @@ export const GET = async (
           avatar: owner?.avatar || null,
         },
       };
-    });
+    };
+    const teamA = buildTeam(matchupA);
+    const teamB = buildTeam(matchupB);
 
     // Determine winner
-    let winner: TeamRoster | null = null;
-    let margin = 0;
+    let winner: MatchupTeam | null = null;
+    const margin = Math.abs(teamA.points - teamB.points);
 
-    if (teams.length === 2) {
-      const [teamA, teamB] = teams;
-      margin = Math.abs(teamA.points - teamB.points);
-
-      if (isComplete) {
-        if (teamA.points > teamB.points) {
-          winner = teamA;
-        } else if (teamB.points > teamA.points) {
-          winner = teamB;
-        }
+    if (isComplete) {
+      if (teamA.points > teamB.points) {
+        winner = teamA;
+      } else if (teamB.points > teamA.points) {
+        winner = teamB;
       }
     }
 
-    const matchupDetails: MatchupDetails = {
+    const matchupDetails: MatchupDetailResponse['matchup'] = {
       matchupId: targetMatchupId,
-      teams: teams as [TeamRoster, TeamRoster],
+      teams: [teamA, teamB],
       winner,
       isComplete,
       margin,
@@ -205,7 +193,7 @@ export const GET = async (
           ? 'in_progress'
           : 'pre_game';
 
-    return NextResponse.json({
+    return NextResponse.json<MatchupDetailResponse>({
       matchup: matchupDetails,
       week: weekNumber,
       leagueId,

@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { formDb } from '@/lib/form-db';
 import { z } from 'zod';
+import type { FormRecordResponse, ProposalsResponse } from '@/shared/types/api';
 
 export const runtime = 'nodejs';
 
@@ -10,6 +11,11 @@ const submitSchema = z.object({
   title: z.string().min(3).max(120),
   description: z.string().min(10).max(1000),
   category: z.string().max(50).optional(),
+});
+
+const approveSchema = z.object({
+  id: z.string().min(1),
+  approved: z.boolean(),
 });
 
 export const GET = async () => {
@@ -26,7 +32,10 @@ export const GET = async () => {
         createdAt: true,
       },
     });
-    return NextResponse.json({ ok: true, data: proposals });
+    return NextResponse.json<ProposalsResponse>({
+      ok: true,
+      data: proposals.map((proposal) => ({ ...proposal, createdAt: proposal.createdAt.toISOString() })),
+    });
   } catch (error) {
     console.error('[proposals GET]', error);
     return NextResponse.json({ ok: false, error: 'Internal error' }, { status: 500 });
@@ -44,7 +53,7 @@ export const POST = async (request: Request) => {
 
     const record = await formDb.proposal.create({ data });
 
-    return NextResponse.json({ ok: true, id: record.id });
+    return NextResponse.json<FormRecordResponse>({ ok: true, id: record.id });
   } catch (error) {
     console.error('[proposals POST]', error);
     return NextResponse.json({ ok: false, error: 'Internal error' }, { status: 500 });
@@ -58,12 +67,17 @@ export const PATCH = async (request: Request) => {
   }
 
   try {
-    const { id, approved } = await request.json();
+    const body: unknown = await request.json();
+    const parsed = approveSchema.safeParse(body);
+    if (!parsed.success) {
+      return NextResponse.json({ ok: false, error: parsed.error.issues }, { status: 400 });
+    }
+    const { id, approved } = parsed.data;
     const record = await formDb.proposal.update({
       where: { id },
       data: { approved },
     });
-    return NextResponse.json({ ok: true, id: record.id });
+    return NextResponse.json<FormRecordResponse>({ ok: true, id: record.id });
   } catch (error) {
     console.error('[proposals PATCH]', error);
     return NextResponse.json({ ok: false, error: 'Internal error' }, { status: 500 });

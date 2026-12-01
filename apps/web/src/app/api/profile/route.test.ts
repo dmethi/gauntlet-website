@@ -1,16 +1,16 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { auth } from '@clerk/nextjs/server';
-import { saveProfile } from '@/features/profiles/service';
 import { PUT } from './route';
 
-vi.mock('@clerk/nextjs/server', () => ({ auth: vi.fn() }));
-vi.mock('@/features/profiles/service', () => ({ saveProfile: vi.fn() }));
+// The route reads only `userId` from Clerk's auth object.
+const { mockAuth, mockSaveProfile } = vi.hoisted(() => ({
+  mockAuth: vi.fn<() => Promise<{ userId: string | null }>>(),
+  mockSaveProfile: vi.fn(),
+}));
+vi.mock('@clerk/nextjs/server', () => ({ auth: mockAuth }));
+vi.mock('@/features/profiles/service', () => ({ saveProfile: mockSaveProfile }));
 vi.mock('@/features/profiles/repository', () => ({
   isProfileIdentityConflict: vi.fn(() => false),
 }));
-
-const mockAuth = vi.mocked(auth);
-const mockSaveProfile = vi.mocked(saveProfile);
 
 const validBody = {
   identityKey: 'league-1:7:sleeper-1',
@@ -25,7 +25,7 @@ describe('PUT /api/profile', () => {
   beforeEach(() => vi.clearAllMocks());
 
   it('rejects unauthenticated profile writes', async () => {
-    mockAuth.mockResolvedValue({ userId: null } as Awaited<ReturnType<typeof auth>>);
+    mockAuth.mockResolvedValue({ userId: null });
 
     const response = await PUT(
       new Request('http://localhost/api/profile', {
@@ -39,7 +39,7 @@ describe('PUT /api/profile', () => {
   });
 
   it('always scopes the write to the authenticated Clerk user', async () => {
-    mockAuth.mockResolvedValue({ userId: 'clerk-current' } as Awaited<ReturnType<typeof auth>>);
+    mockAuth.mockResolvedValue({ userId: 'clerk-current' });
     mockSaveProfile.mockResolvedValue({
       ok: true,
       profile: {

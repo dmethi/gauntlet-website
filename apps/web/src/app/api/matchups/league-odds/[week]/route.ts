@@ -4,6 +4,7 @@ import { getMatchupsByWeek, getRostersByLeague, getUsersByLeague } from '@/lib/a
 import { getCurrentLeagues } from '@/config/leagues';
 import { getDriveFFLiveOdds, getTeamScoreDistribution } from '@/lib/driveff-live-odds';
 import type { LeagueWideOddsType, MatchupOdds, TeamOdds } from '@/features/matchups/types';
+import type { LeagueOddsResponse } from '@/shared/types/api';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
@@ -143,7 +144,7 @@ export const GET = async (_req: NextRequest, props: { params: Promise<{ week: st
     );
 
     const allTeams = leagueResults.flatMap((result) => result.liveTeams);
-    if (allTeams.length === 0) return NextResponse.json(emptyPayload(week));
+    if (allTeams.length === 0) return NextResponse.json<LeagueOddsResponse>(emptyPayload(week));
 
     const iterations = 10_000;
     const winsHigh = new Array<number>(allTeams.length).fill(0);
@@ -242,7 +243,7 @@ export const GET = async (_req: NextRequest, props: { params: Promise<{ week: st
       lastUpdated: lastUpdated || new Date().toISOString(),
       source: 'driveff',
     };
-    return NextResponse.json(payload);
+    return NextResponse.json<LeagueOddsResponse>(payload);
   } catch (error) {
     console.error('[LEAGUE ODDS] driveFF adapter error:', error);
     return NextResponse.json({ error: 'Failed to load driveFF league odds' }, { status: 502 });

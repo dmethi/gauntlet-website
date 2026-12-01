@@ -3,6 +3,7 @@ import { NextResponse } from 'next/server';
 import { computeWeeklyRollups } from '@/lib/api-replacements';
 import { sleeperClient } from '@/lib/sleeper/unified-client';
 import { resolveCompletedWeeks } from '@/shared/utils/season-weeks';
+import type { SeasonalAggregatesResponse, SeasonWeekRollupResponse } from '@/shared/types/api';
 
 export const dynamic = 'force-dynamic';
 
@@ -26,7 +27,7 @@ export const GET = async (request: NextRequest, props: { params: Promise<{ leagu
 
       const rollup = await computeWeeklyRollups(leagueId, week);
 
-      return NextResponse.json({
+      return NextResponse.json<SeasonWeekRollupResponse>({
         week,
         season,
         rollup,
@@ -61,7 +62,7 @@ export const GET = async (request: NextRequest, props: { params: Promise<{ leagu
     const allMatchupSummaries = validRollups.flatMap((r) => r.matchupSummaries);
     const allLeagueWeekSummaries = validRollups.map((r) => r.leagueWeekSummary);
 
-    return NextResponse.json({
+    return NextResponse.json<SeasonalAggregatesResponse>({
       ok: true,
       season,
       leagueId,

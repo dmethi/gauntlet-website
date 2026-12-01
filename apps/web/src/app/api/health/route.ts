@@ -1,3 +1,6 @@
+import type { HealthResponse } from '@/shared/types/api';
+
 export const GET = async () => {
-  return Response.json({ status: 'ok', timestamp: new Date().toISOString() });
+  const body: HealthResponse = { status: 'ok', timestamp: new Date().toISOString() };
+  return Response.json(body);
 };

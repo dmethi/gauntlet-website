@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { getAllLeagues, getRostersByLeague, getUsersByLeague } from '@/lib/api-replacements';
+import type { LeaguesResponse } from '@/shared/types/api';
 
 export const dynamic = 'force-dynamic';
 
@@ -19,10 +20,10 @@ export const GET = async (request: Request) => {
         const [rosters, users] = await Promise.all([getRostersByLeague(league.id), getUsersByLeague(league.id)]);
 
         // Map users to rosters
-        const usersMap = new Map(users.map((u: any) => [u.id, u]));
-        const rostersWithOwners = rosters.map((roster: any) => ({
+        const usersMap = new Map(users.map((u) => [u.id, u]));
+        const rostersWithOwners: LeaguesResponse['data'][number]['rosters'] = rosters.map((roster) => ({
           ...roster,
-          owner: usersMap.get(roster.ownerId),
+          owner: usersMap.get(roster.ownerId ?? ''),
           coOwnerDetails: [], // Co-owners can be added if needed
         }));
 
@@ -38,7 +39,7 @@ export const GET = async (request: Request) => {
       }),
     );
 
-    return NextResponse.json({
+    return NextResponse.json<LeaguesResponse>({
       ok: true,
       data: leaguesWithDetails,
       count: leaguesWithDetails.length,
@@ -59,7 +60,7 @@ export const GET = async (request: Request) => {
             code: 'INTERNAL',
             message: 'Failed to fetch leagues',
             hasDbUrl: Boolean(process.env.DATABASE_URL),
-            detail: (error as Error).message,
+            detail: error instanceof Error ? error.message : String(error),
           },
         }
       : {

@@ -2,6 +2,7 @@ import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 import { debugLog } from '@/lib/debug-log';
 import { authorizeBearer, createFixedWindowGate } from '@/lib/api-security';
+import type { RecapCronResponse } from '@/shared/types/api';
 
 const replayGate = createFixedWindowGate({ limit: 1, windowMs: 6 * 60_000 });
 
@@ -63,7 +64,7 @@ export const POST = async (request: NextRequest) => {
       errors: result.errors?.length || 0,
     });
 
-    return NextResponse.json({
+    return NextResponse.json<RecapCronResponse>({
       success: true,
       week: result.week,
       season: result.season,

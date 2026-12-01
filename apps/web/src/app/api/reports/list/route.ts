@@ -8,6 +8,7 @@
 
 import { NextResponse } from 'next/server';
 import { getAvailableReports } from '@/lib/reports/recap/utils/report-loader';
+import type { ReportsListResponse } from '@/shared/types/api';
 
 export const dynamic = 'force-dynamic';
 
@@ -28,7 +29,7 @@ export const GET = async (request: Request): Promise<NextResponse> => {
       reports = reports.slice(0, limit);
     }
 
-    return NextResponse.json({
+    return NextResponse.json<ReportsListResponse>({
       success: true,
       count: reports.length,
       reports,
