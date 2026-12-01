@@ -187,7 +187,7 @@ export type NFLStateData = z.output<typeof nflStateSchema>;
 
 const idString = z.union([z.string(), z.number()]);
 
-export const sleeperPlayerSchema = z.looseObject({
+const sleeperPlayerSchema = z.looseObject({
   player_id: z.string(),
   first_name: optional(z.string()),
   last_name: optional(z.string()),
