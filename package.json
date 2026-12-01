@@ -19,6 +19,8 @@
     "calculate-report": "tsx scripts/calculate-report-data.ts"
   },
   "devDependencies": {
+    "@cloudflare/oxlint-config": "^0.2.0",
+    "@interfere/landmines": "^0.4.0",
     "@types/node": "^20.19.9",
     "@typescript-eslint/eslint-plugin": "^8.38.0",
     "@typescript-eslint/parser": "^8.38.0",
@@ -26,7 +28,11 @@
     "eslint-config-next": "15.4.5",
     "eslint-config-prettier": "^10.1.8",
     "husky": "^9.0.11",
+    "knip": "^6.49.0",
+    "oxfmt": "^0.81.0",
+    "oxlint": "^1.96.0",
     "prettier": "^3.6.2",
+    "tsrs": "^7.1.0-beta.tsrs6",
     "tsx": "^4.16.2",
     "turbo": "^2.0.9",
     "typescript": "^5.3.3"
