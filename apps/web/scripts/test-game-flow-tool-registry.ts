@@ -5,7 +5,16 @@
 
 import { toolRegistry } from '../src/lib/reports/recap/tools';
 import { disconnect } from '@gauntlet/server';
+import { z } from 'zod';
 import { runScript } from '../src/scripts/run-script';
+
+// The fields of the fetch_game_flow result this script prints.
+const gameFlowResultSchema = z.looseObject({
+  matchupId: z.string(),
+  keyMoments: z.array(z.unknown()),
+  excitement: z.looseObject({ leadChanges: z.number(), maxSwing: z.number() }),
+  compressionRatio: z.string(),
+});
 
 const testToolRegistry = async (): Promise<void> => {
   console.log('🧪 Testing Game Flow Tool Registration\n');
@@ -52,12 +61,7 @@ const testToolRegistry = async (): Promise<void> => {
   console.log(`   Timestamp: ${result.timestamp}`);
 
   if (result.data) {
-    const data = result.data as {
-      matchupId: string;
-      keyMoments: unknown[];
-      excitement: { leadChanges: number; maxSwing: number };
-      compressionRatio: string;
-    };
+    const data = gameFlowResultSchema.parse(result.data);
     console.log(`\n📊 Result data:`);
     console.log(`   Matchup ID: ${data.matchupId}`);
     console.log(`   Key moments: ${data.keyMoments.length}`);

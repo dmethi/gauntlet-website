@@ -15,6 +15,7 @@ import { resolve } from 'node:path';
 import { writeFileSync } from 'node:fs';
 import { LEAGUE_IDS } from '../src/lib/constants';
 import { sleeperClient } from '../src/lib/sleeper/unified-client';
+import { z } from 'zod';
 import { runScript } from '../src/scripts/run-script';
 
 // Load environment variables
@@ -56,6 +57,14 @@ interface TeamPathData {
   playoffOdds: number;
   opponent: string;
 }
+
+const leagueSummaryResponseSchema = z.object({
+  overallSummary: z.string().optional(),
+  playoffRace: z.string().optional(),
+  seedingBattles: z.string().optional(),
+  toiletBowl: z.string().optional(),
+  keyMatchups: z.array(z.string()).optional(),
+});
 
 interface LeagueSummary {
   leagueName: string;
@@ -113,13 +122,12 @@ const fetchStandings = async (leagueId: string, throughWeek: number): Promise<Te
     });
 
     const owner = userMap.get(roster.owner_id ?? '');
-    const rosterSettings = roster.settings as any;
 
     return {
       rosterId: roster.roster_id,
       teamName: owner?.metadata?.team_name || owner?.display_name || `Team ${roster.roster_id}`,
       ownerName: owner?.display_name || owner?.username || 'Unknown',
-      division: rosterSettings?.division || 1,
+      division: roster.settings.division || 1,
       wins,
       losses,
       pointsFor: Math.round(pointsFor * 100) / 100,
@@ -139,10 +147,9 @@ const fetchMatchups = async (leagueId: string): Promise<Week14Matchup[]> => {
 
   matchups.forEach((m) => {
     if (m.matchup_id == null) return;
-    if (!matchupGroups.has(m.matchup_id)) {
-      matchupGroups.set(m.matchup_id, []);
-    }
-    matchupGroups.get(m.matchup_id)!.push(m);
+    const group = matchupGroups.get(m.matchup_id);
+    if (group) group.push(m);
+    else matchupGroups.set(m.matchup_id, [m]);
   });
 
   const week14Matchups: Week14Matchup[] = [];
@@ -165,6 +172,12 @@ const fetchMatchups = async (leagueId: string): Promise<Week14Matchup[]> => {
   });
 
   return week14Matchups;
+};
+
+const findPathData = (pathData: TeamPathData[], rosterId: number): TeamPathData => {
+  const pd = pathData.find((p) => p.rosterId === rosterId);
+  if (!pd) throw new Error(`No path data for roster ${rosterId}`);
+  return pd;
 };
 
 /**
@@ -222,7 +235,8 @@ const calculatePathData = (standings: TeamStanding[], matchups: Week14Matchup[])
 
     // Update path data
     seeds.forEach((seed, rosterId) => {
-      const data = pathData.get(rosterId)!;
+      const data = pathData.get(rosterId);
+      if (!data) throw new Error(`No path data for roster ${rosterId}`);
       data.bestSeed = Math.min(data.bestSeed, seed);
       data.worstSeed = Math.max(data.worstSeed, seed);
       data.seedCounts.set(seed, (data.seedCounts.get(seed) || 0) + 1);
@@ -234,7 +248,8 @@ const calculatePathData = (standings: TeamStanding[], matchups: Week14Matchup[])
 
   // Convert to TeamPathData
   return standings.map((team) => {
-    const data = pathData.get(team.rosterId)!;
+    const data = pathData.get(team.rosterId);
+    if (!data) throw new Error(`No path data for roster ${team.rosterId}`);
     const matchup = matchups.find((m) => m.team1RosterId === team.rosterId || m.team2RosterId === team.rosterId);
     const opponent = matchup
       ? team.rosterId === matchup.team1RosterId
@@ -322,15 +337,15 @@ const buildLeaguePrompt = (
 
   const standingsStr = sortedStandings
     .map((s, idx) => {
-      const pd = pathData.find((p) => p.rosterId === s.rosterId)!;
+      const pd = findPathData(pathData, s.rosterId);
       return `${idx + 1}. ${s.teamName} (${s.wins}-${s.losses}, ${s.pointsFor.toFixed(1)} pts, Div ${s.division}) - Best: #${pd.bestSeed}, Worst: #${pd.worstSeed}, Playoff: ${pd.playoffOdds}%`;
     })
     .join('\n');
 
   const matchupsStr = matchups
     .map((m) => {
-      const t1 = pathData.find((p) => p.rosterId === m.team1RosterId)!;
-      const t2 = pathData.find((p) => p.rosterId === m.team2RosterId)!;
+      const t1 = findPathData(pathData, m.team1RosterId);
+      const t2 = findPathData(pathData, m.team2RosterId);
       return `${m.team1Name} (${t1.playoffOdds}% playoff) vs ${m.team2Name} (${t2.playoffOdds}% playoff)`;
     })
     .join('\n');
@@ -418,7 +433,7 @@ const generateLeagueSummary = async (
       if (content.startsWith('```')) content = content.slice(3);
       if (content.endsWith('```')) content = content.slice(0, -3);
 
-      const parsed = JSON.parse(content.trim());
+      const parsed = leagueSummaryResponseSchema.parse(JSON.parse(content.trim()));
 
       return {
         leagueName,
@@ -427,7 +442,7 @@ const generateLeagueSummary = async (
         playoffRace: parsed.playoffRace || '',
         seedingBattles: parsed.seedingBattles || '',
         toiletBowl: parsed.toiletBowl || '',
-        keyMatchups: parsed.keyMatchups || [],
+        keyMatchups: parsed.keyMatchups ?? [],
       };
     } catch (error) {
       if (attempt < retries) {

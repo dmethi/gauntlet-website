@@ -12,8 +12,57 @@
 import { Command } from 'commander';
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { z } from 'zod';
 import { generateAndSave } from '../src/lib/reports/recap/integration';
 import { generateWeeklyRecap } from '../src/lib/reports/recap/generate';
+import type { WeeklyRecapReport } from '../src/lib/reports/recap/generate';
+
+const cliOptionsSchema = z.object({
+  week: z.string(),
+  season: z.string(),
+  output: z.string(),
+  save: z.boolean(),
+  force: z.boolean(),
+});
+
+const narrativeSchema = z.object({ narrative: z.string() });
+
+// `generateAndSave` returns the full stored report (metadata + sections), not the flat
+// shape `generateWeeklyRecap` returns. Parse the fields this script prints and flatten them.
+const storedReportSchema = z.object({
+  metadata: z.object({
+    week: z.number(),
+    season: z.number(),
+    generatedAt: z.string(),
+    errors: z.array(z.string()).optional(),
+  }),
+  sections: z.object({
+    leagueOverview: narrativeSchema,
+    matchupNarratives: z.array(z.object({ matchupId: z.string(), narrative: z.string() })),
+    hallOfFame: narrativeSchema.nullish(),
+    hallOfShame: narrativeSchema.nullish(),
+    powerRankings: narrativeSchema.nullish(),
+    standings: narrativeSchema.nullish(),
+    closing: narrativeSchema.nullish(),
+  }),
+});
+
+const flattenStoredReport = (report: unknown): WeeklyRecapReport => {
+  const { metadata, sections } = storedReportSchema.parse(report);
+  return {
+    week: metadata.week,
+    season: metadata.season,
+    generatedAt: metadata.generatedAt,
+    leagueOverview: sections.leagueOverview.narrative,
+    hallOfFame: sections.hallOfFame?.narrative ?? '',
+    hallOfShame: sections.hallOfShame?.narrative ?? '',
+    powerRankings: sections.powerRankings?.narrative ?? '',
+    standings: sections.standings?.narrative ?? '',
+    matchupNarratives: sections.matchupNarratives.map((m) => ({ ...m, league: '' })),
+    closing: sections.closing?.narrative ?? '',
+    errors: metadata.errors ?? [],
+  };
+};
 
 const program = new Command();
 
@@ -25,7 +74,8 @@ program
   .option('-o, --output <path>', 'Output markdown file path', 'week-recap-output.md')
   .option('--save', 'Save report to file system (data/reports/recap/)', false)
   .option('--force', 'Force regeneration if report already exists', false)
-  .action(async (options) => {
+  .action(async (rawOptions: unknown) => {
+    const options = cliOptionsSchema.parse(rawOptions);
     const week = Number.parseInt(options.week);
     const season = Number.parseInt(options.season);
     const outputPath = options.output;
@@ -35,8 +85,8 @@ program
     console.log(`\n🧪 Testing complete recap generation for Week ${week}, ${season} season\n`);
 
     try {
-      let result;
-      let storageResult;
+      let result: WeeklyRecapReport;
+      let storageResult: Awaited<ReturnType<typeof generateAndSave>> | undefined;
 
       if (saveToFile) {
         // Use integrated generation + storage
@@ -53,7 +103,7 @@ program
           process.exit(1);
         }
 
-        result = storageResult.report;
+        result = flattenStoredReport(storageResult.report);
       } else {
         // Just generate without saving
         result = await generateWeeklyRecap(week, season);
@@ -90,7 +140,7 @@ program
       if (result.errors && result.errors.length > 0) {
         console.log('\n⚠️  ERRORS:');
         console.log('==================');
-        result.errors.forEach((err: string) => console.log(`- ${err}`));
+        result.errors.forEach((err) => console.log(`- ${err}`));
       }
 
       // Build markdown output
@@ -108,7 +158,7 @@ program
     }
   });
 
-const buildMarkdownReport = (result: any): string => {
+const buildMarkdownReport = (result: WeeklyRecapReport): string => {
   const lines: string[] = [];
 
   lines.push(
@@ -148,7 +198,7 @@ const buildMarkdownReport = (result: any): string => {
   // Matchup Narratives
   if (result.matchupNarratives && result.matchupNarratives.length > 0) {
     lines.push('## Matchup Narratives', '');
-    result.matchupNarratives.forEach((narrative: any) => {
+    result.matchupNarratives.forEach((narrative) => {
       lines.push(`### ${narrative.matchupId}`, '', narrative.narrative || '_Failed to generate narrative_', '');
     });
     lines.push('---', '');
@@ -162,7 +212,7 @@ const buildMarkdownReport = (result: any): string => {
   // Errors
   if (result.errors && result.errors.length > 0) {
     lines.push('---', '', '## Generation Errors', '');
-    result.errors.forEach((err: string) => {
+    result.errors.forEach((err) => {
       lines.push(`- ${err}`);
     });
     lines.push('');
