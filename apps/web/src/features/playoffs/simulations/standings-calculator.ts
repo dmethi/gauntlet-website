@@ -8,7 +8,7 @@
  */
 
 import { browserSleeperClient as sleeperClient } from '@/lib/sleeper/browser-client';
-import type { TeamStanding, Week14Matchup } from '../types';
+import type { MutableTeamStanding, TeamStanding, Week14Matchup } from '../types';
 
 /**
  * Fetch current standings for a league through a specific week
@@ -56,14 +56,11 @@ export const fetchCurrentStandings = async (leagueId: string, throughWeek: numbe
     const owner = userMap.get(roster.owner_id ?? '');
     const teamName = owner?.metadata?.team_name || owner?.display_name || owner?.username || `Team ${roster.roster_id}`;
 
-    // Division is available in Sleeper API but not in our type definitions
-    const rosterSettings = roster.settings as any;
-
     return {
       rosterId: roster.roster_id,
       teamName,
       ownerName: owner?.display_name || owner?.username || 'Unknown',
-      division: rosterSettings?.division || 1,
+      division: roster.settings.division || 1,
       wins,
       losses,
       pointsFor: Math.round(pointsFor * 100) / 100,
@@ -90,10 +87,9 @@ export const fetchWeek14Matchups = async (leagueId: string): Promise<Week14Match
   const matchupGroups = new Map<number, typeof matchups>();
   matchups.forEach((m) => {
     if (m.matchup_id == null) return;
-    if (!matchupGroups.has(m.matchup_id)) {
-      matchupGroups.set(m.matchup_id, []);
-    }
-    matchupGroups.get(m.matchup_id)!.push(m);
+    const group = matchupGroups.get(m.matchup_id) ?? [];
+    group.push(m);
+    matchupGroups.set(m.matchup_id, group);
   });
 
   const week14Matchups: Week14Matchup[] = [];
@@ -144,10 +140,9 @@ export const calculatePlayoffSeeds = (standings: TeamStanding[]): Map<number, nu
   // Group teams by division
   const divisions = new Map<number, TeamStanding[]>();
   standings.forEach((team) => {
-    if (!divisions.has(team.division)) {
-      divisions.set(team.division, []);
-    }
-    divisions.get(team.division)!.push(team);
+    const divisionTeams = divisions.get(team.division) ?? [];
+    divisionTeams.push(team);
+    divisions.set(team.division, divisionTeams);
   });
 
   // Find division winners (best team in each division)
@@ -197,7 +192,7 @@ export const applyWeek14Results = (
   simulatedScores: Map<number, number>,
 ): TeamStanding[] => {
   // Create mutable copy of standings
-  const updatedStandings = standings.map((team) => ({ ...team }));
+  const updatedStandings: MutableTeamStanding[] = standings.map((team) => ({ ...team }));
 
   // Apply Week 14 results
   week14Matchups.forEach((matchup) => {
@@ -209,16 +204,16 @@ export const applyWeek14Results = (
 
     if (team1 && team2) {
       // Update points
-      (team1 as any).pointsFor += team1Score;
-      (team2 as any).pointsFor += team2Score;
+      team1.pointsFor += team1Score;
+      team2.pointsFor += team2Score;
 
       // Update wins/losses
       if (team1Score > team2Score) {
-        (team1 as any).wins += 1;
-        (team2 as any).losses += 1;
+        team1.wins += 1;
+        team2.losses += 1;
       } else if (team2Score > team1Score) {
-        (team2 as any).wins += 1;
-        (team1 as any).losses += 1;
+        team2.wins += 1;
+        team1.losses += 1;
       }
       // Ties would add 0.5 to each, but are very rare
     }

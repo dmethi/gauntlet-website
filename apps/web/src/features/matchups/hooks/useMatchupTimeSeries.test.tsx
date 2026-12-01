@@ -56,14 +56,16 @@ const createWrapper = () => {
   return Wrapper;
 };
 
+const fetchMock = vi.fn();
+
 describe('useMatchupTimeSeries', () => {
   beforeEach(() => {
-    global.fetch = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
     vi.clearAllMocks();
   });
 
   it('starts in idle state', () => {
-    (global.fetch as any).mockResolvedValue({
+    fetchMock.mockResolvedValue({
       ok: true,
       json: async () => mockResponse,
     });
@@ -78,7 +80,7 @@ describe('useMatchupTimeSeries', () => {
   });
 
   it('fetches time series data successfully', async () => {
-    (global.fetch as any).mockResolvedValue({
+    fetchMock.mockResolvedValue({
       ok: true,
       json: async () => mockResponse,
     });
@@ -95,11 +97,11 @@ describe('useMatchupTimeSeries', () => {
     expect(result.current.data?.series).toHaveLength(2);
     expect(result.current.data?.metadata.hasData).toBe(true);
     expect(result.current.error).toBeNull();
-    expect(global.fetch).toHaveBeenCalledWith('/api/matchup-timeseries/12345/5/1');
+    expect(fetchMock).toHaveBeenCalledWith('/api/matchup-timeseries/12345/5/1');
   });
 
   it('handles fetch errors gracefully', async () => {
-    (global.fetch as any).mockRejectedValue(new Error('Network error'));
+    fetchMock.mockRejectedValue(new Error('Network error'));
 
     const { result } = renderHook(() => useMatchupTimeSeries('12345', 5, 1), {
       wrapper: createWrapper(),
@@ -114,7 +116,7 @@ describe('useMatchupTimeSeries', () => {
   });
 
   it('handles 404 responses', async () => {
-    (global.fetch as any).mockResolvedValue({
+    fetchMock.mockResolvedValue({
       ok: false,
       status: 404,
       statusText: 'Not Found',
@@ -129,11 +131,11 @@ describe('useMatchupTimeSeries', () => {
     });
 
     expect(result.current.error).toBeTruthy();
-    expect((result.current.error as Error).message).toContain('Failed to fetch time series');
+    expect(result.current.error?.message).toContain('Failed to fetch time series');
   });
 
   it('handles 500 responses', async () => {
-    (global.fetch as any).mockResolvedValue({
+    fetchMock.mockResolvedValue({
       ok: false,
       status: 500,
       statusText: 'Internal Server Error',
@@ -151,7 +153,7 @@ describe('useMatchupTimeSeries', () => {
   });
 
   it('refetches when parameters change', async () => {
-    (global.fetch as any).mockResolvedValue({
+    fetchMock.mockResolvedValue({
       ok: true,
       json: async () => mockResponse,
     });
@@ -165,15 +167,15 @@ describe('useMatchupTimeSeries', () => {
     );
 
     await waitFor(() => {
-      expect(global.fetch).toHaveBeenCalledTimes(1);
+      expect(fetchMock).toHaveBeenCalledTimes(1);
     });
 
     // Change week
     rerender({ leagueId: '12345', week: 6, matchupId: 1 });
 
     await waitFor(() => {
-      expect(global.fetch).toHaveBeenCalledTimes(2);
-      expect(global.fetch).toHaveBeenLastCalledWith('/api/matchup-timeseries/12345/6/1');
+      expect(fetchMock).toHaveBeenCalledTimes(2);
+      expect(fetchMock).toHaveBeenLastCalledWith('/api/matchup-timeseries/12345/6/1');
     });
   });
 
@@ -191,7 +193,7 @@ describe('useMatchupTimeSeries', () => {
       },
     };
 
-    (global.fetch as any).mockResolvedValue({
+    fetchMock.mockResolvedValue({
       ok: true,
       json: async () => emptyResponse,
     });
@@ -209,7 +211,7 @@ describe('useMatchupTimeSeries', () => {
   });
 
   it('uses correct cache configuration', async () => {
-    (global.fetch as any).mockResolvedValue({
+    fetchMock.mockResolvedValue({
       ok: true,
       json: async () => mockResponse,
     });
@@ -223,12 +225,12 @@ describe('useMatchupTimeSeries', () => {
     });
 
     // Verify the data is cached by checking fetch was only called once
-    expect(global.fetch).toHaveBeenCalledTimes(1);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
   it('fails fast without retrying', async () => {
     let callCount = 0;
-    (global.fetch as any).mockImplementation(() => {
+    fetchMock.mockImplementation(() => {
       callCount++;
       return Promise.reject(new Error('First attempt failed'));
     });

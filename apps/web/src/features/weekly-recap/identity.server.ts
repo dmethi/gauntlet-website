@@ -36,7 +36,8 @@ export const loadWeeklyRecapTeamLabels = async (
       }),
     );
 
-    return Object.assign(fallbackLabels, ...leagueLabels);
+    for (const labels of leagueLabels) Object.assign(fallbackLabels, labels);
+    return fallbackLabels;
   } catch (error) {
     console.error(`[Week ${report.week} recap] Falling back to stored team labels:`, error);
     return fallbackLabels;

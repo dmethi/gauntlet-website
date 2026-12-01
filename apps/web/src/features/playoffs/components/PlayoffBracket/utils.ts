@@ -102,8 +102,9 @@ const rounds = (matchups: PlayoffMatchup[]) => Array.from(new Set(matchups.map((
 const buildRound = (matchups: PlayoffMatchup[], round: number) =>
   matchups.filter((m) => m.r === round).sort((a, b) => a.m - b.m);
 
-const fromLoss = (slot?: { l: number }) => !!slot && 'l' in slot;
-const fromWin = (slot?: { w: number }) => !!slot && 'w' in slot;
+type BracketSlotSource = PlayoffMatchup['t1_from'];
+const fromLoss = (slot: BracketSlotSource) => !!slot && 'l' in slot;
+const fromWin = (slot: BracketSlotSource) => !!slot && 'w' in slot;
 
 export const parseBracketStructure = (playoffBracket?: PlayoffBracket): ParsedBracketStructure => {
   if (!playoffBracket) {
@@ -116,10 +117,10 @@ export const parseBracketStructure = (playoffBracket?: PlayoffBracket): ParsedBr
   const placementGames: PlayoffMatchup[] = [];
   [...winners, ...losers].forEach((matchup) => {
     const candidate =
-      (fromLoss(matchup.t1_from as { l: number }) && fromLoss(matchup.t2_from as { l: number })) ||
-      (fromWin(matchup.t1_from as { w: number }) && fromWin(matchup.t2_from as { w: number })) ||
-      (fromLoss(matchup.t1_from as { l: number }) && !matchup.t2_from) ||
-      (fromLoss(matchup.t2_from as { l: number }) && !matchup.t1_from);
+      (fromLoss(matchup.t1_from) && fromLoss(matchup.t2_from)) ||
+      (fromWin(matchup.t1_from) && fromWin(matchup.t2_from)) ||
+      (fromLoss(matchup.t1_from) && !matchup.t2_from) ||
+      (fromLoss(matchup.t2_from) && !matchup.t1_from);
     if (candidate) {
       placementGames.push(matchup);
     }

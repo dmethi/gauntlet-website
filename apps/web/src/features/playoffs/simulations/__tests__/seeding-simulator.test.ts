@@ -4,7 +4,7 @@
 
 import { describe, expect, it } from 'vitest';
 import type { PathCondition } from '../../types';
-import type { TeamStanding, Week14Matchup } from '../../types';
+import type { MutableTeamStanding, TeamStanding, Week14Matchup } from '../../types';
 import { POINTS_CONSTRAINTS } from '../../types';
 import { formatPathConditions, formatPathCount } from '../../hooks';
 
@@ -31,7 +31,7 @@ const applyOutcome = (
   matchups: Week14Matchup[],
   outcome: Map<number, 'team1' | 'team2'>,
 ): TeamStanding[] => {
-  const updated = standings.map((t) => ({ ...t }));
+  const updated: MutableTeamStanding[] = standings.map((t) => ({ ...t }));
 
   matchups.forEach((matchup) => {
     const winner = outcome.get(matchup.matchupId);
@@ -43,15 +43,15 @@ const applyOutcome = (
     // Add average Week 14 points
     const avgScore1 = team1.pointsFor / 13;
     const avgScore2 = team2.pointsFor / 13;
-    (team1 as any).pointsFor += avgScore1;
-    (team2 as any).pointsFor += avgScore2;
+    team1.pointsFor += avgScore1;
+    team2.pointsFor += avgScore2;
 
     if (winner === 'team1') {
-      (team1 as any).wins++;
-      (team2 as any).losses++;
+      team1.wins++;
+      team2.losses++;
     } else {
-      (team2 as any).wins++;
-      (team1 as any).losses++;
+      team2.wins++;
+      team1.losses++;
     }
   });
 

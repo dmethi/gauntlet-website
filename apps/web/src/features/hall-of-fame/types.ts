@@ -3,6 +3,8 @@
  * Types for legendary performances and epic fails leaderboards
  */
 
+import type { PlayerStats } from '@gauntlet/types';
+
 // ============================================================================
 // Core Record Types
 // ============================================================================
@@ -56,7 +58,7 @@ export interface HallOfFameCategory {
   description: string;
   group: string;
   type: 'highest' | 'lowest' | 'both';
-  calculateValue: (data: any, allData?: any[]) => number | null;
+  calculateValue: (matchup: EnhancedMatchup, allMatchups?: EnhancedMatchup[]) => number | null;
   formatValue: (value: number) => string;
   scope?: 'weekly' | 'rolling' | 'seasonal' | 'playoff' | 'alltime';
 }
@@ -80,8 +82,39 @@ export interface ProcessedMatchup {
   starters_points?: number[];
   players?: string[];
   players_points?: Record<string, number>;
-  playerData?: Map<string, any>; // Player metadata including position
+  playerData?: Map<string, { position?: string }>; // Player metadata including position
   matchupId?: number;
   isPlayoff?: boolean;
   custom_points?: number; // For optimal lineup calculations
+}
+
+export interface LiveWinProbSample {
+  id: string;
+  leagueId: string;
+  week: number;
+  matchupId: number;
+  rosterAId: number;
+  rosterBId: number;
+  timestamp: Date;
+  gameProgress: number;
+  winProbA: number;
+  winProbB: number;
+  projectedFinalA: number;
+  projectedFinalB: number;
+  currentScoreA: number;
+  currentScoreB: number;
+  spread: number;
+  total: number;
+}
+
+export interface EnhancedMatchup extends ProcessedMatchup {
+  playerStats?: Map<string, PlayerStats>;
+  playerProjections?: Map<string, PlayerStats>;
+  winProbSamples?: LiveWinProbSample[];
+  maxWinProbSwing?: number;
+  excitementScore?: number;
+  topPerformer?: { playerId: string; points: number; position: string };
+  worstPerformer?: { playerId: string; points: number; position: string };
+  boomPlayers?: string[];
+  bustPlayers?: string[];
 }

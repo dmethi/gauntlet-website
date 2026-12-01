@@ -1,5 +1,6 @@
 import type { WeeklyRecap, WeeklyRecapMatchup } from './types';
 import source from './week-seven-source.json';
+import { findOrThrow, toLegion, toPair } from './data-guards';
 
 type Story = Pick<WeeklyRecapMatchup, 'headline' | 'deck' | 'recap' | 'decisiveLabel' | 'featured'>;
 
@@ -162,16 +163,19 @@ export const WEEK_SEVEN_RECAP = {
   leagues: source.leagues.map((league) => ({
     leagueId: league.leagueId,
     name: league.name,
-    shortName: league.shortName as 'Throne' | 'Keep' | 'Forge',
+    shortName: toLegion(league.shortName),
     matchups: league.matchups.map((game) => ({
       key: game.key,
       leagueId: league.leagueId,
       matchupId: game.matchupId,
-      teams: game.teams.map((team) => ({
-        rosterId: team.rosterId,
-        fallbackLabel: team.label,
-        score: team.score,
-      })) as [WeeklyRecapMatchup['teams'][0], WeeklyRecapMatchup['teams'][1]],
+      teams: toPair(
+        game.teams.map((team) => ({
+          rosterId: team.rosterId,
+          fallbackLabel: team.label,
+          score: team.score,
+        })),
+        'teams',
+      ),
       winnerRosterId: game.winnerRosterId,
       openingFavoriteRosterId: game.flow.favoriteRosterId,
       openingWinProbability: game.flow.favoriteProbability,
@@ -266,7 +270,7 @@ export const WEEK_SEVEN_RECAP = {
             teamKey: `${league.leagueId}:${team.rosterId}`,
             label: team.label,
             actualScore: team.score,
-            opponentScore: game.teams.find((other) => other.rosterId !== team.rosterId)!.score,
+            opponentScore: findOrThrow(game.teams, (other) => other.rosterId !== team.rosterId, 'opponent').score,
             revisedScore: swap.revisedScore,
             swap: `${swap.in.name} over ${swap.out.name}`,
           };

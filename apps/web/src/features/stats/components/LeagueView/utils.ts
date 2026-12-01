@@ -29,7 +29,7 @@ export interface TeamData {
  * Position-specific data for a team
  */
 export interface PositionData {
-  teams: [string, any][];
+  teams: [string, { scores: TeamScore[] }][];
 }
 
 /**
@@ -98,8 +98,8 @@ export const calculateLeagueRankings = (
 
       if (teamPosData) {
         posScores[position] = isSeasonView
-          ? teamPosData.scores.filter((d: any) => d.value > 0).reduce((a: number, d: any) => a + d.value, 0)
-          : teamPosData.scores.find((d: any) => d.week === weekNum)?.value || 0;
+          ? teamPosData.scores.filter((d) => d.value > 0).reduce((a, d) => a + d.value, 0)
+          : teamPosData.scores.find((d) => d.week === weekNum)?.value || 0;
       }
     }
 
@@ -177,8 +177,8 @@ export const calculatePositionRankings = (
     if (!teamPosData) return [];
 
     const posScore = isSeasonView
-      ? teamPosData.scores.filter((d: any) => d.value > 0).reduce((a: number, d: any) => a + d.value, 0)
-      : teamPosData.scores.find((d: any) => d.week === weekNum)?.value || 0;
+      ? teamPosData.scores.filter((d) => d.value > 0).reduce((a, d) => a + d.value, 0)
+      : teamPosData.scores.find((d) => d.week === weekNum)?.value || 0;
 
     if (posScore <= 0) return [];
 
@@ -246,8 +246,8 @@ export const getPositionSparklineData = (
   if (!teamPosData) return [];
 
   return teamPosData.scores
-    .filter((d: any) => d.value !== 0)
-    .map((d: any) => ({
+    .filter((d) => d.value !== 0)
+    .map((d) => ({
       week: d.week,
       score: d.value,
     }));

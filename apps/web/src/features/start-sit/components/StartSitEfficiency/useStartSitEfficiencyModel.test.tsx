@@ -3,21 +3,29 @@ import { act, renderHook } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import { useStartSitEfficiencyModel } from './useStartSitEfficiencyModel';
-import { usePlayers } from '@/lib/hooks';
 import type { DecisionDetail, ManagerEfficiency, StartSitData } from '@/features/start-sit/types';
 
-// Mock the usePlayers hook
-vi.mock('@/lib/hooks', () => ({
-  usePlayers: vi.fn((_playerIds: string[]) => ({
-    data: {
-      players: {
-        player1: { full_name: 'Player One', position: 'RB' },
-        player2: { full_name: 'Player Two', position: 'WR' },
-        player3: { full_name: 'Player Three', position: 'QB' },
-      },
+interface PlayersQueryState {
+  data: { players: Record<string, { full_name: string; position: string }> } | null;
+  isLoading: boolean;
+}
+
+const loadedPlayers: PlayersQueryState = {
+  data: {
+    players: {
+      player1: { full_name: 'Player One', position: 'RB' },
+      player2: { full_name: 'Player Two', position: 'WR' },
+      player3: { full_name: 'Player Three', position: 'QB' },
     },
-    isLoading: false,
-  })),
+  },
+  isLoading: false,
+};
+
+// What the mocked usePlayers hook returns; a test may replace it.
+const playersQuery = vi.hoisted(() => ({ current: null as PlayersQueryState | null }));
+
+vi.mock('@/lib/hooks', () => ({
+  usePlayers: vi.fn((_playerIds: string[]) => playersQuery.current ?? loadedPlayers),
 }));
 
 const mockDecision: DecisionDetail = {
@@ -129,6 +137,7 @@ const createWrapper = () => {
 describe('useStartSitEfficiencyModel', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    playersQuery.current = null;
   });
 
   it('initializes with first manager selected', () => {
@@ -205,11 +214,7 @@ describe('useStartSitEfficiencyModel', () => {
   });
 
   it('handles player loading state', () => {
-    const mockUsePlayers = vi.mocked(usePlayers as any);
-    mockUsePlayers.mockReturnValue({
-      data: null,
-      isLoading: true,
-    });
+    playersQuery.current = { data: null, isLoading: true };
 
     const { result } = renderHook(() => useStartSitEfficiencyModel(mockData), {
       wrapper: createWrapper(),
@@ -219,11 +224,7 @@ describe('useStartSitEfficiencyModel', () => {
   });
 
   it('returns empty players object when player data is unavailable', () => {
-    const mockUsePlayers = vi.mocked(usePlayers as any);
-    mockUsePlayers.mockReturnValue({
-      data: null,
-      isLoading: false,
-    });
+    playersQuery.current = { data: null, isLoading: false };
 
     const { result } = renderHook(() => useStartSitEfficiencyModel(mockData), {
       wrapper: createWrapper(),

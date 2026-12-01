@@ -14,6 +14,27 @@ import {
 } from './utils';
 import type { GradeTxn } from '@/features/transactions/types';
 
+type PlayerTxn = GradeTxn['players'][number];
+
+const makePlayer = (overrides: Partial<PlayerTxn> & Pick<PlayerTxn, 'role'>): PlayerTxn => ({
+  playerId: 'p0',
+  name: 'Player',
+  position: 'RB',
+  pre: { ppg: 0, pps: 0, total: 0 },
+  post: { poPts: 0 },
+  ...overrides,
+});
+
+const makeTxn = (overrides: Partial<GradeTxn>): GradeTxn => ({
+  id: 'txn',
+  type: 'free_agent',
+  createdAt: '2025-01-01',
+  players: [],
+  score: 0,
+  grade: 'C',
+  ...overrides,
+});
+
 describe('calculateLetterGrade', () => {
   it('returns A+ for high percentiles', () => {
     expect(calculateLetterGrade(90)).toBe('A+');
@@ -69,16 +90,12 @@ describe('calculatePercentile', () => {
 });
 
 const createMockTransaction = (score: number): GradeTxn =>
-  ({
+  makeTxn({
     id: `txn-${score}`,
     score,
-    createdAt: '2025-01-01',
     teamName: 'Team A',
     leagueName: 'League 1',
-    type: 'free_agent',
-    players: [],
-    grade: 'C',
-  }) as GradeTxn;
+  });
 
 describe('assignLetterGrades', () => {
   it('assigns grades based on score distribution', () => {
@@ -111,19 +128,19 @@ describe('assignLetterGrades', () => {
 });
 
 describe('compareTransactions', () => {
-  const txnA: GradeTxn = {
+  const txnA = makeTxn({
     id: 'a',
     score: 10,
     grade: 'A',
     createdAt: '2025-01-01',
-  } as GradeTxn;
+  });
 
-  const txnB: GradeTxn = {
+  const txnB = makeTxn({
     id: 'b',
     score: 20,
     grade: 'A+',
     createdAt: '2025-01-02',
-  } as GradeTxn;
+  });
 
   it('compares by score', () => {
     expect(compareTransactions(txnA, txnB, 'score')).toBeLessThan(0);
@@ -141,9 +158,9 @@ describe('compareTransactions', () => {
 
 describe('sortTransactions', () => {
   const transactions: GradeTxn[] = [
-    { id: '1', score: 10, grade: 'B', createdAt: '2025-01-03' } as GradeTxn,
-    { id: '2', score: 30, grade: 'A+', createdAt: '2025-01-01' } as GradeTxn,
-    { id: '3', score: 20, grade: 'A', createdAt: '2025-01-02' } as GradeTxn,
+    makeTxn({ id: '1', score: 10, grade: 'B', createdAt: '2025-01-03' }),
+    makeTxn({ id: '2', score: 30, grade: 'A+', createdAt: '2025-01-01' }),
+    makeTxn({ id: '3', score: 20, grade: 'A', createdAt: '2025-01-02' }),
   ];
 
   it('sorts by score descending', () => {
@@ -177,22 +194,22 @@ describe('sortTransactions', () => {
 
 describe('filterTransactions', () => {
   const transactions: GradeTxn[] = [
-    {
+    makeTxn({
       id: '1',
       score: 10,
       grade: 'A',
       teamName: 'Team A',
       leagueName: 'AFC',
-      players: [{ name: 'Player 1', playerId: 'p1', position: 'RB', role: 'add' }],
-    } as GradeTxn,
-    {
+      players: [makePlayer({ name: 'Player 1', playerId: 'p1', position: 'RB', role: 'add' })],
+    }),
+    makeTxn({
       id: '2',
       score: 20,
       grade: 'A+',
       teamName: 'Team B',
       leagueName: 'NFC',
-      players: [{ name: 'Player 2', playerId: 'p2', position: 'WR', role: 'add' }],
-    } as GradeTxn,
+      players: [makePlayer({ name: 'Player 2', playerId: 'p2', position: 'WR', role: 'add' })],
+    }),
   ];
 
   it('filters by team', () => {
@@ -244,9 +261,9 @@ describe('filterTransactions', () => {
 
 describe('getUniqueValues', () => {
   const transactions: GradeTxn[] = [
-    { teamName: 'Team B', leagueName: 'AFC' } as GradeTxn,
-    { teamName: 'Team A', leagueName: 'NFC' } as GradeTxn,
-    { teamName: 'Team A', leagueName: 'AFC' } as GradeTxn,
+    makeTxn({ teamName: 'Team B', leagueName: 'AFC' }),
+    makeTxn({ teamName: 'Team A', leagueName: 'NFC' }),
+    makeTxn({ teamName: 'Team A', leagueName: 'AFC' }),
   ];
 
   it('returns unique team names sorted', () => {
@@ -260,7 +277,7 @@ describe('getUniqueValues', () => {
   });
 
   it('filters out undefined values', () => {
-    const txns = [{ teamName: undefined } as any, { teamName: 'Team A' } as GradeTxn];
+    const txns = [makeTxn({ teamName: undefined }), makeTxn({ teamName: 'Team A' })];
     const teams = getUniqueValues(txns, 'teamName');
     expect(teams).toEqual(['Team A']);
   });
@@ -268,11 +285,11 @@ describe('getUniqueValues', () => {
 
 describe('calculateTransactionStats', () => {
   const transactions: GradeTxn[] = [
-    { score: 10 } as GradeTxn,
-    { score: -5 } as GradeTxn,
-    { score: 0 } as GradeTxn,
-    { score: 15 } as GradeTxn,
-    { score: -2 } as GradeTxn,
+    makeTxn({ score: 10 }),
+    makeTxn({ score: -5 }),
+    makeTxn({ score: 0 }),
+    makeTxn({ score: 15 }),
+    makeTxn({ score: -2 }),
   ];
 
   it('counts positive, negative, and neutral transactions', () => {
@@ -291,7 +308,7 @@ describe('calculateTransactionStats', () => {
 
 describe('calculateScoreRange', () => {
   it('returns maximum absolute score', () => {
-    const transactions = [{ score: 10 }, { score: -25 }, { score: 15 }] as GradeTxn[];
+    const transactions = [{ score: 10 }, { score: -25 }, { score: 15 }].map(makeTxn);
     expect(calculateScoreRange(transactions)).toBe(25);
   });
 
@@ -300,24 +317,24 @@ describe('calculateScoreRange', () => {
   });
 
   it('handles all positive scores', () => {
-    const transactions = [{ score: 5 }, { score: 10 }, { score: 3 }] as GradeTxn[];
+    const transactions = [{ score: 5 }, { score: 10 }, { score: 3 }].map(makeTxn);
     expect(calculateScoreRange(transactions)).toBe(10);
   });
 });
 
 describe('calculateScoreBreakdown', () => {
-  const transaction: GradeTxn = {
+  const transaction = makeTxn({
     players: [
-      {
+      makePlayer({
         role: 'add',
-        forYou: { weightedPoints: 15 },
-      },
-      {
+        forYou: { starts: 1, points: 15, weightedPoints: 15 },
+      }),
+      makePlayer({
         role: 'drop',
-        afterDrop: { selfHarmWeighted: 5, oppHarmWeighted: 3 },
-      },
+        afterDrop: { selfHarm: 5, oppHarm: 3, selfHarmWeighted: 5, oppHarmWeighted: 3 },
+      }),
     ],
-  } as any;
+  });
 
   it('calculates contribution from adds', () => {
     const breakdown = calculateScoreBreakdown(transaction);
@@ -340,7 +357,7 @@ describe('calculateScoreBreakdown', () => {
   });
 
   it('handles transactions with no players', () => {
-    const emptyTxn: GradeTxn = { players: [] } as any;
+    const emptyTxn = makeTxn({ players: [] });
     const breakdown = calculateScoreBreakdown(emptyTxn);
     expect(breakdown.contribution).toBe(0);
     expect(breakdown.selfHarm).toBe(0);

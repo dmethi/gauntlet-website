@@ -1,4 +1,6 @@
+import { z } from 'zod';
 import type { StartSitData } from '@/features/start-sit/types';
+import { startSitDataSchema } from '@/shared/types/api';
 
 export interface FetchOutcome {
   data: StartSitData | null;
@@ -7,21 +9,14 @@ export interface FetchOutcome {
 
 const isObject = (value: unknown): value is object => typeof value === 'object' && value !== null;
 
-const isStartSitData = (value: unknown): value is StartSitData =>
-  isObject(value) &&
-  'managerEfficiencies' in value &&
-  Array.isArray(value.managerEfficiencies) &&
-  'worstDecisions' in value &&
-  Array.isArray(value.worstDecisions) &&
-  'bestRiskyDecisions' in value &&
-  Array.isArray(value.bestRiskyDecisions) &&
-  'leagueStats' in value &&
-  isObject(value.leagueStats);
+const wrappedStartSitDataSchema = z.object({ data: startSitDataSchema });
 
 /** The refresh endpoint wraps the payload in `{ data }`; the GET endpoint does not. */
 const unwrapStartSitData = (body: unknown): StartSitData | null => {
-  if (isObject(body) && 'data' in body && isStartSitData(body.data)) return body.data;
-  return isStartSitData(body) ? body : null;
+  const wrapped = wrappedStartSitDataSchema.safeParse(body);
+  if (wrapped.success) return wrapped.data.data;
+  const bare = startSitDataSchema.safeParse(body);
+  return bare.success ? bare.data : null;
 };
 
 const readErrorDetails = async (response: Response): Promise<string | undefined> => {

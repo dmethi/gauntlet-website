@@ -30,13 +30,14 @@ const getOptimalScore = (matchup: ProcessedMatchup): number => {
   if (!matchup.players_points || !matchup.playerData) return matchup.points || 0;
 
   // Group players by position
-  const byPosition = new Map<string, Array<{ id: string; points: number }>>();
+  const byPosition = new Map<string | undefined, Array<{ id: string; points: number }>>();
   Object.entries(matchup.players_points).forEach(([playerId, points]) => {
     const player = matchup.playerData?.get(playerId);
     if (player) {
       const pos = player.position;
-      if (!byPosition.has(pos)) byPosition.set(pos, []);
-      byPosition.get(pos)!.push({ id: playerId, points });
+      const players = byPosition.get(pos) ?? [];
+      players.push({ id: playerId, points });
+      byPosition.set(pos, players);
     }
   });
 

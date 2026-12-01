@@ -35,7 +35,9 @@ interface TopMoversTableProps {
   }>;
 }
 
-type SortField = 'playerName' | 'totalTransactions' | 'addCount' | 'avgFAABCost';
+const SORT_FIELDS = ['playerName', 'totalTransactions', 'addCount', 'avgFAABCost'] as const;
+type SortField = (typeof SORT_FIELDS)[number];
+const isSortField = (value: string): value is SortField => SORT_FIELDS.some((field) => field === value);
 
 export const TopMoversTable = memo<TopMoversTableProps>((props) => {
   const { topMovers, leagueMovers } = props;
@@ -96,7 +98,12 @@ export const TopMoversTable = memo<TopMoversTableProps>((props) => {
   const renderTable = (players: PlayerMovement[]) => (
     <>
       <div className="mb-3 grid grid-cols-[1fr_44px] gap-2 sm:hidden">
-        <Select value={sortField} onValueChange={(value) => setSortField(value as SortField)}>
+        <Select
+          value={sortField}
+          onValueChange={(value) => {
+            if (isSortField(value)) setSortField(value);
+          }}
+        >
           <SelectTrigger className="h-11" aria-label="Sort player movement">
             <SelectValue />
           </SelectTrigger>

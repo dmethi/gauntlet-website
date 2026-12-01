@@ -13,6 +13,7 @@ import type { WaiverAnalysisData } from '../types';
 import { processWaiverData } from '../utils/process-waiver-data';
 import type { PlayerDataLoader } from '../utils/process-waiver-data';
 import type { TeamInfo } from '../utils/transformations';
+import { leagueTeamsResponseSchema } from '@/features/transactions/api-schemas';
 
 const sleeperClient = createBrowserStatsClient();
 
@@ -91,10 +92,10 @@ const fetchTeamInfo = async (season: string): Promise<Map<string, TeamInfo>> => 
     throw new Error('Failed to fetch team information');
   }
 
-  const { teams } = await response.json();
+  const { teams = [] } = leagueTeamsResponseSchema.parse(await response.json());
   const teamsMap = new Map<string, TeamInfo>();
 
-  teams.forEach((team: any) => {
+  teams.forEach((team) => {
     const key = `${team.leagueId}-${team.id}`;
     teamsMap.set(key, {
       rosterId: team.id,

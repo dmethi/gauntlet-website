@@ -46,39 +46,9 @@ const nextRules = [
   'typescript/triple-slash-reference',
 ];
 
-// Ratchet: remove a path once its findings are fixed; never add one.
-const ratchetPending = [
-  'apps/web/src/features/draft-analysis/**',
-  'apps/web/src/features/hall-of-fame/**',
-  'apps/web/src/features/matchups/**',
-  'apps/web/src/features/playoffs/**',
-  'apps/web/src/features/start-sit/**',
-  'apps/web/src/features/stats/**',
-  'apps/web/src/features/transactions/**',
-  'apps/web/src/features/waiver-analysis/**',
-  'apps/web/src/features/weekly-recap/**',
-];
-
-const ratchetRules = [
-  'typescript/no-explicit-any',
-  'typescript/no-unsafe-assignment',
-  'typescript/no-unsafe-member-access',
-  'typescript/no-unsafe-call',
-  'typescript/no-unsafe-return',
-  'typescript/no-unsafe-argument',
-  'typescript/no-unsafe-type-assertion',
-  'typescript/no-non-null-assertion',
-];
-
 const asErrors = (names: string[]) => Object.fromEntries(names.map((name) => [name, 'error' as const]));
 
 export default defineConfig({
-  overrides: [
-    {
-      files: ratchetPending,
-      rules: Object.fromEntries(ratchetRules.map((name) => [name, 'off' as const])),
-    },
-  ],
   extends: [cloudflare],
   plugins: [...(cloudflare.plugins ?? []), 'nextjs'],
   jsPlugins: [...(cloudflare.jsPlugins ?? []), ...landmines.jsPlugins],

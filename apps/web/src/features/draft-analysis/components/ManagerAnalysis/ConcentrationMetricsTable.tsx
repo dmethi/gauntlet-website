@@ -108,16 +108,18 @@ export const ConcentrationMetricsTable = memo<ConcentrationMetricsTableProps>(({
                   <ChevronDown className="h-4 w-4 transition-transform group-open:rotate-180" />
                 </summary>
                 <DataListMetrics className="mt-1 grid-cols-2">
-                  {[
-                    ['Top 1', profile.concentration.top1_share],
-                    ['Top 2', profile.concentration.top2_share],
-                    ['Top 3', profile.concentration.top3_share],
-                    ['Top 4', profile.concentration.top4_share],
-                    ['Top 5', profile.concentration.top5_share],
-                  ].map(([label, value]) => (
-                    <DataListMetric key={label as string}>
+                  {(
+                    [
+                      ['Top 1', profile.concentration.top1_share],
+                      ['Top 2', profile.concentration.top2_share],
+                      ['Top 3', profile.concentration.top3_share],
+                      ['Top 4', profile.concentration.top4_share],
+                      ['Top 5', profile.concentration.top5_share],
+                    ] satisfies Array<[string, number]>
+                  ).map(([label, value]) => (
+                    <DataListMetric key={label}>
                       <DataListMetricLabel className="text-xs">{label}</DataListMetricLabel>
-                      <DataListMetricValue>{((value as number) * 100).toFixed(1)}%</DataListMetricValue>
+                      <DataListMetricValue>{(value * 100).toFixed(1)}%</DataListMetricValue>
                     </DataListMetric>
                   ))}
                 </DataListMetrics>

@@ -30,7 +30,9 @@ interface CentralWaiverTableProps {
   readonly data: WaiverAnalysisData;
 }
 
-type SortField = 'playerName' | 'week' | 'faabBid' | 'excessSpend' | 'competition' | 'crossLeagueDelta';
+const SORT_FIELDS = ['playerName', 'week', 'faabBid', 'excessSpend', 'competition', 'crossLeagueDelta'] as const;
+type SortField = (typeof SORT_FIELDS)[number];
+const isSortField = (value: string): value is SortField => SORT_FIELDS.some((field) => field === value);
 
 export const CentralWaiverTable = memo<CentralWaiverTableProps>((props) => {
   const { data } = props;
@@ -59,10 +61,9 @@ export const CentralWaiverTable = memo<CentralWaiverTableProps>((props) => {
 
     allWaiverTransactions.forEach((txn) => {
       const key = `${txn.playerId}-${txn.week}`;
-      if (!map.has(key)) {
-        map.set(key, new Map());
-      }
-      map.get(key)!.set(txn.leagueId, txn);
+      const byLeague = map.get(key) ?? new Map<string, WaiverTransaction>();
+      byLeague.set(txn.leagueId, txn);
+      map.set(key, byLeague);
     });
 
     return map;
@@ -251,7 +252,12 @@ export const CentralWaiverTable = memo<CentralWaiverTableProps>((props) => {
         </div>
 
         <div className="grid grid-cols-[1fr_44px] gap-2 pt-3 sm:hidden">
-          <Select value={sortField} onValueChange={(value) => setSortField(value as SortField)}>
+          <Select
+            value={sortField}
+            onValueChange={(value) => {
+              if (isSortField(value)) setSortField(value);
+            }}
+          >
             <SelectTrigger className="h-11" aria-label="Sort waiver activity">
               <SelectValue />
             </SelectTrigger>

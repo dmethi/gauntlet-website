@@ -1,4 +1,5 @@
 import { median, standardDeviation } from '@/shared/utils/stats/medians';
+import { findOrThrow } from './data-guards';
 
 export interface RankingLeague {
   leagueId: string;
@@ -172,7 +173,7 @@ export const buildLeagueRankings = (league: RankingLeague, players: PlayerLookup
       baselines.push({
         week: week.week,
         position,
-        value: replacement.get(position)!,
+        value: median(values),
         benchCount: values.length,
       });
     }
@@ -249,7 +250,11 @@ export const buildLeagueRankings = (league: RankingLeague, players: PlayerLookup
   });
   const teamOutliers = league.teams.map((team) => {
     const teamKey = `${league.leagueId}:${team.rosterId}`;
-    const scores = weeks.map((week) => week.teams.find((row) => row.rosterId === team.rosterId)!.score);
+    const scores = weeks.map(
+      (week) =>
+        findOrThrow(week.teams, (row) => row.rosterId === team.rosterId, `week ${week.week} roster ${team.rosterId}`)
+          .score,
+    );
     const total = scores.reduce((sum, score) => sum + score, 0);
     const mean = total / scores.length;
     const leader = [...(allStartedPoints.get(teamKey) ?? [])].sort((a, b) => b[1] - a[1])[0];

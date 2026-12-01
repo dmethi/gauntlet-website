@@ -82,9 +82,7 @@ export const CrossLeaguePriceDiff = memo<CrossLeaguePriceDiffProps>(({ analytics
         if (typeof aValue === 'string' && typeof bValue === 'string') {
           return sortConfig.direction === 'asc' ? aValue.localeCompare(bValue) : bValue.localeCompare(aValue);
         } else {
-          return sortConfig.direction === 'asc'
-            ? (aValue as number) - (bValue as number)
-            : (bValue as number) - (aValue as number);
+          return sortConfig.direction === 'asc' ? Number(aValue) - Number(bValue) : Number(bValue) - Number(aValue);
         }
       });
     } else {

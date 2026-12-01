@@ -151,38 +151,38 @@ describe('calculations', () => {
 
   describe('formatRecord', () => {
     it('should format score records with pts suffix', () => {
-      const record = { category: 'highest_team_points', value: 150.5 } as any;
+      const record = { category: 'highest_team_points', value: 150.5 };
       const formatted = formatRecord(record);
       expect(formatted).toContain('150');
       expect(formatted).toContain('pts');
     });
 
     it('should handle records with unknown categories', () => {
-      const record = { category: 'unknown_category', value: 100 } as any;
+      const record = { category: 'unknown_category', value: 100 };
       const formatted = formatRecord(record);
       expect(formatted).toBe('100');
     });
 
     it('should format integer scores', () => {
-      const record = { category: 'highest_team_points', value: 150 } as any;
+      const record = { category: 'highest_team_points', value: 150 };
       const formatted = formatRecord(record);
       expect(formatted).toContain('150');
     });
 
     it('should format decimal values', () => {
-      const record = { category: 'highest_team_points', value: 150.75 } as any;
+      const record = { category: 'highest_team_points', value: 150.75 };
       const formatted = formatRecord(record);
       expect(formatted).toContain('150.75');
     });
 
     it('should format zero values', () => {
-      const record = { category: 'highest_team_points', value: 0 } as any;
+      const record = { category: 'highest_team_points', value: 0 };
       const formatted = formatRecord(record);
       expect(formatted).toContain('0');
     });
 
     it('should format very large numbers', () => {
-      const record = { category: 'highest_team_points', value: 9999.99 } as any;
+      const record = { category: 'highest_team_points', value: 9999.99 };
       const formatted = formatRecord(record);
       expect(formatted).toContain('9999');
     });

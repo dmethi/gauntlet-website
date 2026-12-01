@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import type { ScheduleAnalysisProps, TeamData } from '@/features/stats/types';
-import type { PlainStatsDataset } from '@/shared/utils/stats';
 import {
   buildScheduleMatrix,
   calculateHypotheticalSummary,
@@ -29,6 +28,8 @@ const createTeam = (overrides: Partial<TeamData> & { key: string }): [string, Te
   ];
 };
 
+const noPositionPoints = { QB: 0, RB: 0, WR: 0, TE: 0, DEF: 0 };
+
 const createDataset = (entries: ScheduleAnalysisProps['allTeamEntries']): ScheduleAnalysisProps => ({
   allTeamEntries: entries,
   dataset: {
@@ -41,11 +42,11 @@ const createDataset = (entries: ScheduleAnalysisProps['allTeamEntries']): Schedu
     weeklyPlayerData: {},
     weeklyMedians: {},
     weeklyAverages: {
-      1: { teamScores: 120, opponentScores: 118, positions: {} },
-      2: { teamScores: 122, opponentScores: 119, positions: {} },
-      3: { teamScores: 123, opponentScores: 118, positions: {} },
+      1: { teamScores: 120, opponentScores: 118, positions: noPositionPoints },
+      2: { teamScores: 122, opponentScores: 119, positions: noPositionPoints },
+      3: { teamScores: 123, opponentScores: 118, positions: noPositionPoints },
     },
-  } as PlainStatsDataset,
+  },
 });
 
 describe('ScheduleAnalysis utils', () => {

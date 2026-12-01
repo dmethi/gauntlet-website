@@ -3,6 +3,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Bar, BarChart, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { colors } from '@/lib/colors';
 import { mean, median } from '@/shared/utils/stats';
+import { findTooltipRow } from './tooltip-row';
 import type { TeamData, TrendsViewProps } from '@/features/stats';
 
 interface ConsistencyRow {
@@ -93,11 +94,10 @@ export const TeamConsistencyAnalysis = ({ allTeamEntries }: Pick<TrendsViewProps
               />
               <Tooltip
                 content={({ active, payload }) => {
-                  if (!active || !payload?.length) {
+                  const row = active ? findTooltipRow(data, payload) : undefined;
+                  if (!row) {
                     return null;
                   }
-
-                  const row = payload[0].payload as ConsistencyRow;
 
                   return (
                     <div className="min-w-[280px] rounded-lg border border-border bg-popover p-4 text-popover-foreground shadow-xl">

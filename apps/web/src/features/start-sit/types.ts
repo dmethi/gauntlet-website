@@ -3,6 +3,10 @@
  * Types for lineup decision quality and efficiency metrics
  */
 
+import type { SleeperStatsById } from '@/lib/sleeper/schemas';
+
+type StatLine = SleeperStatsById[string];
+
 /**
  * Position-level breakdown of start/sit decisions
  */
@@ -16,6 +20,34 @@ export interface PositionBreakdown {
 }
 
 /**
+ * A player's projected and actual points for one week
+ */
+interface ScoredPlayer {
+  playerId: string;
+  projectedPoints: number;
+  actualPoints: number;
+}
+
+/**
+ * The best option for a lineup slot: the started player or an alternative
+ */
+interface OptimalChoice extends ScoredPlayer {
+  adjustedActualPoints: number;
+  source: AlternativeSource | 'selected';
+}
+
+/**
+ * One lineup slot decision, without the position weight
+ */
+export type LineupDecision = Omit<DecisionDetail, 'weight'>;
+
+interface RosterContextPlayer {
+  player: ScoredPlayer;
+  pointsScored: number;
+  wasAlternativeFor: string[];
+}
+
+/**
  * Context about a manager's roster for a specific week
  */
 export interface RosterContext {
@@ -25,12 +57,12 @@ export interface RosterContext {
   week: number;
   startingLineup: Array<{
     position: string;
-    player: any; // TODO: Replace with proper Player type from @gauntlet/types
+    player: ScoredPlayer;
     pointsScored: number;
   }>;
-  benchPlayers: any[]; // TODO: Replace with proper Player type
-  waiverAlternatives: any[]; // TODO: Replace with proper Player type
-  decisions: any[];
+  benchPlayers: RosterContextPlayer[];
+  waiverAlternatives: Array<RosterContextPlayer & { adjustedPoints: number }>;
+  decisions: LineupDecision[];
 }
 
 /**
@@ -40,7 +72,7 @@ export interface ManagerEfficiency {
   managerId: string;
   managerName: string;
   leagueId: string;
-  decisions: any[];
+  decisions: LineupDecision[];
   overallDecisionRate: number;
   overallEfficiencyRate: number;
   weightedDecisionScore: number;
@@ -57,19 +89,9 @@ export interface DecisionDetail {
   leagueId: string;
   week: number;
   position: string;
-  selectedPlayer: {
-    playerId: string;
-    projectedPoints: number;
-    actualPoints: number;
-  };
-  alternatives: Array<{
-    playerId: string;
-    projectedPoints: number;
-    actualPoints: number;
-    adjustedActualPoints: number;
-    source: 'bench' | 'waiver';
-  }>;
-  optimalPlayer: any;
+  selectedPlayer: ScoredPlayer;
+  alternatives: Array<ScoredPlayer & { adjustedActualPoints: number; source: AlternativeSource }>;
+  optimalPlayer: OptimalChoice;
   pointsLeft: number;
   weight: number;
   // For risky decisions
@@ -113,8 +135,8 @@ export interface PlayerProjection {
   playerId: string;
   projectedPoints: number;
   actualPoints: number;
-  rawProjection: any;
-  rawStats: any;
+  rawProjection: StatLine;
+  rawStats: StatLine;
 }
 
 /**
@@ -187,7 +209,7 @@ export interface StartSitDataDetailed {
   managerEfficiencies: ManagerEfficiencyDetailed[];
   worstDecisions: Array<PositionDecision & { weight: number }>;
   bestRiskyDecisions: Array<PositionDecision & { weight: number }>;
-  rosterContext: any[];
+  rosterContext: RosterContext[];
   leagueStats: {
     totalDecisions: number;
     avgWeightedScore: number;

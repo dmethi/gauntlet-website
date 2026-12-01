@@ -8,6 +8,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { AlertCircle, Info, RefreshCw, Zap } from 'lucide-react';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import type { SimulationData } from '@/features/matchups/types';
+import { simulateResponseSchema, simulationDataSchema } from '@/features/matchups/api-schemas';
 import { SimulationSummary } from './SimulationSummary';
 import { ScoreRangesDisplay } from './ScoreRangesDisplay';
 import { WinMarginCalculator } from './WinMarginCalculator';
@@ -31,13 +32,13 @@ const fetchSimulationData = async (leagueId: string, week: number, matchupId: nu
     throw new Error(`Failed to fetch simulation: ${response.status}`);
   }
 
-  const data = await response.json();
+  const data = simulateResponseSchema.parse(await response.json());
 
   if (!data.success) {
     throw new Error(data.error || 'Simulation failed');
   }
 
-  return data.simulation;
+  return simulationDataSchema.parse(data.simulation);
 };
 
 /**

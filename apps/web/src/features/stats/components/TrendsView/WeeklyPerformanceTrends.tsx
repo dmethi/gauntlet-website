@@ -52,16 +52,16 @@ const useWeeklyPerformanceRows = (
       const weekRanks = rank(weekScores);
 
       weekTeams.forEach((team, index) => {
-        if (!weeklyRankings.has(team.key)) {
-          weeklyRankings.set(team.key, {
+        let ranking = weeklyRankings.get(team.key);
+        if (!ranking) {
+          ranking = {
             teamInfo: team.teamInfo,
             weeklyRanks: [],
             weeklyScores: [],
             trend: 'steady',
-          });
+          };
+          weeklyRankings.set(team.key, ranking);
         }
-
-        const ranking = weeklyRankings.get(team.key)!;
         ranking.weeklyRanks.push(weekRanks[index]);
         ranking.weeklyScores.push(team.weekScore);
       });

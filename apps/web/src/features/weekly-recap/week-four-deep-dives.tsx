@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import snapshot from './week-four-deep-dive-data.json';
 import styles from './week-four-deep-dives.module.css';
+import { findOrThrow } from './data-guards';
 
 type Team = (typeof snapshot.teams)[number];
 type Game = (typeof snapshot.games)[number];
@@ -8,13 +9,13 @@ type Game = (typeof snapshot.games)[number];
 const format = (value: number) => value.toFixed(2);
 
 const matchupHref = (game: Game) => {
-  const leagueIds = {
-    Throne: '1387520086092312576',
-    Keep: '1387520168866885632',
-    Forge: '1387520236663615488',
-  } as const;
+  const leagueIds = new Map([
+    ['Throne', '1387520086092312576'],
+    ['Keep', '1387520168866885632'],
+    ['Forge', '1387520236663615488'],
+  ]);
 
-  return `/matchups/${leagueIds[game.league as keyof typeof leagueIds]}/${game.week}/${game.matchupId}`;
+  return `/matchups/${leagueIds.get(game.league)}/${game.week}/${game.matchupId}`;
 };
 
 export const rankScheduleLuck = (teams: Team[]) => ({
@@ -108,8 +109,12 @@ const GameLine = ({
 export const WeekFourDeepDives = () => {
   const { luckiest, unluckiest } = rankScheduleLuck(snapshot.teams);
   const { thrillers, finishes } = rankGames(snapshot.games);
-  const gibuttersnaps = snapshot.teams.find((team) => team.league === 'Forge' && team.rosterId === 5)!;
-  const harry = snapshot.teams.find((team) => team.league === 'Keep' && team.rosterId === 5)!;
+  const gibuttersnaps = findOrThrow(
+    snapshot.teams,
+    (team) => team.league === 'Forge' && team.rosterId === 5,
+    'Forge roster 5',
+  );
+  const harry = findOrThrow(snapshot.teams, (team) => team.league === 'Keep' && team.rosterId === 5, 'Keep roster 5');
 
   return (
     <div className={styles.supplement}>

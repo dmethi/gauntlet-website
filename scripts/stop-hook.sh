@@ -19,16 +19,6 @@ if [[ -n "$config" ]]; then
   problems+=$'Lint/format/type config changed. Tell Dhruv explicitly what changed and why; never loosen a rule to make findings pass:\n'"$config"$'\n\n'
 fi
 
-# The ratchet list in oxlint.config.ts turns rules off per path. Paths may only be removed.
-ratchet_paths() { sed -n '/^const ratchetPending = \[/,/^\];/p' | grep -E "^[[:space:]]+'" | sort -u; }
-if git cat-file -e "$base:oxlint.config.ts" 2>/dev/null \
-  && git show "$base:oxlint.config.ts" | grep -q '^const ratchetPending'; then
-  ratchet_added="$(comm -13 <(git show "$base:oxlint.config.ts" | ratchet_paths) <(ratchet_paths < oxlint.config.ts))"
-  if [[ -n "$ratchet_added" ]]; then
-    problems+=$'Paths were added to the oxlint ratchet list. Remove paths only; never add one:\n'"$ratchet_added"$'\n\n'
-  fi
-fi
-
 run() {
   local out
   if ! out="$("$@" 2>&1)"; then problems+="\$ $*"$'\n'"$(tail -40 <<<"$out")"$'\n\n'; fi

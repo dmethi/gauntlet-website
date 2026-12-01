@@ -219,14 +219,16 @@ export const detectAllSwings = (
 /**
  * Determine which team benefited from a swing
  */
-export const getSwingBeneficiary = (swing: SwingPoint): 'teamA' | 'teamB' => {
+export const getSwingBeneficiary = (swing: Pick<SwingPoint, 'winProbChange'>): 'teamA' | 'teamB' => {
   return swing.winProbChange > 0 ? 'teamA' : 'teamB';
 };
 
 /**
  * Get primary driver of a swing (score vs projection change)
  */
-export const getSwingDriver = (swing: SwingPoint): 'scoreA' | 'scoreB' | 'projectionA' | 'projectionB' | 'mixed' => {
+export const getSwingDriver = (
+  swing: Pick<SwingPoint, 'scoreChangeA' | 'scoreChangeB' | 'projectionChangeA' | 'projectionChangeB'>,
+): 'scoreA' | 'scoreB' | 'projectionA' | 'projectionB' | 'mixed' => {
   const absScoreA = Math.abs(swing.scoreChangeA);
   const absScoreB = Math.abs(swing.scoreChangeB);
   const absProjA = Math.abs(swing.projectionChangeA);

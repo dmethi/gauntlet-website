@@ -3,7 +3,7 @@
  */
 
 import type { HallOfFameCategory } from '@/features/hall-of-fame/types';
-import type { EnhancedMatchup, RollingWindowData, SeasonalData } from './aggregations';
+import type { EnhancedMatchup } from '@/features/hall-of-fame/types';
 import { ALL_HALL_OF_FAME_CATEGORIES } from './categories';
 
 /**
@@ -500,7 +500,8 @@ const WIN_PROBABILITY_CATEGORIES: HallOfFameCategory[] = [
 
 /**
  * C. ROLLING WINDOWS - TEAM SUBJECT
- * Aggregated stats over multiple weeks
+ * Aggregated stats over multiple weeks. calculateValue sees one matchup at a
+ * time, so it yields no record here; findBestRollingWindows ranks these.
  */
 const ROLLING_WINDOW_CATEGORIES: HallOfFameCategory[] = [
   {
@@ -510,10 +511,7 @@ const ROLLING_WINDOW_CATEGORIES: HallOfFameCategory[] = [
     group: 'rolling_windows',
     type: 'highest',
     scope: 'rolling',
-    calculateValue: (data: RollingWindowData) => {
-      // Use windowSize === 3 and totalPoints
-      return data.windowSize === 3 ? data.totalPoints : null;
-    },
+    calculateValue: () => null,
     formatValue: (value) => `${value.toFixed(2)} pts (3 weeks)`,
   },
   {
@@ -523,9 +521,7 @@ const ROLLING_WINDOW_CATEGORIES: HallOfFameCategory[] = [
     group: 'rolling_windows',
     type: 'lowest',
     scope: 'rolling',
-    calculateValue: (data: RollingWindowData) => {
-      return data.windowSize === 3 ? data.totalPoints : null;
-    },
+    calculateValue: () => null,
     formatValue: (value) => `${value.toFixed(2)} pts (3 weeks)`,
   },
   {
@@ -535,9 +531,7 @@ const ROLLING_WINDOW_CATEGORIES: HallOfFameCategory[] = [
     group: 'rolling_windows',
     type: 'highest',
     scope: 'rolling',
-    calculateValue: (data: RollingWindowData) => {
-      return data.aboveMedianCount || null;
-    },
+    calculateValue: () => null,
     formatValue: (value) => `${value} weeks`,
   },
   {
@@ -547,16 +541,15 @@ const ROLLING_WINDOW_CATEGORIES: HallOfFameCategory[] = [
     group: 'rolling_windows',
     type: 'highest',
     scope: 'rolling',
-    calculateValue: (data: RollingWindowData) => {
-      return data.belowMedianCount || null;
-    },
+    calculateValue: () => null,
     formatValue: (value) => `${value} weeks`,
   },
 ];
 
 /**
  * D. SEASONAL - TEAM SUBJECT
- * Full season aggregated stats
+ * Full season aggregated stats. calculateValue sees one matchup at a time, so
+ * it yields no record here; findSeasonalRecords ranks these.
  */
 const SEASONAL_CATEGORIES: HallOfFameCategory[] = [
   {
@@ -566,9 +559,7 @@ const SEASONAL_CATEGORIES: HallOfFameCategory[] = [
     group: 'seasonal',
     type: 'highest',
     scope: 'seasonal',
-    calculateValue: (data: SeasonalData) => {
-      return data.totalPoints || null;
-    },
+    calculateValue: () => null,
     formatValue: (value) => `${value.toFixed(2)} pts`,
   },
   {
@@ -578,9 +569,7 @@ const SEASONAL_CATEGORIES: HallOfFameCategory[] = [
     group: 'seasonal',
     type: 'highest',
     scope: 'seasonal',
-    calculateValue: (data: SeasonalData) => {
-      return data.wins || null;
-    },
+    calculateValue: () => null,
     formatValue: (value) => `${value} wins`,
   },
   {
@@ -590,9 +579,7 @@ const SEASONAL_CATEGORIES: HallOfFameCategory[] = [
     group: 'seasonal',
     type: 'highest',
     scope: 'seasonal',
-    calculateValue: (data: SeasonalData) => {
-      return data.luckDelta || null;
-    },
+    calculateValue: () => null,
     formatValue: (value) => `+${value.toFixed(2)} luck`,
   },
   {
@@ -602,9 +589,7 @@ const SEASONAL_CATEGORIES: HallOfFameCategory[] = [
     group: 'seasonal',
     type: 'lowest',
     scope: 'seasonal',
-    calculateValue: (data: SeasonalData) => {
-      return data.luckDelta || null;
-    },
+    calculateValue: () => null,
     formatValue: (value) => `${value.toFixed(2)} luck`,
   },
   {
@@ -614,9 +599,7 @@ const SEASONAL_CATEGORIES: HallOfFameCategory[] = [
     group: 'seasonal',
     type: 'highest',
     scope: 'seasonal',
-    calculateValue: (data: SeasonalData) => {
-      return data.totalDonuts || null;
-    },
+    calculateValue: () => null,
     formatValue: (value) => `${value} donuts`,
   },
   {
@@ -626,9 +609,7 @@ const SEASONAL_CATEGORIES: HallOfFameCategory[] = [
     group: 'seasonal',
     type: 'highest',
     scope: 'seasonal',
-    calculateValue: (data: SeasonalData) => {
-      return data.longestWinStreak || null;
-    },
+    calculateValue: () => null,
     formatValue: (value) => `${value} straight wins`,
   },
   {
@@ -638,9 +619,7 @@ const SEASONAL_CATEGORIES: HallOfFameCategory[] = [
     group: 'seasonal',
     type: 'highest',
     scope: 'seasonal',
-    calculateValue: (data: SeasonalData) => {
-      return data.longestLosingStreak || null;
-    },
+    calculateValue: () => null,
     formatValue: (value) => `${value} straight losses`,
   },
 ];

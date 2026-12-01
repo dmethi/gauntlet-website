@@ -6,6 +6,7 @@
 
 import { useQuery } from '@tanstack/react-query';
 import type { SeasonalAggregatesResponse } from '@/shared/types/api';
+import { fetchParsed, seasonalAggregatesResponseSchema } from './schemas';
 
 /**
  * Options for useSeasonAggregates hook
@@ -40,11 +41,12 @@ export const useSeasonAggregates = (leagueId?: string, season?: string, options?
 
   return useQuery<SeasonalAggregatesResponse>({
     queryKey: ['seasonal', leagueId, season],
-    queryFn: async (): Promise<SeasonalAggregatesResponse> => {
-      const res = await fetch(`/api/rollups/${leagueId}/${season}`);
-      if (!res.ok) throw new Error('Failed to fetch seasonal aggregates');
-      return res.json();
-    },
+    queryFn: (): Promise<SeasonalAggregatesResponse> =>
+      fetchParsed(
+        `/api/rollups/${leagueId}/${season}`,
+        seasonalAggregatesResponseSchema,
+        'Failed to fetch seasonal aggregates',
+      ),
     enabled: enabled && !!leagueId && !!season,
     staleTime: 10 * 60 * 1000, // 10 minutes
     gcTime: 60 * 60 * 1000, // 1 hour

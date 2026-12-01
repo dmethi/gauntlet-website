@@ -41,22 +41,24 @@ vi.mock('@/app/stats/utils/computeTransactionGradesForStatsHub', () => ({
 }));
 
 vi.mock('./utils', () => ({
-  assignLetterGrades: vi.fn((transactions) =>
-    transactions.map((txn: any) => ({
+  assignLetterGrades: vi.fn((transactions: Array<{ score: number }>) =>
+    transactions.map((txn) => ({
       ...txn,
       letterGrade: txn.score > 10 ? 'A' : txn.score > 0 ? 'B' : 'F',
     })),
   ),
 }));
 
+const fetchMock = vi.fn();
+
 describe('useTransactionAnalysisModel', () => {
   beforeEach(() => {
-    global.fetch = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
     vi.clearAllMocks();
   });
 
   it('initializes in loading state', () => {
-    (global.fetch as any).mockImplementation(() => new Promise(() => {})); // Never resolves
+    fetchMock.mockImplementation(() => new Promise(() => {})); // Never resolves
 
     const { result } = renderHook(() => useTransactionAnalysisModel(5));
 
@@ -87,7 +89,7 @@ describe('useTransactionAnalysisModel', () => {
       ],
     };
 
-    (global.fetch as any).mockImplementation((url: string) => {
+    fetchMock.mockImplementation((url: string) => {
       if (url.includes('/api/league/teams')) {
         return Promise.resolve({
           ok: true,
@@ -120,7 +122,7 @@ describe('useTransactionAnalysisModel', () => {
   });
 
   it('scopes team and transaction requests to the selected 2026 season', async () => {
-    (global.fetch as any).mockImplementation((url: string) => {
+    fetchMock.mockImplementation((url: string) => {
       if (url.includes('/api/league/teams')) {
         return Promise.resolve({ ok: true, json: async () => ({ teams: [] }) });
       }
@@ -134,7 +136,7 @@ describe('useTransactionAnalysisModel', () => {
 
     await waitFor(() => expect(result.current.transactionsProcessed).toBe(true));
 
-    const requestedUrls = (global.fetch as any).mock.calls.map(([url]: [string]) => url);
+    const requestedUrls = fetchMock.mock.calls.map(([url]: [string]) => url);
     expect(requestedUrls).toContain('/api/league/teams?season=2026');
     getLeaguesForSeason('2026').forEach((league) => {
       expect(requestedUrls).toContain(`/api/league/${league.id}/transactions`);
@@ -144,7 +146,7 @@ describe('useTransactionAnalysisModel', () => {
   it('handles team loading errors gracefully', async () => {
     const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
 
-    (global.fetch as any).mockImplementation((url: string) => {
+    fetchMock.mockImplementation((url: string) => {
       if (url.includes('/api/league/teams')) {
         return Promise.reject(new Error('Team fetch failed'));
       }
@@ -194,14 +196,32 @@ describe('useTransactionAnalysisModel', () => {
     };
 
     const mockTransactionsAFC = {
-      data: [{ id: 'txn1', type: 'add', adds: { player1: 1 }, week: 3 }],
+      data: [
+        {
+          id: 'txn1',
+          type: 'free_agent',
+          status: 'complete',
+          createdAt: '2025-09-20T12:00:00.000Z',
+          rosterIds: [1],
+          adds: [{ rosterId: 1, players: [{ id: 'player1', fullName: 'Player One', position: 'RB' }] }],
+        },
+      ],
     };
 
     const mockTransactionsNFC = {
-      data: [{ id: 'txn2', type: 'add', adds: { player2: 2 }, week: 4 }],
+      data: [
+        {
+          id: 'txn2',
+          type: 'free_agent',
+          status: 'complete',
+          createdAt: '2025-09-27T12:00:00.000Z',
+          rosterIds: [2],
+          adds: [{ rosterId: 2, players: [{ id: 'player2', fullName: 'Player Two', position: 'RB' }] }],
+        },
+      ],
     };
 
-    (global.fetch as any).mockImplementation((url: string) => {
+    fetchMock.mockImplementation((url: string) => {
       if (url.includes('/api/league/teams')) {
         return Promise.resolve({
           ok: true,
@@ -234,7 +254,7 @@ describe('useTransactionAnalysisModel', () => {
   });
 
   it('assigns letter grades to transactions', async () => {
-    (global.fetch as any).mockImplementation((url: string) => {
+    fetchMock.mockImplementation((url: string) => {
       if (url.includes('/api/league/teams')) {
         return Promise.resolve({
           ok: true,
@@ -263,7 +283,7 @@ describe('useTransactionAnalysisModel', () => {
   });
 
   it('sorts transactions by score descending', async () => {
-    (global.fetch as any).mockImplementation((url: string) => {
+    fetchMock.mockImplementation((url: string) => {
       if (url.includes('/api/league/teams')) {
         return Promise.resolve({
           ok: true,
@@ -291,12 +311,12 @@ describe('useTransactionAnalysisModel', () => {
   });
 
   it('updates loading step during processing', async () => {
-    let resolveTeams: any;
-    const teamsPromise = new Promise((resolve) => {
+    let resolveTeams: (() => void) | undefined;
+    const teamsPromise = new Promise<void>((resolve) => {
       resolveTeams = resolve;
     });
 
-    (global.fetch as any).mockImplementation((url: string) => {
+    fetchMock.mockImplementation((url: string) => {
       if (url.includes('/api/league/teams')) {
         return teamsPromise.then(() => ({
           ok: true,
@@ -316,7 +336,7 @@ describe('useTransactionAnalysisModel', () => {
 
     expect(result.current.loadingStep).toBe('Loading team information from all leagues...');
 
-    resolveTeams();
+    resolveTeams?.();
 
     await waitFor(() => {
       expect(result.current.loading).toBe(false);
@@ -326,7 +346,7 @@ describe('useTransactionAnalysisModel', () => {
   it('handles transaction processing errors for individual leagues', async () => {
     const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
 
-    (global.fetch as any).mockImplementation((url: string) => {
+    fetchMock.mockImplementation((url: string) => {
       if (url.includes('/api/league/teams')) {
         return Promise.resolve({
           ok: true,
@@ -361,7 +381,7 @@ describe('useTransactionAnalysisModel', () => {
   });
 
   it('cancels loading on unmount', async () => {
-    (global.fetch as any).mockImplementation(() => new Promise(() => {})); // Never resolves
+    fetchMock.mockImplementation(() => new Promise(() => {})); // Never resolves
 
     const { unmount } = renderHook(() => useTransactionAnalysisModel(5));
 
@@ -375,7 +395,7 @@ describe('useTransactionAnalysisModel', () => {
     // debugLog (lib/debug-log.ts) logs via console.warn, not console.log.
     const consoleLogSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
 
-    (global.fetch as any).mockImplementation((url: string) => {
+    fetchMock.mockImplementation((url: string) => {
       if (url.includes('/api/league/teams')) {
         return Promise.resolve({
           ok: true,

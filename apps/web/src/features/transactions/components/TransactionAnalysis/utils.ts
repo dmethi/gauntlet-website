@@ -11,6 +11,9 @@ import type { GradeTxn } from '@/features/transactions/types';
  */
 export const GRADE_ORDER = { 'A+': 6, A: 5, B: 4, C: 3, D: 2, F: 1 } as const;
 
+// GradeTxn.grade is a plain string, so look grades up by any string.
+const GRADE_RANK = new Map<string, number>(Object.entries(GRADE_ORDER));
+
 /**
  * Letter grade type
  */
@@ -95,7 +98,7 @@ export const compareTransactions = (a: GradeTxn, b: GradeTxn, sortBy: SortBy): n
   }
 
   if (sortBy === 'grade') {
-    return (GRADE_ORDER[a.grade as LetterGrade] || 0) - (GRADE_ORDER[b.grade as LetterGrade] || 0);
+    return (GRADE_RANK.get(a.grade) || 0) - (GRADE_RANK.get(b.grade) || 0);
   }
 
   if (sortBy === 'date') {

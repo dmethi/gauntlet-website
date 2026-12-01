@@ -80,10 +80,9 @@ export const findTopMovers = (allTransactions: WaiverTransaction[], limit = 50):
   const playerMap = new Map<string, WaiverTransaction[]>();
 
   allTransactions.forEach((txn) => {
-    if (!playerMap.has(txn.playerId)) {
-      playerMap.set(txn.playerId, []);
-    }
-    playerMap.get(txn.playerId)!.push(txn);
+    const playerTxns = playerMap.get(txn.playerId) ?? [];
+    playerTxns.push(txn);
+    playerMap.set(txn.playerId, playerTxns);
   });
 
   // Build movement records for all players

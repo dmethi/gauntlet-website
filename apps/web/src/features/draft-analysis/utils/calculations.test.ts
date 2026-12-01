@@ -13,7 +13,6 @@ import {
   inferStarters,
   kMeansCluster,
 } from './calculations';
-import type { MockDraft } from '@/lib/draft-generator';
 
 // ============================================================================
 // Test Data Helpers
@@ -26,20 +25,20 @@ const createMockPlayer = (id: string, name: string, position: string, aav: numbe
   aav,
 });
 
-const createMockPick = (player: any, actualPrice: number) => ({
+const createMockPick = (player: ReturnType<typeof createMockPlayer>, actualPrice: number) => ({
   player,
   actualPrice,
 });
 
-const createMockTeam = (teamName: string, picks: any[]) => ({
+const createMockTeam = (teamName: string, picks: Array<ReturnType<typeof createMockPick>>) => ({
   teamName,
   picks,
   totalSpent: picks.reduce((sum, p) => sum + p.actualPrice, 0),
 });
 
-const createMockDraft = (name: string, teams: any[]): MockDraft => ({
+const createMockDraft = (name: string, teams: Array<ReturnType<typeof createMockTeam>>) => ({
   name,
-  teams: teams as any,
+  teams,
   totalBudget: 0,
   playersPerTeam: 0,
 });

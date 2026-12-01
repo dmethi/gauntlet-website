@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { MatchupChartPanel } from './matchup-chart-panel';
 import type { HistoricalReceipt, ResolvedTeamLabels, WeekOneMatchup, WeekOneRecap } from './types';
 import styles from './week-one-recap.module.css';
+import { findOrThrow, toPair } from './data-guards';
 
 const score = (value: number) => value.toFixed(2);
 const percent = (value: number) => `${Math.round(value * 100)}%`;
@@ -11,10 +12,13 @@ const getLabel = (labels: ResolvedTeamLabels, leagueId: string, rosterId: number
   labels[`${leagueId}:${rosterId}`] ?? fallback;
 
 const matchupLabels = (matchup: WeekOneMatchup, labels: ResolvedTeamLabels) =>
-  matchup.teams.map((team) => ({
-    rosterId: team.rosterId,
-    label: getLabel(labels, matchup.leagueId, team.rosterId, team.fallbackLabel),
-  })) as [{ rosterId: number; label: string }, { rosterId: number; label: string }];
+  toPair(
+    matchup.teams.map((team) => ({
+      rosterId: team.rosterId,
+      label: getLabel(labels, matchup.leagueId, team.rosterId, team.fallbackLabel),
+    })),
+    'teams',
+  );
 
 const ScoringDistribution = ({ report }: { report: WeekOneRecap }) => {
   const scores = report.leagues.flatMap((league) =>
@@ -84,8 +88,8 @@ const OpeningLineLedger = ({ report, labels }: { report: WeekOneRecap; labels: R
     .flatMap((league) => league.matchups.map((matchup) => ({ league, matchup })))
     .filter(({ matchup }) => matchup.winnerRosterId !== matchup.openingFavoriteRosterId)
     .map(({ league, matchup }) => {
-      const winner = matchup.teams.find((team) => team.rosterId === matchup.winnerRosterId)!;
-      const loser = matchup.teams.find((team) => team.rosterId !== matchup.winnerRosterId)!;
+      const winner = findOrThrow(matchup.teams, (team) => team.rosterId === matchup.winnerRosterId, 'winner');
+      const loser = findOrThrow(matchup.teams, (team) => team.rosterId !== matchup.winnerRosterId, 'loser');
       return {
         league: league.shortName,
         winner: getLabel(labels, matchup.leagueId, winner.rosterId, winner.fallbackLabel),
@@ -136,8 +140,8 @@ const MatchupStory = ({
   week: number;
 }) => {
   const [teamOne, teamTwo] = matchupLabels(matchup, labels);
-  const winner = matchup.teams.find((team) => team.rosterId === matchup.winnerRosterId)!;
-  const loser = matchup.teams.find((team) => team.rosterId !== matchup.winnerRosterId)!;
+  const winner = findOrThrow(matchup.teams, (team) => team.rosterId === matchup.winnerRosterId, 'winner');
+  const loser = findOrThrow(matchup.teams, (team) => team.rosterId !== matchup.winnerRosterId, 'loser');
   const winnerName = getLabel(labels, matchup.leagueId, winner.rosterId, winner.fallbackLabel);
   const loserName = getLabel(labels, matchup.leagueId, loser.rosterId, loser.fallbackLabel);
 

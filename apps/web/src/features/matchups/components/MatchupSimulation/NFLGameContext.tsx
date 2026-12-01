@@ -13,8 +13,7 @@ interface NFLGameContextProps {
 export const NFLGameContext = memo<NFLGameContextProps>((props) => {
   const { simulationData } = props;
 
-  // Check if nflGameContext exists
-  const nflGameContext = (simulationData as any).nflGameContext;
+  const { nflGameContext } = simulationData;
   if (!nflGameContext) return null;
 
   return (
@@ -46,7 +45,7 @@ export const NFLGameContext = memo<NFLGameContextProps>((props) => {
         <div className="space-y-2">
           <div className="text-xs font-medium text-muted-foreground">Game States:</div>
           <div className="flex flex-wrap gap-2">
-            {nflGameContext.gameStates.map((state: any) => (
+            {nflGameContext.gameStates.map((state) => (
               <Badge
                 key={state.team}
                 variant={state.state === 'post' ? 'destructive' : state.state === 'in' ? 'default' : 'secondary'}
