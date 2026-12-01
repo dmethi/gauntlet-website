@@ -445,7 +445,7 @@ vercel --prod
 4. Test locally first:
    ```bash
    curl -X POST http://localhost:3000/api/cron/live-odds \
-     -H "Authorization: Bearer your-test-secret"
+     -H "Authorization: Bearer $CRON_SECRET"
    ```
 
 ### Database Connection Errors
