@@ -11,6 +11,8 @@ const buildTotals = (): TeamTotalsResult => ({
     avatar: undefined,
     leagueId: 'L1',
     rosterId: 1,
+    managerName: 'Manager Alpha',
+    ownerId: 'owner-1',
   },
   leagueId: 'L1',
   weeks: [1, 2, 3],

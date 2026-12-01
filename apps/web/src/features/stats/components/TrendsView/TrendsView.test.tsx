@@ -24,6 +24,8 @@ const createMockTeamEntry = (key: string, teamName: string): [string, TeamData] 
       leagueName: 'Test League',
       leagueId: 'league-1',
       rosterId: 1,
+      managerName: '',
+      ownerId: null,
     },
     teamScores: [
       { week: 1, value: 120 },

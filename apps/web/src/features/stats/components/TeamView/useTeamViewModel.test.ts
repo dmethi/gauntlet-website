@@ -12,6 +12,8 @@ const mockTeamEntry: [string, TeamData] = [
       leagueName: 'AFC',
       rosterId: 1,
       leagueId: 'league1',
+      managerName: '',
+      ownerId: null,
     },
     teamScores: [
       { week: 1, value: 120.5 },
@@ -32,6 +34,8 @@ const mockTeamEntry2: [string, TeamData] = [
       leagueName: 'NFC',
       rosterId: 2,
       leagueId: 'league1',
+      managerName: '',
+      ownerId: null,
     },
     teamScores: [{ week: 1, value: 105.0 }],
     opponentScores: [{ week: 1, value: 120.5 }],

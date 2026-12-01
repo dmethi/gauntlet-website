@@ -6,6 +6,10 @@ import { buildPositionRidgePlot, buildTeamRidgePlot } from './utils';
 const createTeamInfo = (teamName: string, leagueName = 'Premier League'): TeamInfo => ({
   teamName,
   leagueName,
+  leagueId: '',
+  rosterId: 0,
+  managerName: '',
+  ownerId: null,
 });
 
 describe('TrendsView ridge plot utilities', () => {

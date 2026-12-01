@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { PositionalTeamData, PositionData, TeamData, TeamInfo, TeamViewProps } from '@/features/stats/types';
 import type { PlainStatsDataset, TrackedPosition } from '@/shared/utils/stats';
 import { TeamView } from './TeamView';
-import { datasetPosition, datasetTeamInfo } from './test-dataset';
+import { datasetPosition } from './test-dataset';
 
 const trackedPositions: TrackedPosition[] = ['QB', 'RB', 'WR', 'TE', 'DEF'];
 
@@ -11,8 +11,10 @@ const createTeamInfo = (overrides: Partial<TeamInfo>): TeamInfo => ({
   teamName: overrides.teamName ?? 'Team',
   leagueName: overrides.leagueName ?? 'League',
   avatar: overrides.avatar,
-  leagueId: overrides.leagueId,
-  rosterId: overrides.rosterId,
+  leagueId: overrides.leagueId ?? '',
+  rosterId: overrides.rosterId ?? 0,
+  managerName: overrides.managerName ?? '',
+  ownerId: overrides.ownerId ?? null,
 });
 
 const createTeamData = (overrides: {
@@ -49,7 +51,7 @@ const buildDataset = (
   teams: entries.map(([key, data]) => [
     key,
     {
-      teamInfo: datasetTeamInfo(data.teamInfo),
+      teamInfo: data.teamInfo,
       teamScores: data.teamScores,
       opponentScores: data.opponentScores,
       seasonTotals: {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { ScheduleAnalysisProps, TeamData } from '@/features/stats/types';
+import type { ScheduleAnalysisProps, TeamData, TeamInfo } from '@/features/stats/types';
 import {
   buildScheduleMatrix,
   calculateHypotheticalSummary,
@@ -9,7 +9,9 @@ import {
   calculateWeeklyDifficulty,
 } from './utils';
 
-const createTeam = (overrides: Partial<TeamData> & { key: string }): [string, TeamData] => {
+const createTeam = (
+  overrides: Partial<Omit<TeamData, 'teamInfo'>> & { key: string; teamInfo?: Partial<TeamInfo> },
+): [string, TeamData] => {
   const { key, ...rest } = overrides;
   return [
     key,
@@ -18,8 +20,10 @@ const createTeam = (overrides: Partial<TeamData> & { key: string }): [string, Te
         teamName: rest.teamInfo?.teamName ?? `Team ${key}`,
         leagueName: rest.teamInfo?.leagueName ?? 'League',
         avatar: undefined,
-        leagueId: undefined,
-        rosterId: undefined,
+        leagueId: '',
+        rosterId: 0,
+        managerName: '',
+        ownerId: null,
       },
       teamScores: rest.teamScores ?? Array.from({ length: 3 }, (_, index) => ({ week: index + 1, value: 120 + index })),
       opponentScores:

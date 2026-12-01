@@ -25,6 +25,8 @@ const createMockTeamEntry = (key: string, teamName: string, leagueName: string):
       leagueName,
       leagueId: leagueName === 'AFC' ? 'afc-123' : 'nfc-456',
       rosterId: Number.parseInt(key.split('-')[1]),
+      managerName: '',
+      ownerId: null,
     },
     teamScores: [
       { week: 1, value: 120 },
