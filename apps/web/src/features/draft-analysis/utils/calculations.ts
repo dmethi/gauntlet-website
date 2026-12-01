@@ -12,7 +12,6 @@ import type {
   PlayerOverlap,
   PlayerOverlapAnalytics,
 } from '../types';
-import type { MockDraft } from '@/lib/draft-generator';
 
 // ============================================================================
 // Lineup Inference
@@ -40,14 +39,18 @@ interface StarterSplit<T extends PricedPick> {
   bench: T[];
 }
 
+const STARTER_POSITIONS = ['QB', 'RB', 'WR', 'TE', 'DEF'] as const;
+type StarterPosition = (typeof STARTER_POSITIONS)[number];
+const isStarterPosition = (position: string): position is StarterPosition =>
+  STARTER_POSITIONS.some((starter) => starter === position);
+
 export const inferStarters = <T extends PricedPick>(teamPicks: T[]): StarterSplit<T> => {
   const starters: T[] = [];
   const bench: T[] = [];
 
   // Positional requirements for starters
-  type PositionKey = 'QB' | 'RB' | 'WR' | 'TE' | 'DEF' | 'FLEX';
-  const requirements: Record<PositionKey, number> = { QB: 1, RB: 2, WR: 2, TE: 1, DEF: 1, FLEX: 2 };
-  const filled: Record<'QB' | 'RB' | 'WR' | 'TE' | 'DEF', number> = {
+  const requirements: Record<StarterPosition | 'FLEX', number> = { QB: 1, RB: 2, WR: 2, TE: 1, DEF: 1, FLEX: 2 };
+  const filled: Record<StarterPosition, number> = {
     QB: 0,
     RB: 0,
     WR: 0,
@@ -60,10 +63,10 @@ export const inferStarters = <T extends PricedPick>(teamPicks: T[]): StarterSpli
 
   // Fill required positions
   for (const pick of sortedPicks) {
-    const pos = pick.player.position as 'QB' | 'RB' | 'WR' | 'TE' | 'DEF' | 'FLEX';
-    if ((filled as any)[pos] < (requirements as any)[pos]) {
+    const pos = pick.player.position;
+    if (isStarterPosition(pos) && filled[pos] < requirements[pos]) {
       starters.push(pick);
-      (filled as any)[pos]++;
+      filled[pos]++;
     }
   }
 
@@ -253,7 +256,16 @@ export const kMeansCluster = (data: number[][], k: number = 4, maxIterations: nu
  * console.log(`Top maverick: ${overlap.maverick_managers[0].manager}`);
  * ```
  */
-export const calculatePlayerOverlap = (draft1: MockDraft, draft2: MockDraft): PlayerOverlapAnalytics => {
+/** The parts of a draft the overlap and player-level analyses read. */
+interface AnalyzedDraft {
+  name: string;
+  teams: Array<{
+    teamName: string;
+    picks: Array<{ actualPrice: number; player: { id: string; name: string; position: string; aav: number } }>;
+  }>;
+}
+
+export const calculatePlayerOverlap = (draft1: AnalyzedDraft, draft2: AnalyzedDraft): PlayerOverlapAnalytics => {
   const leagueAManagers = draft1.teams;
   const leagueBManagers = draft2.teams;
   const allOverlaps: PlayerOverlap[] = [];
@@ -366,16 +378,15 @@ export const calculatePlayerOverlap = (draft1: MockDraft, draft2: MockDraft): Pl
 // ============================================================================
 
 // Calculate position z-scores for normalization
-const calculatePositionZScores = (draft: MockDraft): Map<string, number> => {
+const calculatePositionZScores = (draft: AnalyzedDraft): Map<string, number> => {
   const posByPosition = new Map<string, number[]>();
 
   draft.teams.forEach((team) => {
     team.picks.forEach((pick) => {
       const pos = pick.player.position;
-      if (!posByPosition.has(pos)) {
-        posByPosition.set(pos, []);
-      }
-      posByPosition.get(pos)!.push(pick.actualPrice);
+      const prices = posByPosition.get(pos) ?? [];
+      prices.push(pick.actualPrice);
+      posByPosition.set(pos, prices);
     });
   });
 
@@ -397,7 +408,7 @@ const calculatePositionZScores = (draft: MockDraft): Map<string, number> => {
 };
 
 // Calculate tiers (price quantiles: 1=top 25%, 2=25-50%, 3=50-75%, 4=bottom 25%)
-const calculateTiers = (draft: MockDraft): Map<string, number> => {
+const calculateTiers = (draft: AnalyzedDraft): Map<string, number> => {
   const allPrices: { id: string; price: number }[] = [];
   draft.teams.forEach((team) => {
     team.picks.forEach((pick) => {
@@ -422,7 +433,7 @@ const calculateTiers = (draft: MockDraft): Map<string, number> => {
 };
 
 // Calculate price ranks
-const calculateRanks = (draft: MockDraft): Map<string, number> => {
+const calculateRanks = (draft: AnalyzedDraft): Map<string, number> => {
   const allPrices: { id: string; price: number }[] = [];
   draft.teams.forEach((team) => {
     team.picks.forEach((pick) => {
@@ -466,7 +477,7 @@ const calculateNomQuartiles = (nomIndex: number, totalPicks: number): number => 
  * console.log(`Total players analyzed: ${playerAnalytics.players.length}`);
  * ```
  */
-export const calculatePlayerLevelAnalytics = (draft1: MockDraft, draft2: MockDraft): PlayerLevelAnalytics => {
+export const calculatePlayerLevelAnalytics = (draft1: AnalyzedDraft, draft2: AnalyzedDraft): PlayerLevelAnalytics => {
   // Get all unique players across both drafts
   const allPlayerIds = new Set<string>();
   const playerData = new Map<string, { name: string; position: string; aav: number }>();
@@ -674,9 +685,7 @@ export const calculatePlayerLevelAnalytics = (draft1: MockDraft, draft2: MockDra
   }
 
   // Tier shift matrix (4x4 for 4 tiers)
-  const tier_shift_matrix = Array(4)
-    .fill(0)
-    .map(() => Array(4).fill(0));
+  const tier_shift_matrix = Array.from({ length: 4 }, () => Array.from({ length: 4 }, () => 0));
 
   players.forEach((player) => {
     const tierA = player.tiers.LEAGUE_A;
