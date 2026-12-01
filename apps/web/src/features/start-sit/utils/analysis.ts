@@ -193,8 +193,6 @@ const deduplicateManagerDecisions = (managerDecisions: PositionDecision[]): Posi
     if (decisionsWithPlayer.length <= 1) continue;
 
     decisionsWithPlayer.sort((a, b) => b.pointsLeft - a.pointsLeft);
-    const bestPosition = decisionsWithPlayer[0];
-    void bestPosition; // keep for clarity
 
     for (let i = 1; i < decisionsWithPlayer.length; i++) {
       const decision = decisionsWithPlayer[i];

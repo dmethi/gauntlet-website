@@ -71,7 +71,7 @@ const ManagerProfilePage = async (props: PageProps) => {
   const avatarUrl = profile?.profileImageUrl ?? history.avatarUrl;
 
   // Seasons come back newest-first from getManagerHistory; keep that order for the timeline.
-  const seasonYears = [...history.seasons.map(s => s.season)].sort();
+  const seasonYears = history.seasons.map(s => s.season).sort();
   const tenureLabel =
     seasonYears.length > 1
       ? `${seasonYears[0]}–${seasonYears[seasonYears.length - 1]}`
