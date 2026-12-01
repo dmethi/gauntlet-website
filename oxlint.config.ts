@@ -46,7 +46,7 @@ const nextRules = [
   'typescript/triple-slash-reference',
 ];
 
-const asErrors = (names) => Object.fromEntries(names.map((name) => [name, 'error']));
+const asErrors = (names: string[]) => Object.fromEntries(names.map((name) => [name, 'error' as const]));
 
 export default defineConfig({
   extends: [cloudflare],
