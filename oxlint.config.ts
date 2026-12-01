@@ -59,7 +59,6 @@ const ratchetPending = [
   'apps/web/src/app/team/**',
   'apps/web/src/app/year-in-review/**',
   'apps/web/src/components/charts/**',
-  'apps/web/src/components/reports/**',
   'apps/web/src/features/draft-analysis/**',
   'apps/web/src/features/hall-of-fame/**',
   'apps/web/src/features/matchups/**',
@@ -70,7 +69,6 @@ const ratchetPending = [
   'apps/web/src/features/waiver-analysis/**',
   'apps/web/src/features/weekly-recap/**',
   'apps/web/src/lib/hooks.ts',
-  'apps/web/src/lib/reports/**',
 ];
 
 const ratchetRules = [
