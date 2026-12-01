@@ -46,9 +46,68 @@ const nextRules = [
   'typescript/triple-slash-reference',
 ];
 
+// Ratchet: remove a path once its findings are fixed; never add one.
+const ratchetPending = [
+  'apps/web/scripts/*.{ts,tsx}',
+  'apps/web/src/app/api/**',
+  'apps/web/src/app/archive/**',
+  'apps/web/src/app/competition/**',
+  'apps/web/src/app/draft/**',
+  'apps/web/src/app/hall-of-fame-enhanced/**',
+  'apps/web/src/app/league/**',
+  'apps/web/src/app/managers/**',
+  'apps/web/src/app/matchups/**',
+  'apps/web/src/app/start-sit/**',
+  'apps/web/src/app/stats/**',
+  'apps/web/src/app/team/**',
+  'apps/web/src/app/year-in-review/**',
+  'apps/web/src/components/*.{ts,tsx}',
+  'apps/web/src/components/charts/**',
+  'apps/web/src/components/reports/**',
+  'apps/web/src/components/stats/**',
+  'apps/web/src/features/draft-analysis/**',
+  'apps/web/src/features/hall-of-fame/**',
+  'apps/web/src/features/matchups/**',
+  'apps/web/src/features/opening-reports/**',
+  'apps/web/src/features/playoffs/**',
+  'apps/web/src/features/profiles/**',
+  'apps/web/src/features/reports/**',
+  'apps/web/src/features/start-sit/**',
+  'apps/web/src/features/stats/**',
+  'apps/web/src/features/transactions/**',
+  'apps/web/src/features/waiver-analysis/**',
+  'apps/web/src/features/weekly-recap/**',
+  'apps/web/src/lib/*.{ts,tsx}',
+  'apps/web/src/lib/leagues/**',
+  'apps/web/src/lib/reports/**',
+  'apps/web/src/lib/sleeper/**',
+  'apps/web/src/lib/year-in-review/**',
+  'apps/web/src/scripts/*.{ts,tsx}',
+  'apps/web/src/shared/types/**',
+  'apps/web/src/shared/utils/**',
+  'scripts/start-sit-efficiency-analysis.ts',
+];
+
+const ratchetRules = [
+  'typescript/no-explicit-any',
+  'typescript/no-unsafe-assignment',
+  'typescript/no-unsafe-member-access',
+  'typescript/no-unsafe-call',
+  'typescript/no-unsafe-return',
+  'typescript/no-unsafe-argument',
+  'typescript/no-unsafe-type-assertion',
+  'typescript/no-non-null-assertion',
+];
+
 const asErrors = (names: string[]) => Object.fromEntries(names.map((name) => [name, 'error' as const]));
 
 export default defineConfig({
+  overrides: [
+    {
+      files: ratchetPending,
+      rules: Object.fromEntries(ratchetRules.map((name) => [name, 'off' as const])),
+    },
+  ],
   extends: [cloudflare],
   plugins: [...(cloudflare.plugins ?? []), 'nextjs'],
   jsPlugins: [...(cloudflare.jsPlugins ?? []), ...landmines.jsPlugins],
