@@ -15,6 +15,7 @@ import {
 } from '../features/reports/utils/narratives.js';
 import type { Narrative } from '../features/reports/utils/narratives.js';
 import { NARRATIVE_CONFIG } from '../config/narrative-thresholds.js';
+import type { PlainStatsDataset } from '../shared/utils/stats/compose';
 import { runScript } from './run-script';
 
 // ============================================================================
@@ -82,19 +83,19 @@ async function fetchStatsData() {
 // PROCESS POSITIONAL TRENDS
 // ============================================================================
 
-function processPositionalTrends(dataset: any): Narrative[] {
+function processPositionalTrends(dataset: PlainStatsDataset): Narrative[] {
   console.log('\n🔍 Processing positional trends...');
 
   const narratives: Narrative[] = [];
-  const positions = ['QB', 'RB', 'WR', 'TE', 'DEF'];
+  const positions = ['QB', 'RB', 'WR', 'TE', 'DEF'] as const;
   const currentWeekNum = Number.parseInt(WEEK);
 
   const positionsMap = new Map(dataset.positions);
   const teamsMap = new Map(dataset.teams);
 
   for (const position of positions) {
-    const posData = positionsMap.get(position) as any;
-    if (!posData || !posData.teams) continue;
+    const posData = positionsMap.get(position);
+    if (!posData) continue;
 
     const posTeamsMap = new Map(posData.teams);
 
@@ -102,11 +103,11 @@ function processPositionalTrends(dataset: any): Narrative[] {
     const allTeamScores: number[] = [];
     const teamWeekScores = new Map<string, { currentWeek: number; previous: number[] }>();
 
-    for (const [teamKey, teamPosData] of posTeamsMap.entries() as any) {
-      const currentWeekScore = teamPosData.scores.find((s: any) => s.week === currentWeekNum);
+    for (const [teamKey, teamPosData] of posTeamsMap.entries()) {
+      const currentWeekScore = teamPosData.scores.find((s) => s.week === currentWeekNum);
       const previousWeekScores = teamPosData.scores
-        .filter((s: any) => s.week < currentWeekNum && s.week >= 1)
-        .map((s: any) => s.value);
+        .filter((s) => s.week < currentWeekNum && s.week >= 1)
+        .map((s) => s.value);
 
       if (currentWeekScore && previousWeekScores.length > 0) {
         allTeamScores.push(currentWeekScore.value);
@@ -135,12 +136,12 @@ function processPositionalTrends(dataset: any): Narrative[] {
 
     for (let week = 1; week < currentWeekNum; week++) {
       const weekScores = Array.from(posTeamsMap.entries())
-        .map(([teamKey, teamPosData]: [any, any]) => {
-          const weekScore = teamPosData.scores.find((s: any) => s.week === week);
+        .map(([teamKey, teamPosData]) => {
+          const weekScore = teamPosData.scores.find((s) => s.week === week);
           return { teamKey, score: weekScore?.value || 0 };
         })
-        .filter((item: any) => item.score > 0)
-        .sort((a: any, b: any) => b.score - a.score);
+        .filter((item) => item.score > 0)
+        .sort((a, b) => b.score - a.score);
 
       const weekRanks = new Map<string, number>();
       weekScores.forEach((item, index) => {
@@ -152,7 +153,7 @@ function processPositionalTrends(dataset: any): Narrative[] {
 
     // Calculate average previous rank for each team
     const previousAvgRanks = new Map<string, number>();
-    for (const [teamKey] of posTeamsMap.entries() as any) {
+    for (const teamKey of posTeamsMap.keys()) {
       const ranks: number[] = [];
       for (const [_, weekRanks] of previousRanksByWeek.entries()) {
         const rank = weekRanks.get(teamKey);
@@ -167,7 +168,7 @@ function processPositionalTrends(dataset: any): Narrative[] {
 
     // Generate narratives for each team
     for (const [teamKey, scores] of teamWeekScores.entries()) {
-      const teamInfo = teamsMap.get(teamKey) as any;
+      const teamInfo = teamsMap.get(teamKey);
       if (!teamInfo) continue;
 
       const currentRank = currentWeekRanks.get(teamKey);
@@ -181,7 +182,7 @@ function processPositionalTrends(dataset: any): Narrative[] {
       const weekByWeek: Array<{ week: number; points: number; rank: number }> = [];
       for (let week = 1; week < currentWeekNum; week++) {
         const weekRanks = previousRanksByWeek.get(week);
-        const weekScore = (posTeamsMap.get(teamKey) as any)?.scores.find((s: any) => s.week === week);
+        const weekScore = posTeamsMap.get(teamKey)?.scores.find((s) => s.week === week);
 
         if (weekRanks && weekScore) {
           weekByWeek.push({
@@ -222,7 +223,7 @@ function processPositionalTrends(dataset: any): Narrative[] {
 // PROCESS LUCK ANALYSIS
 // ============================================================================
 
-function processLuckAnalysis(dataset: any): Narrative[] {
+function processLuckAnalysis(dataset: PlainStatsDataset): Narrative[] {
   console.log('\n🔍 Processing luck analysis...');
 
   const narratives: Narrative[] = [];
@@ -232,13 +233,13 @@ function processLuckAnalysis(dataset: any): Narrative[] {
   // This is complex - for now, we'll use simplified logic
   // In production, you'd use the actual schedule analysis calculations
 
-  for (const [teamKey, teamData] of teamsMap.entries() as any) {
-    const teamScores = teamData.teamScores.filter((s: any) => s.value > 0);
-    const opponentScores = teamData.opponentScores.filter((s: any) => s.value > 0);
+  for (const [teamKey, teamData] of teamsMap.entries()) {
+    const teamScores = teamData.teamScores.filter((s) => s.value > 0);
+    const opponentScores = teamData.opponentScores.filter((s) => s.value > 0);
 
     if (teamScores.length === 0) continue;
 
-    const wins = teamScores.filter((s: any, i: number) => {
+    const wins = teamScores.filter((s, i) => {
       const oppScore = opponentScores[i];
       return oppScore && s.value > oppScore.value;
     }).length;
@@ -247,9 +248,9 @@ function processLuckAnalysis(dataset: any): Narrative[] {
 
     // Simplified expected wins calculation
     const allScoresInLeague: number[] = [];
-    for (const [_, otherTeam] of teamsMap.entries() as any) {
-      const scores = otherTeam.teamScores.filter((s: any) => s.value > 0);
-      allScoresInLeague.push(...scores.map((s: any) => s.value));
+    for (const otherTeam of teamsMap.values()) {
+      const scores = otherTeam.teamScores.filter((s) => s.value > 0);
+      allScoresInLeague.push(...scores.map((s) => s.value));
     }
 
     let expectedWins = 0;
@@ -259,14 +260,14 @@ function processLuckAnalysis(dataset: any): Narrative[] {
     }
 
     // Calculate schedule strength
-    const scheduleStrength = opponentScores.reduce((sum: number, s: any) => sum + s.value, 0) / opponentScores.length;
+    const scheduleStrength = opponentScores.reduce((sum, s) => sum + s.value, 0) / opponentScores.length;
 
     // Calculate difficulty rank (simplified)
     const allScheduleStrengths: Array<{ teamKey: string; strength: number }> = [];
-    for (const [key, team] of teamsMap.entries() as any) {
-      const oppScores = team.opponentScores.filter((s: any) => s.value > 0);
+    for (const [key, team] of teamsMap.entries()) {
+      const oppScores = team.opponentScores.filter((s) => s.value > 0);
       if (oppScores.length > 0) {
-        const strength = oppScores.reduce((sum: number, s: any) => sum + s.value, 0) / oppScores.length;
+        const strength = oppScores.reduce((sum, s) => sum + s.value, 0) / oppScores.length;
         allScheduleStrengths.push({ teamKey: key, strength });
       }
     }
@@ -302,7 +303,7 @@ function processLuckAnalysis(dataset: any): Narrative[] {
 // PROCESS SCATTER OUTLIERS
 // ============================================================================
 
-function processScatterOutliers(dataset: any): Narrative[] {
+function processScatterOutliers(dataset: PlainStatsDataset): Narrative[] {
   console.log('\n🔍 Processing scatter outliers...');
 
   const narratives: Narrative[] = [];
@@ -319,14 +320,14 @@ function processScatterOutliers(dataset: any): Narrative[] {
     }> = [];
 
     // Collect data points
-    for (const [teamKey, teamData] of teamsMap.entries() as any) {
-      const teamScores = teamData.teamScores.filter((s: any) => s.value > 0);
-      const oppScores = teamData.opponentScores.filter((s: any) => s.value > 0);
+    for (const [teamKey, teamData] of teamsMap.entries()) {
+      const teamScores = teamData.teamScores.filter((s) => s.value > 0);
+      const oppScores = teamData.opponentScores.filter((s) => s.value > 0);
 
       if (teamScores.length === 0) continue;
 
-      const xValue = teamScores.reduce((sum: number, s: any) => sum + s.value, 0) / teamScores.length;
-      const yValue = oppScores.reduce((sum: number, s: any) => sum + s.value, 0) / oppScores.length;
+      const xValue = teamScores.reduce((sum, s) => sum + s.value, 0) / teamScores.length;
+      const yValue = oppScores.reduce((sum, s) => sum + s.value, 0) / oppScores.length;
 
       dataPoints.push({
         teamKey,
@@ -460,21 +461,21 @@ async function generateEnrichment() {
 
     if (enrichment.narratives.positionalTrends.length > 0) {
       console.log('🔥 Positional Trends:');
-      enrichment.narratives.positionalTrends.slice(0, 3).forEach((n: any) => {
+      enrichment.narratives.positionalTrends.slice(0, 3).forEach((n) => {
         console.log(`   ${n.severity.toUpperCase()}: ${n.narrative}\n`);
       });
     }
 
     if (enrichment.narratives.luckAnalysis.length > 0) {
       console.log('\n🍀 Luck Analysis:');
-      enrichment.narratives.luckAnalysis.slice(0, 3).forEach((n: any) => {
+      enrichment.narratives.luckAnalysis.slice(0, 3).forEach((n) => {
         console.log(`   ${n.severity.toUpperCase()}: ${n.narrative}\n`);
       });
     }
 
     if (enrichment.narratives.scatterOutliers.length > 0) {
       console.log('\n📊 Scatter Outliers:');
-      enrichment.narratives.scatterOutliers.slice(0, 3).forEach((n: any) => {
+      enrichment.narratives.scatterOutliers.slice(0, 3).forEach((n) => {
         console.log(`   ${n.severity.toUpperCase()}: ${n.narrative}\n`);
       });
     }

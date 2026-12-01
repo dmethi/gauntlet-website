@@ -11,32 +11,12 @@
  */
 
 import { CURRENT_LEAGUES } from '../src/config/leagues';
+import { z } from 'zod';
+import { sleeperTransactionSchema } from '../src/lib/sleeper/schemas';
+import type { SleeperTransactionData } from '../src/lib/sleeper/schemas';
 import { runScript } from '../src/scripts/run-script';
 
-interface SleeperTransaction {
-  transaction_id: string;
-  type: string; // 'waiver' | 'trade' | 'free_agent'
-  status: string; // 'complete' | 'pending' | 'failed'?
-  leg: number;
-  settings?: {
-    waiver_bid?: number;
-    seq?: number;
-  };
-  roster_ids: number[];
-  consenter_ids?: number[];
-  creator?: string;
-  created?: number;
-  status_updated?: number;
-  adds?: Record<string, number>; // player_id -> roster_id
-  drops?: Record<string, number>;
-  draft_picks?: any[];
-  waiver_budget?: Array<{
-    sender: number;
-    receiver: number;
-    amount: number;
-  }>;
-  metadata?: Record<string, string>;
-}
+type SleeperTransaction = SleeperTransactionData;
 
 interface TransactionStats {
   total: number;
@@ -63,8 +43,7 @@ const fetchTransactionsByWeek = async (leagueId: string, week: number): Promise<
     return [];
   }
 
-  const data = await response.json();
-  return data;
+  return z.array(sleeperTransactionSchema).parse(await response.json());
 };
 
 /**
@@ -114,19 +93,20 @@ const analyzeLeagueTransactions = async (
         stats.waiverTransactions.push(txn);
 
         // Track FAAB spending
-        if (txn.settings?.waiver_bid !== undefined) {
-          stats.totalFAABSpent += txn.settings.waiver_bid;
+        const waiverBid = txn.settings?.waiver_bid;
+        if (waiverBid !== undefined) {
+          stats.totalFAABSpent += waiverBid;
 
           // Track per-player bids
           if (txn.adds) {
-            Object.keys(txn.adds).forEach((playerId) => {
+            for (const [playerId, rosterId] of Object.entries(txn.adds)) {
               stats.faabBids.push({
-                amount: txn.settings!.waiver_bid!,
+                amount: waiverBid,
                 playerId,
-                rosterId: txn.adds![playerId],
+                rosterId,
                 week,
               });
-            });
+            }
           }
         }
       }
@@ -165,17 +145,15 @@ const comparePlayerPrices = (afcStats: TransactionStats, nfcStats: TransactionSt
   const nfcPlayerBids = new Map<string, number[]>();
 
   afcStats.faabBids.forEach((bid) => {
-    if (!afcPlayerBids.has(bid.playerId)) {
-      afcPlayerBids.set(bid.playerId, []);
-    }
-    afcPlayerBids.get(bid.playerId)!.push(bid.amount);
+    const bids = afcPlayerBids.get(bid.playerId);
+    if (bids) bids.push(bid.amount);
+    else afcPlayerBids.set(bid.playerId, [bid.amount]);
   });
 
   nfcStats.faabBids.forEach((bid) => {
-    if (!nfcPlayerBids.has(bid.playerId)) {
-      nfcPlayerBids.set(bid.playerId, []);
-    }
-    nfcPlayerBids.get(bid.playerId)!.push(bid.amount);
+    const bids = nfcPlayerBids.get(bid.playerId);
+    if (bids) bids.push(bid.amount);
+    else nfcPlayerBids.set(bid.playerId, [bid.amount]);
   });
 
   // Find players picked up in both leagues

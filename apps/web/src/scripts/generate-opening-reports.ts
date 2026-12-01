@@ -23,7 +23,9 @@ import type {
   WeeklyPreviewReport,
 } from '../features/opening-reports';
 import { calculateLeagueProjections } from '../lib/calculate-league-projections';
-import type { ScoringSettings } from '../lib/calculate-league-projections';
+import { z } from 'zod';
+import { sleeperLeagueSchema, sleeperMatchupSchema, sleeperUserSchema } from '../lib/sleeper/schemas';
+import type { SleeperLeagueData, SleeperMatchupData, SleeperUserData } from '../lib/sleeper/schemas';
 import { runScript } from './run-script';
 
 const SLEEPER_API = 'https://api.sleeper.app/v1';
@@ -34,61 +36,69 @@ const OUTPUT_DIRECTORY = path.join(process.cwd(), 'src', 'data', 'reports', 'ope
 const ITERATIONS = 20_000;
 const BASE_SEED = 20_260_909;
 
-interface SleeperLeague {
-  draft_id: string;
-  scoring_settings: ScoringSettings;
-}
+/** Sleeper sends `null` for many empty fields; treat it as absent. */
+const optionalString = z
+  .string()
+  .nullish()
+  .transform((value) => value ?? undefined);
 
-interface SleeperDraft {
-  draft_id: string;
-  status: string;
-  start_time: number;
-  last_picked: number;
-  settings: { rounds: number; teams: number };
-}
+// Sleeper and ESPN responses are parsed with these schemas at the fetch boundary.
+// League, user and matchup responses reuse the shared Sleeper schemas; the rest name only
+// the fields this script reads, with the guarantees it relies on (a finished draft, owned rosters).
+const draftSchema = z.looseObject({
+  draft_id: z.string(),
+  status: z.string(),
+  start_time: z.number(),
+  last_picked: z.number(),
+  settings: z.looseObject({ rounds: z.number(), teams: z.number() }),
+});
 
-interface SleeperPick {
-  pick_no: number;
-  roster_id: number;
-  player_id: string;
-  metadata: {
-    amount?: string;
-    first_name?: string;
-    last_name?: string;
-    position?: string;
-    team?: string;
-  };
-}
+const pickSchema = z.looseObject({
+  pick_no: z.number(),
+  roster_id: z.number(),
+  player_id: z.string(),
+  metadata: z.looseObject({
+    amount: optionalString,
+    first_name: optionalString,
+    last_name: optionalString,
+    position: optionalString,
+    team: optionalString,
+  }),
+});
 
-interface SleeperRoster {
-  roster_id: number;
-  owner_id: string;
-  starters: string[];
-}
+const rosterSchema = z.looseObject({
+  roster_id: z.number(),
+  owner_id: z.string(),
+  starters: z.array(z.string()),
+});
 
-interface SleeperUser {
-  user_id: string;
-  display_name: string;
-  avatar?: string;
-  metadata?: { avatar?: string; team_name?: string };
-}
+const playerSchema = z.looseObject({
+  full_name: optionalString,
+  first_name: optionalString,
+  last_name: optionalString,
+  position: optionalString,
+  team: optionalString,
+});
 
-interface SleeperMatchup {
-  matchup_id: number | null;
-  roster_id: number;
-  starters: string[];
-}
+const playersSchema = z.record(z.string(), playerSchema);
+// Projection lines are mostly numbers with a few string fields; anything else is dropped.
+const rawProjectionSchema = z.record(z.string(), z.unknown()).transform((line) => {
+  const kept: Record<string, number | string | null> = {};
+  for (const [key, value] of Object.entries(line)) {
+    if (typeof value === 'number' || typeof value === 'string' || value === null) kept[key] = value;
+  }
+  return kept;
+});
+const rawProjectionsSchema = z.record(z.string(), rawProjectionSchema);
 
-interface SleeperPlayer {
-  full_name?: string;
-  first_name?: string;
-  last_name?: string;
-  position?: string;
-  team?: string;
-}
-
-type SleeperPlayers = Record<string, SleeperPlayer>;
-type RawProjection = Record<string, number | string | null>;
+type SleeperLeague = SleeperLeagueData;
+type SleeperDraft = z.output<typeof draftSchema>;
+type SleeperPick = z.output<typeof pickSchema>;
+type SleeperRoster = z.output<typeof rosterSchema>;
+type SleeperUser = SleeperUserData;
+type SleeperMatchup = SleeperMatchupData;
+type SleeperPlayers = z.output<typeof playersSchema>;
+type RawProjection = z.output<typeof rawProjectionsSchema>[string];
 
 const sleeperAvatarUrl = (user: SleeperUser | undefined): string | null => {
   const avatar = user?.metadata?.avatar || user?.avatar;
@@ -96,17 +106,24 @@ const sleeperAvatarUrl = (user: SleeperUser | undefined): string | null => {
   return avatar.startsWith('http') ? avatar : `https://sleepercdn.com/avatars/${avatar}`;
 };
 
-interface EspnScoreboard {
-  events: Array<{
-    date: string;
-    competitions: Array<{
-      competitors: Array<{
-        homeAway: 'home' | 'away';
-        team: { abbreviation: string; shortDisplayName: string };
-      }>;
-    }>;
-  }>;
-}
+const espnScoreboardSchema = z.looseObject({
+  events: z.array(
+    z.looseObject({
+      date: z.string(),
+      competitions: z.array(
+        z.looseObject({
+          competitors: z.array(
+            z.looseObject({
+              homeAway: z.enum(['home', 'away']),
+              team: z.looseObject({ abbreviation: z.string(), shortDisplayName: z.string() }),
+            }),
+          ),
+        }),
+      ),
+    }),
+  ),
+});
+type EspnScoreboard = z.output<typeof espnScoreboardSchema>;
 
 interface LeagueSnapshot {
   config: ReturnType<typeof getLeaguesForSeason>[number];
@@ -118,10 +135,10 @@ interface LeagueSnapshot {
   matchups: SleeperMatchup[];
 }
 
-const fetchJson = async <T>(url: string): Promise<T> => {
+const fetchJson = async <T>(url: string, schema: z.ZodType<T>): Promise<T> => {
   const response = await fetch(url, { headers: { 'user-agent': 'Gauntlet-Opening-Reports/1.0' } });
   if (!response.ok) throw new Error(`Request failed (${response.status}): ${url}`);
-  return (await response.json()) as T;
+  return schema.parse(await response.json());
 };
 
 const fetchText = async (url: string): Promise<string> => {
@@ -131,13 +148,13 @@ const fetchText = async (url: string): Promise<string> => {
 };
 
 const getLeagueSnapshot = async (config: ReturnType<typeof getLeaguesForSeason>[number]): Promise<LeagueSnapshot> => {
-  const league = await fetchJson<SleeperLeague>(`${SLEEPER_API}/league/${config.id}`);
+  const league = await fetchJson(`${SLEEPER_API}/league/${config.id}`, sleeperLeagueSchema);
   const [draft, picks, rosters, users, matchups] = await Promise.all([
-    fetchJson<SleeperDraft>(`${SLEEPER_API}/draft/${league.draft_id}`),
-    fetchJson<SleeperPick[]>(`${SLEEPER_API}/draft/${league.draft_id}/picks`),
-    fetchJson<SleeperRoster[]>(`${SLEEPER_API}/league/${config.id}/rosters`),
-    fetchJson<SleeperUser[]>(`${SLEEPER_API}/league/${config.id}/users`),
-    fetchJson<SleeperMatchup[]>(`${SLEEPER_API}/league/${config.id}/matchups/1`),
+    fetchJson(`${SLEEPER_API}/draft/${league.draft_id}`, draftSchema),
+    fetchJson(`${SLEEPER_API}/draft/${league.draft_id}/picks`, z.array(pickSchema)),
+    fetchJson(`${SLEEPER_API}/league/${config.id}/rosters`, z.array(rosterSchema)),
+    fetchJson(`${SLEEPER_API}/league/${config.id}/users`, z.array(sleeperUserSchema)),
+    fetchJson(`${SLEEPER_API}/league/${config.id}/matchups/1`, z.array(sleeperMatchupSchema)),
   ]);
   return { config, league, draft, picks, rosters, users, matchups };
 };
@@ -479,9 +496,9 @@ const main = async (): Promise<void> => {
   const [snapshots, marketHtml, players, rawProjections, scoreboard] = await Promise.all([
     Promise.all(configs.map(getLeagueSnapshot)),
     fetchText(YAFSB_AUCTION_URL),
-    fetchJson<SleeperPlayers>(`${SLEEPER_API}/players/nfl`),
-    fetchJson<Record<string, RawProjection>>(`${SLEEPER_API}/projections/nfl/regular/2026/1`),
-    fetchJson<EspnScoreboard>(ESPN_WEEK_ONE_URL),
+    fetchJson(`${SLEEPER_API}/players/nfl`, playersSchema),
+    fetchJson(`${SLEEPER_API}/projections/nfl/regular/2026/1`, rawProjectionsSchema),
+    fetchJson(ESPN_WEEK_ONE_URL, espnScoreboardSchema),
   ]);
 
   snapshots.forEach((snapshot) => {

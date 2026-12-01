@@ -11,7 +11,13 @@
 import { ChatGoogleGenerativeAI } from '@langchain/google-genai';
 import { config } from 'dotenv';
 import { resolve } from 'node:path';
+import { z } from 'zod';
 import { runScript } from '../src/scripts/run-script';
+
+const scenarioResponseSchema = z.looseObject({
+  overallSummary: z.string().optional(),
+  seedSummaries: z.record(z.string(), z.string()).optional(),
+});
 
 // Load environment variables from root .env
 config({ path: resolve(__dirname, '../../../.env') });
@@ -284,10 +290,15 @@ const runPrompt = async (name: string, prompt: string) => {
     if (content.endsWith('```')) content = content.slice(0, -3);
 
     try {
-      const parsed = JSON.parse(content.trim());
+      const parsed: unknown = JSON.parse(content.trim());
       console.log('\n--- PARSED JSON ---');
       console.log(JSON.stringify(parsed, null, 2));
-      return parsed;
+      const result = scenarioResponseSchema.safeParse(parsed);
+      if (!result.success) {
+        console.log('\n[JSON does not match the expected summary shape]');
+        return null;
+      }
+      return result.data;
     } catch {
       console.log('\n[Failed to parse as JSON]');
       return null;

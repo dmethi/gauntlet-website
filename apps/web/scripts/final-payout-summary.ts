@@ -12,6 +12,8 @@ import { resolve } from 'node:path';
 import { LEAGUE_IDS } from '../src/lib/constants';
 import { sleeperClient } from '../src/lib/sleeper/unified-client';
 import type { SleeperMatchup, SleeperRoster, SleeperUser } from '@gauntlet/types';
+import { z } from 'zod';
+import { sleeperBracketMatchSchema } from '../src/lib/sleeper/schemas';
 import { runScript } from '../src/scripts/run-script';
 
 // Load environment variables
@@ -27,18 +29,20 @@ const PRIZES = {
   TOP_SCORER_PLAYOFFS: 400, // Highest scorer weeks 15-17
 };
 
-// Playoff matchup from Sleeper API
-interface PlayoffMatchup {
-  r: number; // round
-  m: number; // matchup id
-  t1: number; // team 1 roster id
-  t2: number; // team 2 roster id
-  w?: number | null; // winner roster id
-  l?: number | null; // loser roster id
-  p?: number; // placement (1, 3, 5, etc.)
-  t1_from?: { w?: number; l?: number; m?: number };
-  t2_from?: { w?: number; l?: number; m?: number };
-}
+// Playoff matchup from Sleeper API. t1/t2 are null until the feeding match is decided;
+// p is the placement the match decides (1, 3, 5, etc.).
+const bracketSourceSchema = z.looseObject({
+  w: z.number().optional(),
+  l: z.number().optional(),
+  m: z.number().optional(),
+});
+const playoffBracketSchema = z.array(
+  sleeperBracketMatchSchema.extend({
+    t1_from: bracketSourceSchema.nullish(),
+    t2_from: bracketSourceSchema.nullish(),
+  }),
+);
+type PlayoffMatchup = z.output<typeof playoffBracketSchema>[number];
 
 interface PlayoffBracketResponse {
   winners_bracket?: PlayoffMatchup[];
@@ -69,10 +73,10 @@ const fetchPlayoffBracket = async (leagueId: string): Promise<PlayoffBracketResp
   const result: PlayoffBracketResponse = {};
 
   if (winnersRes.ok) {
-    result.winners_bracket = await winnersRes.json();
+    result.winners_bracket = playoffBracketSchema.parse(await winnersRes.json());
   }
   if (losersRes.ok) {
-    result.losers_bracket = await losersRes.json();
+    result.losers_bracket = playoffBracketSchema.parse(await losersRes.json());
   }
 
   return result;
@@ -133,7 +137,7 @@ const fetchTeamInfo = async (leagueId: string, leagueName: 'AFC' | 'NFC'): Promi
       rosterId: roster.roster_id,
       leagueId,
       leagueName,
-      teamName: (owner?.metadata as any)?.team_name || owner?.display_name || `Team ${roster.roster_id}`,
+      teamName: owner?.metadata?.team_name || owner?.display_name || `Team ${roster.roster_id}`,
       ownerName: owner?.display_name || owner?.username || 'Unknown',
       regularSeasonPoints: Math.round((regularSeasonPointsMap.get(roster.roster_id) || 0) * 100) / 100,
       playoffPoints: Math.round((playoffPointsMap.get(roster.roster_id) || 0) * 100) / 100,
@@ -152,8 +156,12 @@ const getWinner = (
   // If bracket has winner, use it
   if (matchup.w) {
     const loser = matchup.l || (matchup.t1 === matchup.w ? matchup.t2 : matchup.t1);
+    if (loser == null) return null;
     return { winner: matchup.w, loser };
   }
+
+  // A side is still undecided, so there is no result to read.
+  if (matchup.t1 == null || matchup.t2 == null) return null;
 
   // Otherwise calculate from week 17 scores
   const t1Score = week17Scores.get(matchup.t1) || 0;
@@ -401,7 +409,8 @@ const main = async () => {
 
       teamsAtPlacement.forEach((team, idx) => {
         const key = createTeamKey(team.leagueId, team.rosterId);
-        const payout = payouts.get(key)!;
+        const payout = payouts.get(key);
+        if (!payout) throw new Error(`No payout entry for ${key}`);
         rankedTeams.push({
           rank: (placement - 1) * 2 + idx + 1,
           team,

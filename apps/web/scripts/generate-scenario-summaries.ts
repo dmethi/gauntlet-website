@@ -15,6 +15,7 @@ import { resolve } from 'node:path';
 import { writeFileSync } from 'node:fs';
 import { LEAGUE_IDS } from '../src/lib/constants';
 import { sleeperClient } from '../src/lib/sleeper/unified-client';
+import { z } from 'zod';
 import { runScript } from '../src/scripts/run-script';
 
 // Load environment variables
@@ -43,6 +44,11 @@ interface Week14Matchup {
   team1Name: string;
   team2Name: string;
 }
+
+const scenarioSummaryResponseSchema = z.object({
+  overallSummary: z.string().optional(),
+  seedSummaries: z.record(z.string(), z.string()).optional(),
+});
 
 interface ScenarioSummary {
   overallSummary: string;
@@ -102,13 +108,12 @@ const fetchStandings = async (leagueId: string, throughWeek: number): Promise<Te
     });
 
     const owner = userMap.get(roster.owner_id ?? '');
-    const rosterSettings = roster.settings as any;
 
     return {
       rosterId: roster.roster_id,
       teamName: owner?.metadata?.team_name || owner?.display_name || `Team ${roster.roster_id}`,
       ownerName: owner?.display_name || owner?.username || 'Unknown',
-      division: rosterSettings?.division || 1,
+      division: roster.settings.division || 1,
       wins,
       losses,
       pointsFor: Math.round(pointsFor * 100) / 100,
@@ -128,10 +133,9 @@ const fetchMatchups = async (leagueId: string): Promise<Week14Matchup[]> => {
 
   matchups.forEach((m) => {
     if (m.matchup_id == null) return;
-    if (!matchupGroups.has(m.matchup_id)) {
-      matchupGroups.set(m.matchup_id, []);
-    }
-    matchupGroups.get(m.matchup_id)!.push(m);
+    const group = matchupGroups.get(m.matchup_id);
+    if (group) group.push(m);
+    else matchupGroups.set(m.matchup_id, [m]);
   });
 
   const week14Matchups: Week14Matchup[] = [];
@@ -289,11 +293,11 @@ const generateSummary = async (
       if (content.startsWith('```')) content = content.slice(3);
       if (content.endsWith('```')) content = content.slice(0, -3);
 
-      const parsed = JSON.parse(content.trim());
+      const parsed = scenarioSummaryResponseSchema.parse(JSON.parse(content.trim()));
 
       return {
         overallSummary: parsed.overallSummary || '',
-        seedSummaries: parsed.seedSummaries || {},
+        seedSummaries: parsed.seedSummaries ?? {},
         generatedAt: new Date().toISOString(),
       };
     } catch (error) {

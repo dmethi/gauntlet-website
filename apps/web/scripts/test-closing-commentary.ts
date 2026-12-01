@@ -17,7 +17,7 @@ const TestStateAnnotation = Annotation.Root({
   leagueId: Annotation<string | undefined>,
   matchupId: Annotation<number | undefined>,
   leagueOverview: Annotation<string | undefined>,
-  matchupNarratives: Annotation<any[] | undefined>,
+  matchupNarratives: Annotation<RecapReportState['matchupNarratives']>,
   hallOfFame: Annotation<string | undefined>,
   hallOfShame: Annotation<string | undefined>,
   powerRankings: Annotation<string | undefined>,

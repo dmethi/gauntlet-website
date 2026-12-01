@@ -13,6 +13,8 @@ import { resolve } from 'node:path';
 import { LEAGUE_IDS } from '../src/lib/constants';
 import { sleeperClient } from '../src/lib/sleeper/unified-client';
 import type { SleeperMatchup, SleeperRoster, SleeperUser, NFLState } from '@gauntlet/types';
+import { z } from 'zod';
+import { sleeperBracketMatchSchema } from '../src/lib/sleeper/schemas';
 import { runScript } from '../src/scripts/run-script';
 
 // Load environment variables
@@ -27,17 +29,20 @@ const PRIZES = {
   PLAYOFF_THIRD: 500,
 };
 
-// Playoff bracket matchup from Sleeper API
-interface PlayoffMatchup {
-  r: number; // round
-  m: number; // matchup id
-  t1: number; // team 1 roster id
-  t2: number; // team 2 roster id
-  w?: number; // winner roster id
-  l?: number; // loser roster id
-  t1_from?: { w?: number; l?: number; m?: number };
-  t2_from?: { w?: number; l?: number; m?: number };
-}
+// Playoff bracket matchup from Sleeper API. t1/t2 are null until the feeding match is decided;
+// t1_from/t2_from name that match ({ w: m } for its winner, { l: m } for its loser).
+const bracketSourceSchema = z.looseObject({
+  w: z.number().optional(),
+  l: z.number().optional(),
+  m: z.number().optional(),
+});
+const playoffBracketSchema = z.array(
+  sleeperBracketMatchSchema.extend({
+    t1_from: bracketSourceSchema.nullish(),
+    t2_from: bracketSourceSchema.nullish(),
+  }),
+);
+type PlayoffMatchup = z.output<typeof playoffBracketSchema>[number];
 
 interface PlayoffBracketResponse {
   winners_bracket?: PlayoffMatchup[];
@@ -72,7 +77,7 @@ interface PlayerInfo {
 }
 
 // Helper to create team key
-const createTeamKey = (leagueId: string, rosterId: number): string => `${leagueId}-${rosterId}`;
+const createTeamKey = (leagueId: string, rosterId: number | null): string => `${leagueId}-${rosterId}`;
 
 // Fetch playoff bracket from Sleeper API
 const fetchPlayoffBracket = async (leagueId: string): Promise<PlayoffBracketResponse> => {
@@ -84,10 +89,10 @@ const fetchPlayoffBracket = async (leagueId: string): Promise<PlayoffBracketResp
   const result: PlayoffBracketResponse = {};
 
   if (winnersRes.ok) {
-    result.winners_bracket = await winnersRes.json();
+    result.winners_bracket = playoffBracketSchema.parse(await winnersRes.json());
   }
   if (losersRes.ok) {
-    result.losers_bracket = await losersRes.json();
+    result.losers_bracket = playoffBracketSchema.parse(await losersRes.json());
   }
 
   return result;
@@ -98,8 +103,8 @@ interface PlayoffPlacement {
   first?: { rosterId: number; teamInfo?: TeamInfo };
   second?: { rosterId: number; teamInfo?: TeamInfo };
   third?: { rosterId: number; teamInfo?: TeamInfo };
-  championship?: { team1: number; team2: number; winner?: number; isComplete: boolean };
-  thirdPlace?: { team1: number; team2: number; winner?: number; isComplete: boolean };
+  championship?: { team1: number | null; team2: number | null; winner: number | null; isComplete: boolean };
+  thirdPlace?: { team1: number | null; team2: number | null; winner: number | null; isComplete: boolean };
 }
 
 const analyzePlayoffBracket = (
@@ -132,18 +137,15 @@ const analyzePlayoffBracket = (
         rosterId: championshipMatchup.w,
         teamInfo: teamsMap.get(createTeamKey(leagueId, championshipMatchup.w)),
       };
-      result.second = {
-        rosterId:
-          championshipMatchup.l ||
-          (championshipMatchup.t1 === championshipMatchup.w ? championshipMatchup.t2 : championshipMatchup.t1),
-        teamInfo: teamsMap.get(
-          createTeamKey(
-            leagueId,
-            championshipMatchup.l ||
-              (championshipMatchup.t1 === championshipMatchup.w ? championshipMatchup.t2 : championshipMatchup.t1),
-          ),
-        ),
-      };
+      const runnerUp =
+        championshipMatchup.l ||
+        (championshipMatchup.t1 === championshipMatchup.w ? championshipMatchup.t2 : championshipMatchup.t1);
+      if (runnerUp != null) {
+        result.second = {
+          rosterId: runnerUp,
+          teamInfo: teamsMap.get(createTeamKey(leagueId, runnerUp)),
+        };
+      }
     }
   }
 
@@ -165,7 +167,7 @@ const analyzePlayoffBracket = (
   if (!thirdPlaceMatchup && semiFinalMatchups.length >= 2) {
     // The semi-final losers would be 3rd/4th
     // Find the loser with higher seed or better record for 3rd
-    const semiLosers = semiFinalMatchups.filter((m) => m.l).map((m) => m.l as number);
+    const semiLosers = semiFinalMatchups.flatMap((m) => (m.l ? [m.l] : []));
 
     if (semiLosers.length > 0) {
       // Just pick the first one as "3rd" for now (could be more sophisticated)
@@ -196,7 +198,7 @@ const fetchTeamInfo = async (leagueId: string, leagueName: 'AFC' | 'NFC'): Promi
       rosterId: roster.roster_id,
       leagueId,
       leagueName,
-      teamName: (owner?.metadata as any)?.team_name || owner?.display_name || `Team ${roster.roster_id}`,
+      teamName: owner?.metadata?.team_name || owner?.display_name || `Team ${roster.roster_id}`,
       ownerName: owner?.display_name || owner?.username || 'Unknown',
     });
   });
@@ -303,9 +305,10 @@ const calculatePlayoffScores = async (
         if (week === 17 && week === currentWeek) {
           const yetToPlay: PlayerInfo[] = [];
 
-          if (teamScore.starters && teamScore.startersPoints) {
-            teamScore.starters.forEach((playerId, idx) => {
-              const points = teamScore.startersPoints![idx] || 0;
+          const { starters, startersPoints } = teamScore;
+          if (starters && startersPoints) {
+            starters.forEach((playerId, idx) => {
+              const points = startersPoints[idx] || 0;
               const player = players[playerId];
 
               // Player hasn't played yet if they have 0 points and we're mid-week
@@ -425,7 +428,8 @@ const main = async () => {
     console.log('-'.repeat(60));
     weeklyTopScorers.forEach(({ week, team, points }) => {
       const key = createTeamKey(team.leagueId, team.rosterId);
-      const earning = earnings.get(key)!;
+      const earning = earnings.get(key);
+      if (!earning) throw new Error(`No earnings entry for ${key}`);
       earning.amount += PRIZES.WEEKLY_TOP_SCORER;
       earning.breakdown.push(`Week ${week} Top Scorer ($${PRIZES.WEEKLY_TOP_SCORER})`);
       console.log(
@@ -438,7 +442,8 @@ const main = async () => {
     console.log('\n🏈 NFC vs AFC Contest:');
     console.log('   (Per user: Every NFC team earned $100 for beating AFC in contest)');
     nfcTeams.forEach((team, key) => {
-      const earning = earnings.get(key)!;
+      const earning = earnings.get(key);
+      if (!earning) throw new Error(`No earnings entry for ${key}`);
       earning.amount += PRIZES.NFC_VS_AFC_WIN;
       earning.breakdown.push(`NFC vs AFC Victory ($${PRIZES.NFC_VS_AFC_WIN})`);
     });

@@ -122,7 +122,7 @@ const testLeagueOverview = async (): Promise<void> => {
     }
   } catch (error) {
     console.error('\n❌ TEST FAILED:', error);
-    console.error('\nStack trace:', (error as Error).stack);
+    console.error('\nStack trace:', error instanceof Error ? error.stack : 'No stack trace');
     process.exit(1);
   }
 };

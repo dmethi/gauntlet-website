@@ -13,6 +13,7 @@ import {
   isProductionReady,
 } from '../src/lib/reports/recap/output';
 import type { RecapReportState } from '../src/lib/reports/recap/state';
+import type { WeeklyRecapReport } from '../src/lib/reports/recap/types';
 import { runScript } from '../src/scripts/run-script';
 
 /**
@@ -152,7 +153,7 @@ const testFormatter = async () => {
 /**
  * Test validator
  */
-const testValidator = (report: any) => {
+const testValidator = (report: WeeklyRecapReport) => {
   console.log('\n\n🔍 Testing Report Validator\n');
   console.log('='.repeat(60));
 
@@ -200,13 +201,16 @@ const testPartialFailure = async () => {
   const state = createMockState();
 
   // Simulate some sections failing
+  const metadata = state.sectionMetadata;
+  if (!metadata?.hallOfShame || !metadata.upcoming) throw new Error('Mock state is missing section metadata');
+
   state.hallOfShame = '';
-  state.sectionMetadata!.hallOfShame!.status = 'failed';
-  state.sectionMetadata!.hallOfShame!.error = 'API timeout';
+  metadata.hallOfShame.status = 'failed';
+  metadata.hallOfShame.error = 'API timeout';
 
   state.upcoming = '';
-  state.sectionMetadata!.upcoming!.status = 'failed';
-  state.sectionMetadata!.upcoming!.error = 'Data not available';
+  metadata.upcoming.status = 'failed';
+  metadata.upcoming.error = 'Data not available';
 
   const report = await formatRecapReport(state);
 
