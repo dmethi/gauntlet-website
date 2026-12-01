@@ -1,3 +1,5 @@
+import { z } from 'zod';
+
 /** A JSON value, as carried by LLM function-call arguments. */
 export type JsonValue = string | number | boolean | null | JsonValue[] | { [key: string]: JsonValue };
 
@@ -29,6 +31,9 @@ export interface ReportTool<TArgs = ToolArgs, TResult = unknown> {
     required: string[];
   };
 
+  /** Validates model-supplied arguments before `execute` runs (see the tool registry) */
+  argsSchema: z.ZodType<TArgs>;
+
   /** Implementation function */
   execute: (args: TArgs) => Promise<TResult>;
 }
@@ -54,3 +59,14 @@ export interface ToolContext {
   season: number;
   debug?: boolean;
 }
+
+// Argument schemas shared by several tools.
+export const weekArgsSchema = z.object({ week: z.number() });
+export const currentWeekArgsSchema = z.object({ currentWeek: z.number() });
+export const matchupArgsSchema = z.object({ leagueId: z.string(), week: z.number(), matchupId: z.number() });
+export const rosterPairArgsSchema = z.object({
+  leagueId: z.string(),
+  week: z.number(),
+  rosterId1: z.number(),
+  rosterId2: z.number(),
+});

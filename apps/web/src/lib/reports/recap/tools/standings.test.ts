@@ -36,13 +36,13 @@ vi.mock('@/lib/username-mapping', () => ({
   getRealNameByRoster: (leagueId: string, rosterId: number) => `${leagueId}-owner-${rosterId}`,
 }));
 
-const fetchMatchups = vi.fn();
-const fetchRostersWithOwners = vi.fn();
+const fetchMatchups = vi.fn<(leagueId: string, week: number) => Promise<object[]>>();
+const fetchRostersWithOwners = vi.fn<(leagueId: string) => Promise<object[]>>();
 
 vi.mock('@/lib/sleeper/unified-client', () => ({
   sleeperClient: {
-    fetchMatchups: (...args: unknown[]) => fetchMatchups(...args),
-    fetchRostersWithOwners: (...args: unknown[]) => fetchRostersWithOwners(...args),
+    fetchMatchups: (leagueId: string, week: number) => fetchMatchups(leagueId, week),
+    fetchRostersWithOwners: (leagueId: string) => fetchRostersWithOwners(leagueId),
   },
 }));
 

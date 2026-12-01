@@ -5,7 +5,12 @@
  * Handles partial failures gracefully and ensures proper metadata tracking.
  */
 
-import type { WeeklyRecapReport } from '../types';
+import type { StandingsTeamSummary, TeamRecord, WeeklyRecapReport } from '../types';
+
+type HallOfFameSection = WeeklyRecapReport['sections']['hallOfFame'];
+type HallOfFamePosition = keyof HallOfFameSection['highlights']['topPerformers'];
+type HallOfFamePerformer = HallOfFameSection['highlights']['topPerformers'][HallOfFamePosition][number];
+type StandingsRow = WeeklyRecapReport['sections']['standings']['standings']['afc'][number];
 import type { RecapReportState } from '../state';
 import { getMatchupWinProbTimeSeries } from '@gauntlet/server';
 
@@ -148,7 +153,7 @@ const formatLeagueOverviewSection = (state: RecapReportState): WeeklyRecapReport
 };
 
 // Format team records
-const formatRecord = (record: any) => {
+const formatRecord = (record: TeamRecord | undefined) => {
   if (!record) return '';
   return `${record.wins}-${record.losses}${record.ties > 0 ? `-${record.ties}` : ''}`;
 };
@@ -178,7 +183,7 @@ const formatMatchupNarratives = async (
               leagueId: matchup.leagueId,
               score: data.boxScore?.team1?.score || 0,
               record: formatRecord(data.records?.team1),
-              topPerformers: (data.scoringBreakdown?.team1 || []).map((p: any) => ({
+              topPerformers: (data.scoringBreakdown?.team1 || []).map((p) => ({
                 playerId: p.playerId,
                 playerName: p.playerName,
                 position: p.position,
@@ -191,7 +196,7 @@ const formatMatchupNarratives = async (
               leagueId: matchup.leagueId,
               score: data.boxScore?.team2?.score || 0,
               record: formatRecord(data.records?.team2),
-              topPerformers: (data.scoringBreakdown?.team2 || []).map((p: any) => ({
+              topPerformers: (data.scoringBreakdown?.team2 || []).map((p) => ({
                 playerId: p.playerId,
                 playerName: p.playerName,
                 position: p.position,
@@ -280,33 +285,21 @@ const formatHallOfFameSection = (state: RecapReportState): WeeklyRecapReport['se
   const metadata = state.sectionMetadata?.hallOfFame;
 
   // Transform topPerformers from enhanced tool format to section format
-  const topPerformers: any = {
-    QB: [],
-    RB: [],
-    WR: [],
-    TE: [],
-    K: [],
-    DEF: [],
-  };
-
-  if (state.hallOfFameData?.topPerformers) {
-    Object.keys(topPerformers).forEach((position) => {
-      const performers = state.hallOfFameData?.topPerformers[position] || [];
-      topPerformers[position] = performers.map((p: any) => ({
-        playerName: p.playerName,
-        playerId: p.playerId,
-        position: p.position || position,
-        team: '', // NFL team not tracked
-        points: p.points,
-        ownedBy: p.ownership?.map((o: any) => `${o.league}: ${o.teamName}`).join(', '),
-      }));
-    });
-  }
+  const rawTopPerformers = state.hallOfFameData?.topPerformers;
+  const formatPosition = (position: HallOfFamePosition): HallOfFamePerformer[] =>
+    (rawTopPerformers?.[position] || []).map((p) => ({
+      playerName: p.playerName,
+      playerId: p.playerId,
+      position,
+      team: '', // NFL team not tracked
+      points: p.points,
+      ownedBy: p.ownership.map((o) => `${o.league}: ${o.teamName}`).join(', '),
+    }));
 
   return {
     narrative,
     records: state.hallOfFameData?.recordBreakdowns || [], // Add structured records
-    topPerformersByPosition: state.hallOfFameData?.topPerformers || {}, // Add raw top performers
+    topPerformersByPosition: rawTopPerformers || {}, // Add raw top performers
     highlights: {
       topTeamScore: {
         teamName: '',
@@ -320,10 +313,17 @@ const formatHallOfFameSection = (state: RecapReportState): WeeklyRecapReport['se
         margin: 0,
         matchupId: '',
       },
-      topPerformers,
+      topPerformers: {
+        QB: formatPosition('QB'),
+        RB: formatPosition('RB'),
+        WR: formatPosition('WR'),
+        TE: formatPosition('TE'),
+        K: formatPosition('K'),
+        DEF: formatPosition('DEF'),
+      },
     },
     generatedAt: metadata?.endTime ? new Date(metadata.endTime).toISOString() : new Date().toISOString(),
-  } as any; // Cast to any since we're adding extra fields
+  };
 };
 
 /**
@@ -334,14 +334,14 @@ const formatHallOfShameSection = (state: RecapReportState): WeeklyRecapReport['s
   const metadata = state.sectionMetadata?.hallOfShame;
 
   // Transform biggestBusts from tool format to section format
-  const biggestBusts = (state.hallOfShameData?.biggestBusts || []).map((bust: any) => ({
+  const biggestBusts = (state.hallOfShameData?.biggestBusts || []).map((bust) => ({
     playerName: bust.playerName,
     playerId: bust.playerId,
     position: bust.position,
     team: '', // NFL team not tracked
     points: bust.actual,
     projection: bust.projected,
-    ownedBy: bust.ownedBy?.map((o: any) => `${o.league}: ${o.teamName}`).join(', '),
+    ownedBy: bust.ownedBy.map((o) => `${o.league}: ${o.teamName}`).join(', '),
   }));
 
   // Find lowest team score from worstTeams
@@ -379,7 +379,7 @@ const formatPowerRankingsSection = (state: RecapReportState): WeeklyRecapReport[
 
   // Transform rankings data into the format expected by the UI
   const rankings =
-    state.powerRankingsData?.rankings?.map((team: any) => ({
+    state.powerRankingsData?.rankings?.map((team) => ({
       rank: team.rank,
       previousRank: team.previousRank,
       teamName: team.teamName,
@@ -401,7 +401,7 @@ const formatPowerRankingsSection = (state: RecapReportState): WeeklyRecapReport[
 };
 
 // Convert structured standings data to expected format
-const formatTeamStanding = (team: any): any => ({
+const formatTeamStanding = (team: StandingsTeamSummary): StandingsRow => ({
   rank: team.playoffSeed || 0,
   teamName: team.teamName,
   record: `${team.wins}-${team.losses}${team.ties > 0 ? `-${team.ties}` : ''}`,
@@ -417,11 +417,11 @@ const formatStandingsSection = (state: RecapReportState): WeeklyRecapReport['sec
   const narrative = state.standings || 'Standings not available.';
   const metadata = state.sectionMetadata?.standings;
 
-  const afcTeams: any[] = state.standingsData?.afc
+  const afcTeams: StandingsRow[] = state.standingsData?.afc
     ? Object.values(state.standingsData.afc.divisions).flat().map(formatTeamStanding)
     : [];
 
-  const nfcTeams: any[] = state.standingsData?.nfc
+  const nfcTeams: StandingsRow[] = state.standingsData?.nfc
     ? Object.values(state.standingsData.nfc.divisions).flat().map(formatTeamStanding)
     : [];
 

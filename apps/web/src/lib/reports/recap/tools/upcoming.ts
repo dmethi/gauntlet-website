@@ -1,8 +1,15 @@
 import { sleeperClient } from '@/lib/sleeper/unified-client';
 import { getCurrentLeagues } from '@/config/leagues';
 import { getRealNameByRoster } from '@/lib/username-mapping';
+import { currentWeekArgsSchema } from './base';
 import type { ReportTool } from './base';
 import type { SleeperMatchup, SleeperRoster } from '@gauntlet/types';
+
+/** The roster's custom team name, when it has a string one. */
+const teamNameOf = (roster: SleeperRoster | undefined): string | undefined => {
+  const teamName = roster?.metadata?.team_name;
+  return typeof teamName === 'string' ? teamName : undefined;
+};
 
 /**
  * Upcoming Matchups Tool
@@ -132,14 +139,14 @@ const buildUpcomingMatchups = async (
       league: leagueName,
       team1: {
         rosterId: matchup.roster_id,
-        teamName: (team1Roster?.metadata?.team_name as string) || `Team ${matchup.roster_id}`,
+        teamName: teamNameOf(team1Roster) || `Team ${matchup.roster_id}`,
         ownerName: getRealNameByRoster(leagueId, matchup.roster_id) || 'Unknown',
         record: `${team1Record.wins}-${team1Record.losses}`,
         pointsFor: team1Record.pointsFor,
       },
       team2: {
         rosterId: opponent.roster_id,
-        teamName: (team2Roster?.metadata?.team_name as string) || `Team ${opponent.roster_id}`,
+        teamName: teamNameOf(team2Roster) || `Team ${opponent.roster_id}`,
         ownerName: getRealNameByRoster(leagueId, opponent.roster_id) || 'Unknown',
         record: `${team2Record.wins}-${team2Record.losses}`,
         pointsFor: team2Record.pointsFor,
@@ -156,6 +163,7 @@ const buildUpcomingMatchups = async (
  */
 export const fetchNextWeekMatchupsTool: ReportTool<UpcomingMatchupsArgs, UpcomingMatchupsResult> = {
   name: 'fetch_next_week_matchups',
+  argsSchema: currentWeekArgsSchema,
   description: "Fetches next week's matchups with team records for preview",
 
   parameters: {
@@ -201,7 +209,7 @@ export const fetchNextWeekMatchupsTool: ReportTool<UpcomingMatchupsArgs, Upcomin
           matchupsByLeague[i],
           rostersByLeague[i],
           league.id,
-          league.conference as string,
+          league.conference ?? league.name,
           args.currentWeek,
         ),
       ),

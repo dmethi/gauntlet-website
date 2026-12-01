@@ -15,14 +15,16 @@ import type { WeeklyRecapReport } from '@/lib/reports/recap/types';
 import { getTextColor } from '@/shared/utils/colors';
 import { ScoreChart, WinProbChart } from '@/components/matchup-charts';
 
+const TOP_PERFORMER_POSITIONS = ['QB', 'RB', 'WR', 'TE', 'K', 'DEF'] as const;
+
 interface RecapReportViewProps {
   report: WeeklyRecapReport;
 }
 
 export const RecapReportView = ({ report }: RecapReportViewProps) => {
   const { metadata, sections } = report;
-  const hof = (sections as any).hallOfFame;
-  const hos = (sections as any).hallOfShame;
+  const hof = sections.hallOfFame;
+  const hos = sections.hallOfShame;
 
   return (
     <div className="px-2 md:px-4 py-6 space-y-8 overflow-x-hidden">
@@ -100,16 +102,13 @@ export const RecapReportView = ({ report }: RecapReportViewProps) => {
                       <div className="flex items-center gap-2 flex-wrap mb-2">
                         <Badge variant="outline" className="text-xs">
                           {(() => {
-                            const leagueId = matchup.boxScore?.team1?.leagueId || matchup.matchupId;
-                            if (typeof leagueId === 'string') {
-                              // Check if it's already "AFC" or "NFC"
-                              if (leagueId.toUpperCase().includes('AFC')) return 'AFC';
-                              if (leagueId.toUpperCase().includes('NFC')) return 'NFC';
-                              // Check if it's the full league ID (AFC contains '44')
-                              if (leagueId.includes('44')) return 'AFC';
-                              return 'NFC';
-                            }
-                            return 'Unknown';
+                            const leagueId = matchup.boxScore.team1.leagueId || matchup.matchupId;
+                            // Check if it's already "AFC" or "NFC"
+                            if (leagueId.toUpperCase().includes('AFC')) return 'AFC';
+                            if (leagueId.toUpperCase().includes('NFC')) return 'NFC';
+                            // Check if it's the full league ID (AFC contains '44')
+                            if (leagueId.includes('44')) return 'AFC';
+                            return 'NFC';
                           })()}
                         </Badge>
                         <span className="text-xs text-muted-foreground">Matchup {matchup.matchupId}</span>
@@ -332,24 +331,23 @@ export const RecapReportView = ({ report }: RecapReportViewProps) => {
             </div>
           )}
           {/* Check if we have standingsData with divisions (new format) or flat standings (old format) */}
-          {(report as any).standingsData ? (
+          {report.standingsData ? (
             <div className="grid md:grid-cols-2 gap-6">
-              {(report as any).standingsData.map((league: any) => (
+              {report.standingsData.map((league) => (
                 <div key={league.leagueId} className="space-y-3">
                   <h3 className="font-semibold">{league.leagueName}</h3>
                   {Object.entries(league.divisions).map(([divName, teams]) => (
                     <div key={divName} className="space-y-2">
                       <h4 className="text-sm font-medium text-muted-foreground">{divName}</h4>
                       <div className="space-y-1">
-                        {(teams as any[]).map((team: any) => (
+                        {teams.map((team) => (
                           <div key={team.rosterId} className="flex items-center justify-between">
                             <div className="truncate text-xs">
-                              {team.teamName || team.name}
+                              {team.teamName}
                               <span className="text-xs text-muted-foreground ml-2">
                                 PR #
-                                {sections.powerRankings?.rankings?.find(
-                                  (p: any) =>
-                                    p.leagueId === league.leagueId && String(p.rosterId) === String(team.rosterId),
+                                {sections.powerRankings.rankings.find(
+                                  (p) => p.leagueId === league.leagueId && p.rosterId === team.rosterId,
                                 )?.rank ?? '-'}
                               </span>
                             </div>
@@ -436,14 +434,14 @@ export const RecapReportView = ({ report }: RecapReportViewProps) => {
                 <p className="whitespace-pre-wrap leading-relaxed text-sm">{sections.hallOfFame.narrative}</p>
               </div>
               {/* New Records / Top-10 All-Time (enhanced) */}
-              {(hof?.records || hof?.highlights?.records) && (
+              {hof.records && (
                 <div className="space-y-2">
                   <div className="text-xs uppercase tracking-wide text-muted-foreground flex items-center gap-2">
                     <Star className="h-3.5 w-3.5" />
                     New Records & Top-10 All-Time
                   </div>
                   <div className="space-y-2">
-                    {(hof?.records || hof?.highlights?.records || []).slice(0, 50).map((r: any, idx: number) => (
+                    {hof.records.slice(0, 50).map((r, idx) => (
                       <div
                         key={idx}
                         className="p-2 bg-gauntlet-gold/10 rounded text-xs flex items-center justify-between"
@@ -451,65 +449,47 @@ export const RecapReportView = ({ report }: RecapReportViewProps) => {
                         <div className="min-w-0 pr-2">
                           <div className="font-semibold truncate">{r.categoryName || r.categoryId}</div>
                           <div className="text-muted-foreground truncate">
-                            {r.teamName} • {r.league} • Rank {r.weekRank || r.rank}
+                            {r.teamName} • {r.league} • Rank {r.weekRank}
                           </div>
                         </div>
-                        <div className="font-medium">
-                          {(r.weekValue ?? r.value)?.toFixed?.(2) ?? r.weekValue ?? r.value}
-                        </div>
+                        <div className="font-medium">{r.weekValue.toFixed(2)}</div>
                       </div>
                     ))}
                   </div>
                 </div>
               )}
 
-              {/* Top performers by position (enhanced or basic) */}
-              {(hof?.highlights?.topPerformers || hof?.topPerformersByPosition) && (
-                <div className="space-y-3 pt-2 border-t">
-                  <div className="text-xs uppercase tracking-wide text-muted-foreground">Top 5 by Position</div>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                    {['QB', 'RB', 'WR', 'TE', 'K', 'DEF'].map((position) => {
-                      // Prefer formatted highlights.topPerformers (has real names) over raw topPerformersByPosition
-                      const formatted = hof?.highlights?.topPerformers?.[position];
-                      const raw = hof?.topPerformersByPosition?.[position];
-                      const list = formatted || raw || [];
-                      if (!list || list.length === 0) return null;
-                      return (
-                        <div key={position} className="p-3 rounded bg-muted/40">
-                          <div className="text-xs font-semibold mb-2">{position}</div>
-                          <div className="space-y-1">
-                            {list.slice(0, 5).map((p: any, i: number) => (
-                              <div key={i} className="flex items-start justify-between text-xs gap-2">
-                                <div className="min-w-0">
-                                  <div className="truncate">
-                                    {p.playerName || p.name || p.player || p.player_id}
-                                    <span className="text-muted-foreground ml-1">
-                                      {p.position ? `(${p.position})` : ''}
-                                    </span>
-                                  </div>
-                                  <div className="text-muted-foreground truncate">
-                                    {p.ownership
-                                      ? p.ownership
-                                          .map(
-                                            (o: any) =>
-                                              `${o.league}: ${o.teamName} (${o.manager})${o.status === 'benched' ? ' [B]' : ''}`,
-                                          )
-                                          .join(' • ')
-                                      : p.ownedBy || ''}
-                                  </div>
+              {/* Top performers by position */}
+              <div className="space-y-3 pt-2 border-t">
+                <div className="text-xs uppercase tracking-wide text-muted-foreground">Top 5 by Position</div>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  {TOP_PERFORMER_POSITIONS.map((position) => {
+                    const list = hof.highlights.topPerformers[position];
+                    if (list.length === 0) return null;
+                    return (
+                      <div key={position} className="p-3 rounded bg-muted/40">
+                        <div className="text-xs font-semibold mb-2">{position}</div>
+                        <div className="space-y-1">
+                          {list.slice(0, 5).map((p, i) => (
+                            <div key={i} className="flex items-start justify-between text-xs gap-2">
+                              <div className="min-w-0">
+                                <div className="truncate">
+                                  {p.playerName}
+                                  <span className="text-muted-foreground ml-1">
+                                    {p.position ? `(${p.position})` : ''}
+                                  </span>
                                 </div>
-                                <div className="font-medium whitespace-nowrap">
-                                  {(p.points ?? p.value)?.toFixed?.(2) ?? p.points ?? p.value}
-                                </div>
+                                <div className="text-muted-foreground truncate">{p.ownedBy || ''}</div>
                               </div>
-                            ))}
-                          </div>
+                              <div className="font-medium whitespace-nowrap">{p.points.toFixed(2)}</div>
+                            </div>
+                          ))}
                         </div>
-                      );
-                    })}
-                  </div>
+                      </div>
+                    );
+                  })}
                 </div>
-              )}
+              </div>
             </CardContent>
           </Card>
         )}
@@ -528,7 +508,7 @@ export const RecapReportView = ({ report }: RecapReportViewProps) => {
               </div>
 
               {/* Biggest projection misses (Top 10) */}
-              {hos?.lowlights?.biggestBusts && hos?.lowlights?.biggestBusts.length > 0 && (
+              {hos.lowlights.biggestBusts.length > 0 && (
                 <div className="space-y-2">
                   <div className="text-xs uppercase tracking-wide text-muted-foreground flex items-center gap-2">
                     <Skull className="h-3.5 w-3.5" />
@@ -536,16 +516,16 @@ export const RecapReportView = ({ report }: RecapReportViewProps) => {
                   </div>
                   <div className="space-y-1">
                     {[...hos.lowlights.biggestBusts]
-                      .map((p: any) => ({
-                        name: p.playerName || p.name || p.player,
-                        team: p.team || p.teamName,
-                        points: p.points ?? 0,
+                      .map((p) => ({
+                        name: p.playerName,
+                        team: p.team,
+                        points: p.points,
                         projection: p.projection ?? 0,
-                        under: (p.projection ?? 0) - (p.points ?? 0),
+                        under: (p.projection ?? 0) - p.points,
                       }))
-                      .sort((a: any, b: any) => b.under - a.under)
+                      .sort((a, b) => b.under - a.under)
                       .slice(0, 10)
-                      .map((p: any, i: number) => (
+                      .map((p, i) => (
                         <div
                           key={i}
                           className="flex items-center justify-between p-2 rounded bg-gauntlet-crimson/5 text-xs"

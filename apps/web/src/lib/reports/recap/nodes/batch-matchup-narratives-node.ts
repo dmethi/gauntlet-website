@@ -7,9 +7,10 @@
 
 import { HumanMessage } from '@langchain/core/messages';
 import { createGeminiClient } from '../gemini-client';
+import { messageContentToText, parseMatchupNarrativeResponse } from '../llm-output';
 import { buildMatchupNarrativePrompt } from '../prompts/sections/matchup-narrative';
 import { LEAGUE_IDS } from '@/lib/constants';
-import type { MatchupNarrative, RecapReportState } from '../state';
+import type { MatchupData, MatchupNarrative, RecapReportState } from '../state';
 import {
   fetchH2HHistoryTool,
   fetchKeyPlayerPerformancesTool,
@@ -29,7 +30,7 @@ import { debugLog } from '@/lib/debug-log';
  * Fetches all matchup data for enriching the report.
  * This data is stored alongside narratives for UI rendering.
  */
-const fetchMatchupData = async (leagueId: string, week: number, matchupId: number) => {
+const fetchMatchupData = async (leagueId: string, week: number, matchupId: number): Promise<MatchupData | null> => {
   try {
     // First fetch boxScore to get roster IDs
     const boxScore = await fetchMatchupBoxScoreTool.execute({ leagueId, week, matchupId });
@@ -152,79 +153,9 @@ export const batchMatchupNarrativesNode = async (state: RecapReportState): Promi
         }),
       ]);
 
-      // Parse the response
-      let responseText = '';
-      if (typeof response.content === 'string') {
-        responseText = response.content;
-      } else if (Array.isArray(response.content)) {
-        // Handle structured content
-        responseText = response.content
-          .map((item: any) => (typeof item === 'string' ? item : item.text || ''))
-          .join('');
-      }
-
-      // Try to extract JSON from response
-      // Gemini might wrap it in markdown code blocks
-      let narrativeData;
-      try {
-        // Remove markdown code blocks if present
-        const jsonMatch =
-          responseText.match(/```json\s*([\s\S]*?)\s*```/) || responseText.match(/```\s*([\s\S]*?)\s*```/);
-        const jsonString = jsonMatch ? jsonMatch[1] : responseText;
-
-        // Try JSON.parse first
-        try {
-          narrativeData = JSON.parse(jsonString);
-        } catch {
-          // If JSON.parse fails (control characters), extract manually
-          debugLog(`   ⚠️  JSON.parse failed, using fallback extraction`);
-          const narrativeStart = jsonString.indexOf('"narrative"');
-          if (narrativeStart !== -1) {
-            const valueStart = jsonString.indexOf('"', narrativeStart + '"narrative"'.length);
-            if (valueStart !== -1) {
-              const metadataPos = jsonString.indexOf('",\n  "metadata"', valueStart);
-              if (metadataPos !== -1) {
-                const extractedNarrative = jsonString.slice(valueStart + 1, metadataPos);
-
-                // Try to parse metadata too
-                const metadataStart = jsonString.indexOf('"metadata"');
-                let metadata = {
-                  finalScore: 'N/A',
-                  winner: 'N/A',
-                  excitementScore: 0,
-                  keyPlayers: [],
-                  wordCount: extractedNarrative.split(/\s+/).length,
-                };
-
-                if (metadataStart !== -1) {
-                  try {
-                    const metadataObjStart = jsonString.indexOf('{', metadataStart);
-                    const metadataObjEnd = jsonString.lastIndexOf('}');
-                    if (metadataObjStart !== -1 && metadataObjEnd !== -1) {
-                      const metadataStr = jsonString.slice(metadataObjStart, metadataObjEnd + 1);
-                      const parsedMetadata = JSON.parse(metadataStr);
-                      metadata = { ...metadata, ...parsedMetadata };
-                    }
-                  } catch {
-                    // Keep default metadata
-                  }
-                }
-
-                narrativeData = {
-                  narrative: extractedNarrative,
-                  metadata,
-                };
-                debugLog(`   ✅ Successfully extracted narrative via fallback`);
-              }
-            }
-          }
-
-          // If fallback extraction also fails, use entire response
-          if (!narrativeData) {
-            throw new Error('All extraction methods failed');
-          }
-        }
-      } catch {
+      const responseText = messageContentToText(response.content);
+      let narrativeData = parseMatchupNarrativeResponse(responseText);
+      if (!narrativeData) {
         console.warn('⚠️  Failed to parse JSON response, using raw text');
         // Fallback: treat entire response as narrative
         narrativeData = {
@@ -232,7 +163,6 @@ export const batchMatchupNarrativesNode = async (state: RecapReportState): Promi
           metadata: {
             finalScore: 'N/A',
             winner: 'N/A',
-            excitementScore: 0,
             keyPlayers: [],
             wordCount: responseText.split(/\s+/).length,
           },
@@ -248,14 +178,14 @@ export const batchMatchupNarrativesNode = async (state: RecapReportState): Promi
           finalScore: narrativeData.metadata.finalScore,
           winner: narrativeData.metadata.winner,
           excitementLevel: narrativeData.metadata.excitementLevel || 'medium',
-          keyPlayers: narrativeData.metadata.keyPlayers || [],
+          keyPlayers: narrativeData.metadata.keyPlayers,
           wordCount: narrativeData.metadata.wordCount,
         },
         data, // Store fetched data for UI rendering (already fetched at line 127)
       });
 
       debugLog(
-        `   ✅ Generated (${narrativeData.metadata.wordCount} words, excitement: ${narrativeData.metadata.excitementScore}/100)`,
+        `   ✅ Generated (${narrativeData.metadata.wordCount} words, excitement: ${narrativeData.metadata.excitementLevel || 'medium'})`,
       );
 
       completed++;

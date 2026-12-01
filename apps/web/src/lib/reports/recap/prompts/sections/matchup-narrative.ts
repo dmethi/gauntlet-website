@@ -3,6 +3,8 @@
  * Generates detailed game recaps for individual matchups using prefetched data.
  */
 
+import type { MatchupData } from '../../state';
+
 export const MATCHUP_NARRATIVE_PROMPT = `
 You are writing a matchup recap for The Gauntlet fantasy football league.
 
@@ -127,7 +129,12 @@ Return a JSON object:
  * @param matchupId - Matchup ID within the league
  * @param data - All prefetched matchup data
  */
-export const buildMatchupNarrativePrompt = (leagueId: string, week: number, matchupId: number, data: any): string => {
+export const buildMatchupNarrativePrompt = (
+  leagueId: string,
+  week: number,
+  matchupId: number,
+  data: MatchupData,
+): string => {
   return `${MATCHUP_NARRATIVE_PROMPT}
 
 ## Matchup Data for Week ${week}, Matchup ${matchupId}
@@ -152,10 +159,10 @@ export const buildMatchupNarrativePrompt = (leagueId: string, week: number, matc
 
 ### Key Players (Top 3 Per Team)
 **${data.rosters.team1.teamName}:**
-${data.keyPlayers.team1.map((p: any) => `- ${p.playerName} (${p.position}): ${p.points} points (proj: ${p.projected}, ${p.overUnder > 0 ? '+' : ''}${p.overUnder})`).join('\n')}
+${data.keyPlayers.team1.map((p) => `- ${p.playerName} (${p.position}): ${p.points} points (proj: ${p.projected}, ${p.overUnder > 0 ? '+' : ''}${p.overUnder})`).join('\n')}
 
 **${data.rosters.team2.teamName}:**
-${data.keyPlayers.team2.map((p: any) => `- ${p.playerName} (${p.position}): ${p.points} points (proj: ${p.projected}, ${p.overUnder > 0 ? '+' : ''}${p.overUnder})`).join('\n')}
+${data.keyPlayers.team2.map((p) => `- ${p.playerName} (${p.position}): ${p.points} points (proj: ${p.projected}, ${p.overUnder > 0 ? '+' : ''}${p.overUnder})`).join('\n')}
 
 ### Position Breakdown
 **${data.rosters.team1.teamName}:** QB: ${data.positionBreakdown.team1.positions.QB.toFixed(1)}, RB: ${data.positionBreakdown.team1.positions.RB.toFixed(1)}, WR: ${data.positionBreakdown.team1.positions.WR.toFixed(1)}, TE: ${data.positionBreakdown.team1.positions.TE.toFixed(1)}, K: ${data.positionBreakdown.team1.positions.K.toFixed(1)}, DEF: ${data.positionBreakdown.team1.positions.DEF.toFixed(1)}
@@ -166,14 +173,14 @@ ${data.keyPlayers.team2.map((p: any) => `- ${p.playerName} (${p.position}): ${p.
 ${JSON.stringify(data.gameFlow, null, 2)}
 
 ### Head-to-Head History
-- Matchups played: ${data.h2hHistory.matchupsPlayed}
+- Matchups played: ${data.h2hHistory.team1Wins + data.h2hHistory.team2Wins + data.h2hHistory.ties}
 - ${data.rosters.team1.teamName} wins: ${data.h2hHistory.team1Wins}
 - ${data.rosters.team2.teamName} wins: ${data.h2hHistory.team2Wins}
 ${
   data.h2hHistory.previousMatchups.length > 0
     ? `\nRecent matchups:\n${data.h2hHistory.previousMatchups
         .slice(0, 3)
-        .map((m: any) => `- Week ${m.week}: ${m.team1Score} - ${m.team2Score} (${m.winner})`)
+        .map((m) => `- Week ${m.week}: ${m.team1Score} - ${m.team2Score} (${m.winner})`)
         .join('\n')}`
     : ''
 }

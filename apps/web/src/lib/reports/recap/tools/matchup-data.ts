@@ -11,6 +11,8 @@
 
 import { sleeperClient } from '@/lib/sleeper/unified-client';
 import type { SleeperMatchup } from '@gauntlet/types';
+import { z } from 'zod';
+import { matchupArgsSchema, rosterPairArgsSchema } from './base';
 import type { ReportTool } from './base';
 import type { H2HHistory, KeyPlayerPerformance, MatchupBoxScore, PositionBreakdown, TeamRecord } from '../types';
 
@@ -23,6 +25,7 @@ export const fetchMatchupBoxScoreTool: ReportTool<
   MatchupBoxScore
 > = {
   name: 'fetch_matchup_box_score',
+  argsSchema: matchupArgsSchema,
   description: 'Fetches final scores for a specific matchup',
   parameters: {
     type: 'object',
@@ -79,6 +82,7 @@ export const fetchMatchupRostersTool: ReportTool<
   }
 > = {
   name: 'fetch_matchup_rosters',
+  argsSchema: matchupArgsSchema,
   description: 'Fetches team names and manager information for matchup teams',
   parameters: {
     type: 'object',
@@ -151,6 +155,7 @@ export const fetchScoringBreakdownTool: ReportTool<
   }
 > = {
   name: 'fetch_matchup_scoring_breakdown',
+  argsSchema: matchupArgsSchema,
   description: 'Fetches detailed scoring breakdown by player for a matchup',
   parameters: {
     type: 'object',
@@ -204,6 +209,7 @@ export const fetchPreGameProjectionsTool: ReportTool<
   }
 > = {
   name: 'fetch_pre_game_projections',
+  argsSchema: matchupArgsSchema,
   description: 'Fetches projected scores computed with league-specific scoring settings',
   parameters: {
     type: 'object',
@@ -282,6 +288,7 @@ export const fetchProjectionVsActualTool: ReportTool<
   }
 > = {
   name: 'fetch_projection_vs_actual',
+  argsSchema: matchupArgsSchema,
   description: 'Compares projected scores to actual results',
   parameters: {
     type: 'object',
@@ -331,6 +338,7 @@ export const fetchTeamRecordsTool: ReportTool<
   { team1: TeamRecord; team2: TeamRecord }
 > = {
   name: 'fetch_team_records',
+  argsSchema: rosterPairArgsSchema,
   description: 'Fetches win-loss records for teams entering the week',
   parameters: {
     type: 'object',
@@ -396,11 +404,25 @@ export const fetchTeamRecordsTool: ReportTool<
 // Tool 7: H2H History
 // ============================================================================
 
+const BREAKDOWN_POSITIONS = ['QB', 'RB', 'WR', 'TE', 'K', 'DEF'] as const;
+type BreakdownPosition = (typeof BREAKDOWN_POSITIONS)[number];
+
+const isBreakdownPosition = (position: string): position is BreakdownPosition =>
+  BREAKDOWN_POSITIONS.some((p) => p === position);
+
+const h2hArgsSchema = z.object({
+  leagueId: z.string(),
+  currentWeek: z.number(),
+  rosterId1: z.number(),
+  rosterId2: z.number(),
+});
+
 export const fetchH2HHistoryTool: ReportTool<
   { leagueId: string; currentWeek: number; rosterId1: number; rosterId2: number },
   H2HHistory
 > = {
   name: 'fetch_h2h_history',
+  argsSchema: h2hArgsSchema,
   description: 'Fetches head-to-head history between two teams this season',
   parameters: {
     type: 'object',
@@ -487,6 +509,7 @@ export const fetchPlayoffImplicationsTool: ReportTool<
   }
 > = {
   name: 'fetch_playoff_implications',
+  argsSchema: rosterPairArgsSchema,
   description: 'Determines playoff stakes with team records, trends, and positioning',
   parameters: {
     type: 'object',
@@ -622,6 +645,7 @@ export const fetchPositionBreakdownTool: ReportTool<
   { team1: PositionBreakdown; team2: PositionBreakdown }
 > = {
   name: 'fetch_position_breakdown',
+  argsSchema: matchupArgsSchema,
   description: 'Breaks down scoring by position for each team',
   parameters: {
     type: 'object',
@@ -650,14 +674,13 @@ export const fetchPositionBreakdownTool: ReportTool<
         const points = matchup.players_points[playerId] || 0;
         const position = player?.position || 'UNKNOWN';
 
-        if (position in breakdown.positions) {
-          breakdown.positions[position as keyof typeof breakdown.positions] += points;
+        if (isBreakdownPosition(position)) {
+          breakdown.positions[position] += points;
         }
       });
 
       // Round to 2 decimals
-      Object.keys(breakdown.positions).forEach((pos) => {
-        const key = pos as keyof typeof breakdown.positions;
+      BREAKDOWN_POSITIONS.forEach((key) => {
         breakdown.positions[key] = Math.round(breakdown.positions[key] * 100) / 100;
       });
 
@@ -680,6 +703,7 @@ export const fetchKeyPlayerPerformancesTool: ReportTool<
   { team1: KeyPlayerPerformance[]; team2: KeyPlayerPerformance[] }
 > = {
   name: 'fetch_key_player_performances',
+  argsSchema: matchupArgsSchema,
   description: 'Fetches top 3 performers from each team in the matchup',
   parameters: {
     type: 'object',

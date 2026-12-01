@@ -9,6 +9,11 @@ import { generateRecapReport } from './orchestrator';
 import { formatRecapReport } from './output/formatter';
 import { reportExists, saveReport } from './storage';
 import { debugLog } from '@/lib/debug-log';
+import { z } from 'zod';
+import { parseJsonResponse } from './llm-output';
+import type { WeeklyRecapReport } from './types';
+
+const narrativeObjectSchema = z.object({ narrative: z.string() });
 
 /**
  * Clean narrative content by removing JSON code block wrappers.
@@ -20,15 +25,8 @@ const cleanNarrative = (text: string): string => {
   // Check if wrapped in JSON code block
   const jsonBlockMatch = text.match(/^```json\s*\n?([\s\S]*?)\n?```$/);
   if (jsonBlockMatch) {
-    try {
-      // Extract and parse the JSON
-      const jsonContent = JSON.parse(jsonBlockMatch[1]);
-      // Return the narrative field if it exists
-      return jsonContent.narrative || text;
-    } catch {
-      // If parsing fails, return original
-      return text;
-    }
+    // Return the narrative field if the block is `{ "narrative": ... }` JSON, else the original
+    return parseJsonResponse(jsonBlockMatch[1], narrativeObjectSchema)?.narrative || text;
   }
 
   return text;
@@ -51,7 +49,7 @@ export interface GenerateAndSaveResult {
   success: boolean;
   week: number;
   season: number;
-  report?: any; // The simple report structure from generate.ts
+  report?: WeeklyRecapReport;
   saved: boolean;
   filePath?: string;
   backupCreated?: boolean;

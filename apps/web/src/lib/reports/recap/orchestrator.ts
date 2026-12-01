@@ -36,11 +36,11 @@ const RecapStateAnnotation = Annotation.Root({
   closing: Annotation<string | undefined>,
 
   // Enriched data for UI rendering
-  leagueOverviewData: Annotation<any>,
-  hallOfFameData: Annotation<any>,
-  hallOfShameData: Annotation<any>,
-  powerRankingsData: Annotation<any>,
-  standingsData: Annotation<any>,
+  leagueOverviewData: Annotation<RecapReportState['leagueOverviewData']>,
+  hallOfFameData: Annotation<RecapReportState['hallOfFameData']>,
+  hallOfShameData: Annotation<RecapReportState['hallOfShameData']>,
+  powerRankingsData: Annotation<RecapReportState['powerRankingsData']>,
+  standingsData: Annotation<RecapReportState['standingsData']>,
 
   // Metadata
   generatedAt: Annotation<string | undefined>,
@@ -74,11 +74,14 @@ const RecapStateAnnotation = Annotation.Root({
   progress: Annotation<BatchProgress | undefined>,
 });
 
+/** A key of `sectionMetadata`: the report section a node fills. */
+type SectionName = keyof NonNullable<RecapReportState['sectionMetadata']>;
+
 /**
  * Helper function to wrap node execution with error boundaries and metadata tracking.
  */
 const wrapNodeWithTracking = (
-  nodeName: string,
+  nodeName: SectionName,
   nodeFunction: (state: RecapReportState) => Promise<Partial<RecapReportState>>,
 ) => {
   return async (state: RecapReportState): Promise<Partial<RecapReportState>> => {
@@ -86,7 +89,7 @@ const wrapNodeWithTracking = (
 
     // Initialize section metadata
     const sectionMetadata = state.sectionMetadata || {};
-    sectionMetadata[nodeName as keyof typeof sectionMetadata] = {
+    sectionMetadata[nodeName] = {
       startTime,
       status: 'in_progress',
     };
@@ -101,7 +104,7 @@ const wrapNodeWithTracking = (
       const duration = endTime - startTime;
 
       // Update metadata with success
-      sectionMetadata[nodeName as keyof typeof sectionMetadata] = {
+      sectionMetadata[nodeName] = {
         startTime,
         endTime,
         duration,
@@ -120,7 +123,7 @@ const wrapNodeWithTracking = (
       const errorMessage = error instanceof Error ? error.message : String(error);
 
       // Update metadata with failure
-      sectionMetadata[nodeName as keyof typeof sectionMetadata] = {
+      sectionMetadata[nodeName] = {
         startTime,
         endTime,
         duration,
@@ -169,16 +172,13 @@ const createRecapOrchestrator = () => {
   // Chained calls let LangGraph infer the node names for addEdge.
   // Node names can't match state attribute names, so we use _node suffix.
   const workflow = new StateGraph(RecapStateAnnotation)
-    .addNode('league_overview_node', wrapNodeWithTracking('league_overview', leagueOverviewNode))
-    .addNode('hall_of_fame_node', wrapNodeWithTracking('hall_of_fame', hallOfFameNode))
-    .addNode('power_rankings_node', wrapNodeWithTracking('power_rankings', powerRankingsNode))
+    .addNode('league_overview_node', wrapNodeWithTracking('leagueOverview', leagueOverviewNode))
+    .addNode('hall_of_fame_node', wrapNodeWithTracking('hallOfFame', hallOfFameNode))
+    .addNode('power_rankings_node', wrapNodeWithTracking('powerRankings', powerRankingsNode))
     .addNode('standings_node', wrapNodeWithTracking('standings', standingsNode))
     .addNode('upcoming_node', wrapNodeWithTracking('upcoming', upcomingMatchupsNode))
-    .addNode(
-      'batch_matchup_narratives_node',
-      wrapNodeWithTracking('batch_matchup_narratives', batchMatchupNarrativesNode),
-    )
-    .addNode('closing_commentary_node', wrapNodeWithTracking('closing_commentary', closingCommentaryNode))
+    .addNode('batch_matchup_narratives_node', wrapNodeWithTracking('matchupNarratives', batchMatchupNarrativesNode))
+    .addNode('closing_commentary_node', wrapNodeWithTracking('closing', closingCommentaryNode))
     // Start with all parallel sections
     .addEdge(START, 'league_overview_node')
     .addEdge(START, 'hall_of_fame_node')

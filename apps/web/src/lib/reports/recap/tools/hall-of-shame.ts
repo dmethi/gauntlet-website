@@ -1,6 +1,9 @@
 import { sleeperClient } from '@/lib/sleeper/unified-client';
+import type { RosterWithOwner } from '@/lib/sleeper/unified-client';
+import type { SleeperStatsById } from '@/lib/sleeper/schemas';
 import { getCurrentLeagues } from '@/config/leagues';
 import { getRealNameByRoster } from '@/lib/username-mapping';
+import { weekArgsSchema } from './base';
 import type { ReportTool } from './base';
 
 /**
@@ -45,7 +48,7 @@ interface HallOfShameResult {
 /**
  * Calculate fantasy points using Gauntlet league scoring
  */
-const calculateFantasyPoints = (stats: any): number => {
+const calculateFantasyPoints = (stats: SleeperStatsById[string] | undefined): number => {
   if (!stats) return 0;
 
   let points = 0;
@@ -107,6 +110,7 @@ const calculateFantasyPoints = (stats: any): number => {
  */
 export const fetchHallOfShameTool: ReportTool<{ week: number }, HallOfShameResult> = {
   name: 'fetch_hall_of_shame_data',
+  argsSchema: weekArgsSchema,
   description: 'Fetches comprehensive data about the weeks worst performances league-wide',
 
   parameters: {
@@ -132,7 +136,7 @@ export const fetchHallOfShameTool: ReportTool<{ week: number }, HallOfShameResul
     ]);
 
     // Build roster lookup maps
-    const rosterMap = new Map();
+    const rosterMap = new Map<string, RosterWithOwner>();
     leagues.forEach((league, i) => {
       rostersByLeague[i].forEach((r) => {
         const key = `${r.league_id || league.id}-${r.roster_id}`;
@@ -189,26 +193,23 @@ export const fetchHallOfShameTool: ReportTool<{ week: number }, HallOfShameResul
         // Only track significant busts (projected 5+, missed by 5+)
         if (projected < 5 || diff >= -5) continue;
 
-        // Add or update player bust record
-        if (!playerBusts.has(playerId)) {
-          playerBusts.set(playerId, {
-            playerId,
-            playerName: `${player.first_name} ${player.last_name}`,
-            position: player.position ?? '',
-            projected,
-            actual,
-            diff,
-            started: starterIds.has(playerId),
-            ownedBy: [],
-          });
-        }
-
         // Add ownership info
-        const bustRecord = playerBusts.get(playerId)!;
+        // Add or update player bust record
+        const bustRecord = playerBusts.get(playerId) ?? {
+          playerId,
+          playerName: `${player.first_name} ${player.last_name}`,
+          position: player.position ?? '',
+          projected,
+          actual,
+          diff,
+          started: starterIds.has(playerId),
+          ownedBy: [],
+        };
+        playerBusts.set(playerId, bustRecord);
         const rosterKey = `${matchup.leagueId}-${matchup.roster_id}`;
         const roster = rosterMap.get(rosterKey);
         const manager =
-          getRealNameByRoster((matchup as any).leagueId, matchup.roster_id) ||
+          getRealNameByRoster(matchup.leagueId, matchup.roster_id) ||
           roster?.owner?.display_name ||
           `Team ${matchup.roster_id}`;
         const teamName = roster?.owner?.metadata?.team_name || manager;
@@ -216,7 +217,7 @@ export const fetchHallOfShameTool: ReportTool<{ week: number }, HallOfShameResul
         bustRecord.ownedBy.push({
           manager,
           teamName,
-          league: (matchup as any).league,
+          league: matchup.league,
           started: starterIds.has(playerId),
         });
       }

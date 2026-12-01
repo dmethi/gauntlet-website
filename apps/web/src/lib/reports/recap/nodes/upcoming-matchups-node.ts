@@ -5,6 +5,7 @@
 
 import { HumanMessage } from '@langchain/core/messages';
 import { createGeminiClient } from '../gemini-client';
+import { messageContentToText, narrativeOrRawText } from '../llm-output';
 import { UPCOMING_PROMPT } from '../prompts/sections/upcoming';
 import { fetchNextWeekMatchupsTool } from '../tools/upcoming';
 import type { RecapReportState } from '../state';
@@ -98,34 +99,9 @@ Now write the upcoming matchups preview based on this data. Focus on the 2-3 mos
       }),
     ]);
 
-    // Parse the response
-    let responseText = '';
-    if (typeof response.content === 'string') {
-      responseText = response.content;
-    } else if (Array.isArray(response.content)) {
-      responseText = response.content
-        .map((item) => {
-          if (typeof item === 'string') return item;
-          if (typeof item === 'object' && 'text' in item) return item.text;
-          return '';
-        })
-        .join('');
-    }
+    const responseText = messageContentToText(response.content);
 
-    // Try to extract JSON from response
-    let upcomingNarrative;
-    try {
-      // Remove markdown code blocks if present
-      const jsonMatch =
-        responseText.match(/```json\s*([\s\S]*?)\s*```/) || responseText.match(/```\s*([\s\S]*?)\s*```/);
-      const jsonString = jsonMatch ? jsonMatch[1] : responseText;
-
-      const parsedData = JSON.parse(jsonString);
-      upcomingNarrative = parsedData.narrative || responseText;
-    } catch {
-      console.warn('⚠️  Failed to parse JSON response, using raw text');
-      upcomingNarrative = responseText;
-    }
+    const upcomingNarrative = narrativeOrRawText(responseText);
 
     const wordCount = upcomingNarrative.split(/\s+/).length;
     debugLog(`   ✅ Narrative generated (${wordCount} words)`);

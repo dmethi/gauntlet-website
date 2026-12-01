@@ -5,6 +5,7 @@
 
 import { HumanMessage } from '@langchain/core/messages';
 import { createGeminiClient } from '../gemini-client';
+import { messageContentToText, narrativeOrRawText } from '../llm-output';
 import { POWER_RANKINGS_PROMPT } from '../prompts/sections/power-rankings';
 import { fetchPowerRankingsTool } from '../tools/power-rankings';
 import type { RecapReportState } from '../state';
@@ -110,34 +111,9 @@ Now write the power rankings narrative based on this data.`;
       }),
     ]);
 
-    // Parse the response
-    let responseText = '';
-    if (typeof response.content === 'string') {
-      responseText = response.content;
-    } else if (Array.isArray(response.content)) {
-      responseText = response.content
-        .map((item) => {
-          if (typeof item === 'string') return item;
-          if (typeof item === 'object' && 'text' in item) return item.text;
-          return '';
-        })
-        .join('');
-    }
+    const responseText = messageContentToText(response.content);
 
-    // Try to extract JSON from response
-    let rankingsNarrative;
-    try {
-      // Remove markdown code blocks if present
-      const jsonMatch =
-        responseText.match(/```json\s*([\s\S]*?)\s*```/) || responseText.match(/```\s*([\s\S]*?)\s*```/);
-      const jsonString = jsonMatch ? jsonMatch[1] : responseText;
-
-      const parsedData = JSON.parse(jsonString);
-      rankingsNarrative = parsedData.narrative || responseText;
-    } catch {
-      console.warn('⚠️  Failed to parse JSON response, using raw text');
-      rankingsNarrative = responseText;
-    }
+    const rankingsNarrative = narrativeOrRawText(responseText);
 
     const wordCount = rankingsNarrative.split(/\s+/).length;
     debugLog(`   ✅ Narrative generated (${wordCount} words)`);

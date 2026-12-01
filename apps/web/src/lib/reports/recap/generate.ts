@@ -11,6 +11,7 @@
 
 import { HumanMessage } from '@langchain/core/messages';
 import { createGeminiClient } from './gemini-client';
+import { messageContentToText } from './llm-output';
 import { debugLog } from '@/lib/debug-log';
 import {
   calculateTopPositionPerformersEnhanced,
@@ -49,27 +50,12 @@ export interface WeeklyRecapReport {
 }
 
 /**
- * Helper: Extract text from Gemini response
- */
-const extractText = (response: any): string => {
-  if (typeof response.content === 'string') {
-    return response.content;
-  }
-  if (Array.isArray(response.content)) {
-    return response.content
-      .map((item: any) => (typeof item === 'string' ? item : 'text' in item ? item.text : ''))
-      .join('');
-  }
-  return '';
-};
-
-/**
  * Helper: Generate a narrative using Gemini
  */
 const generateNarrative = async (prompt: string): Promise<string> => {
   const client = createGeminiClient();
   const response = await client.invoke([new HumanMessage({ content: prompt })]);
-  return extractText(response);
+  return messageContentToText(response.content);
 };
 
 /**

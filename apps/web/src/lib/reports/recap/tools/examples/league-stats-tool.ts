@@ -1,3 +1,4 @@
+import { z } from 'zod';
 import type { ReportTool } from '../base';
 import { debugLog } from '@/lib/debug-log';
 
@@ -6,10 +7,9 @@ import { debugLog } from '@/lib/debug-log';
  * This is a template for how all data-fetching tools should be structured.
  */
 
-interface LeagueStatsArgs {
-  week: number;
-  season: number;
-}
+const leagueStatsArgsSchema = z.object({ week: z.number(), season: z.number() });
+
+type LeagueStatsArgs = z.infer<typeof leagueStatsArgsSchema>;
 
 interface LeagueStatsResult {
   totalGames: number;
@@ -21,6 +21,7 @@ interface LeagueStatsResult {
 
 export const leagueStatsTool: ReportTool<LeagueStatsArgs, LeagueStatsResult> = {
   name: 'fetch_league_stats',
+  argsSchema: leagueStatsArgsSchema,
   description: 'Fetches basic statistics about the league for a given week',
 
   parameters: {

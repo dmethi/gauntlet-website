@@ -4,13 +4,17 @@
  */
 
 import { HumanMessage } from '@langchain/core/messages';
+import { z } from 'zod';
 import { createGeminiClient } from '../gemini-client';
+import { messageContentToText, parseJsonResponse } from '../llm-output';
 import { HALL_OF_FAME_PROMPT } from '../prompts/sections/hall-of-fame';
 import { HALL_OF_SHAME_PROMPT } from '../prompts/sections/hall-of-shame';
 import { calculateTopPositionPerformersEnhanced, checkAllHistoricalRecordsTool } from '../tools/hall-of-fame-enhanced';
 import { fetchHallOfShameTool } from '../tools/hall-of-shame';
 import type { RecapReportState } from '../state';
 import { debugLog } from '@/lib/debug-log';
+
+const narrativeResponseSchema = z.object({ narrative: z.string() });
 
 /**
  * Generates both Hall of Fame and Hall of Shame sections using enhanced tool.
@@ -111,7 +115,7 @@ ${
         .slice(0, 5)
         .map(
           (p, i) =>
-            `${i + 1}. ${p.playerName} - ${p.points.toFixed(1)} pts${p.ownership.map((o: any) => `\n   ${o.league}: ${o.manager} (${o.teamName}) - ${o.status}`).join('')}`,
+            `${i + 1}. ${p.playerName} - ${p.points.toFixed(1)} pts${p.ownership.map((o) => `\n   ${o.league}: ${o.manager} (${o.teamName}) - ${o.status}`).join('')}`,
         )
         .join('\n')
     : 'No QB performances to highlight'
@@ -124,7 +128,7 @@ ${
         .slice(0, 5)
         .map(
           (p, i) =>
-            `${i + 1}. ${p.playerName} - ${p.points.toFixed(1)} pts${p.ownership.map((o: any) => `\n   ${o.league}: ${o.manager} (${o.teamName}) - ${o.status}`).join('')}`,
+            `${i + 1}. ${p.playerName} - ${p.points.toFixed(1)} pts${p.ownership.map((o) => `\n   ${o.league}: ${o.manager} (${o.teamName}) - ${o.status}`).join('')}`,
         )
         .join('\n')
     : 'No RB performances to highlight'
@@ -137,7 +141,7 @@ ${
         .slice(0, 5)
         .map(
           (p, i) =>
-            `${i + 1}. ${p.playerName} - ${p.points.toFixed(1)} pts${p.ownership.map((o: any) => `\n   ${o.league}: ${o.manager} (${o.teamName}) - ${o.status}`).join('')}`,
+            `${i + 1}. ${p.playerName} - ${p.points.toFixed(1)} pts${p.ownership.map((o) => `\n   ${o.league}: ${o.manager} (${o.teamName}) - ${o.status}`).join('')}`,
         )
         .join('\n')
     : 'No WR performances to highlight'
@@ -150,7 +154,7 @@ ${
         .slice(0, 5)
         .map(
           (p, i) =>
-            `${i + 1}. ${p.playerName} - ${p.points.toFixed(1)} pts${p.ownership.map((o: any) => `\n   ${o.league}: ${o.manager} (${o.teamName}) - ${o.status}`).join('')}`,
+            `${i + 1}. ${p.playerName} - ${p.points.toFixed(1)} pts${p.ownership.map((o) => `\n   ${o.league}: ${o.manager} (${o.teamName}) - ${o.status}`).join('')}`,
         )
         .join('\n')
     : 'No TE performances to highlight'
@@ -162,25 +166,8 @@ Now write the Hall of Fame narrative based on this data.`;
 
       const fameResponse = await geminiClient.invoke([new HumanMessage({ content: fameContext })]);
 
-      // Parse response
-      let fameText = '';
-      if (typeof fameResponse.content === 'string') {
-        fameText = fameResponse.content;
-      } else if (Array.isArray(fameResponse.content)) {
-        fameText = fameResponse.content
-          .map((item) => (typeof item === 'string' ? item : 'text' in item ? item.text : ''))
-          .join('');
-      }
-
-      // Extract JSON or use raw text
-      try {
-        const jsonMatch = fameText.match(/```json\s*([\s\S]*?)\s*```/) || fameText.match(/```\s*([\s\S]*?)\s*```/);
-        const jsonString = jsonMatch ? jsonMatch[1] : fameText;
-        const fameData = JSON.parse(jsonString);
-        hallOfFameNarrative = fameData.narrative || fameText;
-      } catch {
-        hallOfFameNarrative = fameText;
-      }
+      const fameText = messageContentToText(fameResponse.content);
+      hallOfFameNarrative = parseJsonResponse(fameText, narrativeResponseSchema)?.narrative || fameText;
 
       const fameWordCount = (hallOfFameNarrative || '').split(/\s+/).length;
       debugLog(`   ✅ Hall of Fame narrative generated (${fameWordCount} words)`);
@@ -222,7 +209,7 @@ ${shameData.biggestBusts
   .slice(0, 10)
   .map(
     (bust) =>
-      `- **${bust.playerName}** (${bust.position}): ${bust.actual.toFixed(1)} pts (Projected: ${bust.projected.toFixed(1)}, Diff: ${bust.diff.toFixed(1)})${bust.ownedBy.map((o: any) => `\n   ${o.league}: ${o.manager} (${o.teamName}) - ${o.started ? 'Started' : 'Benched'}`).join('')}`,
+      `- **${bust.playerName}** (${bust.position}): ${bust.actual.toFixed(1)} pts (Projected: ${bust.projected.toFixed(1)}, Diff: ${bust.diff.toFixed(1)})${bust.ownedBy.map((o) => `\n   ${o.league}: ${o.manager} (${o.teamName}) - ${o.started ? 'Started' : 'Benched'}`).join('')}`,
   )
   .join('\n')}
 
@@ -238,25 +225,8 @@ Now write the Hall of Shame narrative based on this data.`;
 
       const shameResponse = await geminiClient.invoke([new HumanMessage({ content: shameContext })]);
 
-      // Parse response
-      let shameText = '';
-      if (typeof shameResponse.content === 'string') {
-        shameText = shameResponse.content;
-      } else if (Array.isArray(shameResponse.content)) {
-        shameText = shameResponse.content
-          .map((item) => (typeof item === 'string' ? item : 'text' in item ? item.text : ''))
-          .join('');
-      }
-
-      // Extract JSON or use raw text
-      try {
-        const jsonMatch = shameText.match(/```json\s*([\s\S]*?)\s*```/) || shameText.match(/```\s*([\s\S]*?)\s*```/);
-        const jsonString = jsonMatch ? jsonMatch[1] : shameText;
-        const shameData = JSON.parse(jsonString);
-        hallOfShameNarrative = shameData.narrative || shameText;
-      } catch {
-        hallOfShameNarrative = shameText;
-      }
+      const shameText = messageContentToText(shameResponse.content);
+      hallOfShameNarrative = parseJsonResponse(shameText, narrativeResponseSchema)?.narrative || shameText;
 
       const shameWordCount = (hallOfShameNarrative || '').split(/\s+/).length;
       debugLog(`   ✅ Hall of Shame narrative generated (${shameWordCount} words)`);

@@ -3,29 +3,29 @@
  * Uses ESPN API to determine when each NFL team played
  */
 
+import { z } from 'zod';
+
 interface GameWindow {
   day: 'Thursday' | 'Sunday' | 'Monday';
   time: 'early' | 'afternoon' | 'night';
   label: string;
 }
 
-interface EspnEvent {
-  id: string;
-  date: string;
-  competitions: Array<{
-    competitors: Array<{
-      team: {
-        abbreviation: string;
-        displayName: string;
-      };
-      homeAway: 'home' | 'away';
-    }>;
-  }>;
-}
+// The fields of ESPN's scoreboard response that the game window map reads.
+const espnScoreboardSchema = z.object({
+  events: z.array(
+    z.object({
+      date: z.string(),
+      competitions: z.array(
+        z.object({
+          competitors: z.array(z.object({ team: z.object({ abbreviation: z.string() }) })),
+        }),
+      ),
+    }),
+  ),
+});
 
-interface EspnScoreboard {
-  events: EspnEvent[];
-}
+type EspnScoreboard = z.infer<typeof espnScoreboardSchema>;
 
 /**
  * Fetch ESPN scoreboard for current week
@@ -41,7 +41,7 @@ export const fetchEspnScoreboard = async (): Promise<EspnScoreboard> => {
     throw new Error(`ESPN API returned ${response.status}`);
   }
 
-  return response.json();
+  return espnScoreboardSchema.parse(await response.json());
 };
 
 /**
@@ -98,8 +98,9 @@ const determineGameWindow = (gameDate: Date): GameWindow => {
  * Build a map of NFL team abbreviation to game window
  * Dynamically parses game times from ESPN data
  */
-export const buildGameWindowMap = (espnData: EspnScoreboard): Map<string, GameWindow> => {
+export const buildGameWindowMap = (espnData: EspnScoreboard | null): Map<string, GameWindow> => {
   const windowMap = new Map<string, GameWindow>();
+  if (!espnData) return windowMap;
 
   for (const event of espnData.events) {
     const competition = event.competitions[0];

@@ -1,3 +1,43 @@
+import type { gameFlowTool } from './tools/game-flow';
+import type {
+  calculateTopPositionPerformersEnhanced,
+  checkAllHistoricalRecordsTool,
+} from './tools/hall-of-fame-enhanced';
+import type { fetchHallOfShameTool } from './tools/hall-of-shame';
+import type {
+  fetchH2HHistoryTool,
+  fetchKeyPlayerPerformancesTool,
+  fetchMatchupBoxScoreTool,
+  fetchMatchupRostersTool,
+  fetchPlayoffImplicationsTool,
+  fetchPositionBreakdownTool,
+  fetchPreGameProjectionsTool,
+  fetchProjectionVsActualTool,
+  fetchScoringBreakdownTool,
+  fetchTeamRecordsTool,
+} from './tools/matchup-data';
+import type { LeagueStandingsSummary, PowerRanking, TierSummary } from './types';
+
+/** The resolved result type of a report tool. */
+type ToolResult<T> = T extends { execute: (args: never) => Promise<infer R> } ? R : never;
+
+/**
+ * Everything the matchup data tools return for one matchup.
+ */
+export interface MatchupData {
+  boxScore: ToolResult<typeof fetchMatchupBoxScoreTool>;
+  rosters: ToolResult<typeof fetchMatchupRostersTool>; // Team rosters with names
+  scoringBreakdown: ToolResult<typeof fetchScoringBreakdownTool>; // Player-by-player scoring
+  projections: ToolResult<typeof fetchPreGameProjectionsTool>; // Pre-game projections
+  projectionVsActual: ToolResult<typeof fetchProjectionVsActualTool>; // Projection accuracy
+  records: ToolResult<typeof fetchTeamRecordsTool>; // Team records entering the week
+  h2hHistory: ToolResult<typeof fetchH2HHistoryTool>; // Head-to-head history
+  gameFlow: ToolResult<typeof gameFlowTool>; // CompressedGameFlow
+  playoffImplications: ToolResult<typeof fetchPlayoffImplicationsTool>; // Playoff stakes
+  positionBreakdown: ToolResult<typeof fetchPositionBreakdownTool>; // Scoring by position
+  keyPlayers: ToolResult<typeof fetchKeyPlayerPerformancesTool>; // Top 3 performers per team
+}
+
 /**
  * Metadata for a generated matchup narrative.
  */
@@ -20,19 +60,7 @@ export interface MatchupNarrative {
   metadata: MatchupNarrativeMetadata;
 
   // Fetched matchup data (populated during generation for UI rendering)
-  data?: {
-    boxScore?: any; // MatchupBoxScore
-    rosters?: any; // Team rosters with names
-    scoringBreakdown?: any; // Player-by-player scoring
-    projections?: any; // Pre-game projections
-    projectionVsActual?: any; // Projection accuracy
-    records?: any; // Team records entering the week
-    h2hHistory?: any; // Head-to-head history
-    gameFlow?: any; // CompressedGameFlow with time series
-    playoffImplications?: any; // Playoff stakes
-    positionBreakdown?: any; // Scoring by position
-    keyPlayers?: any; // Top 3 performers per team
-  };
+  data?: MatchupData;
 }
 
 /**
@@ -92,31 +120,20 @@ export interface RecapReportState {
 
   // Structured data for Hall of Fame/Shame (for UI rendering)
   hallOfFameData?: {
-    recordBreakdowns: any[]; // Historical records that week made
-    topPerformers: any; // Top 5 at each position
+    recordBreakdowns: ToolResult<typeof checkAllHistoricalRecordsTool>['recordBreakdowns']; // Historical records that week made
+    topPerformers: ToolResult<typeof calculateTopPositionPerformersEnhanced>; // Top 5 at each position
   };
-  hallOfShameData?: {
-    worstTeams: any[]; // Bottom teams by score
-    biggestBusts: any[]; // Biggest disappointments vs projection
-  };
+  hallOfShameData?: Pick<ToolResult<typeof fetchHallOfShameTool>, 'worstTeams' | 'biggestBusts'>;
   powerRankingsData?: {
-    rankings: any[]; // Full rankings with tiers
-    tiers: any[]; // Tier summaries
-    biggestRiser: any;
-    biggestFaller: any;
-    notableChanges: any[];
+    rankings: PowerRanking[]; // Full rankings with tiers
+    tiers: TierSummary[]; // Tier summaries
+    biggestRiser: PowerRanking | null;
+    biggestFaller: PowerRanking | null;
+    notableChanges: PowerRanking[];
   };
   standingsData?: {
-    afc: {
-      leagueId: string;
-      leagueName: string;
-      divisions: Record<string, any[]>; // Division name -> teams
-    };
-    nfc: {
-      leagueId: string;
-      leagueName: string;
-      divisions: Record<string, any[]>;
-    };
+    afc: LeagueStandingsSummary;
+    nfc: LeagueStandingsSummary;
   };
 
   // Metadata

@@ -91,9 +91,9 @@ Return a JSON object with this structure:
 export const buildLeagueOverviewPrompt = (
   week: number,
   data: {
-    leagueData: any;
-    summaryStats: any;
-    highlights: any;
+    leagueData: unknown; // Serialized into the prompt as JSON
+    summaryStats: unknown;
+    highlights: unknown;
   },
 ): string => {
   return `${LEAGUE_OVERVIEW_PROMPT}

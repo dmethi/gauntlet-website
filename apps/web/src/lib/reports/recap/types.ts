@@ -29,11 +29,32 @@ export interface WeeklyRecapReport {
     closing: ClosingCommentarySection;
   };
   // Top-level enriched data for UI (Week 5 format compatibility)
-  standingsData?: Array<{
-    leagueId: string;
-    leagueName: string;
-    divisions: Record<string, any[]>;
-  }>;
+  standingsData?: LeagueStandingsSummary[];
+}
+
+/**
+ * One team row in the UI standings data.
+ */
+export interface StandingsTeamSummary {
+  rosterId: number;
+  teamName: string;
+  ownerName: string;
+  wins: number;
+  losses: number;
+  ties: number;
+  points: number;
+  leagueId: string;
+  division: number | null;
+  playoffSeed: number | null;
+}
+
+/**
+ * Standings for one league, grouped by division name.
+ */
+export interface LeagueStandingsSummary {
+  leagueId: string;
+  leagueName: string;
+  divisions: Record<string, StandingsTeamSummary[]>;
 }
 
 /**
@@ -86,7 +107,7 @@ export interface MatchupNarrativeSection {
       team1: number;
       team2: number;
     };
-    winner: 'team1' | 'team2';
+    winner: 'team1' | 'team2' | 'tie';
     margin: number;
   };
   gameFlow?: {
@@ -122,11 +143,53 @@ interface TeamBoxScore {
 }
 
 /**
+ * Where a top performer was rostered in one league that week.
+ */
+export interface PlayerOwnership {
+  league: string;
+  manager: string;
+  teamName: string;
+  status: 'started' | 'benched' | 'free_agent';
+}
+
+/**
+ * A top scorer at one position, with ownership across both leagues.
+ */
+export interface TopPerformer {
+  rank: number;
+  playerName: string;
+  playerId: string;
+  points: number;
+  ownership: PlayerOwnership[];
+}
+
+/**
+ * A Hall of Fame category where this week's performance ranks all-time.
+ */
+export interface RecordHighlight {
+  categoryId: string;
+  categoryName: string;
+  categoryDescription: string;
+  group: string; // 'weekly_team' or 'weekly_matchup'
+  type: 'highest' | 'lowest' | 'both';
+  weekRank: number; // Where this week's performance ranks all-time
+  weekValue: number;
+  isRecord: boolean; // #1 all-time
+  isTopTen: boolean; // Top 10 all-time
+  teamName: string; // Single team or "Team A vs Team B" for matchup records
+  manager: string;
+  league: string;
+  isMatchupRecord?: boolean; // True if this is a matchup-level record (both teams)
+}
+
+/**
  * Hall of Fame section.
  * Celebrates the week's best performances.
  */
 export interface HallOfFameSection {
   narrative: string; // Markdown content
+  records?: RecordHighlight[]; // Historical records this week made
+  topPerformersByPosition?: Record<string, TopPerformer[]>; // Raw top performers by position
   highlights: {
     topTeamScore: {
       teamName: string;
