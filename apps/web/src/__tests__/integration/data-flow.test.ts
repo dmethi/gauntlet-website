@@ -75,6 +75,9 @@ const createRoster = (leagueId: string, rosterId: number): SleeperRoster => ({
     wins: 0,
     losses: 0,
     ties: 0,
+    waiver_position: 0,
+    waiver_budget_used: 0,
+    total_moves: 0,
     fpts: 0,
   },
 });
@@ -137,7 +140,17 @@ describe('Data Flow Integration', () => {
         status: 'in_season',
         sport: 'nfl',
         season_type: 'regular',
-        settings: {},
+        draft_id: 'draft-1',
+        settings: {
+          max_keepers: 0,
+          draft_rounds: 15,
+          trade_deadline: 11,
+          waiver_type: 2,
+          waiver_day_of_week: 2,
+          start_week: 1,
+          playoff_week_start: 15,
+          num_teams: 12,
+        },
         scoring_settings: {},
         roster_positions: [],
         total_rosters: 12,
@@ -347,7 +360,6 @@ describe('Data Flow Integration', () => {
           starters: [],
           starters_points: [],
           players: [],
-          custom_points: null,
         },
         {
           matchup_id: 1,
@@ -357,7 +369,6 @@ describe('Data Flow Integration', () => {
           starters: [],
           starters_points: [],
           players: [],
-          custom_points: null,
         },
       ];
 

@@ -3,13 +3,13 @@
  * from it goes through a zod schema here before the nodes use it.
  */
 
-import type { MessageContent } from '@langchain/core/messages';
 import { z } from 'zod';
 
 const textPartSchema = z.object({ text: z.string() });
 
 /** Joins the text parts of a chat model response. Non-text parts are dropped. */
-export const messageContentToText = (content: MessageContent): string => {
+// Parts are parsed, not trusted: a provider can return parts of any shape.
+export const messageContentToText = (content: string | readonly unknown[]): string => {
   if (typeof content === 'string') return content;
   return content
     .map((item) => {

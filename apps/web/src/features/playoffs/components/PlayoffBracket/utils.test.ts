@@ -1,16 +1,20 @@
 import { describe, expect, it } from 'vitest';
 import type { LeagueData, PlayoffBracket } from '@/features/playoffs/types';
-import type { TeamStats } from '@/features/playoffs/types';
+import type { TeamStats } from '@/lib/hooks';
 import { buildBracketTeams, getAdvancingTeam, getMatchupResult, parseBracketStructure, roundToWeek } from './utils';
 
 const buildTeam = (overrides: Partial<TeamStats>): TeamStats => ({
+  ...overrides,
   id: overrides.id ?? '1',
   name: overrides.name ?? 'Team',
   canonicalRank: overrides.canonicalRank ?? 1,
   wins: overrides.wins ?? 10,
   losses: overrides.losses ?? 3,
-  pointsFor: overrides.pointsFor ?? 1345.2,
-  ...overrides,
+  totalPoints: overrides.totalPoints ?? 1345.2,
+  owner: overrides.owner ?? 'Owner',
+  expectedWins: overrides.expectedWins ?? 0,
+  luckRating: overrides.luckRating ?? 0,
+  winPercentage: overrides.winPercentage ?? 0,
 });
 
 const leagueWithMatchup = (): LeagueData => ({

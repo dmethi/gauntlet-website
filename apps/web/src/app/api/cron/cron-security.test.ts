@@ -8,12 +8,13 @@ const runLiveSnapshot = vi.fn(async () => ({
   failedCount: 0,
   totalProcessed: 1,
 }));
+const noErrors: string[] = [];
 const runRecapGeneration = vi.fn(async () => ({
   week: 1,
   season: 2026,
   status: 'completed',
   saved: true,
-  errors: [],
+  errors: noErrors,
 }));
 
 vi.mock('./live-odds/snapshot-runner', () => ({ runLiveSnapshot }));

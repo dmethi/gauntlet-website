@@ -50,7 +50,6 @@ const createStartSitData = (): StartSitData => ({
             source: 'bench',
           },
           pointsLeft: 4,
-          weight: 0.7,
           isRiskyDecision: false,
           projectionDifferential: 0,
           actualOutcome: 0,
@@ -132,9 +131,24 @@ const createStartSitData = (): StartSitData => ({
       managerName: 'Manager One',
       leagueId: 'league-44209',
       week: 1,
-      startingLineup: [{ position: 'RB1', player: { playerId: 'player-a' }, pointsScored: 10 }],
-      benchPlayers: [{ player: { playerId: 'player-b' }, pointsScored: 12 }],
-      waiverAlternatives: [{ player: { playerId: 'player-b' }, adjustedPoints: 13 }],
+      startingLineup: [
+        { position: 'RB1', player: { playerId: 'player-a', projectedPoints: 0, actualPoints: 0 }, pointsScored: 10 },
+      ],
+      benchPlayers: [
+        {
+          player: { playerId: 'player-b', projectedPoints: 0, actualPoints: 0 },
+          pointsScored: 12,
+          wasAlternativeFor: [],
+        },
+      ],
+      waiverAlternatives: [
+        {
+          player: { playerId: 'player-b', projectedPoints: 0, actualPoints: 0 },
+          pointsScored: 0,
+          wasAlternativeFor: [],
+          adjustedPoints: 13,
+        },
+      ],
       decisions: [
         {
           managerId: 'manager-1',
@@ -156,7 +170,6 @@ const createStartSitData = (): StartSitData => ({
             source: 'bench',
           },
           pointsLeft: 4,
-          weight: 0.7,
           isRiskyDecision: false,
           projectionDifferential: 0,
           actualOutcome: 0,

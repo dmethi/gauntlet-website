@@ -40,6 +40,8 @@ const dataset: StatsResponse = {
       {
         teamInfo: {
           teamName: 'Alpha',
+          managerName: 'Manager Alpha',
+          ownerId: 'owner-1',
           leagueName: 'Premier',
           leagueId: 'league-1',
           rosterId: 1,

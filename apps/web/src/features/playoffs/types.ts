@@ -26,8 +26,10 @@ export interface PlayoffMatchup {
   m: number; // matchup id
   t1: number; // team 1 roster id
   t2: number; // team 2 roster id
-  t1_from?: { w: number; m: number } | { l: number; m: number }; // where team 1 comes from
-  t2_from?: { w: number; m: number } | { l: number; m: number }; // where team 2 comes from
+  w?: number | null; // winning roster id, once decided
+  l?: number | null; // losing roster id, once decided
+  t1_from?: { w: number; m: number } | { l: number; m: number } | null; // where team 1 comes from (Sleeper sends null for seeds)
+  t2_from?: { w: number; m: number } | { l: number; m: number } | null; // where team 2 comes from
 }
 
 export interface PlayoffBracket {

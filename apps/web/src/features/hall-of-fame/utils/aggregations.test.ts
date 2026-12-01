@@ -196,13 +196,13 @@ describe('aggregations', () => {
 
   describe('calculateStreaks', () => {
     it('should identify winning streaks', () => {
-      const streaks = calculateStreaks(mockMatchups, 1);
+      const streaks = calculateStreaks(mockMatchups);
       expect(streaks).toBeDefined();
       expect(Array.isArray(streaks)).toBe(true);
     });
 
     it('should calculate correct streak length for Team Alpha', () => {
-      const streaks = calculateStreaks(mockMatchups, 1);
+      const streaks = calculateStreaks(mockMatchups);
       const alphaWinStreak = streaks.find((s) => s.rosterId === 1 && s.type === 'win');
       expect(alphaWinStreak).toBeDefined();
       expect(alphaWinStreak?.managerName).toBe('Manager Alpha');
@@ -210,7 +210,7 @@ describe('aggregations', () => {
     });
 
     it('should set correct start and end weeks for streaks', () => {
-      const streaks = calculateStreaks(mockMatchups, 1);
+      const streaks = calculateStreaks(mockMatchups);
       const alphaWinStreak = streaks.find((s) => s.rosterId === 1 && s.type === 'win');
       expect(alphaWinStreak).toBeDefined();
       expect(alphaWinStreak?.startWeek).toBe(1);
@@ -218,7 +218,7 @@ describe('aggregations', () => {
     });
 
     it('should handle empty matchups', () => {
-      const streaks = calculateStreaks([], 1);
+      const streaks = calculateStreaks([]);
       expect(streaks).toHaveLength(0);
     });
   });
@@ -258,7 +258,7 @@ describe('aggregations', () => {
 
   describe('findLongestStreaks', () => {
     it('should find longest streaks', () => {
-      const streaks = calculateStreaks(mockMatchups, 1);
+      const streaks = calculateStreaks(mockMatchups);
       const longest = findLongestStreaks(streaks, 'win', 3);
       expect(longest).toBeDefined();
       expect(Array.isArray(longest)).toBe(true);
@@ -277,7 +277,7 @@ describe('aggregations', () => {
     });
 
     it('should limit results to specified count', () => {
-      const streaks = calculateStreaks(mockMatchups, 1);
+      const streaks = calculateStreaks(mockMatchups);
       const longest = findLongestStreaks(streaks, 'win', 2);
       expect(longest.length).toBeLessThanOrEqual(2);
     });

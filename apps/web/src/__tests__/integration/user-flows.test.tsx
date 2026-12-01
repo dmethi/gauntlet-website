@@ -85,6 +85,11 @@ const applyFilters = (teams: FilterableTeam[], filters: { league?: string; minPo
  * not full component rendering (which would require many more mocks)
  */
 
+interface FetchState {
+  error: Error | null;
+  data: LoadedData | null;
+}
+
 describe('User Flow Integration', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -92,34 +97,28 @@ describe('User Flow Integration', () => {
 
   describe('Stats Page Flow', () => {
     it('loads teams from both leagues', async () => {
+      const afcTeams = Array.from({ length: 12 }, (_, i) => ({
+        roster_id: i + 1,
+        league_id: 'afc-123',
+        compositeId: `afc-123-${i + 1}`,
+        name: `AFC Team ${i + 1}`,
+        points: 1000 + i * 50,
+        league: 'AFC',
+      }));
+      const nfcTeams = Array.from({ length: 12 }, (_, i) => ({
+        roster_id: i + 1,
+        league_id: 'nfc-456',
+        compositeId: `nfc-456-${i + 1}`,
+        name: `NFC Team ${i + 1}`,
+        points: 1100 + i * 50,
+        league: 'NFC',
+      }));
       const mockStatsData = {
-        afc: {
-          teams: Array.from({ length: 12 }, (_, i) => ({
-            roster_id: i + 1,
-            league_id: 'afc-123',
-            compositeId: `afc-123-${i + 1}`,
-            name: `AFC Team ${i + 1}`,
-            points: 1000 + i * 50,
-            league: 'AFC',
-          })),
-        },
-        nfc: {
-          teams: Array.from({ length: 12 }, (_, i) => ({
-            roster_id: i + 1,
-            league_id: 'nfc-456',
-            compositeId: `nfc-456-${i + 1}`,
-            name: `NFC Team ${i + 1}`,
-            points: 1100 + i * 50,
-            league: 'NFC',
-          })),
-        },
-        combined: {
-          teams: [],
-        },
+        afc: { teams: afcTeams },
+        nfc: { teams: nfcTeams },
+        // Combine teams for combined view
+        combined: { teams: [...afcTeams, ...nfcTeams] },
       };
-
-      // Combine teams for combined view
-      mockStatsData.combined.teams = [...mockStatsData.afc.teams, ...mockStatsData.nfc.teams];
 
       // Mock API response
       global.fetch = vi.fn().mockResolvedValue({
@@ -436,23 +435,22 @@ describe('User Flow Integration', () => {
     });
 
     it('handles error state', async () => {
-      let error: Error | null = null;
-      let data: LoadedData | null = null;
+      const state: FetchState = { error: null, data: null };
 
       const fetchData = async () => {
         try {
           throw new Error('API Error');
         } catch (error_) {
-          error = toError(error_);
-          data = null;
+          state.error = toError(error_);
+          state.data = null;
         }
       };
 
       await fetchData();
 
-      expect(error).toBeDefined();
-      expect(error?.message).toBe('API Error');
-      expect(data).toBeNull();
+      expect(state.error).toBeDefined();
+      expect(state.error?.message).toBe('API Error');
+      expect(state.data).toBeNull();
     });
   });
 

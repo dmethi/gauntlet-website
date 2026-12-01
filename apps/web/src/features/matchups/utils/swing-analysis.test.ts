@@ -14,8 +14,10 @@ const createTimeSeriesPoint = (overrides: Partial<TimeSeriesPoint>): TimeSeriesP
   team1Score: 0,
   team2Score: 0,
   team1WinProbability: 0.5,
+  gameProgress: 0,
   projectedFinalA: 100,
   projectedFinalB: 100,
+  spread: 0,
   ...overrides,
 });
 

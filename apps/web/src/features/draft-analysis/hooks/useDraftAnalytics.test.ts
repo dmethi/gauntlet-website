@@ -80,17 +80,19 @@ vi.mock('@/lib/manager-analytics', () => ({
 
 describe('useDraftAnalytics', () => {
   const mockDraft1: MockDraft = {
+    id: 'afc',
     name: 'AFC League',
     teams: [],
-    totalPlayers: 0,
-    totalSpent: 0,
+    totalPicks: 0,
+    completedPicks: 0,
   };
 
   const mockDraft2: MockDraft = {
+    id: 'nfc',
     name: 'NFC League',
     teams: [],
-    totalPlayers: 0,
-    totalSpent: 0,
+    totalPicks: 0,
+    completedPicks: 0,
   };
 
   it('should fetch and return analytics data', async () => {

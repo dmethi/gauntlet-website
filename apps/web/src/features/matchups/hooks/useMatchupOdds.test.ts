@@ -12,24 +12,6 @@ const mockOddsData: MatchupOddsData = {
     team1MoneyLine: -186,
     team2MoneyLine: 156,
   },
-  team1ScoreDistribution: {
-    mean: 24.5,
-    median: 24,
-    stdDev: 5.2,
-    p10: 18,
-    p25: 21,
-    p75: 28,
-    p90: 31,
-  },
-  team2ScoreDistribution: {
-    mean: 21.0,
-    median: 21,
-    stdDev: 4.8,
-    p10: 15,
-    p25: 18,
-    p75: 24,
-    p90: 27,
-  },
 };
 
 const fetchMock = vi.fn();

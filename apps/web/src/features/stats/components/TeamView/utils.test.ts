@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { PositionalTeamData, PositionData, TeamData, TeamInfo } from '@/features/stats/types';
 import type { PlainStatsDataset, TrackedPosition } from '@/shared/utils/stats';
+import { datasetPosition, datasetTeamInfo } from './test-dataset';
 import {
   calculateConsistency,
   calculatePlayerContributions,
@@ -48,10 +49,10 @@ const buildDataset = (
   positionMap: Map<TrackedPosition, PositionData>,
   weeklyPlayerData: PlainStatsDataset['weeklyPlayerData'],
 ): PlainStatsDataset => {
-  const teams = entries.map(([key, data]) => [
+  const teams = entries.map(([key, data]): PlainStatsDataset['teams'][number] => [
     key,
     {
-      teamInfo: data.teamInfo,
+      teamInfo: datasetTeamInfo(data.teamInfo),
       teamScores: data.teamScores,
       opponentScores: data.opponentScores,
       seasonTotals: {
@@ -75,7 +76,7 @@ const buildDataset = (
     teams,
     positions: Array.from(positionMap.entries()).map(([position, value]) => [
       position,
-      { position, teams: value.teams },
+      datasetPosition(position, value),
     ]),
     weeklyPlayerData,
     weeklyMedians: {},
