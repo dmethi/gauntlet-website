@@ -85,6 +85,9 @@ export interface TeamStanding {
   readonly leagueId: string;
 }
 
+/** A TeamStanding whose record can be updated while simulating results. */
+export type MutableTeamStanding = { -readonly [K in keyof TeamStanding]: TeamStanding[K] };
+
 /**
  * Week 14 matchup pairing
  */

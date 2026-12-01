@@ -48,10 +48,9 @@ const fetchTeamScoringHistory = async (leagueId: string, throughWeek: number): P
       // Skip weeks with 0 points (bye week or not played)
       if (points === 0) return;
 
-      if (!teamScores.has(rosterId)) {
-        teamScores.set(rosterId, []);
-      }
-      teamScores.get(rosterId)!.push(points);
+      const scores = teamScores.get(rosterId) ?? [];
+      scores.push(points);
+      teamScores.set(rosterId, scores);
     });
   });
 

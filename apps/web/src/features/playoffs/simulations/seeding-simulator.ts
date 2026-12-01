@@ -21,6 +21,7 @@ import type {
   SeedScenario,
   TeamScoringDistribution,
   TeamSeedingProbabilities,
+  MutableTeamStanding,
   TeamStanding,
   Week14Matchup,
 } from '../types';
@@ -70,7 +71,7 @@ const applyOutcomeToStandingsWinsOnly = (
   outcome: Map<number, 'team1' | 'team2'>,
 ): TeamStanding[] => {
   // Create mutable copy
-  const updated = standings.map((t) => ({ ...t }));
+  const updated: MutableTeamStanding[] = standings.map((t) => ({ ...t }));
 
   matchups.forEach((matchup) => {
     const winner = outcome.get(matchup.matchupId);
@@ -81,11 +82,11 @@ const applyOutcomeToStandingsWinsOnly = (
 
     // Update wins/losses based on outcome (no points added yet)
     if (winner === 'team1') {
-      (team1 as any).wins += 1;
-      (team2 as any).losses += 1;
+      team1.wins += 1;
+      team2.losses += 1;
     } else {
-      (team2 as any).wins += 1;
-      (team1 as any).losses += 1;
+      team2.wins += 1;
+      team1.losses += 1;
     }
   });
 
@@ -102,7 +103,7 @@ const applyOutcomeToStandings = (
   distributions: Map<number, TeamScoringDistribution>,
 ): TeamStanding[] => {
   // Create mutable copy
-  const updated = standings.map((t) => ({ ...t }));
+  const updated: MutableTeamStanding[] = standings.map((t) => ({ ...t }));
 
   matchups.forEach((matchup) => {
     const winner = outcome.get(matchup.matchupId);
@@ -118,16 +119,16 @@ const applyOutcomeToStandings = (
     const score2 = dist2?.mean || 100;
 
     // Update points (add expected scores)
-    (team1 as any).pointsFor += score1;
-    (team2 as any).pointsFor += score2;
+    team1.pointsFor += score1;
+    team2.pointsFor += score2;
 
     // Update wins/losses based on outcome
     if (winner === 'team1') {
-      (team1 as any).wins += 1;
-      (team2 as any).losses += 1;
+      team1.wins += 1;
+      team2.losses += 1;
     } else {
-      (team2 as any).wins += 1;
-      (team1 as any).losses += 1;
+      team2.wins += 1;
+      team1.losses += 1;
     }
   });
 
@@ -811,10 +812,9 @@ const findKeyDifferentiatingConditions = (
     path.conditions.forEach((c) => {
       if (c.type === 'other_result' && c.wins !== undefined) {
         const key = `${c.rosterId}-${c.wins}`;
-        if (!conditionCounts.has(key)) {
-          conditionCounts.set(key, { count: 0, teamName: c.teamName, wins: c.wins });
-        }
-        conditionCounts.get(key)!.count++;
+        const entry = conditionCounts.get(key) ?? { count: 0, teamName: c.teamName, wins: c.wins };
+        entry.count++;
+        conditionCounts.set(key, entry);
       }
     });
   });
@@ -868,13 +868,11 @@ const calculateScenarios = (
     const seeds = calculatePlayoffSeeds(updatedStandings);
     const seed = seeds.get(rosterId) || 12;
 
-    if (!scenariosBySeed.has(seed)) {
-      scenariosBySeed.set(seed, []);
-    }
-
     const conditions = describeConditions(outcome, matchups, rosterId, standings, distributions, seed);
     const simplified = simplifyConditions(conditions, relevantMatchupIds, matchups, rosterId);
-    scenariosBySeed.get(seed)!.push({ outcome, conditions, simplified });
+    const seedScenarios = scenariosBySeed.get(seed) ?? [];
+    seedScenarios.push({ outcome, conditions, simplified });
+    scenariosBySeed.set(seed, seedScenarios);
   });
 
   // Find target team's matchup for determining win/lose
@@ -1101,10 +1099,9 @@ const calculateScenarios = (
             conditions.forEach((c) => {
               if (c.type === 'other_team_wins' || c.type === 'points_margin') {
                 const key = `${c.type}:${c.rosterId}`;
-                if (!conditionCounts.has(key)) {
-                  conditionCounts.set(key, { count: 0, condition: c });
-                }
-                conditionCounts.get(key)!.count++;
+                const entry = conditionCounts.get(key) ?? { count: 0, condition: c };
+                entry.count++;
+                conditionCounts.set(key, entry);
               }
             });
           });
@@ -1199,7 +1196,7 @@ const runSeedingSimulation = async (
     // Apply locked outcomes if any
     if (config.lockedOutcomes) {
       matchups.forEach((matchup) => {
-        const lockedWinner = config.lockedOutcomes![matchup.matchupId];
+        const lockedWinner = config.lockedOutcomes?.[matchup.matchupId];
         if (lockedWinner) {
           // Adjust scores to ensure locked winner wins
           const score1 = simulatedScores.get(matchup.team1RosterId) || 100;
@@ -1228,7 +1225,7 @@ const runSeedingSimulation = async (
 
   // Build results
   const teamResults: TeamSeedingProbabilities[] = standings.map((team) => {
-    const seedCounts = teamSeedCounts.get(team.rosterId)!;
+    const seedCounts = teamSeedCounts.get(team.rosterId) ?? new Map<number, number>();
     const seedProbabilities: Record<number, number> = {};
     let playoffProbability = 0;
     let bestSeed = 12;
