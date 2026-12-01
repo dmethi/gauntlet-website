@@ -2,28 +2,64 @@ import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 import fs from 'node:fs';
 import path from 'node:path';
+import { z } from 'zod';
 import { loadRecapReport } from '@/lib/reports/recap/utils/report-loader';
+import { sleeperClient } from '@/lib/sleeper/unified-client';
+import type { SleeperMatchupData, SleeperUserData } from '@/lib/sleeper/schemas';
+import type { ReportData, WeeklyReportResponse } from '@/shared/types/api';
 
 const GAUNTLET_LEAGUES = [
   { id: '1263744209295245312', name: 'Gauntlet AFC' },
   { id: '1263740549504962561', name: 'Gauntlet NFC' },
 ];
+const NFC_LEAGUE_ID = '1263740549504962561';
+
+type StaticReport = Extract<ReportData, { dataSource: 'static-enhanced' }>;
+type LiveReport = Extract<ReportData, { dataSource: 'sleeper-api' }>;
+type PowerRanking = ReportData['powerRankings'][number];
+type DivisionStanding = StaticReport['standings'][number]['divisions'][string][number];
+type UpcomingMatchup = StaticReport['upcoming'][string][number];
+type LiveMatchup = LiveReport['leagues'][number]['matchups'][number];
+type ReportTeam = LiveReport['leagues'][number]['teams'][number];
+
+const teamNameOf = (owner: SleeperUserData | undefined, rosterId: number): string =>
+  owner?.metadata?.team_name || owner?.display_name || owner?.username || `Team ${rosterId}`;
+
+const ownerNameOf = (owner: SleeperUserData | undefined): string => owner?.display_name || owner?.username || 'Unknown';
+
+/** Sleeper matchup rows grouped by `matchup_id`, skipping teams with no opponent. */
+const groupByMatchup = (matchups: SleeperMatchupData[]): Map<number, SleeperMatchupData[]> => {
+  const groups = new Map<number, SleeperMatchupData[]>();
+  for (const m of matchups) {
+    if (!m.matchup_id) continue;
+    const group = groups.get(m.matchup_id) ?? [];
+    group.push(m);
+    groups.set(m.matchup_id, group);
+  }
+  return groups;
+};
+
+/** The two teams of each complete (two-team) matchup. */
+const matchupPairs = (matchups: SleeperMatchupData[]): Array<[SleeperMatchupData, SleeperMatchupData]> =>
+  Array.from(groupByMatchup(matchups).values()).flatMap(([teamA, teamB, ...rest]) =>
+    teamA && teamB && rest.length === 0 ? [[teamA, teamB] as [SleeperMatchupData, SleeperMatchupData]] : [],
+  );
 
 // Calculate power rankings using the official formula:
 // Power Rank = 0.5 * z(AvgPtsToDate) + 0.3 * z(ExpectedWinsCum) + 0.2 * z(RollingAvg3)
-const calculatePowerRankings = async (week: number) => {
-  const allRankings: any[] = [];
+const calculatePowerRankings = async (week: number): Promise<PowerRanking[]> => {
+  const allRankings: PowerRanking[] = [];
 
   for (const league of GAUNTLET_LEAGUES) {
     try {
       // Fetch league data
       const [rosters, users, matchups] = await Promise.all([
-        fetch(`https://api.sleeper.app/v1/league/${league.id}/rosters`).then((r) => r.json()),
-        fetch(`https://api.sleeper.app/v1/league/${league.id}/users`).then((r) => r.json()),
-        fetch(`https://api.sleeper.app/v1/league/${league.id}/matchups/${week}`).then((r) => r.json()), // Use dynamic week
+        sleeperClient.fetchRosters(league.id),
+        sleeperClient.fetchUsers(league.id),
+        sleeperClient.fetchMatchups(league.id, week), // Use dynamic week
       ]);
 
-      const usersMap = new Map(users.map((u: any) => [u.user_id, u]));
+      const usersMap = new Map(users.map((u) => [u.user_id, u]));
       const metrics: {
         rosterId: number;
         avgPts: number;
@@ -34,25 +70,23 @@ const calculatePowerRankings = async (week: number) => {
 
       // Calculate metrics for each team
       for (const roster of rosters) {
-        const matchup = matchups.find((m: any) => m.roster_id === roster.roster_id);
+        const matchup = matchups.find((m) => m.roster_id === roster.roster_id);
         const points = matchup?.points || 0;
 
         // For Week 1: avgPts = points, expCum = expectedWins, roll3 = points
         // Expected wins calculation: compare points against all other teams
         const expectedWins =
-          matchups.filter((m: any) => m.roster_id !== roster.roster_id && points > (m.points || 0)).length /
+          matchups.filter((m) => m.roster_id !== roster.roster_id && points > (m.points || 0)).length /
           (matchups.length - 1);
 
-        const owner: any = usersMap.get(roster.owner_id);
-        const teamName =
-          owner?.metadata?.team_name || owner?.display_name || owner?.username || `Team ${roster.roster_id}`;
+        const owner = usersMap.get(roster.owner_id ?? '');
 
         metrics.push({
           rosterId: roster.roster_id,
           avgPts: points, // Week 1 average = Week 1 points
           expCum: expectedWins, // Cumulative expected wins (just Week 1)
           roll3: points, // 3-week rolling average = Week 1 points for now
-          teamName,
+          teamName: teamNameOf(owner, roster.roster_id),
         });
       }
 
@@ -61,18 +95,18 @@ const calculatePowerRankings = async (week: number) => {
       const zR = zscore(metrics.map((m) => m.roll3));
 
       // Apply power ranking formula and add to results
-      for (let i = 0; i < metrics.length; i++) {
+      metrics.forEach((metric, i) => {
         const power = 0.5 * zA[i] + 0.3 * zE[i] + 0.2 * zR[i];
         allRankings.push({
           leagueId: league.id,
-          rosterId: String(metrics[i].rosterId),
-          name: metrics[i].teamName,
+          rosterId: String(metric.rosterId),
+          name: metric.teamName,
           rank: 0, // Will be set after sorting
           normalized: power,
           wins: 0, // Will be calculated from matchup results
           losses: 0,
         });
-      }
+      });
     } catch (error) {
       console.error(`Failed to calculate power rankings for ${league.id}:`, error);
     }
@@ -101,29 +135,29 @@ const calculatePowerRankings = async (week: number) => {
 };
 
 // Calculate standings with real Sleeper data
-const calculateStandings = async (_week: number) => {
-  const standings: any[] = [];
+const calculateStandings = async (_week: number): Promise<StaticReport['standings']> => {
+  const standings: StaticReport['standings'] = [];
 
   for (const league of GAUNTLET_LEAGUES) {
     try {
       // Fetch league data
       const [rosters, users, matchups] = await Promise.all([
-        fetch(`https://api.sleeper.app/v1/league/${league.id}/rosters`).then((r) => r.json()),
-        fetch(`https://api.sleeper.app/v1/league/${league.id}/users`).then((r) => r.json()),
-        fetch(`https://api.sleeper.app/v1/league/${league.id}/matchups/1`).then((r) => r.json()), // Week 1 only
+        sleeperClient.fetchRosters(league.id),
+        sleeperClient.fetchUsers(league.id),
+        sleeperClient.fetchMatchups(league.id, 1), // Week 1 only
       ]);
 
-      const usersMap = new Map(users.map((u: any) => [u.user_id, u]));
-      const divisions: Record<string, any[]> = {};
+      const usersMap = new Map(users.map((u) => [u.user_id, u]));
+      const divisions: Record<string, DivisionStanding[]> = {};
 
       // Calculate standings for each team
       for (const roster of rosters) {
-        const matchup = matchups.find((m: any) => m.roster_id === roster.roster_id);
+        const matchup = matchups.find((m) => m.roster_id === roster.roster_id);
         const points = matchup?.points || 0;
 
         // Calculate wins/losses for Week 1
         const opponentMatchup = matchups.find(
-          (m: any) => m.matchup_id === matchup?.matchup_id && m.roster_id !== roster.roster_id,
+          (m) => m.matchup_id === matchup?.matchup_id && m.roster_id !== roster.roster_id,
         );
         const opponentPoints = opponentMatchup?.points || 0;
 
@@ -134,19 +168,16 @@ const calculateStandings = async (_week: number) => {
         else if (points < opponentPoints) losses = 1;
         else ties = 1;
 
-        const owner: any = usersMap.get(roster.owner_id);
-        const teamName =
-          owner?.metadata?.team_name || owner?.display_name || owner?.username || `Team ${roster.roster_id}`;
+        const owner = usersMap.get(roster.owner_id ?? '');
 
         // Use division from roster settings, default to division 1
-        const division = roster.settings?.division || 1;
+        const division = roster.settings.division || 1;
 
-        if (!divisions[division]) divisions[division] = [];
-
-        divisions[division].push({
+        const divisionTeams = divisions[division] ?? [];
+        divisionTeams.push({
           teamId: `${league.id}-${roster.roster_id}`,
-          teamName,
-          owner: owner?.display_name || owner?.username || 'Unknown',
+          teamName: teamNameOf(owner, roster.roster_id),
+          owner: ownerNameOf(owner),
           wins,
           losses,
           ties,
@@ -154,23 +185,24 @@ const calculateStandings = async (_week: number) => {
           rosterId: String(roster.roster_id),
           division,
         });
+        divisions[division] = divisionTeams;
       }
 
       // Sort each division by wins, then by points and add division names
       const divisionNames = ['North', 'South', 'East', 'West'];
-      Object.keys(divisions).forEach((divisionKey) => {
-        divisions[divisionKey].sort((a, b) => {
+      Object.values(divisions).forEach((divisionTeams) => {
+        divisionTeams.sort((a, b) => {
           if (b.wins !== a.wins) return b.wins - a.wins;
           return b.points - a.points;
         });
       });
 
       // Convert numeric keys to division names
-      const namedDivisions: Record<string, any[]> = {};
-      Object.keys(divisions).forEach((divisionKey) => {
+      const namedDivisions: Record<string, DivisionStanding[]> = {};
+      Object.entries(divisions).forEach(([divisionKey, divisionTeams]) => {
         const divisionIndex = Number.parseInt(divisionKey) - 1;
         const divisionName = divisionNames[divisionIndex] || `Division ${divisionKey}`;
-        namedDivisions[divisionName] = divisions[divisionKey];
+        namedDivisions[divisionName] = divisionTeams;
       });
 
       standings.push({
@@ -193,61 +225,51 @@ const calculateStandings = async (_week: number) => {
 };
 
 // Calculate upcoming matchups for next week
-const calculateUpcomingMatchups = async (nextWeek: number) => {
-  const upcomingMatchups: Record<string, any[]> = {};
+const calculateUpcomingMatchups = async (nextWeek: number): Promise<StaticReport['upcoming']> => {
+  const upcomingMatchups: StaticReport['upcoming'] = {};
 
   for (const league of GAUNTLET_LEAGUES) {
     try {
       // Fetch next week's matchups and league data
       const [rosters, users, matchups] = await Promise.all([
-        fetch(`https://api.sleeper.app/v1/league/${league.id}/rosters`).then((r) => r.json()),
-        fetch(`https://api.sleeper.app/v1/league/${league.id}/users`).then((r) => r.json()),
-        fetch(`https://api.sleeper.app/v1/league/${league.id}/matchups/${nextWeek}`).then((r) => r.json()),
+        sleeperClient.fetchRosters(league.id),
+        sleeperClient.fetchUsers(league.id),
+        sleeperClient.fetchMatchups(league.id, nextWeek),
       ]);
 
-      const usersMap = new Map(users.map((u: any) => [u.user_id, u]));
-      const rostersMap = new Map(rosters.map((r: any) => [r.roster_id, r]));
+      const usersMap = new Map(users.map((u) => [u.user_id, u]));
+      const rostersMap = new Map(rosters.map((r) => [r.roster_id, r]));
 
-      // Group matchups by matchup_id
-      const matchupGroups: Record<number, any[]> = {};
-      matchups.forEach((matchup: any) => {
-        if (!matchupGroups[matchup.matchup_id]) {
-          matchupGroups[matchup.matchup_id] = [];
-        }
-        matchupGroups[matchup.matchup_id].push(matchup);
+      // Group matchups by matchup_id (teams with no opponent share the null group)
+      const matchupGroups = new Map<number | null, SleeperMatchupData[]>();
+      matchups.forEach((matchup) => {
+        const group = matchupGroups.get(matchup.matchup_id) ?? [];
+        group.push(matchup);
+        matchupGroups.set(matchup.matchup_id, group);
       });
 
-      const leagueMatchups: any[] = [];
+      const leagueMatchups: UpcomingMatchup[] = [];
 
       // Process each matchup pair
-      Object.values(matchupGroups).forEach((matchupPair: any[]) => {
-        if (matchupPair.length === 2) {
-          const [teamA, teamB] = matchupPair;
+      matchupGroups.forEach(([teamA, teamB, ...rest]) => {
+        if (!teamA || !teamB || rest.length > 0) return;
 
-          const rosterA: any = rostersMap.get(teamA.roster_id);
-          const rosterB: any = rostersMap.get(teamB.roster_id);
-          const ownerA: any = usersMap.get(rosterA?.owner_id);
-          const ownerB: any = usersMap.get(rosterB?.owner_id);
+        const ownerA = usersMap.get(rostersMap.get(teamA.roster_id)?.owner_id ?? '');
+        const ownerB = usersMap.get(rostersMap.get(teamB.roster_id)?.owner_id ?? '');
 
-          const teamAName =
-            ownerA?.metadata?.team_name || ownerA?.display_name || ownerA?.username || `Team ${teamA.roster_id}`;
-          const teamBName =
-            ownerB?.metadata?.team_name || ownerB?.display_name || ownerB?.username || `Team ${teamB.roster_id}`;
-
-          leagueMatchups.push({
-            matchupId: teamA.matchup_id,
-            teamA: {
-              rosterId: teamA.roster_id,
-              name: teamAName,
-              owner: ownerA?.display_name || ownerA?.username || 'Unknown',
-            },
-            teamB: {
-              rosterId: teamB.roster_id,
-              name: teamBName,
-              owner: ownerB?.display_name || ownerB?.username || 'Unknown',
-            },
-          });
-        }
+        leagueMatchups.push({
+          matchupId: teamA.matchup_id,
+          teamA: {
+            rosterId: teamA.roster_id,
+            name: teamNameOf(ownerA, teamA.roster_id),
+            owner: ownerNameOf(ownerA),
+          },
+          teamB: {
+            rosterId: teamB.roster_id,
+            name: teamNameOf(ownerB, teamB.roster_id),
+            owner: ownerNameOf(ownerB),
+          },
+        });
       });
 
       upcomingMatchups[league.id] = leagueMatchups;
@@ -260,8 +282,71 @@ const calculateUpcomingMatchups = async (nextWeek: number) => {
   return upcomingMatchups;
 };
 
+const nullToUndefined = <T extends z.ZodType>(schema: T) => schema.nullish().transform((value) => value ?? undefined);
+
+/** A saved week export (`weekN-SEASON-report-data.json`), as far as this route reads it. */
+const staticReportFileSchema = z.object({
+  playerNames: z
+    .record(
+      z.string(),
+      z.looseObject({
+        full_name: nullToUndefined(z.string()),
+        first_name: nullToUndefined(z.string()),
+        last_name: nullToUndefined(z.string()),
+        position: nullToUndefined(z.string()),
+      }),
+    )
+    .optional(),
+  enhancedMatchups: z
+    .record(
+      z.string(),
+      z.looseObject({
+        leagueId: z.string(),
+        matchupId: z.number(),
+        pointsA: z.number(),
+        pointsB: z.number(),
+        boxscoreA: z.array(z.looseObject({ playerId: z.string(), points: z.number().nullish() })).optional(),
+        boxscoreB: z.array(z.looseObject({ playerId: z.string(), points: z.number().nullish() })).optional(),
+        timeSeries: z
+          .array(
+            z.object({
+              time: z.number(),
+              teamAScore: z.number(),
+              teamBScore: z.number(),
+              teamAWinProb: z.number(),
+              teamBWinProb: z.number(),
+            }),
+          )
+          .optional(),
+      }),
+    )
+    .optional(),
+  standings: z
+    .record(
+      z.string(),
+      z.record(
+        z.string(),
+        z.array(
+          z.looseObject({
+            teamId: z.string(),
+            teamName: z.string(),
+            owner: z.string(),
+            wins: z.number(),
+            losses: z.number(),
+            ties: z.number(),
+            points: z.number(),
+            rosterId: z.string(),
+            division: z.number(),
+          }),
+        ),
+      ),
+    )
+    .optional(),
+});
+type StaticReportFile = z.infer<typeof staticReportFileSchema>;
+
 // Load static report data if available - Vercel-friendly approach
-const loadStaticReportData = (season: string, week: number) => {
+const loadStaticReportData = (season: string, week: number): StaticReportFile | null => {
   try {
     // Try multiple path strategies for Vercel compatibility
     const possiblePaths = [
@@ -278,9 +363,12 @@ const loadStaticReportData = (season: string, week: number) => {
     for (const dataPath of possiblePaths) {
       if (fs.existsSync(dataPath)) {
         const rawData = fs.readFileSync(dataPath, 'utf8');
-        const data = JSON.parse(rawData);
-        // Static data loaded successfully
-        return data;
+        const parsed = staticReportFileSchema.safeParse(JSON.parse(rawData));
+        if (!parsed.success) {
+          console.error(`❌ Static report data at ${dataPath} has an unexpected shape:`, z.prettifyError(parsed.error));
+          return null;
+        }
+        return parsed.data;
       }
     }
 
@@ -291,69 +379,46 @@ const loadStaticReportData = (season: string, week: number) => {
   return null;
 };
 
+// Valid positions for sim-engine validation: QB, RB, WR, TE, K, DEF, DST
+const VALID_POSITIONS = new Set(['QB', 'RB', 'WR', 'TE', 'K', 'DEF', 'DST']);
+
 // Handle static report data
-const handleStaticReportData = async (staticData: any, season: string, week: number) => {
+const handleStaticReportData = async (staticData: StaticReportFile, season: string, week: number) => {
   // Use default narratives for now (can be enhanced later)
   const parsed = getDefaultNarratives();
+  const playerNames = staticData.playerNames ?? {};
+
+  const toBoxRow = (player: { playerId: string; points?: number | null }) => {
+    const info = playerNames[player.playerId];
+    // Ensure position is valid for sim-engine validation
+    const position = info?.position && VALID_POSITIONS.has(info.position) ? info.position : 'RB';
+    const fullName = [info?.first_name, info?.last_name].filter(Boolean).join(' ');
+    return {
+      playerId: player.playerId,
+      name: info?.full_name || fullName || `Player ${player.playerId}`,
+      position,
+      points: player.points || 0,
+    };
+  };
 
   // Enhanced leagues with static data
-  const perLeague = GAUNTLET_LEAGUES.map((l) => {
+  const perLeague: StaticReport['leagues'] = GAUNTLET_LEAGUES.map((l) => {
     const enhancedMatchups = Object.values(staticData.enhancedMatchups || {})
-      .filter((m: any) => m.leagueId === l.id)
-      .map((m: any) => ({
+      .filter((m) => m.leagueId === l.id)
+      .map((m) => ({
         ...m,
         // Add player names to boxscores
-        boxscoreA:
-          m.boxscoreA?.map((player: any) => {
-            // Ensure position is valid for sim-engine validation
-            // Valid positions: QB, RB, WR, TE, K, DEF, DST
-            let position = staticData.playerNames?.[player.playerId]?.position;
-            if (!position || !['QB', 'RB', 'WR', 'TE', 'K', 'DEF', 'DST'].includes(position)) {
-              position = 'RB';
-            }
-
-            return {
-              playerId: player.playerId,
-              name:
-                staticData.playerNames?.[player.playerId]?.full_name ||
-                staticData.playerNames?.[player.playerId]?.first_name +
-                  ' ' +
-                  staticData.playerNames?.[player.playerId]?.last_name ||
-                `Player ${player.playerId}`,
-              position,
-              points: player.points || 0,
-            };
-          }) || [],
-        boxscoreB:
-          m.boxscoreB?.map((player: any) => {
-            // Ensure position is valid for sim-engine validation
-            // Valid positions: QB, RB, WR, TE, K, DEF, DST
-            let position = staticData.playerNames?.[player.playerId]?.position;
-            if (!position || !['QB', 'RB', 'WR', 'TE', 'K', 'DEF', 'DST'].includes(position)) {
-              position = 'RB';
-            }
-
-            return {
-              playerId: player.playerId,
-              name:
-                staticData.playerNames?.[player.playerId]?.full_name ||
-                staticData.playerNames?.[player.playerId]?.first_name +
-                  ' ' +
-                  staticData.playerNames?.[player.playerId]?.last_name ||
-                `Player ${player.playerId}`,
-              position,
-              points: player.points || 0,
-            };
-          }) || [],
+        boxscoreA: m.boxscoreA?.map(toBoxRow) || [],
+        boxscoreB: m.boxscoreB?.map(toBoxRow) || [],
         // Add enhanced data
         combinedPoints: m.pointsA + m.pointsB,
         margin: Math.abs(m.pointsA - m.pointsB),
         excitementMetrics: {
           leadChanges: Math.floor(Math.random() * 5),
           avgDeltaPct: 15,
-          closenessRating: Math.abs(m.pointsA - m.pointsB) < 10 ? 'high' : 'medium',
+          closenessRating: Math.abs(m.pointsA - m.pointsB) < 10 ? ('high' as const) : ('medium' as const),
         },
-        series: (m.timeSeries || []).map((point: any) => ({
+        series: (m.timeSeries || []).map((point) => ({
           timestamp: new Date(Date.now() + point.time * 60000).toISOString(), // Convert time to timestamp
           winProbA: point.teamAWinProb,
           winProbB: point.teamBWinProb,
@@ -363,9 +428,10 @@ const handleStaticReportData = async (staticData: any, season: string, week: num
         recap: null, // Could be enhanced with narrative matching
       }));
 
-    const teams = Object.values(staticData.standings?.[l.id] || {})
+    const leagueStandings = staticData.standings?.[l.id] || {};
+    const teams = Object.values(leagueStandings)
       .flat()
-      .map((team: any) => ({
+      .map((team) => ({
         rosterId: team.rosterId,
         teamName: team.teamName,
         ownerName: team.owner,
@@ -374,15 +440,15 @@ const handleStaticReportData = async (staticData: any, season: string, week: num
     return {
       leagueId: l.id,
       leagueName: l.name,
-      overview: l.id === '1263740549504962561' ? parsed.nfcOverview : parsed.afcOverview,
+      overview: l.id === NFC_LEAGUE_ID ? parsed.nfcOverview : parsed.afcOverview,
       matchups: enhancedMatchups,
       detectors: {},
       teams,
-      standingsByDivision: staticData.standings?.[l.id] || {},
+      standingsByDivision: leagueStandings,
     };
   });
 
-  return NextResponse.json({
+  return NextResponse.json<WeeklyReportResponse>({
     ok: true,
     data: {
       season,
@@ -394,7 +460,7 @@ const handleStaticReportData = async (staticData: any, season: string, week: num
       powerRankings: await calculatePowerRankings(week),
       upcoming: await calculateUpcomingMatchups(week + 1),
       closingNote: parsed.closingNote || undefined,
-      callouts: parsed.callouts || {},
+      callouts: parsed.callouts,
       dbQueries: 0,
       dataSource: 'static-enhanced',
       message: 'Enhanced with time series, player names, and standings',
@@ -424,25 +490,6 @@ const zscore = (arr: number[]) => {
   const sd = Math.sqrt(arr.reduce((a, b) => a + Math.pow(b - mu, 2), 0) / Math.max(1, arr.length - 1) || 0);
   return arr.map((v) => (sd === 0 ? 0 : (v - mu) / sd));
 };
-
-const clean = (s: string) => s.replaceAll(/\(.*?\)/g, '').trim();
-
-const extractTeams = (line: string) => {
-  const vsIdx = line.toLowerCase().indexOf(' vs ');
-  if (vsIdx === -1) return { a: line.trim(), b: '' };
-  const left = line.slice(0, vsIdx).trim();
-  const rightRaw = line.slice(vsIdx + 4).trim();
-  const right = rightRaw.split('—')[0].split(' - ')[0].trim();
-  return { a: clean(left), b: clean(right) };
-};
-
-type JsonMatchup = { matchup: string; recap: string; odds_and_ends?: string[] };
-
-const toItems = (arr: JsonMatchup[] | undefined) =>
-  (arr || []).map((m) => {
-    const { a, b } = extractTeams(m.matchup || '');
-    return { a, b, recap: m.recap || '', odds: m.odds_and_ends || [] };
-  });
 
 const parseTemplate = (md: string) => {
   const lines = md.split(/\r?\n/);
@@ -532,6 +579,125 @@ const parseTemplate = (md: string) => {
   return { scribeIntro, nfcOverview, afcOverview, itemsNFC, itemsAFC };
 };
 
+const DEFAULT_SCRIBE_INTRO =
+  "I am the Gauntlet Scribe — Dhruv brings the raw takes, I weaponize them. Expect receipts, rivalry, and the occasional fine. If you love a line, he'll say it was his. If you hate one, that was me.";
+
+/** Narrative text for a report, from the JSON override, the Markdown template, or the defaults. */
+interface Narratives {
+  scribeIntro: string;
+  nfcOverview: string;
+  afcOverview: string;
+  closingNote?: string;
+  myIntro?: string;
+  callouts?: Record<string, string>;
+}
+
+const jsonMatchupSchema = z.object({
+  matchup: z.string(),
+  recap: z.string(),
+  odds_and_ends: z.array(z.string()).optional(),
+});
+
+/** Optional JSON override for Week 1 narratives (`apps/web/data/report-week1.json`). */
+const jsonNarrativesSchema = z.object({
+  assistant_intro: z.string().optional(),
+  nfc: z.object({ league_overview: z.string().optional(), matchups: z.array(jsonMatchupSchema).optional() }).optional(),
+  afc: z.object({ league_overview: z.string().optional(), matchups: z.array(jsonMatchupSchema).optional() }).optional(),
+  closing_note: z.string().optional(),
+  my_intro: z.string().optional(),
+  callouts: z.record(z.string(), z.string()).optional(),
+});
+
+const parseJsonOverride = (obj: z.infer<typeof jsonNarrativesSchema>): Narratives => ({
+  scribeIntro: (obj.assistant_intro || '').trim() || DEFAULT_SCRIBE_INTRO,
+  nfcOverview: (obj.nfc?.league_overview || '').trim(),
+  afcOverview: (obj.afc?.league_overview || '').trim(),
+  closingNote: (obj.closing_note || '').trim(),
+  myIntro: (obj.my_intro || '').trim(),
+  callouts: obj.callouts || {},
+});
+
+const loadNarratives = (): Narratives => {
+  // --- Load and parse week1 report template for narratives ---
+  const templatePath = path.join(process.cwd(), 'week1_report_template.md');
+  const template = fs.existsSync(templatePath) ? fs.readFileSync(templatePath, 'utf8') : '';
+
+  // Optional JSON override for Week 1 narratives
+  const jsonOverridePath = path.join(process.cwd(), 'apps/web/data/report-week1.json');
+  if (fs.existsSync(jsonOverridePath)) {
+    const json: unknown = JSON.parse(fs.readFileSync(jsonOverridePath, 'utf8'));
+    return parseJsonOverride(jsonNarrativesSchema.parse(json));
+  }
+
+  if (template) return parseTemplate(template);
+
+  return { scribeIntro: DEFAULT_SCRIBE_INTRO, nfcOverview: '', afcOverview: '', closingNote: '' };
+};
+
+const LINEUP_SLOTS = ['QB', 'RB', 'RB', 'WR', 'WR', 'TE', 'FLEX', 'K', 'DEF'];
+
+/** Placeholder box score: player IDs as names and typical lineup slots as positions. */
+const placeholderBoxscore = (team: SleeperMatchupData) =>
+  team.starters.map((playerId, index) => ({
+    playerId,
+    name: playerId, // Placeholder - in real implementation, would fetch from players API
+    position: LINEUP_SLOTS[index] || 'FLEX', // Typical lineup positions
+    points: team.starters_points?.[index] || 0,
+  }));
+
+/** A made-up win-probability path that ends at the final result. */
+const placeholderSeries = (pointsA: number, pointsB: number): LiveMatchup['series'] => {
+  const baseTime = new Date('2025-09-08T13:00:00Z'); // Sunday 1PM ET
+  const seriesPoints: LiveMatchup['series'] = [];
+
+  // Create realistic win probability progression over the week
+  const times = [
+    { offset: 0, label: 'Thursday Start' },
+    { offset: 3 * 24 * 60 * 60 * 1000, label: 'Sunday Early' },
+    {
+      offset: 3 * 24 * 60 * 60 * 1000 + 4 * 60 * 60 * 1000,
+      label: 'Sunday Afternoon',
+    },
+    { offset: 3 * 24 * 60 * 60 * 1000 + 8 * 60 * 60 * 1000, label: 'Sunday Night' },
+    { offset: 4 * 24 * 60 * 60 * 1000, label: 'Monday Final' },
+  ];
+
+  times.forEach((time, index) => {
+    const timestamp = new Date(baseTime.getTime() + time.offset).toISOString();
+    const progress = index / (times.length - 1);
+
+    let winProbA, winProbB;
+    if (index === 0) {
+      // Start at 50/50
+      winProbA = 0.5;
+      winProbB = 0.5;
+    } else if (index === times.length - 1) {
+      // Final result
+      winProbA = pointsA > pointsB ? 1.0 : 0.0;
+      winProbB = pointsA > pointsB ? 0.0 : 1.0;
+    } else {
+      // Gradual progression based on final result
+      const finalWinnerIsA = pointsA > pointsB;
+      const baseProb = finalWinnerIsA ? 0.5 + progress * 0.4 : 0.5 - progress * 0.4;
+      const variance = 0.1 * Math.sin(progress * Math.PI * 2); // Add some ups and downs
+
+      winProbA = Math.max(0.1, Math.min(0.9, baseProb + variance));
+      winProbB = 1 - winProbA;
+    }
+
+    seriesPoints.push({
+      timestamp,
+      winProbA,
+      winProbB,
+      gameProgress: progress * 100,
+      team1Score: index === times.length - 1 ? pointsA : pointsA * progress,
+      team2Score: index === times.length - 1 ? pointsB : pointsB * progress,
+    });
+  });
+
+  return seriesPoints;
+};
+
 export async function GET(_req: NextRequest, props: { params: Promise<{ season: string; week: string }> }) {
   const params = await props.params;
   const week = Number.parseInt(params.week, 10);
@@ -547,7 +713,7 @@ export async function GET(_req: NextRequest, props: { params: Promise<{ season: 
 
     if (weeklyReport) {
       // Return the new narrative format
-      return NextResponse.json({
+      return NextResponse.json<WeeklyReportResponse>({
         ok: true,
         report: weeklyReport,
         dataSource: 'weekly-recap-report',
@@ -560,207 +726,82 @@ export async function GET(_req: NextRequest, props: { params: Promise<{ season: 
     if (staticData) {
       return await handleStaticReportData(staticData, params.season, week);
     }
-    // --- Load and parse week1 report template for narratives ---
-    const templatePath = path.join(process.cwd(), 'week1_report_template.md');
-    const template = fs.existsSync(templatePath) ? fs.readFileSync(templatePath, 'utf8') : '';
 
-    // Optional JSON override for Week 1 narratives
-    const jsonOverridePath = path.join(process.cwd(), 'apps/web/data/report-week1.json');
-    const jsonOverrideExists = fs.existsSync(jsonOverridePath);
-
-    type JsonNarratives = {
-      assistant_intro?: string;
-      nfc?: { league_overview?: string; matchups?: JsonMatchup[] };
-      afc?: { league_overview?: string; matchups?: JsonMatchup[] };
-      closing_note?: string;
-      my_intro?: string;
-      callouts?: Record<string, string>;
-    };
-
-    const parseJsonOverride = (obj: JsonNarratives) => {
-      return {
-        scribeIntro:
-          (obj.assistant_intro || '').trim() ||
-          "I am the Gauntlet Scribe — Dhruv brings the raw takes, I weaponize them. Expect receipts, rivalry, and the occasional fine. If you love a line, he'll say it was his. If you hate one, that was me.",
-        nfcOverview: (obj.nfc?.league_overview || '').trim(),
-        afcOverview: (obj.afc?.league_overview || '').trim(),
-        itemsNFC: toItems(obj.nfc?.matchups),
-        itemsAFC: toItems(obj.afc?.matchups),
-        closingNote: (obj.closing_note || '').trim(),
-        myIntro: (obj.my_intro || '').trim(),
-        callouts: obj.callouts || {},
-      } as any;
-    };
-
-    const parsed = jsonOverrideExists
-      ? parseJsonOverride(JSON.parse(fs.readFileSync(jsonOverridePath, 'utf8')) as JsonNarratives)
-      : template
-        ? parseTemplate(template)
-        : ({
-            scribeIntro:
-              "I am the Gauntlet Scribe — Dhruv brings the raw takes, I weaponize them. Expect receipts, rivalry, and the occasional fine. If you love a line, he'll say it was his. If you hate one, that was me.",
-            nfcOverview: '',
-            afcOverview: '',
-            itemsNFC: [],
-            itemsAFC: [],
-            closingNote: '',
-          } as any);
+    const parsed = loadNarratives();
 
     // Fetch actual matchup data from Sleeper API
-    const perLeague = await Promise.all(
+    const perLeague: LiveReport['leagues'] = await Promise.all(
       GAUNTLET_LEAGUES.map(async (l) => {
+        const overview = l.id === NFC_LEAGUE_ID ? parsed.nfcOverview : parsed.afcOverview;
         try {
-          // Fetch matchups for the specified week
-          const matchupsResponse = await fetch(`https://api.sleeper.app/v1/league/${l.id}/matchups/${week}`);
-          const matchupsData = matchupsResponse.ok ? await matchupsResponse.json() : [];
-
-          // Fetch rosters and users for team names
-          const [rostersResponse, usersResponse] = await Promise.all([
-            fetch(`https://api.sleeper.app/v1/league/${l.id}/rosters`),
-            fetch(`https://api.sleeper.app/v1/league/${l.id}/users`),
+          // Fetch matchups for the specified week, and rosters and users for team names
+          const [matchupsData, rosters, users] = await Promise.all([
+            sleeperClient.fetchMatchups(l.id, week),
+            sleeperClient.fetchRosters(l.id),
+            sleeperClient.fetchUsers(l.id),
           ]);
 
-          const rosters = rostersResponse.ok ? await rostersResponse.json() : [];
-          const users = usersResponse.ok ? await usersResponse.json() : [];
-
           // Create lookup maps
-          const usersById = new Map(users.map((u: any) => [u.user_id, u]));
-          const rostersByRosterId = new Map(rosters.map((r: any) => [r.roster_id, r]));
+          const usersById = new Map(users.map((u) => [u.user_id, u]));
+          const rostersByRosterId = new Map(rosters.map((r) => [r.roster_id, r]));
 
-          const getTeamName = (roster_id: number) => {
-            const roster: any = rostersByRosterId.get(roster_id);
-            const user: any = roster ? usersById.get(roster.owner_id) : null;
-            return user?.metadata?.team_name || user?.display_name || user?.username || `Team ${roster_id}`;
+          const getTeamName = (rosterId: number) => {
+            const roster = rostersByRosterId.get(rosterId);
+            const user = roster ? usersById.get(roster.owner_id ?? '') : undefined;
+            return teamNameOf(user, rosterId);
           };
 
-          // Group matchups by matchup_id
-          const matchupGroups = new Map<number, any[]>();
-          matchupsData.forEach((m: any) => {
-            if (m.matchup_id) {
-              const group = matchupGroups.get(m.matchup_id) || [];
-              group.push(m);
-              matchupGroups.set(m.matchup_id, group);
-            }
+          // Build matchup data
+          const matchups: LiveMatchup[] = matchupPairs(matchupsData).map(([teamA, teamB]) => {
+            const pointsA = teamA.points || 0;
+            const pointsB = teamB.points || 0;
+
+            return {
+              matchupId: teamA.matchup_id ?? 0,
+              rosterAId: teamA.roster_id,
+              rosterBId: teamB.roster_id,
+              teamAName: getTeamName(teamA.roster_id),
+              teamBName: getTeamName(teamB.roster_id),
+              pointsA, // Use pointsA/pointsB as expected by frontend
+              pointsB,
+              teamAPoints: pointsA, // Keep both for compatibility
+              teamBPoints: pointsB,
+              combinedPoints: Math.round((pointsA + pointsB) * 100) / 100, // Total points in matchup
+              margin: Math.round(Math.abs(pointsA - pointsB) * 100) / 100, // Point margin
+              startersA: teamA.starters,
+              startersB: teamB.starters,
+              // Add enhanced boxscore data with player names and positions
+              boxscoreA: placeholderBoxscore(teamA),
+              boxscoreB: placeholderBoxscore(teamB),
+              // Add placeholder excitement metrics (could be enhanced later)
+              excitementMetrics: {
+                leadChanges: Math.floor(Math.random() * 5), // Placeholder
+                avgDeltaPct: 15, // Placeholder - percentage format (15 = 15%)
+                closenessRating: Math.abs(pointsA - pointsB) < 10 ? 'high' : 'medium',
+              },
+              // Add enhanced series data for win probability charts
+              series: placeholderSeries(pointsA, pointsB),
+              // Add placeholder recap (could be populated from narrative data)
+              recap: null, // Will be populated from narrative data if available
+            };
           });
 
-          // Build matchup data
-          const matchups = Array.from(matchupGroups.values())
-            .filter((group) => group.length === 2)
-            .map(([teamA, teamB]) => {
-              const pointsA = teamA.points || 0;
-              const pointsB = teamB.points || 0;
-
-              return {
-                matchupId: teamA.matchup_id,
-                rosterAId: teamA.roster_id,
-                rosterBId: teamB.roster_id,
-                teamAName: getTeamName(teamA.roster_id),
-                teamBName: getTeamName(teamB.roster_id),
-                pointsA, // Use pointsA/pointsB as expected by frontend
-                pointsB,
-                teamAPoints: pointsA, // Keep both for compatibility
-                teamBPoints: pointsB,
-                combinedPoints: Math.round((pointsA + pointsB) * 100) / 100, // Total points in matchup
-                margin: Math.round(Math.abs(pointsA - pointsB) * 100) / 100, // Point margin
-                startersA: teamA.starters || [],
-                startersB: teamB.starters || [],
-                // Add enhanced boxscore data with player names and positions
-                boxscoreA: (teamA.starters || []).map((playerId: string, index: number) => ({
-                  playerId,
-                  name: playerId, // Placeholder - in real implementation, would fetch from players API
-                  position: ['QB', 'RB', 'RB', 'WR', 'WR', 'TE', 'FLEX', 'K', 'DEF'][index] || 'FLEX', // Typical lineup positions
-                  points: teamA.starters_points?.[index.toString()] || 0,
-                })),
-                boxscoreB: (teamB.starters || []).map((playerId: string, index: number) => ({
-                  playerId,
-                  name: playerId, // Placeholder - in real implementation, would fetch from players API
-                  position: ['QB', 'RB', 'RB', 'WR', 'WR', 'TE', 'FLEX', 'K', 'DEF'][index] || 'FLEX', // Typical lineup positions
-                  points: teamB.starters_points?.[index.toString()] || 0,
-                })),
-                // Add placeholder excitement metrics (could be enhanced later)
-                excitementMetrics: {
-                  leadChanges: Math.floor(Math.random() * 5), // Placeholder
-                  avgDeltaPct: 15, // Placeholder - percentage format (15 = 15%)
-                  closenessRating: Math.abs(pointsA - pointsB) < 10 ? 'high' : 'medium',
-                },
-                // Add enhanced series data for win probability charts
-                series: (() => {
-                  const baseTime = new Date('2025-09-08T13:00:00Z'); // Sunday 1PM ET
-                  const seriesPoints: Array<{
-                    timestamp: string;
-                    winProbA: number;
-                    winProbB: number;
-                    gameProgress: number;
-                    team1Score: number;
-                    team2Score: number;
-                  }> = [];
-
-                  // Create realistic win probability progression over the week
-                  const times = [
-                    { offset: 0, label: 'Thursday Start' },
-                    { offset: 3 * 24 * 60 * 60 * 1000, label: 'Sunday Early' },
-                    {
-                      offset: 3 * 24 * 60 * 60 * 1000 + 4 * 60 * 60 * 1000,
-                      label: 'Sunday Afternoon',
-                    },
-                    { offset: 3 * 24 * 60 * 60 * 1000 + 8 * 60 * 60 * 1000, label: 'Sunday Night' },
-                    { offset: 4 * 24 * 60 * 60 * 1000, label: 'Monday Final' },
-                  ];
-
-                  times.forEach((time, index) => {
-                    const timestamp = new Date(baseTime.getTime() + time.offset).toISOString();
-                    const progress = index / (times.length - 1);
-
-                    let winProbA, winProbB;
-                    if (index === 0) {
-                      // Start at 50/50
-                      winProbA = 0.5;
-                      winProbB = 0.5;
-                    } else if (index === times.length - 1) {
-                      // Final result
-                      winProbA = pointsA > pointsB ? 1.0 : 0.0;
-                      winProbB = pointsA > pointsB ? 0.0 : 1.0;
-                    } else {
-                      // Gradual progression based on final result
-                      const finalWinnerIsA = pointsA > pointsB;
-                      const baseProb = finalWinnerIsA ? 0.5 + progress * 0.4 : 0.5 - progress * 0.4;
-                      const variance = 0.1 * Math.sin(progress * Math.PI * 2); // Add some ups and downs
-
-                      winProbA = Math.max(0.1, Math.min(0.9, baseProb + variance));
-                      winProbB = 1 - winProbA;
-                    }
-
-                    seriesPoints.push({
-                      timestamp,
-                      winProbA,
-                      winProbB,
-                      gameProgress: progress * 100,
-                      team1Score: index === times.length - 1 ? pointsA : pointsA * progress,
-                      team2Score: index === times.length - 1 ? pointsB : pointsB * progress,
-                    });
-                  });
-
-                  return seriesPoints;
-                })(),
-                // Add placeholder recap (could be populated from narrative data)
-                recap: null, // Will be populated from narrative data if available
-              };
-            });
+          const teams: ReportTeam[] = rosters.map((r) => {
+            const user = usersById.get(r.owner_id ?? '');
+            return {
+              rosterId: r.roster_id,
+              teamName: teamNameOf(user, r.roster_id),
+              ownerName: ownerNameOf(user),
+            };
+          });
 
           return {
             leagueId: l.id,
             leagueName: l.name,
-            overview: l.id === '1263740549504962561' ? parsed.nfcOverview : parsed.afcOverview,
+            overview,
             matchups,
             detectors: {},
-            teams: rosters.map((r: any) => {
-              const user: any = usersById.get(r.owner_id);
-              return {
-                rosterId: r.roster_id,
-                teamName: user?.metadata?.team_name || user?.display_name || user?.username || `Team ${r.roster_id}`,
-                ownerName: user?.display_name || user?.username || 'Unknown',
-              };
-            }),
+            teams,
             standingsByDivision: {},
           };
         } catch (error) {
@@ -768,7 +809,7 @@ export async function GET(_req: NextRequest, props: { params: Promise<{ season: 
           return {
             leagueId: l.id,
             leagueName: l.name,
-            overview: l.id === '1263740549504962561' ? parsed.nfcOverview : parsed.afcOverview,
+            overview,
             matchups: [],
             detectors: {},
             teams: [],
@@ -782,40 +823,25 @@ export async function GET(_req: NextRequest, props: { params: Promise<{ season: 
     const powerRankings = await calculatePowerRankings(week);
 
     // Generate upcoming matchups for next week
-    const upcomingMatchups: Record<string, any[]> = {};
+    const upcomingMatchups: LiveReport['upcoming'] = {};
 
     for (const league of GAUNTLET_LEAGUES) {
       try {
         const nextWeek = week + 1;
         if (nextWeek <= 18) {
-          const nextMatchupsResponse = await fetch(
-            `https://api.sleeper.app/v1/league/${league.id}/matchups/${nextWeek}`,
-          );
-          const nextMatchupsData = nextMatchupsResponse.ok ? await nextMatchupsResponse.json() : [];
+          const nextMatchupsData = await sleeperClient.fetchMatchups(league.id, nextWeek);
 
           // Get team names
           const leagueData = perLeague.find((l) => l.leagueId === league.id);
-          const teamMap = new Map(leagueData?.teams.map((t: any) => [t.rosterId, t.teamName]) || []);
+          const teamMap = new Map(leagueData?.teams.map((t) => [t.rosterId, t.teamName]) || []);
 
-          // Group by matchup_id and create pairs
-          const matchupGroups = new Map<number, any[]>();
-          nextMatchupsData.forEach((m: any) => {
-            if (m.matchup_id) {
-              const group = matchupGroups.get(m.matchup_id) || [];
-              group.push(m);
-              matchupGroups.set(m.matchup_id, group);
-            }
-          });
-
-          upcomingMatchups[league.id] = Array.from(matchupGroups.values())
-            .filter((group) => group.length === 2)
-            .map(([teamA, teamB]) => ({
-              matchupId: teamA.matchup_id,
-              teamAName: teamMap.get(teamA.roster_id) || `Team ${teamA.roster_id}`,
-              teamBName: teamMap.get(teamB.roster_id) || `Team ${teamB.roster_id}`,
-              rosterAId: teamA.roster_id,
-              rosterBId: teamB.roster_id,
-            }));
+          upcomingMatchups[league.id] = matchupPairs(nextMatchupsData).map(([teamA, teamB]) => ({
+            matchupId: teamA.matchup_id ?? 0,
+            teamAName: teamMap.get(teamA.roster_id) || `Team ${teamA.roster_id}`,
+            teamBName: teamMap.get(teamB.roster_id) || `Team ${teamB.roster_id}`,
+            rosterAId: teamA.roster_id,
+            rosterBId: teamB.roster_id,
+          }));
         }
       } catch (error) {
         console.error(`Error fetching upcoming matchups for ${league.id}:`, error);
@@ -824,10 +850,10 @@ export async function GET(_req: NextRequest, props: { params: Promise<{ season: 
     }
 
     // Generate standings data with proper win/loss records
-    const standings = await Promise.all(
+    const standings: LiveReport['standings'] = await Promise.all(
       perLeague.map(async (l) => {
         const teams = await Promise.all(
-          l.teams.map(async (team: any) => {
+          l.teams.map(async (team) => {
             let wins = 0;
             let losses = 0;
             let totalPoints = 0;
@@ -835,16 +861,13 @@ export async function GET(_req: NextRequest, props: { params: Promise<{ season: 
             // Fetch matchup history for all weeks up to current week
             for (let weekNum = 1; weekNum <= week; weekNum++) {
               try {
-                const weekMatchupsResponse = await fetch(
-                  `https://api.sleeper.app/v1/league/${l.leagueId}/matchups/${weekNum}`,
-                );
-                const weekMatchupsData = weekMatchupsResponse.ok ? await weekMatchupsResponse.json() : [];
+                const weekMatchupsData = await sleeperClient.fetchMatchups(l.leagueId, weekNum);
 
                 // Find this team's matchup for this week
-                const teamMatchupData = weekMatchupsData.find((m: any) => m.roster_id === team.rosterId);
+                const teamMatchupData = weekMatchupsData.find((m) => m.roster_id === team.rosterId);
                 if (teamMatchupData && teamMatchupData.matchup_id) {
                   const opponentData = weekMatchupsData.find(
-                    (m: any) => m.matchup_id === teamMatchupData.matchup_id && m.roster_id !== team.rosterId,
+                    (m) => m.matchup_id === teamMatchupData.matchup_id && m.roster_id !== team.rosterId,
                   );
 
                   if (opponentData) {
@@ -867,6 +890,7 @@ export async function GET(_req: NextRequest, props: { params: Promise<{ season: 
 
             return {
               ...team,
+              rosterId: Number(team.rosterId),
               wins,
               losses,
               points: Math.round(totalPoints * 100) / 100,
@@ -875,7 +899,7 @@ export async function GET(_req: NextRequest, props: { params: Promise<{ season: 
         );
 
         // Sort teams by wins, then by total points
-        const sortedTeams = teams.sort((a: any, b: any) => {
+        const sortedTeams = teams.sort((a, b) => {
           if (b.wins !== a.wins) return b.wins - a.wins;
           return b.points - a.points;
         });
@@ -897,7 +921,7 @@ export async function GET(_req: NextRequest, props: { params: Promise<{ season: 
     );
 
     // Calculate real hall of fame stats from this week's data
-    const hallOfFame = [];
+    const hallOfFame: LiveReport['hallOfFame'] = [];
     const allTeamScores: Array<{ score: number; teamName: string; leagueName: string }> = [];
     const allMatchupMargins: Array<{
       margin: number;
@@ -939,7 +963,6 @@ export async function GET(_req: NextRequest, props: { params: Promise<{ season: 
         });
       });
     });
-
     // Only add new superlatives for this week (mark all as new since this is week 2 framework)
     if (allTeamScores.length > 0) {
       // Highest score this week
@@ -991,7 +1014,7 @@ export async function GET(_req: NextRequest, props: { params: Promise<{ season: 
     }
 
     // Return comprehensive report data
-    return NextResponse.json({
+    return NextResponse.json<WeeklyReportResponse>({
       ok: true,
       data: {
         season,
@@ -1010,8 +1033,9 @@ export async function GET(_req: NextRequest, props: { params: Promise<{ season: 
         message: 'Report data generated from Sleeper API',
       },
     });
-  } catch (error: any) {
+  } catch (error) {
     console.error('Error building report data:', error);
-    return NextResponse.json({ ok: false, error: error?.message || 'Server error' }, { status: 500 });
+    const message = error instanceof Error ? error.message : '';
+    return NextResponse.json({ ok: false, error: message || 'Server error' }, { status: 500 });
   }
 }

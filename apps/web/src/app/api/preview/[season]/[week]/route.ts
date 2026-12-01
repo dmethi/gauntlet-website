@@ -1,8 +1,11 @@
 import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
+import { z } from 'zod';
 import { getMatchupsByWeek, getRostersByLeague, getUsersByLeague } from '@/lib/api-replacements';
 import { sleeperClient } from '@/lib/sleeper/unified-client';
 import reportData from '@/data/reports/2025/week-2';
+import { reportBodySchema } from '@/shared/types/api';
+import type { PreviewGameWindow, PreviewMatchup, ReportData, WeekPreviewResponse } from '@/shared/types/api';
 
 export const dynamic = 'force-dynamic';
 
@@ -11,119 +14,63 @@ const GAUNTLET_LEAGUES = [
   { id: '1263740549504962561', name: 'Gauntlet NFC' },
 ];
 
-interface EspnEventCompetitor {
-  id: string;
-  homeAway: 'home' | 'away';
-  score: string;
-  team: { id: string; displayName: string; abbreviation: string };
-}
-
-interface EspnEvent {
-  id: string;
-  date: string; // ISO
-  status: {
-    type: {
-      state: string;
-      completed: boolean;
-      description: string;
-      detail: string;
-      shortDetail: string;
-    };
-  };
-  competitions: Array<{
-    id: string;
-    status: {
-      type: {
-        state: string;
-        description: string;
-        detail: string;
-        shortDetail: string;
-        clock?: number;
-        period?: number;
-      };
-    };
-    competitors: EspnEventCompetitor[];
-  }>;
-}
-
-interface EspnScoreboard {
-  events: EspnEvent[];
-}
-
-interface GameWindow {
-  name: string;
-  games: Array<{
-    eventId: string;
-    startTime: string;
-    homeTeam: string;
-    awayTeam: string;
-    homeAbbrev: string;
-    awayAbbrev: string;
-  }>;
-}
-
-interface PlayerInfo {
-  id: string;
-  name: string;
-  team: string;
-}
-
-interface TeamSlateInfo {
-  players: PlayerInfo[];
-  projectedPoints: number;
-}
-
-interface TeamInfo {
-  rosterId: number;
-  leagueId: string;
-  teamName: string;
-  ownerName: string;
-  starters: string[];
-  projectedPoints: number;
-  record: { wins: number; losses: number };
-  powerRanking: { rank: number; score: number } | null;
-  winProbability?: number;
-  impliedOdds?: string;
-}
-
-interface FantasyMatchup {
-  matchupId: number;
-  leagueId: string;
-  leagueName: string;
-  teamA: TeamInfo;
-  teamB: TeamInfo;
-  playersAtStake: {
-    thursday: PlayerInfo[];
-    sundayEarly: PlayerInfo[];
-    sundayLate: PlayerInfo[];
-    sundayNight: PlayerInfo[];
-    mondayNight: PlayerInfo[];
-  };
-  slateBreakdown: {
-    thursday: { teamA: TeamSlateInfo; teamB: TeamSlateInfo };
-    sundayEarly: { teamA: TeamSlateInfo; teamB: TeamSlateInfo };
-    sundayLate: { teamA: TeamSlateInfo; teamB: TeamSlateInfo };
-    sundayNight: { teamA: TeamSlateInfo; teamB: TeamSlateInfo };
-    mondayNight: { teamA: TeamSlateInfo; teamB: TeamSlateInfo };
-  };
-  bettingOdds?: {
-    favorite: 'teamA' | 'teamB';
-    spread: number;
-    moneylineA: string;
-    moneylineB: string;
-  };
-}
+type SlateKey = keyof PreviewMatchup['playersAtStake'];
+type User = Awaited<ReturnType<typeof getUsersByLeague>>[number];
+type Roster = Awaited<ReturnType<typeof getRostersByLeague>>[number];
+type LeagueMatchup = Awaited<ReturnType<typeof getMatchupsByWeek>>[number];
 
 // Helper to resolve a user-facing team name
-const resolveTeamName = (roster: any, owner: any): string => {
-  const rosterMetaName = (roster?.metadata || {})?.team_name as string | undefined;
-  const ownerMetaName = (owner?.metadata || {})?.team_name as string | undefined;
-  const ownerDisplay = owner?.displayName as string | undefined;
-  const ownerUser = owner?.username as string | undefined;
-  const name = rosterMetaName || ownerMetaName || ownerDisplay || ownerUser;
-  if (!name) return `Team ${roster?.rosterId ?? ''}`.trim();
-  return String(name);
+// (`getRostersByLeague` does not carry roster metadata, so the owner's team name is the source.)
+const resolveTeamName = (roster: Roster, owner: User): string => {
+  const name = owner.metadata?.team_name || owner.displayName || owner.username;
+  if (!name) return `Team ${roster.rosterId}`;
+  return name;
 };
+
+/** The ESPN scoreboard fields this route reads; ESPN sends many more. */
+const espnScoreboardSchema = z.looseObject({
+  events: z.array(
+    z.looseObject({
+      id: z.string(),
+      date: z.string(), // ISO
+      competitions: z.array(
+        z.looseObject({
+          competitors: z.array(
+            z.looseObject({
+              homeAway: z.enum(['home', 'away']),
+              team: z.looseObject({ displayName: z.string(), abbreviation: z.string() }),
+            }),
+          ),
+        }),
+      ),
+    }),
+  ),
+});
+type EspnScoreboard = z.infer<typeof espnScoreboardSchema>;
+type EspnEvent = EspnScoreboard['events'][number];
+
+/**
+ * The legacy body of a 2025 weekly report, read from the reports route on the
+ * local dev server. Null when that server is unreachable or has no such report.
+ */
+const fetchReportData = async (week: number): Promise<ReportData | null> => {
+  try {
+    const response = await fetch(`http://localhost:3002/api/reports/2025/${week}`);
+    const parsed = reportBodySchema.safeParse(await response.json());
+    if (!parsed.success) {
+      console.warn(`Week ${week} report has an unexpected shape:`, z.prettifyError(parsed.error));
+      return null;
+    }
+    return 'data' in parsed.data ? parsed.data.data : null;
+  } catch {
+    return null;
+  }
+};
+
+const emptySlate = (): PreviewMatchup['slateBreakdown']['thursday'] => ({
+  teamA: { players: [], projectedPoints: 0 },
+  teamB: { players: [], projectedPoints: 0 },
+});
 
 // Fetch ESPN scoreboard for NFL games
 const fetchEspnScoreboard = async (): Promise<EspnScoreboard> => {
@@ -135,13 +82,13 @@ const fetchEspnScoreboard = async (): Promise<EspnScoreboard> => {
   if (!response.ok) {
     throw new Error(`ESPN API returned ${response.status}`);
   }
-  const data = await response.json();
-  return data as EspnScoreboard;
+  const json: unknown = await response.json();
+  return espnScoreboardSchema.parse(json);
 };
 
 // Group NFL games by time windows
-const groupGamesByWindow = (events: EspnEvent[]): GameWindow[] => {
-  const windows: GameWindow[] = [
+const groupGamesByWindow = (events: EspnEvent[]): PreviewGameWindow[] => {
+  const windows: PreviewGameWindow[] = [
     { name: 'Thursday Night', games: [] },
     { name: 'Sunday Noon (1:00 PM ET)', games: [] },
     { name: 'Sunday Late Afternoon (4:25 PM ET)', games: [] },
@@ -233,15 +180,9 @@ export const GET = async (_request: NextRequest, props: { params: Promise<{ seas
     const [espnData, playerData, powerRankingsData, week1Report, week2Report] = await Promise.all([
       fetchEspnScoreboard(),
       getPlayerData(season),
-      fetch(`http://localhost:3002/api/reports/2025/2`)
-        .then((r) => r.json())
-        .catch(() => ({ ok: false })),
-      fetch(`http://localhost:3002/api/reports/2025/1`)
-        .then((r) => r.json())
-        .catch(() => ({ ok: false })),
-      fetch(`http://localhost:3002/api/reports/2025/2`)
-        .then((r) => r.json())
-        .catch(() => ({ ok: false })),
+      fetchReportData(2),
+      fetchReportData(1),
+      fetchReportData(2),
     ]);
 
     const gameWindows = groupGamesByWindow(espnData.events);
@@ -258,7 +199,7 @@ export const GET = async (_request: NextRequest, props: { params: Promise<{ seas
     }
 
     // Fetch matchup data for both leagues
-    const allMatchups: FantasyMatchup[] = [];
+    const allMatchups: PreviewMatchup[] = [];
 
     for (const league of GAUNTLET_LEAGUES) {
       try {
@@ -270,25 +211,11 @@ export const GET = async (_request: NextRequest, props: { params: Promise<{ seas
         ]);
 
         // Build lookups
-        const usersById = new Map<string, any>(users.map((u: any) => [u.id, u]));
-        const rostersById = new Map<number, any>(rosters.map((r: any) => [r.rosterId, r]));
-
-        // Process projections
-        const rawProjectionsArray: any[] = Array.isArray(rawProjections)
-          ? rawProjections
-          : rawProjections
-            ? Object.entries(rawProjections).map(([playerId, projection]) =>
-                Object.assign({}, typeof projection === 'object' && projection !== null ? projection : null, {
-                  player_id: playerId,
-                }),
-              )
-            : [];
+        const usersById = new Map(users.map((u) => [u.id, u]));
+        const rostersById = new Map(rosters.map((r) => [r.rosterId, r]));
 
         // Use raw Sleeper projections (not sim projections) for player projections
-        const projectionOf = (playerId: string): number => {
-          const proj = rawProjectionsArray.find((p) => p.player_id === playerId);
-          return proj?.points || 0;
-        };
+        const projectionOf = (playerId: string): number => rawProjections[playerId]?.points || 0;
 
         // Get team records from historical matchups
         const teamRecords = new Map<number, { wins: number; losses: number }>();
@@ -302,28 +229,33 @@ export const GET = async (_request: NextRequest, props: { params: Promise<{ seas
 
           // Process historical matchups to calculate wins/losses
           for (const weekMatchups of [week1Matchups, week2Matchups]) {
-            const matchupPairs = new Map<number, any[]>();
-            for (const m of weekMatchups as any[]) {
-              if (!matchupPairs.has(m.matchupId)) matchupPairs.set(m.matchupId, []);
-              matchupPairs.get(m.matchupId)!.push(m);
+            // Teams with no opponent share the `null` group, as before.
+            const matchupPairs = new Map<number | null, LeagueMatchup[]>();
+            for (const m of weekMatchups) {
+              const pair = matchupPairs.get(m.matchupId) ?? [];
+              pair.push(m);
+              matchupPairs.set(m.matchupId, pair);
             }
 
-            for (const [_, pair] of matchupPairs) {
-              if (pair.length === 2) {
-                const [a, b] = pair;
-                const aWon = (a.points || 0) > (b.points || 0);
-                const bWon = (b.points || 0) > (a.points || 0);
+            const recordOf = (rosterId: number) => {
+              const record = teamRecords.get(rosterId) ?? { wins: 0, losses: 0 };
+              teamRecords.set(rosterId, record);
+              return record;
+            };
 
-                if (!teamRecords.has(a.rosterId)) teamRecords.set(a.rosterId, { wins: 0, losses: 0 });
-                if (!teamRecords.has(b.rosterId)) teamRecords.set(b.rosterId, { wins: 0, losses: 0 });
+            for (const [a, b, ...rest] of matchupPairs.values()) {
+              if (!a || !b || rest.length > 0) continue;
+              const aWon = (a.points || 0) > (b.points || 0);
+              const bWon = (b.points || 0) > (a.points || 0);
+              const recordA = recordOf(a.rosterId);
+              const recordB = recordOf(b.rosterId);
 
-                if (aWon) {
-                  teamRecords.get(a.rosterId)!.wins++;
-                  teamRecords.get(b.rosterId)!.losses++;
-                } else if (bWon) {
-                  teamRecords.get(b.rosterId)!.wins++;
-                  teamRecords.get(a.rosterId)!.losses++;
-                }
+              if (aWon) {
+                recordA.wins++;
+                recordB.losses++;
+              } else if (bWon) {
+                recordB.wins++;
+                recordA.losses++;
               }
             }
           }
@@ -332,8 +264,8 @@ export const GET = async (_request: NextRequest, props: { params: Promise<{ seas
         }
 
         // Group matchups by matchupId
-        const pairs = new Map<number, any[]>();
-        for (const m of matchups as any[]) {
+        const pairs = new Map<number, LeagueMatchup[]>();
+        for (const m of matchups) {
           if (m.matchupId == null) continue;
           const arr = pairs.get(m.matchupId) || [];
           arr.push(m);
@@ -342,49 +274,34 @@ export const GET = async (_request: NextRequest, props: { params: Promise<{ seas
 
         // Process each matchup pair
         for (const [matchupId, group] of pairs.entries()) {
-          if (group.length !== 2) continue;
+          const [a, b, ...rest] = group.sort((x, y) => x.rosterId - y.rosterId);
+          if (!a || !b || rest.length > 0) continue;
 
-          const [a, b] = group.sort((x, y) => x.rosterId - y.rosterId);
           const rosterA = rostersById.get(a.rosterId);
           const rosterB = rostersById.get(b.rosterId);
-          const ownerA = rosterA ? usersById.get(rosterA.ownerId) : null;
-          const ownerB = rosterB ? usersById.get(rosterB.ownerId) : null;
+          const ownerA = rosterA ? usersById.get(rosterA.ownerId ?? '') : null;
+          const ownerB = rosterB ? usersById.get(rosterB.ownerId ?? '') : null;
 
           if (!rosterA || !rosterB || !ownerA || !ownerB) continue;
 
-          const startersA = (a.starters || []) as string[];
-          const startersB = (b.starters || []) as string[];
+          const startersA = a.starters;
+          const startersB = b.starters;
 
           // Group players by game windows and track per-team breakdown
-          const playersAtStake = {
-            thursday: [] as PlayerInfo[],
-            sundayEarly: [] as PlayerInfo[],
-            sundayLate: [] as PlayerInfo[],
-            sundayNight: [] as PlayerInfo[],
-            mondayNight: [] as PlayerInfo[],
+          const playersAtStake: PreviewMatchup['playersAtStake'] = {
+            thursday: [],
+            sundayEarly: [],
+            sundayLate: [],
+            sundayNight: [],
+            mondayNight: [],
           };
 
-          const slateBreakdown = {
-            thursday: {
-              teamA: { players: [] as PlayerInfo[], projectedPoints: 0 },
-              teamB: { players: [] as PlayerInfo[], projectedPoints: 0 },
-            },
-            sundayEarly: {
-              teamA: { players: [] as PlayerInfo[], projectedPoints: 0 },
-              teamB: { players: [] as PlayerInfo[], projectedPoints: 0 },
-            },
-            sundayLate: {
-              teamA: { players: [] as PlayerInfo[], projectedPoints: 0 },
-              teamB: { players: [] as PlayerInfo[], projectedPoints: 0 },
-            },
-            sundayNight: {
-              teamA: { players: [] as PlayerInfo[], projectedPoints: 0 },
-              teamB: { players: [] as PlayerInfo[], projectedPoints: 0 },
-            },
-            mondayNight: {
-              teamA: { players: [] as PlayerInfo[], projectedPoints: 0 },
-              teamB: { players: [] as PlayerInfo[], projectedPoints: 0 },
-            },
+          const slateBreakdown: PreviewMatchup['slateBreakdown'] = {
+            thursday: emptySlate(),
+            sundayEarly: emptySlate(),
+            sundayLate: emptySlate(),
+            sundayNight: emptySlate(),
+            mondayNight: emptySlate(),
           };
 
           // Helper function to process players
@@ -408,7 +325,7 @@ export const GET = async (_request: NextRequest, props: { params: Promise<{ seas
               );
 
               if (hasGame) {
-                const windowKey = window.name.includes('Thursday')
+                const windowKey: SlateKey = window.name.includes('Thursday')
                   ? 'thursday'
                   : window.name.includes('Noon')
                     ? 'sundayEarly'
@@ -467,7 +384,7 @@ export const GET = async (_request: NextRequest, props: { params: Promise<{ seas
               ? `-${Math.round((100 * teamBWinProb) / (1 - teamBWinProb))}`
               : `+${Math.round((100 * (1 - teamBWinProb)) / teamBWinProb)}`;
 
-          const matchup: FantasyMatchup = {
+          const matchup: PreviewMatchup = {
             matchupId,
             leagueId: league.id,
             leagueName: league.name,
@@ -475,7 +392,7 @@ export const GET = async (_request: NextRequest, props: { params: Promise<{ seas
               rosterId: a.rosterId,
               leagueId: league.id,
               teamName: resolveTeamName(rosterA, ownerA),
-              ownerName: ownerA?.displayName || ownerA?.username || 'Unknown',
+              ownerName: ownerA.displayName || ownerA.username || 'Unknown',
               starters: startersA,
               projectedPoints: teamAProjected,
               record: teamARecord,
@@ -487,7 +404,7 @@ export const GET = async (_request: NextRequest, props: { params: Promise<{ seas
               rosterId: b.rosterId,
               leagueId: league.id,
               teamName: resolveTeamName(rosterB, ownerB),
-              ownerName: ownerB?.displayName || ownerB?.username || 'Unknown',
+              ownerName: ownerB.displayName || ownerB.username || 'Unknown',
               starters: startersB,
               projectedPoints: teamBProjected,
               record: teamBRecord,
@@ -512,7 +429,7 @@ export const GET = async (_request: NextRequest, props: { params: Promise<{ seas
       }
     }
 
-    return NextResponse.json({
+    return NextResponse.json<WeekPreviewResponse>({
       ok: true,
       data: {
         season,
@@ -521,10 +438,10 @@ export const GET = async (_request: NextRequest, props: { params: Promise<{ seas
         gameWindows,
         matchups: allMatchups,
         contextualReports: {
-          week1: week1Report.ok ? week1Report.data : null,
-          week2: week2Report.ok ? week2Report.data : null,
+          week1: week1Report,
+          week2: week2Report,
         },
-        powerRankings: powerRankingsData.ok ? powerRankingsData.data?.powerRankings : null,
+        powerRankings: powerRankingsData?.powerRankings ?? null,
       },
     });
   } catch (error) {
