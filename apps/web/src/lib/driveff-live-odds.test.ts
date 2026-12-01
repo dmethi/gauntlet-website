@@ -1,6 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { getDriveFFLiveOdds, getTeamScoreDistribution, toAmericanMoneyline } from './driveff-live-odds';
-import type { DriveFFPlayerDistribution } from './driveff-live-odds';
 
 describe('driveFF live odds adapter', () => {
   afterEach(() => {
@@ -77,7 +76,7 @@ describe('driveFF live odds adapter', () => {
   });
 
   it('derives team score ranges from player marginal variances', () => {
-    const players = [{ standardDeviation: 3 }, { standardDeviation: 4 }] as DriveFFPlayerDistribution[];
+    const players = [{ standardDeviation: 3 }, { standardDeviation: 4 }];
 
     expect(getTeamScoreDistribution(100, players)).toEqual({
       mean: 100,
@@ -88,7 +87,7 @@ describe('driveFF live odds adapter', () => {
   });
 
   it('never projects a lower-tail outcome below points already scored', () => {
-    const players = [{ standardDeviation: 10 }] as DriveFFPlayerDistribution[];
+    const players = [{ standardDeviation: 10 }];
 
     expect(getTeamScoreDistribution(105, players, 101).p10).toBe(101);
   });

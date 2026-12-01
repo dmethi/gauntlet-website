@@ -6,9 +6,19 @@
   "sport": "nfl",
   "season_type": "regular",
   "settings": {
-    "playoff_week_start": 15
+    "max_keepers": 0,
+    "draft_rounds": 15,
+    "trade_deadline": 11,
+    "waiver_type": 2,
+    "waiver_day_of_week": 2,
+    "start_week": 1,
+    "playoff_week_start": 15,
+    "num_teams": 12
   },
   "scoring_settings": {},
   "roster_positions": ["QB", "RB", "RB", "WR", "WR", "TE", "FLEX", "K", "DEF"],
-  "total_rosters": 12
+  "total_rosters": 12,
+  "draft_id": "1234567890123456790",
+  "avatar": null,
+  "previous_league_id": null
 }

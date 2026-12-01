@@ -91,7 +91,9 @@ export const GET = async (_req: NextRequest, props: { params: Promise<{ week: st
           getMatchupsByWeek(leagueConfig.id, week),
         ]);
         const usersById = new Map(users.map((user) => [user.id, user]));
-        const ownersByRosterId = new Map(rosters.map((roster) => [roster.rosterId, usersById.get(roster.ownerId)]));
+        const ownersByRosterId = new Map(
+          rosters.map((roster) => [roster.rosterId, usersById.get(roster.ownerId ?? '')]),
+        );
         const matchupIds = [
           ...new Set(
             matchups.map((matchup) => matchup.matchupId).filter((matchupId): matchupId is number => matchupId !== null),

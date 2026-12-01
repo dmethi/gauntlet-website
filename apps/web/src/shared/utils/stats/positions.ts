@@ -6,6 +6,9 @@ import type { PlayerIndex, PositionPoints, SleeperMatchup, TrackedPosition } fro
 
 export const TRACKED_POSITIONS = ['QB', 'RB', 'WR', 'TE', 'DEF'] as const;
 
+export const isTrackedPosition = (position: string): position is TrackedPosition =>
+  TRACKED_POSITIONS.some((tracked) => tracked === position);
+
 // Re-export types for backwards compatibility
 export type { TrackedPosition, PositionPoints };
 
@@ -41,8 +44,8 @@ export const getStarterPositionPoints = ({
           const points = matchup.players_points[playerId] || 0;
           const player = playersIndex[playerId];
 
-          if (player?.position && player.position in positionPoints) {
-            positionPoints[player.position as TrackedPosition] += points;
+          if (player?.position && isTrackedPosition(player.position)) {
+            positionPoints[player.position] += points;
           }
         }
 

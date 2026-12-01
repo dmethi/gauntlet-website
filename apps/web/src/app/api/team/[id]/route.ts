@@ -126,7 +126,7 @@ export const GET = async (_req: NextRequest, props: { params: Promise<{ id: stri
 
     const userMap = new Map(users.map((u) => [u.user_id, u]));
     const rostersForResponse = rosters.map((r) => {
-      const rosterOwner = userMap.get(r.owner_id);
+      const rosterOwner = userMap.get(r.owner_id ?? '');
       return {
         id: r.roster_id,
         owner: {

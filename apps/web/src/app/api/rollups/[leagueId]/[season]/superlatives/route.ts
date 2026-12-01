@@ -42,6 +42,10 @@ export const GET = async (_request: NextRequest, props: { params: Promise<{ leag
     const validRollups = rollups.filter((r) => r !== null);
     const allRosterAggregates = validRollups.flatMap((r) => r.rosterWeekAggregates);
     const allMatchupSummaries = validRollups.flatMap((r) => r.matchupSummaries);
+    type MatchupSummaryFields = Pick<
+      (typeof allMatchupSummaries)[number],
+      'margin' | 'winnerRosterId' | 'pointsA' | 'pointsB' | 'week' | 'rosterAId' | 'rosterBId'
+    >;
 
     // Build user/roster lookup
     const userMap = new Map(users.map((u: any) => [u.id, u]));
@@ -94,15 +98,18 @@ export const GET = async (_request: NextRequest, props: { params: Promise<{ leag
 
       // Biggest blowout
       biggestBlowout: (() => {
-        const biggest = allMatchupSummaries.reduce((max, matchup) => (matchup.margin > max.margin ? matchup : max), {
-          margin: -1,
-          winnerRosterId: 0,
-          pointsA: 0,
-          pointsB: 0,
-          week: 0,
-          rosterAId: 0,
-          rosterBId: 0,
-        });
+        const biggest = allMatchupSummaries.reduce<MatchupSummaryFields>(
+          (max, matchup) => (matchup.margin > max.margin ? matchup : max),
+          {
+            margin: -1,
+            winnerRosterId: 0,
+            pointsA: 0,
+            pointsB: 0,
+            week: 0,
+            rosterAId: 0,
+            rosterBId: 0,
+          },
+        );
 
         const winner = biggest.pointsA > biggest.pointsB ? biggest.rosterAId : biggest.rosterBId;
         const loser = biggest.pointsA > biggest.pointsB ? biggest.rosterBId : biggest.rosterAId;
@@ -121,7 +128,7 @@ export const GET = async (_request: NextRequest, props: { params: Promise<{ leag
 
       // Closest matchup
       closestMatchup: (() => {
-        const closest = allMatchupSummaries.reduce(
+        const closest = allMatchupSummaries.reduce<MatchupSummaryFields>(
           (min, matchup) => (matchup.margin < min.margin && matchup.margin >= 0 ? matchup : min),
           {
             margin: Infinity,

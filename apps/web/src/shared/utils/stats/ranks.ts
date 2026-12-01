@@ -16,7 +16,7 @@ export const rank = (values: number[]): number[] => {
   const sorted = [...indexed].sort((a, b) => b.value - a.value);
 
   // Assign ranks
-  const ranks = new Array(values.length);
+  const ranks = new Array<number>(values.length);
   let currentRank = 1;
 
   for (let i = 0; i < sorted.length; i++) {

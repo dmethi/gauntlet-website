@@ -53,7 +53,7 @@ export const fetchCurrentStandings = async (leagueId: string, throughWeek: numbe
       // Ties are rare but would be counted as 0.5 wins each
     });
 
-    const owner = userMap.get(roster.owner_id);
+    const owner = userMap.get(roster.owner_id ?? '');
     const teamName = owner?.metadata?.team_name || owner?.display_name || owner?.username || `Team ${roster.roster_id}`;
 
     // Division is available in Sleeper API but not in our type definitions
@@ -89,6 +89,7 @@ export const fetchWeek14Matchups = async (leagueId: string): Promise<Week14Match
   // Group matchups by matchup_id
   const matchupGroups = new Map<number, typeof matchups>();
   matchups.forEach((m) => {
+    if (m.matchup_id == null) return;
     if (!matchupGroups.has(m.matchup_id)) {
       matchupGroups.set(m.matchup_id, []);
     }
@@ -103,8 +104,8 @@ export const fetchWeek14Matchups = async (leagueId: string): Promise<Week14Match
     const [team1, team2] = teams;
     const roster1 = rosters.find((r) => r.roster_id === team1.roster_id);
     const roster2 = rosters.find((r) => r.roster_id === team2.roster_id);
-    const owner1 = roster1 ? userMap.get(roster1.owner_id) : null;
-    const owner2 = roster2 ? userMap.get(roster2.owner_id) : null;
+    const owner1 = roster1 ? userMap.get(roster1.owner_id ?? '') : null;
+    const owner2 = roster2 ? userMap.get(roster2.owner_id ?? '') : null;
 
     week14Matchups.push({
       matchupId,

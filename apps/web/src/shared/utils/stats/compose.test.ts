@@ -8,7 +8,7 @@ const { statsClient } = vi.hoisted(() => ({
     fetchPlayersIndex: vi.fn(),
     fetchRosters: vi.fn(),
     fetchUsers: vi.fn(),
-    fetchMatchups: vi.fn(),
+    fetchMatchups: vi.fn<(leagueId: string, week: number) => Promise<never[]>>(),
     fetchWeeklyPlayerStats: vi.fn(),
   },
 }));

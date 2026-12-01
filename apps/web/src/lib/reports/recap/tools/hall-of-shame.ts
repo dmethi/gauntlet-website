@@ -194,7 +194,7 @@ export const fetchHallOfShameTool: ReportTool<{ week: number }, HallOfShameResul
           playerBusts.set(playerId, {
             playerId,
             playerName: `${player.first_name} ${player.last_name}`,
-            position: player.position,
+            position: player.position ?? '',
             projected,
             actual,
             diff,

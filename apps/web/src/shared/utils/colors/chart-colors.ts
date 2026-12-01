@@ -151,7 +151,8 @@ export const useChartColors = () => {
  */
 const assignTeamColor = (teamId: string): number => {
   // Try to get from explicit mapping first
-  const assignedColor = teamColorData.teamColorAssignments[teamId as keyof typeof teamColorData.teamColorAssignments];
+  const assignments: Partial<Record<string, number>> = teamColorData.teamColorAssignments;
+  const assignedColor = assignments[teamId];
 
   if (assignedColor !== undefined) {
     return assignedColor;

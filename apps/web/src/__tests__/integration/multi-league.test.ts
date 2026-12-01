@@ -256,6 +256,7 @@ describe('Multi-League System Integration', () => {
       const grouped = allMatchups.reduce(
         (acc, m) => {
           const key = m.matchup_id;
+          if (key == null) return acc;
           if (!acc[key]) acc[key] = [];
           acc[key].push(m);
           return acc;

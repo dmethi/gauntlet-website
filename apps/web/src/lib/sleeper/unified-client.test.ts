@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { rawLeague, rawRoster, rawUser } from './test-data';
 import { createStatsClient } from './unified-client';
 
 // A hand-authored fixture — this test exercises the read/parse mechanism,
@@ -19,7 +20,7 @@ describe('UnifiedSleeperClient ID validation', () => {
   });
 
   it('accepts a numeric-string league ID and proceeds to fetch', async () => {
-    const fetchMock = vi.fn(async () => new Response(JSON.stringify({ league_id: '123' }), { status: 200 }));
+    const fetchMock = vi.fn(async () => new Response(JSON.stringify(rawLeague()), { status: 200 }));
     vi.stubGlobal('fetch', fetchMock);
 
     const client = createStatsClient();
@@ -33,19 +34,21 @@ describe('UnifiedSleeperClient ID validation', () => {
     const fetchMock = vi.fn(async (input: string | URL | Request) => {
       const url = String(input);
       const data = url.endsWith('/rosters')
-        ? [{ roster_id: 1, owner_id: 'owner-1', co_owners: ['owner-2'] }]
+        ? [rawRoster({ owner_id: 'owner-1', co_owners: ['owner-2'] }), rawRoster({ roster_id: 2, owner_id: null })]
         : [
-            { user_id: 'owner-1', display_name: 'Primary' },
-            { user_id: 'owner-2', display_name: 'Co-manager' },
+            rawUser({ user_id: 'owner-1', display_name: 'Primary' }),
+            rawUser({ user_id: 'owner-2', display_name: 'Co-manager' }),
           ];
       return new Response(JSON.stringify(data), { status: 200 });
     });
     vi.stubGlobal('fetch', fetchMock);
 
-    const [roster] = await createStatsClient().fetchRostersWithOwners('123');
+    const [roster, orphan] = await createStatsClient().fetchRostersWithOwners('123');
 
-    expect(roster.owner.display_name).toBe('Primary');
-    expect(roster.coOwners.map((user: { display_name: string }) => user.display_name)).toEqual(['Co-manager']);
+    expect(roster?.owner?.display_name).toBe('Primary');
+    expect(roster?.coOwners.map((user) => user.display_name)).toEqual(['Co-manager']);
+    expect(orphan?.owner).toBeUndefined();
+    expect(orphan?.coOwners).toEqual([]);
     vi.unstubAllGlobals();
   });
 });
@@ -105,7 +108,7 @@ describe('memory caching for expensive endpoints', () => {
   });
 
   it('does not cache endpoints with no explicit cache duration, e.g. fetchLeague', async () => {
-    const fetchMock = vi.fn(async () => new Response(JSON.stringify({ league_id: '123' }), { status: 200 }));
+    const fetchMock = vi.fn(async () => new Response(JSON.stringify(rawLeague()), { status: 200 }));
     vi.stubGlobal('fetch', fetchMock);
 
     const client = createStatsClient();
@@ -142,7 +145,7 @@ describe('SLEEPER_FIXTURES replay', () => {
 
   it('does not enable fixture mode for non-"1" truthy-looking values', async () => {
     const fetchMock = vi.fn(
-      async () => new Response(JSON.stringify({ league_id: CAPTURED_FIXTURE_LEAGUE_ID }), { status: 200 }),
+      async () => new Response(JSON.stringify(rawLeague({ league_id: CAPTURED_FIXTURE_LEAGUE_ID })), { status: 200 }),
     );
     vi.stubGlobal('fetch', fetchMock);
     vi.stubEnv('SLEEPER_FIXTURES', 'false');

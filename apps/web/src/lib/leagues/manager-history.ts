@@ -23,7 +23,7 @@ export interface SleeperHistoryClient {
   fetchMatchups(
     leagueId: string,
     week: number,
-  ): Promise<{ roster_id: number; matchup_id: number; points: number | null }[]>;
+  ): Promise<{ roster_id: number; matchup_id: number | null; points: number | null }[]>;
   fetchLeague(leagueId: string): Promise<SleeperLeague>;
   fetchNFLState(): Promise<NFLState>;
 }

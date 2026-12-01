@@ -3,14 +3,14 @@
  */
 
 import { createBrowserStatsClient as createStatsClient } from '@/lib/sleeper/browser-client';
-import { aggregatePositionPoints, getStarterPositionPoints, TRACKED_POSITIONS } from './positions';
+import { aggregatePositionPoints, getStarterPositionPoints, isTrackedPosition, TRACKED_POSITIONS } from './positions';
 import { aggregateTeamPoints, getTeamAndOpponentPoints } from './teams';
 import { rank, rankWithinLeagues } from './ranks';
 import { mean, median } from './medians';
 import { buildTeamInfoMap } from './join';
 import { resolveCompletedWeeks } from '@/shared/utils/season-weeks';
 import type { SleeperMatchup, SleeperRoster, SleeperUser } from '@gauntlet/types';
-import type { TrackedPosition } from './positions';
+import type { PositionPoints, TrackedPosition } from './positions';
 import type { TeamInfo } from './join';
 
 interface WeeklyDataPoint {
@@ -56,21 +56,20 @@ interface TeamStatsData {
   };
 }
 
+interface PositionTeamStats {
+  teamInfo: TeamInfo;
+  scores: WeeklyDataPoint[];
+  opponentScores: WeeklyDataPoint[];
+  seasonTotal: number;
+  opponentTotal: number;
+  diff: number;
+  rank24: number;
+  rankLeague: number;
+}
+
 interface PositionStatsData {
   position: TrackedPosition;
-  teams: Map<
-    string,
-    {
-      teamInfo: TeamInfo;
-      scores: WeeklyDataPoint[];
-      opponentScores: WeeklyDataPoint[];
-      seasonTotal: number;
-      opponentTotal: number;
-      diff: number;
-      rank24: number;
-      rankLeague: number;
-    }
-  >;
+  teams: Map<string, PositionTeamStats>;
 }
 
 export interface StatsDataset {
@@ -111,21 +110,7 @@ export interface PlainStatsDataset {
       TrackedPosition,
       {
         position: TrackedPosition;
-        teams: Array<
-          [
-            string,
-            {
-              teamInfo: TeamInfo;
-              scores: WeeklyDataPoint[];
-              opponentScores: WeeklyDataPoint[];
-              seasonTotal: number;
-              opponentTotal: number;
-              diff: number;
-              rank24: number;
-              rankLeague: number;
-            },
-          ]
-        >;
+        teams: Array<[string, PositionTeamStats]>;
       },
     ]
   >;
@@ -255,7 +240,7 @@ export const buildStatsDataset = async ({
     allMatchups.set(week, new Map());
   }
   for (const { week, leagueId, matchups } of matchupResults) {
-    allMatchups.get(week)!.set(leagueId, matchups);
+    allMatchups.get(week)?.set(leagueId, matchups);
   }
 
   const weeklyPlayerStatsMap = new Map(
@@ -294,7 +279,7 @@ export const buildStatsDataset = async ({
             const playerStats = weekPlayerStats[playerId];
             const fantasyPoints = matchup.players_points[playerId] || 0;
 
-            if (player?.position && player.position in positionBreakdowns && fantasyPoints > 0) {
+            if (player?.position && isTrackedPosition(player.position) && fantasyPoints > 0) {
               const breakdown: PlayerBreakdown = {
                 playerId,
                 name: player.full_name || 'Unknown Player',
@@ -303,7 +288,7 @@ export const buildStatsDataset = async ({
                 stats: playerStats || {}, // Include all available stats
               };
 
-              positionBreakdowns[player.position as TrackedPosition].push(breakdown);
+              positionBreakdowns[player.position].push(breakdown);
             }
           }
 
@@ -331,7 +316,7 @@ export const buildStatsDataset = async ({
 
   for (let week = actualRange.from; week <= actualRange.to; week++) {
     const weekTeamData = teamWeeklyData.get(week) || [];
-    const weekPositionData = positionWeeklyData.get(week) || new Map();
+    const weekPositionData = positionWeeklyData.get(week) ?? new Map<string, PositionPoints>();
 
     const teamScores = weekTeamData.map((d) => d.teamPoints);
     const oppScores = weekTeamData.map((d) => d.opponentPoints);
@@ -476,7 +461,7 @@ export const buildStatsDataset = async ({
   const positions = new Map<TrackedPosition, PositionStatsData>();
 
   for (const position of TRACKED_POSITIONS) {
-    const positionTeams = new Map<string, any>();
+    const positionTeams = new Map<string, PositionTeamStats>();
 
     for (const [teamKey, positionTotals] of positionSeasonTotals) {
       const info = teamInfoMap.get(teamKey);
@@ -531,7 +516,7 @@ export const buildStatsDataset = async ({
 export const serializeStatsDataset = (ds: StatsDataset): PlainStatsDataset => {
   const positionsPlain: PlainStatsDataset['positions'] = [];
   for (const [pos, posData] of ds.positions.entries()) {
-    const teamsArr: Array<[string, any]> = [];
+    const teamsArr: Array<[string, PositionTeamStats]> = [];
     for (const [teamKey, t] of posData.teams.entries()) {
       teamsArr.push([teamKey, t]);
     }

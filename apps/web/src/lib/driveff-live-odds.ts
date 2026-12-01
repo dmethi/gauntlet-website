@@ -107,7 +107,7 @@ export const toAmericanMoneyline = (probability: number): number => {
 
 export const getTeamScoreDistribution = (
   projectedFinal: number,
-  players: DriveFFPlayerDistribution[],
+  players: ReadonlyArray<Pick<DriveFFPlayerDistribution, 'standardDeviation'>>,
   currentScore = 0,
 ) => {
   const standardDeviation = Math.sqrt(players.reduce((sum, player) => sum + player.standardDeviation ** 2, 0));

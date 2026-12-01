@@ -10,40 +10,60 @@
  * hooks to import directly.
  */
 
+import { z } from 'zod';
+import type { PlayerIndex, PlayerStats } from '@gauntlet/types';
+import {
+  nflStateSchema,
+  sleeperBracketMatchSchema,
+  sleeperDraftPickSchema,
+  sleeperDraftSchema,
+  sleeperLeagueSchema,
+  sleeperMatchupSchema,
+  sleeperPlayersSchema,
+  sleeperRosterSchema,
+  sleeperStatsByIdSchema,
+  sleeperTransactionSchema,
+  sleeperUserSchema,
+} from './schemas';
 import type {
-  NFLState,
-  PlayerIndex,
-  PlayerStats,
-  SleeperLeague,
-  SleeperMatchup,
-  SleeperPlayer,
-  SleeperPlayoffMatchup,
-  SleeperRoster,
-  SleeperTransaction,
-  SleeperUser,
-} from '@gauntlet/types';
+  NFLStateData,
+  SleeperBracketMatch,
+  SleeperDraftData,
+  SleeperDraftPickData,
+  SleeperLeagueData,
+  SleeperMatchupData,
+  SleeperPlayerData,
+  SleeperPlayersById,
+  SleeperRosterData,
+  SleeperStatsById,
+  SleeperTransactionData,
+  SleeperUserData,
+} from './schemas';
 
 // Re-export PlayerStats for backwards compatibility
 export type { PlayerStats };
+export type {
+  NFLStateData,
+  SleeperBracketMatch,
+  SleeperDraftData,
+  SleeperDraftPickData,
+  SleeperLeagueData,
+  SleeperMatchupData,
+  SleeperPlayerData,
+  SleeperPlayersById,
+  SleeperRosterData,
+  SleeperStatsById,
+  SleeperTransactionData,
+  SleeperUserData,
+};
 
-/**
- * One player's stat or projection line. The stat keys vary by position and
- * scoring, so they are not enumerated here; every value is a number.
- */
-type SleeperStatLine = Record<string, number>;
-export type SleeperStatsById = Record<string, SleeperStatLine>;
+/** A roster from fetchRostersWithOwners, with its primary and co-manager users attached. */
+export type RosterWithOwner = SleeperRosterData & {
+  owner?: SleeperUserData;
+  coOwners: SleeperUserData[];
+};
 
-// The documented shape of fetchRostersWithOwners's result, used by callers
-// (e.g. manager-history.ts) that want a typed contract. NOTE: the method
-// itself still returns `Promise<any[]>` (pre-existing) rather than
-// `Promise<RosterWithOwner[]>` — narrowing that return type cascades type
-// errors into standings.ts/power-rankings.ts/matchup-data.ts, which read
-// `roster.metadata?.team_name` in ways that assume `any`, not `unknown`.
-// Fixing those is out of scope here; this type isn't enforced at the source.
-export interface RosterWithOwner extends SleeperRoster {
-  owner?: SleeperUser;
-  coOwners?: SleeperUser[];
-}
+type NextFetchOptions = { revalidate?: number | false };
 
 // Base API configuration
 const SLEEPER_API_BASE = 'https://api.sleeper.app/v1';
@@ -142,22 +162,83 @@ export const CLIENT_CONFIGS = {
   },
 } as const;
 
-interface CacheEntry {
-  data: any;
+interface CacheEntry<T> {
+  data: T;
   timestamp: number;
   duration: number;
 }
 
-export class BrowserSleeperClient {
-  protected config: SleeperClientConfig;
-  private cache = new Map<string, CacheEntry>();
+/**
+ * One kind of Sleeper response: its schema plus a cache and in-flight map
+ * typed to the parsed value, so cache hits need no cast or re-parse.
+ */
+class SleeperResource<T> {
+  readonly cache = new Map<string, CacheEntry<T>>();
   // In-flight request de-dupe: when callers running concurrently (e.g. a
   // parallelized per-league/per-week loop) ask for the same endpoint before
   // the first call has resolved, they share that one pending request instead
   // of each firing their own — otherwise memory caching only helps *after*
   // the first request lands, and concurrent callers would stampede the API.
-  private pending = new Map<string, Promise<any>>();
+  readonly pending = new Map<string, Promise<T>>();
+
+  constructor(readonly schema: z.ZodType<T>) {}
+
+  getCached(key: string): T | undefined {
+    const entry = this.cache.get(key);
+    if (!entry) return undefined;
+    if (Date.now() - entry.timestamp > entry.duration) {
+      this.cache.delete(key);
+      return undefined;
+    }
+    return entry.data;
+  }
+
+  setCached(key: string, data: T, duration: number): void {
+    this.cache.set(key, { data, timestamp: Date.now(), duration });
+  }
+}
+
+const THROW = Symbol('throw');
+
+/** The value an error strategy substitutes for a failed request, or THROW. */
+const errorFallback = (strategy: ErrorStrategy, endpoint: string): [] | null | Record<string, never> | typeof THROW => {
+  const isListEndpoint =
+    endpoint.includes('/rosters') ||
+    endpoint.includes('/users') ||
+    endpoint.includes('/matchups') ||
+    endpoint.includes('/picks');
+
+  switch (strategy) {
+    case 'graceful':
+      // sleeper-direct.ts behavior: [] for lists, null for objects
+      return isListEndpoint ? [] : null;
+    case 'empty_object':
+      // stats-service behavior: always return {}
+      return {};
+    case 'empty_array':
+      return [];
+    case 'throw':
+      return THROW;
+  }
+};
+
+export class BrowserSleeperClient {
+  protected config: SleeperClientConfig;
   private lastRequestTime = 0;
+
+  private readonly resources = {
+    league: new SleeperResource(sleeperLeagueSchema),
+    users: new SleeperResource(z.array(sleeperUserSchema)),
+    rosters: new SleeperResource(z.array(sleeperRosterSchema)),
+    matchups: new SleeperResource(z.array(sleeperMatchupSchema)),
+    transactions: new SleeperResource(z.array(sleeperTransactionSchema)),
+    bracket: new SleeperResource(z.array(sleeperBracketMatchSchema)),
+    nflState: new SleeperResource(nflStateSchema),
+    players: new SleeperResource(sleeperPlayersSchema),
+    stats: new SleeperResource(sleeperStatsByIdSchema),
+    draft: new SleeperResource(sleeperDraftSchema),
+    draftPicks: new SleeperResource(z.array(sleeperDraftPickSchema)),
+  };
 
   constructor(config: SleeperClientConfig) {
     this.config = config;
@@ -166,46 +247,52 @@ export class BrowserSleeperClient {
   /**
    * Local-dev fixture-replay hook. Always a no-op here (browser-safe); the
    * server-only subclass in unified-client.ts overrides this to replay
-   * `SLEEPER_FIXTURES=1` fixtures from disk.
+   * `SLEEPER_FIXTURES=1` fixtures from disk, parsed with `schema`.
    */
-  protected async tryFixture<T>(_endpoint: string): Promise<T | undefined> {
+  protected async tryFixture<T>(_endpoint: string, _schema: z.ZodType<T>): Promise<T | undefined> {
     return undefined;
   }
 
   /**
    * Core fetch method that handles all configuration options
    */
-  protected async fetchFromSleeper<T = any>(
+  private async fetchFromSleeper<T>(
+    resource: SleeperResource<T>,
     endpoint: string,
     cacheDuration?: number,
-    next?: { revalidate?: number | false },
+    next?: NextFetchOptions,
   ): Promise<T> {
     const cacheKey = `${this.config.userAgent}-${endpoint}`;
     const effectiveCacheDuration = cacheDuration ?? this.config.defaultCacheDuration;
+    const useCache = this.config.cacheStrategy === 'memory' && effectiveCacheDuration > 0;
 
     // Check cache first
-    if (this.config.cacheStrategy === 'memory' && effectiveCacheDuration > 0) {
-      const cached = this.getFromCache(cacheKey);
-      if (cached) {
+    if (useCache) {
+      const cached = resource.getCached(cacheKey);
+      if (cached !== undefined) {
         this.log(`Cache hit for ${endpoint}`);
         return cached;
       }
 
-      const inFlight = this.pending.get(cacheKey);
+      const inFlight = resource.pending.get(cacheKey);
       if (inFlight) {
         this.log(`Joining in-flight request for ${endpoint}`);
         return inFlight;
       }
     }
 
-    const requestPromise = this.performFetch<T>(endpoint, cacheKey, effectiveCacheDuration, next);
+    // Only a parsed response is cached, never an error-strategy fallback.
+    const store = (data: T) => {
+      if (useCache) resource.setCached(cacheKey, data, effectiveCacheDuration);
+    };
+    const requestPromise = this.performFetch(resource, endpoint, store, next);
 
-    if (this.config.cacheStrategy === 'memory' && effectiveCacheDuration > 0) {
-      this.pending.set(cacheKey, requestPromise);
+    if (useCache) {
+      resource.pending.set(cacheKey, requestPromise);
       // Handle both outcomes here: a bare `.finally()` would leave an unhandled
       // rejection behind when the request fails (callers handle the original promise).
       const clearPending = () => {
-        this.pending.delete(cacheKey);
+        resource.pending.delete(cacheKey);
       };
       void requestPromise.then(clearPending, clearPending);
     }
@@ -214,18 +301,16 @@ export class BrowserSleeperClient {
   }
 
   private async performFetch<T>(
+    resource: SleeperResource<T>,
     endpoint: string,
-    cacheKey: string,
-    effectiveCacheDuration: number,
-    next?: { revalidate?: number | false },
+    store: (data: T) => void,
+    next?: NextFetchOptions,
   ): Promise<T> {
     const url = endpoint.startsWith('http') ? endpoint : `${SLEEPER_API_BASE}${endpoint}`;
 
-    const fixtureData = await this.tryFixture<T>(endpoint);
+    const fixtureData = await this.tryFixture(endpoint, resource.schema);
     if (fixtureData !== undefined) {
-      if (this.config.cacheStrategy === 'memory' && effectiveCacheDuration > 0) {
-        this.setCache(cacheKey, fixtureData, effectiveCacheDuration);
-      }
+      store(fixtureData);
       return fixtureData;
     }
 
@@ -239,6 +324,7 @@ export class BrowserSleeperClient {
 
     this.log(`Fetching ${url}`);
 
+    let data: unknown;
     try {
       const init: RequestInit = {
         headers: {
@@ -265,74 +351,68 @@ export class BrowserSleeperClient {
 
       if (!response.ok) {
         const error = new Error(`Sleeper API error: ${response.status} ${response.statusText} for ${url}`);
-        return this.handleError(error, endpoint);
+        return this.handleError(resource, error, endpoint);
       }
 
       const text = await response.text();
       this.log(`Response text (first 500 chars): ${text.slice(0, 500)}`);
 
-      let data: T;
       try {
         data = JSON.parse(text);
       } catch (parseError) {
-        const error = new Error(`Failed to parse JSON response from ${url}: ${parseError}`);
+        const error = new Error(`Failed to parse JSON response from ${url}: ${String(parseError)}`);
         this.log(`Parse error: ${error.message}\nResponse text: ${text}`, null, 'error');
-        return this.handleError(error, endpoint);
+        return this.handleError(resource, error, endpoint);
       }
-
-      this.log('Parsed data:', {
-        type: typeof data,
-        isArray: Array.isArray(data),
-        length: Array.isArray(data) ? data.length : 'N/A',
-      });
-
-      // Cache if configured
-      if (this.config.cacheStrategy === 'memory' && effectiveCacheDuration > 0) {
-        this.setCache(cacheKey, data, effectiveCacheDuration);
-      }
-
-      return data;
     } catch (error) {
-      this.log(`Fetch error for ${url}: ${error}`, null, 'error');
-      return this.handleError(error as Error, endpoint);
+      this.log(`Fetch error for ${url}: ${String(error)}`, null, 'error');
+      return this.handleError(resource, error instanceof Error ? error : new Error(String(error)), endpoint);
     }
+
+    this.log('Parsed data:', {
+      type: typeof data,
+      isArray: Array.isArray(data),
+      length: Array.isArray(data) ? data.length : 'N/A',
+    });
+
+    const parsed = this.parseResponse(resource, data, url);
+    store(parsed);
+    return parsed;
   }
 
   /**
-   * Handle errors based on configuration
+   * Validate a response against its schema. A shape mismatch always throws,
+   * whatever the error strategy: it means Sleeper changed its API or our
+   * schema is wrong, and silently returning a fallback would hide that.
    */
-  private handleError(error: Error, endpoint: string): any {
-    const isListEndpoint =
-      endpoint.includes('/rosters') ||
-      endpoint.includes('/users') ||
-      endpoint.includes('/matchups') ||
-      endpoint.includes('/picks');
-
-    switch (this.config.errorStrategy) {
-      case 'throw':
-        throw error;
-
-      case 'graceful':
-        // sleeper-direct.ts behavior: [] for lists, null for objects
-        return isListEndpoint ? [] : null;
-
-      case 'empty_object':
-        // stats-service behavior: always return {}
-        return {};
-
-      case 'empty_array':
-        // Always return []
-        return [];
-
-      default:
-        throw error;
+  private parseResponse<T>(resource: SleeperResource<T>, data: unknown, url: string): T {
+    const result = resource.schema.safeParse(data);
+    if (!result.success) {
+      throw new Error(`Unexpected Sleeper response shape from ${url}: ${z.prettifyError(result.error)}`, {
+        cause: result.error,
+      });
     }
+    return result.data;
+  }
+
+  /**
+   * Handle errors based on configuration. A strategy's fallback value is
+   * used only when it fits the endpoint's type (e.g. `[]` for a list);
+   * otherwise the error is thrown.
+   */
+  private handleError<T>(resource: SleeperResource<T>, error: Error, endpoint: string): T {
+    const fallback = errorFallback(this.config.errorStrategy, endpoint);
+    if (fallback === THROW) throw error;
+
+    const parsed = resource.schema.safeParse(fallback);
+    if (!parsed.success) throw error;
+    return parsed.data;
   }
 
   /**
    * Debug logging based on configuration
    */
-  private log(message: string, data: any = null, level: 'log' | 'error' = 'log'): void {
+  private log(message: string, data: unknown = null, level: 'log' | 'error' = 'log'): void {
     const shouldLog =
       this.config.debugStrategy === 'always' ||
       (this.config.debugStrategy === 'environment' && process.env.SLEEPER_DEBUG === '1');
@@ -346,29 +426,6 @@ export class BrowserSleeperClient {
     } else {
       console[level](`${prefix} ${message}`);
     }
-  }
-
-  /**
-   * Cache management
-   */
-  private getFromCache(key: string): any | null {
-    const entry = this.cache.get(key);
-    if (!entry) return null;
-
-    if (Date.now() - entry.timestamp > entry.duration) {
-      this.cache.delete(key);
-      return null;
-    }
-
-    return entry.data;
-  }
-
-  private setCache(key: string, data: any, duration: number): void {
-    this.cache.set(key, {
-      data,
-      timestamp: Date.now(),
-      duration,
-    });
   }
 
   /**
@@ -387,61 +444,50 @@ export class BrowserSleeperClient {
   /**
    * Core league endpoints
    */
-  async fetchLeague(leagueId: string): Promise<SleeperLeague> {
+  async fetchLeague(leagueId: string): Promise<SleeperLeagueData> {
     assertSleeperId(leagueId, 'league');
-    return this.fetchFromSleeper(`/league/${leagueId}`);
+    return this.fetchFromSleeper(this.resources.league, `/league/${leagueId}`);
   }
 
-  async fetchUsers(leagueId: string, next?: { revalidate?: number | false }): Promise<SleeperUser[]> {
+  async fetchUsers(leagueId: string, next?: NextFetchOptions): Promise<SleeperUserData[]> {
     assertSleeperId(leagueId, 'league');
-    return this.fetchFromSleeper(`/league/${leagueId}/users`, undefined, next);
+    return this.fetchFromSleeper(this.resources.users, `/league/${leagueId}/users`, undefined, next);
   }
 
-  async fetchRosters(leagueId: string, next?: { revalidate?: number | false }): Promise<SleeperRoster[]> {
+  async fetchRosters(leagueId: string, next?: NextFetchOptions): Promise<SleeperRosterData[]> {
     assertSleeperId(leagueId, 'league');
-    return this.fetchFromSleeper(`/league/${leagueId}/rosters`, undefined, next);
+    return this.fetchFromSleeper(this.resources.rosters, `/league/${leagueId}/rosters`, undefined, next);
   }
 
-  async fetchMatchups(
-    leagueId: string,
-    week: number,
-    next?: { revalidate?: number | false },
-  ): Promise<SleeperMatchup[]> {
+  async fetchMatchups(leagueId: string, week: number, next?: NextFetchOptions): Promise<SleeperMatchupData[]> {
     assertSleeperId(leagueId, 'league');
-    return this.fetchFromSleeper(`/league/${leagueId}/matchups/${week}`, undefined, next);
+    return this.fetchFromSleeper(this.resources.matchups, `/league/${leagueId}/matchups/${week}`, undefined, next);
   }
 
-  async fetchTransactions(leagueId: string, week: number): Promise<SleeperTransaction[]> {
+  async fetchTransactions(leagueId: string, week: number): Promise<SleeperTransactionData[]> {
     assertSleeperId(leagueId, 'league');
-    return this.fetchFromSleeper(`/league/${leagueId}/transactions/${week}`);
+    return this.fetchFromSleeper(this.resources.transactions, `/league/${leagueId}/transactions/${week}`);
   }
 
-  async fetchWinnersBracket(
-    leagueId: string,
-    next?: { revalidate?: number | false },
-  ): Promise<SleeperPlayoffMatchup[]> {
+  async fetchWinnersBracket(leagueId: string, next?: NextFetchOptions): Promise<SleeperBracketMatch[]> {
     assertSleeperId(leagueId, 'league');
-    return this.fetchFromSleeper(`/league/${leagueId}/winners_bracket`, undefined, next);
+    return this.fetchFromSleeper(this.resources.bracket, `/league/${leagueId}/winners_bracket`, undefined, next);
   }
 
-  async fetchLosersBracket(leagueId: string): Promise<SleeperPlayoffMatchup[]> {
+  async fetchLosersBracket(leagueId: string): Promise<SleeperBracketMatch[]> {
     assertSleeperId(leagueId, 'league');
-    return this.fetchFromSleeper(`/league/${leagueId}/losers_bracket`);
+    return this.fetchFromSleeper(this.resources.bracket, `/league/${leagueId}/losers_bracket`);
   }
 
   /**
    * NFL state and players
    */
-  async fetchNFLState(): Promise<NFLState> {
-    return this.fetchFromSleeper('/state/nfl');
+  async fetchNFLState(): Promise<NFLStateData> {
+    return this.fetchFromSleeper(this.resources.nflState, '/state/nfl');
   }
 
   async fetchPlayersIndex(): Promise<PlayerIndex> {
-    // Cache players for 1 week since most data is static
-    const allPlayers = await this.fetchFromSleeper<Record<string, SleeperPlayer>>(
-      '/players/nfl',
-      CACHE_DURATIONS.ONE_WEEK,
-    );
+    const allPlayers = await this.fetchAllPlayers();
 
     // Transform to simplified index (from sleeper/client.ts)
     const playerIndex: PlayerIndex = {};
@@ -459,59 +505,61 @@ export class BrowserSleeperClient {
     return playerIndex;
   }
 
-  // Callers pick the entry shape they read; the full payload is large and only partly modeled.
-  async fetchAllPlayers<TPlayer = any>(): Promise<Record<string, TPlayer>> {
+  async fetchAllPlayers(): Promise<SleeperPlayersById> {
     // Cache full players data for 1 week - it's a massive endpoint (11K+ players)
     // Most data is static (names, positions), only news/depth_chart changes frequently
-    return this.fetchFromSleeper('/players/nfl', CACHE_DURATIONS.ONE_WEEK);
+    return this.fetchFromSleeper(this.resources.players, '/players/nfl', CACHE_DURATIONS.ONE_WEEK);
   }
 
   /**
    * Stats and projections
    */
   async fetchWeeklyPlayerStats(week: number, season = '2025', seasonType = 'regular'): Promise<SleeperStatsById> {
-    return this.fetchFromSleeper(`/stats/nfl/${seasonType}/${season}/${week}`, CACHE_DURATIONS.ONE_HOUR);
+    return this.fetchFromSleeper(
+      this.resources.stats,
+      `/stats/nfl/${seasonType}/${season}/${week}`,
+      CACHE_DURATIONS.ONE_HOUR,
+    );
   }
 
   async fetchWeeklyProjections(week: number, season = '2025', seasonType = 'regular'): Promise<SleeperStatsById> {
-    return this.fetchFromSleeper(`/projections/nfl/${seasonType}/${season}/${week}`, CACHE_DURATIONS.ONE_HOUR);
+    return this.fetchFromSleeper(
+      this.resources.stats,
+      `/projections/nfl/${seasonType}/${season}/${week}`,
+      CACHE_DURATIONS.ONE_HOUR,
+    );
   }
 
   async fetchSeasonStats(season = '2025', seasonType = 'regular'): Promise<SleeperStatsById> {
-    return this.fetchFromSleeper(`/stats/nfl/${seasonType}/${season}`, CACHE_DURATIONS.ONE_DAY);
+    return this.fetchFromSleeper(this.resources.stats, `/stats/nfl/${seasonType}/${season}`, CACHE_DURATIONS.ONE_DAY);
   }
 
   /**
    * Draft endpoints
    */
-  async fetchDraft(draftId: string): Promise<any> {
+  async fetchDraft(draftId: string): Promise<SleeperDraftData> {
     assertSleeperId(draftId, 'draft');
-    return this.fetchFromSleeper(`/draft/${draftId}`);
+    return this.fetchFromSleeper(this.resources.draft, `/draft/${draftId}`);
   }
 
-  async fetchDraftPicks(draftId: string): Promise<any[]> {
+  async fetchDraftPicks(draftId: string): Promise<SleeperDraftPickData[]> {
     assertSleeperId(draftId, 'draft');
-    return this.fetchFromSleeper(`/draft/${draftId}/picks`);
+    return this.fetchFromSleeper(this.resources.draftPicks, `/draft/${draftId}/picks`);
   }
 
   /**
    * Enhanced methods that combine multiple calls (from sleeper-direct.ts)
    */
-  async fetchRostersWithOwners(leagueId: string): Promise<any[]> {
+  async fetchRostersWithOwners(leagueId: string): Promise<RosterWithOwner[]> {
     assertSleeperId(leagueId, 'league');
     const [rosters, users] = await Promise.all([this.fetchRosters(leagueId), this.fetchUsers(leagueId)]);
 
-    if (!Array.isArray(rosters)) {
-      this.log(`No rosters found for league ${leagueId}. Response was:`, rosters, 'error');
-      return [];
-    }
+    const usersMap = new Map(users.map((user) => [user.user_id, user]));
 
-    const usersMap = new Map((users || []).map((u: any) => [u.user_id, u]));
-
-    return rosters.map((roster: any) => ({
+    return rosters.map((roster) => ({
       ...roster,
-      owner: usersMap.get(roster.owner_id),
-      coOwners: (roster.co_owners ?? []).flatMap((userId: string) => {
+      owner: roster.owner_id == null ? undefined : usersMap.get(roster.owner_id),
+      coOwners: (roster.co_owners ?? []).flatMap((userId) => {
         const user = usersMap.get(userId);
         return user ? [user] : [];
       }),

@@ -82,7 +82,7 @@ export const GET = async (
     // Build team data
     const teams: TeamRoster[] = targetMatchups.map((matchup) => {
       const roster = rostersById.get(matchup.roster_id);
-      const owner = roster ? usersById.get(roster.owner_id) : null;
+      const owner = roster ? usersById.get(roster.owner_id ?? '') : null;
       const starters = matchup.starters || [];
       const players = roster?.players || [];
       const bench = players.filter((p: string) => !starters.includes(p));

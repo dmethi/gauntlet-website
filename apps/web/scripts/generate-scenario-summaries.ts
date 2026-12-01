@@ -101,7 +101,7 @@ const fetchStandings = async (leagueId: string, throughWeek: number): Promise<Te
       else if (points < (opponent.points || 0)) losses++;
     });
 
-    const owner = userMap.get(roster.owner_id);
+    const owner = userMap.get(roster.owner_id ?? '');
     const rosterSettings = roster.settings as any;
 
     return {
@@ -127,6 +127,7 @@ const fetchMatchups = async (leagueId: string): Promise<Week14Matchup[]> => {
   const matchupGroups = new Map<number, typeof matchups>();
 
   matchups.forEach((m) => {
+    if (m.matchup_id == null) return;
     if (!matchupGroups.has(m.matchup_id)) {
       matchupGroups.set(m.matchup_id, []);
     }
@@ -140,8 +141,8 @@ const fetchMatchups = async (leagueId: string): Promise<Week14Matchup[]> => {
     const [team1, team2] = teams;
     const roster1 = rosters.find((r) => r.roster_id === team1.roster_id);
     const roster2 = rosters.find((r) => r.roster_id === team2.roster_id);
-    const owner1 = roster1 ? userMap.get(roster1.owner_id) : null;
-    const owner2 = roster2 ? userMap.get(roster2.owner_id) : null;
+    const owner1 = roster1 ? userMap.get(roster1.owner_id ?? '') : null;
+    const owner2 = roster2 ? userMap.get(roster2.owner_id ?? '') : null;
 
     week14Matchups.push({
       matchupId,

@@ -9,7 +9,7 @@ export interface TeamWeekData {
   leagueId: string; // Add leagueId to identify which league this roster belongs to
   teamPoints: number;
   opponentPoints: number;
-  matchupId: number;
+  matchupId: number | null; // Null when the team had no opponent that week
   opponentRosterId?: number;
 }
 
@@ -33,6 +33,17 @@ export const getTeamAndOpponentPoints = ({
       const matchupGroups = new Map<number, SleeperMatchup[]>();
 
       for (const matchup of leagueMatchups) {
+        // No matchup_id means no opponent this week: record it like a bye.
+        if (matchup.matchup_id == null) {
+          weekTeamData.push({
+            rosterId: matchup.roster_id,
+            leagueId,
+            teamPoints: matchup.points,
+            opponentPoints: 0,
+            matchupId: null,
+          });
+          continue;
+        }
         const group = matchupGroups.get(matchup.matchup_id) || [];
         group.push(matchup);
         matchupGroups.set(matchup.matchup_id, group);

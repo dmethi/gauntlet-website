@@ -26,6 +26,7 @@ export const GET = async (_request: NextRequest, props: { params: Promise<{ leag
     // Group matchups by matchupId
     const matchupPairs = new Map<number, any[]>();
     matchups.forEach((m) => {
+      if (m.matchupId == null) return;
       if (!matchupPairs.has(m.matchupId)) {
         matchupPairs.set(m.matchupId, []);
       }

@@ -241,6 +241,7 @@ export const fetchSeasonStats = async (): Promise<SeasonStats> => {
 
       const matchupGroups = new Map<number, SleeperMatchup[]>();
       matchups.forEach((m) => {
+        if (m.matchup_id == null) return;
         const group = matchupGroups.get(m.matchup_id);
         if (group) group.push(m);
         else matchupGroups.set(m.matchup_id, [m]);

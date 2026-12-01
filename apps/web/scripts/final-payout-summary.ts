@@ -127,7 +127,7 @@ const fetchTeamInfo = async (leagueId: string, leagueName: 'AFC' | 'NFC'): Promi
   const teamMap = new Map<string, TeamInfo>();
 
   rosters.forEach((roster: SleeperRoster) => {
-    const owner = userMap.get(roster.owner_id);
+    const owner = userMap.get(roster.owner_id ?? '');
     const key = createTeamKey(leagueId, roster.roster_id);
     teamMap.set(key, {
       rosterId: roster.roster_id,

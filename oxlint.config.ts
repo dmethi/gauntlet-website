@@ -70,11 +70,9 @@ const ratchetPending = [
   'apps/web/src/features/transactions/**',
   'apps/web/src/features/waiver-analysis/**',
   'apps/web/src/features/weekly-recap/**',
-  'apps/web/src/lib/*.{ts,tsx}',
+  'apps/web/src/lib/hooks.ts',
   'apps/web/src/lib/reports/**',
-  'apps/web/src/lib/sleeper/**',
   'apps/web/src/scripts/*.{ts,tsx}',
-  'apps/web/src/shared/utils/**',
   'scripts/start-sit-efficiency-analysis.ts',
 ];
 

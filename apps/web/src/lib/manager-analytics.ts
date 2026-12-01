@@ -24,10 +24,39 @@ export type { ManagerAnalytics };
 // Re-export utility functions for backwards compatibility
 export { inferStarters };
 
+type ProfileAverages = ManagerSpendShares & ManagerConcentration;
+
+const ZERO_AVERAGES: ProfileAverages = {
+  pctQB: 0,
+  pctRB: 0,
+  pctWR: 0,
+  pctTE: 0,
+  pctDEF: 0,
+  pctStarters: 0,
+  pctBench: 0,
+  top1_share: 0,
+  top2_share: 0,
+  top3_share: 0,
+  top4_share: 0,
+  top5_share: 0,
+  giniSpend: 0,
+};
+
+interface ClusterDebugAggregate {
+  label: string;
+  count: number;
+  gini: number;
+  top1: number;
+  pctQB: number;
+  pctRB: number;
+  pctWR: number;
+  samples: string[];
+}
+
 // Calculate league averages
-const calculateLeagueAvg = (leagueProfiles: ManagerProfile[]) => {
+const calculateLeagueAvg = (leagueProfiles: ManagerProfile[]): ProfileAverages => {
   const count = leagueProfiles.length;
-  if (count === 0) return {} as any;
+  if (count === 0) return { ...ZERO_AVERAGES };
 
   return {
     pctQB: leagueProfiles.reduce((sum, p) => sum + p.spend_shares.pctQB, 0) / count,
@@ -219,10 +248,9 @@ export const generateManagerAnalytics = (draft1: MockDraft, draft2: MockDraft): 
   const clusterProfiles = new Map<number, ManagerProfile[]>();
   profiles.forEach((profile, index) => {
     const clusterId = clusters[index];
-    if (!clusterProfiles.has(clusterId)) {
-      clusterProfiles.set(clusterId, []);
-    }
-    clusterProfiles.get(clusterId)!.push(profile);
+    const members = clusterProfiles.get(clusterId);
+    if (members) members.push(profile);
+    else clusterProfiles.set(clusterId, [profile]);
   });
 
   // Analyze cluster characteristics for better labeling
@@ -391,11 +419,12 @@ export const generateManagerAnalytics = (draft1: MockDraft, draft2: MockDraft): 
     );
 
     // Aggregates by cluster id
-    const aggregates = new Map<number, any>();
+    const aggregates = new Map<number, ClusterDebugAggregate>();
     profiles.forEach((p) => {
       const cid = p.cluster.cluster_id;
-      if (!aggregates.has(cid)) {
-        aggregates.set(cid, {
+      let a = aggregates.get(cid);
+      if (!a) {
+        a = {
           label: p.cluster.cluster_label,
           count: 0,
           gini: 0,
@@ -403,10 +432,10 @@ export const generateManagerAnalytics = (draft1: MockDraft, draft2: MockDraft): 
           pctQB: 0,
           pctRB: 0,
           pctWR: 0,
-          samples: [] as string[],
-        });
+          samples: [],
+        };
+        aggregates.set(cid, a);
       }
-      const a = aggregates.get(cid);
       a.count += 1;
       a.gini += p.concentration.giniSpend;
       a.top1 += p.concentration.top1_share;

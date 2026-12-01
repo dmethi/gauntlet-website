@@ -32,7 +32,7 @@ export const buildLeagueProfileTeamOptions = (
   const usersById = new Map(users.map((user) => [user.user_id, user]));
 
   return rosters.flatMap((roster) => {
-    const owner = usersById.get(roster.owner_id);
+    const owner = usersById.get(roster.owner_id ?? '');
     const rosterTeamName = teamName(roster, owner);
 
     return getRosterManagerIds(roster).flatMap((sleeperUserId) => {
