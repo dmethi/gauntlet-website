@@ -5,18 +5,12 @@
  * Consolidates duplicate types and creates a single source of truth.
  */
 
-import type { PlainStatsDataset, TrackedPosition } from '@/shared/utils/stats';
+import type { PlainStatsDataset, TeamInfo, TrackedPosition } from '@/shared/utils/stats';
 
 /**
  * Team identification and display information
  */
-export interface TeamInfo {
-  teamName: string;
-  leagueName: string;
-  avatar?: string;
-  leagueId?: string;
-  rosterId?: number;
-}
+export type { TeamInfo };
 
 /**
  * Team score for a specific week
