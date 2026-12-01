@@ -6,6 +6,7 @@
  */
 
 import { getMatchupWinProbTimeSeries } from '@gauntlet/server';
+import { matchupArgsSchema } from './base';
 import type { ReportTool } from './base';
 import type { CompressedGameFlow, LiveMatchupUpdate } from '../types';
 import { compressGameFlow } from '../utils/compress-time-series';
@@ -26,6 +27,7 @@ interface GameFlowArgs {
  */
 export const gameFlowTool: ReportTool<GameFlowArgs, CompressedGameFlow> = {
   name: 'fetch_game_flow',
+  argsSchema: matchupArgsSchema,
   description:
     'Fetches compressed game flow data for a matchup, including key moments and excitement metrics. ' +
     'Use this to understand how a game unfolded over time (lead changes, scoring runs, drama). ' +

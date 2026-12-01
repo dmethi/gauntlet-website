@@ -2,6 +2,7 @@
  * Composite tools that combine multiple existing tools for simplified usage
  */
 
+import { weekArgsSchema } from './base';
 import type { ReportTool } from './base';
 import { sleeperClient } from '@/lib/sleeper/unified-client';
 import { getCurrentLeagues } from '@/config/leagues';
@@ -35,6 +36,7 @@ interface LeagueOverviewResult {
  */
 export const fetchLeagueOverviewTool: ReportTool<{ week: number }, LeagueOverviewResult> = {
   name: 'fetch_league_overview',
+  argsSchema: weekArgsSchema,
   description: 'Fetches complete league overview data including scores and matchups',
 
   parameters: {
@@ -73,24 +75,25 @@ export const fetchLeagueOverviewTool: ReportTool<{ week: number }, LeagueOvervie
       matchupsByLeague[i].map((m) => ({ ...m, leagueId: league.id })),
     );
 
-    const highestMatchup = matchupsWithLeagueId.find((m) => m.points === highestScore)!;
-    const lowestMatchup = matchupsWithLeagueId.find((m) => m.points === lowestScore)!;
+    const highestMatchup = matchupsWithLeagueId.find((m) => (m.points || 0) === highestScore);
+    const lowestMatchup = matchupsWithLeagueId.find((m) => (m.points || 0) === lowestScore);
+    if (!highestMatchup || !lowestMatchup) {
+      throw new Error(`No matchups found for week ${args.week}`);
+    }
 
     const highestLeagueId = highestMatchup.leagueId;
     const lowestLeagueId = lowestMatchup.leagueId;
 
-    const highestRoster = rostersByLeagueId
-      .get(highestLeagueId)!
-      .find((r) => r.roster_id === highestMatchup.roster_id)!;
-    const lowestRoster = rostersByLeagueId.get(lowestLeagueId)!.find((r) => r.roster_id === lowestMatchup.roster_id)!;
+    const highestRoster = rostersByLeagueId.get(highestLeagueId)?.find((r) => r.roster_id === highestMatchup.roster_id);
+    const lowestRoster = rostersByLeagueId.get(lowestLeagueId)?.find((r) => r.roster_id === lowestMatchup.roster_id);
 
     const highestScorer =
       getRealNameByRoster(highestLeagueId, highestMatchup.roster_id) ||
-      highestRoster.owner?.display_name ||
+      highestRoster?.owner?.display_name ||
       `Team ${highestMatchup.roster_id}`;
     const lowestScorer =
       getRealNameByRoster(lowestLeagueId, lowestMatchup.roster_id) ||
-      lowestRoster.owner?.display_name ||
+      lowestRoster?.owner?.display_name ||
       `Team ${lowestMatchup.roster_id}`;
 
     // Find closest and biggest blowout — group each league's matchups into
@@ -120,14 +123,16 @@ export const fetchLeagueOverviewTool: ReportTool<{ week: number }, LeagueOvervie
       const winner = (team1.points || 0) > (team2.points || 0) ? team1 : team2;
       const loser = (team1.points || 0) > (team2.points || 0) ? team2 : team1;
 
-      const rosters = rostersByLeagueId.get(league)!;
-      const winnerRoster = rosters.find((r) => r.roster_id === winner.roster_id)!;
-      const loserRoster = rosters.find((r) => r.roster_id === loser.roster_id)!;
+      const rosters = rostersByLeagueId.get(league) ?? [];
+      const winnerRoster = rosters.find((r) => r.roster_id === winner.roster_id);
+      const loserRoster = rosters.find((r) => r.roster_id === loser.roster_id);
 
       const winnerName =
-        getRealNameByRoster(league, winner.roster_id) || winnerRoster.owner?.display_name || `Team ${winner.roster_id}`;
+        getRealNameByRoster(league, winner.roster_id) ||
+        winnerRoster?.owner?.display_name ||
+        `Team ${winner.roster_id}`;
       const loserName =
-        getRealNameByRoster(league, loser.roster_id) || loserRoster.owner?.display_name || `Team ${loser.roster_id}`;
+        getRealNameByRoster(league, loser.roster_id) || loserRoster?.owner?.display_name || `Team ${loser.roster_id}`;
 
       if (margin <= 10) closeGames++;
       if (margin > 20) blowouts++;
@@ -198,6 +203,7 @@ export const fetchMatchupDataTool: ReportTool<
   }
 > = {
   name: 'fetch_matchup_data',
+  argsSchema: weekArgsSchema,
   description: 'Fetches matchup data for narrative generation',
 
   parameters: {
@@ -226,7 +232,7 @@ export const fetchMatchupDataTool: ReportTool<
     ]);
 
     // Build game window map from ESPN data (dynamically parsed from game times)
-    const gameWindowMap = espnData ? buildGameWindowMap(espnData) : new Map();
+    const gameWindowMap = buildGameWindowMap(espnData);
 
     // Helper to get top 3 performers from a team's starters
     const getTopPerformers = (matchup: (typeof matchupsByLeague)[number][number]): PlayerPerformance[] => {
@@ -268,8 +274,11 @@ export const fetchMatchupDataTool: ReportTool<
       return Array.from(grouped.entries())
         .filter(([, pair]) => pair.length === 2)
         .map(([matchupId, [team1, team2]]) => {
-          const roster1 = rosters.find((r) => r.roster_id === team1.roster_id)!;
-          const roster2 = rosters.find((r) => r.roster_id === team2.roster_id)!;
+          const roster1 = rosters.find((r) => r.roster_id === team1.roster_id);
+          const roster2 = rosters.find((r) => r.roster_id === team2.roster_id);
+          if (!roster1 || !roster2) {
+            throw new Error(`Missing roster for matchup ${matchupId} in league ${leagueId}`);
+          }
 
           const team1Name =
             getRealNameByRoster(leagueId, team1.roster_id) || roster1.owner?.display_name || `Team ${team1.roster_id}`;

@@ -4,10 +4,19 @@
  */
 
 import { HumanMessage } from '@langchain/core/messages';
+import { z } from 'zod';
 import { createGeminiClient } from '../gemini-client';
+import { messageContentToText, parseJsonResponse } from '../llm-output';
 import { buildClosingPrompt } from '../prompts/sections/closing';
 import type { RecapReportState } from '../state';
 import { debugLog } from '@/lib/debug-log';
+
+/** The JSON object the closing prompt asks Gemini to return. */
+const closingResponseSchema = z.object({
+  narrative: z.string(),
+  themes: z.array(z.string()).optional(),
+  keyTakeaway: z.string().optional(),
+});
 
 /**
  * Builds a context summary from all previous sections in the state.
@@ -100,7 +109,7 @@ export const closingCommentaryNode = async (state: RecapReportState): Promise<Pa
     const contextSummary = buildContextSummary(state);
 
     debugLog(
-      `   📊 Context built from ${Object.keys(state).filter((k) => state[k as keyof RecapReportState] && k !== 'week' && k !== 'season').length} sections`,
+      `   📊 Context built from ${Object.entries(state).filter(([k, value]) => value && k !== 'week' && k !== 'season').length} sections`,
     );
 
     // Create Gemini client
@@ -116,38 +125,15 @@ export const closingCommentaryNode = async (state: RecapReportState): Promise<Pa
       }),
     ]);
 
-    // Parse the response
-    let responseText = '';
-    if (typeof response.content === 'string') {
-      responseText = response.content;
-    } else if (Array.isArray(response.content)) {
-      responseText = response.content
-        .map((item) => {
-          if (typeof item === 'string') return item;
-          if (typeof item === 'object' && 'text' in item) return item.text;
-          return '';
-        })
-        .join('');
-    }
+    const responseText = messageContentToText(response.content);
 
-    // Try to extract JSON from response
-    let closingData;
-    try {
-      // Remove markdown code blocks if present
-      const jsonMatch =
-        responseText.match(/```json\s*([\s\S]*?)\s*```/) || responseText.match(/```\s*([\s\S]*?)\s*```/);
-      const jsonString = jsonMatch ? jsonMatch[1] : responseText;
-
-      closingData = JSON.parse(jsonString);
-    } catch {
-      console.warn('⚠️  Failed to parse JSON response, using raw text');
-      // Fallback: treat entire response as narrative
-      closingData = {
-        narrative: responseText,
-        themes: [],
-        keyTakeaway: 'Another week in the books.',
-      };
-    }
+    const parsedClosing = parseJsonResponse(responseText, closingResponseSchema);
+    if (!parsedClosing) console.warn('⚠️  Failed to parse JSON response, using raw text');
+    const closingData = {
+      narrative: parsedClosing?.narrative ?? responseText,
+      themes: parsedClosing?.themes ?? [],
+      keyTakeaway: parsedClosing?.keyTakeaway ?? 'Another week in the books.',
+    };
 
     const wordCount = closingData.narrative.split(/\s+/).length;
     debugLog(`✅ Closing commentary generated (${wordCount} words)`);

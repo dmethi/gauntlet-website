@@ -5,6 +5,7 @@
 
 import { HumanMessage } from '@langchain/core/messages';
 import { createGeminiClient } from '../gemini-client';
+import { messageContentToText, narrativeOrRawText } from '../llm-output';
 import { buildLeagueOverviewPrompt } from '../prompts/sections/league-overview';
 import { calculateWeekSummaryStatsTool, fetchLeagueDataTool, fetchWeekHighlightsTool } from '../tools/league-overview';
 import type { RecapReportState } from '../state';
@@ -74,49 +75,16 @@ export const leagueOverviewNode = async (state: RecapReportState): Promise<Parti
       }),
     ]);
 
-    // Parse the response
-    let responseText = '';
-    if (typeof response.content === 'string') {
-      responseText = response.content;
-    } else if (Array.isArray(response.content)) {
-      responseText = response.content
-        .map((item) => {
-          if (typeof item === 'string') return item;
-          if (typeof item === 'object' && 'text' in item) return item.text;
-          return '';
-        })
-        .join('');
-    }
+    const responseText = messageContentToText(response.content);
 
-    // Try to extract JSON from response
-    let overviewData;
-    try {
-      // Remove markdown code blocks if present
-      const jsonMatch =
-        responseText.match(/```json\s*([\s\S]*?)\s*```/) || responseText.match(/```\s*([\s\S]*?)\s*```/);
-      const jsonString = jsonMatch ? jsonMatch[1] : responseText;
+    const narrative = narrativeOrRawText(responseText);
 
-      overviewData = JSON.parse(jsonString);
-    } catch {
-      console.warn('⚠️  Failed to parse JSON response, using raw text');
-      // Fallback: treat entire response as narrative
-      overviewData = {
-        narrative: responseText,
-        metrics: {
-          totalPoints: 0,
-          averageScore: 0,
-          closeGames: 0,
-          blowouts: 0,
-        },
-      };
-    }
-
-    const wordCount = overviewData.narrative.split(/\s+/).length;
+    const wordCount = narrative.split(/\s+/).length;
     debugLog(`   ✅ Narrative generated (${wordCount} words)`);
     debugLog(`      • Verified: ${summaryStats.totalPoints} pts, ${summaryStats.averageScore} avg`);
 
     return {
-      leagueOverview: overviewData.narrative,
+      leagueOverview: narrative,
       leagueOverviewData: {
         totalPoints: summaryStats.totalPoints,
         averageScore: summaryStats.averageScore,

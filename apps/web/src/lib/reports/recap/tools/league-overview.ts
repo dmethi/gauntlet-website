@@ -1,6 +1,8 @@
 import { sleeperClient } from '@/lib/sleeper/unified-client';
+import type { RosterWithOwner } from '@/lib/sleeper/unified-client';
 import type { SleeperMatchup } from '@gauntlet/types';
 import { getCurrentLeagues } from '@/config/leagues';
+import { weekArgsSchema } from './base';
 import type { ReportTool } from './base';
 
 /**
@@ -42,6 +44,7 @@ interface WeekStatsResult {
  */
 export const fetchLeagueDataTool: ReportTool<LeagueDataArgs, LeagueDataResult> = {
   name: 'fetch_league_data',
+  argsSchema: weekArgsSchema,
   description: 'Fetches basic league information for the specified week',
 
   parameters: {
@@ -103,6 +106,7 @@ const getMatchupDiffs = (matchups: SleeperMatchup[]): number[] => {
  */
 export const calculateWeekSummaryStatsTool: ReportTool<WeekStatsArgs, WeekStatsResult> = {
   name: 'calculate_week_summary_stats',
+  argsSchema: weekArgsSchema,
   description: 'Calculates aggregate statistics for the week across all matchups',
 
   parameters: {
@@ -176,7 +180,7 @@ interface WeekHighlightsResult {
 }
 
 // Build roster ID to team name mapping
-const buildTeamNameMap = (rosters: any[]): Map<number, string> => {
+const buildTeamNameMap = (rosters: RosterWithOwner[]): Map<number, string> => {
   const map = new Map<number, string>();
   rosters.forEach((roster) => {
     // Use team name if available, otherwise use owner's display name
@@ -250,6 +254,7 @@ const processLeagueMatchups = (
  */
 export const fetchWeekHighlightsTool: ReportTool<WeekHighlightsArgs, WeekHighlightsResult> = {
   name: 'fetch_week_highlights',
+  argsSchema: weekArgsSchema,
   description:
     'Fetches notable matchup highlights including closest game, biggest blowout, highest and lowest scoring matchups',
 

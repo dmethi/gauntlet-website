@@ -1,7 +1,9 @@
 import { sleeperClient } from '@/lib/sleeper/unified-client';
 import { getCurrentLeagues, getLeagueConfig } from '@/config/leagues';
 import { getRealNameByRoster } from '@/lib/username-mapping';
+import { weekArgsSchema } from './base';
 import type { ReportTool } from './base';
+import type { PlayerOwnership, RecordHighlight, TopPerformer } from '../types';
 import type { SleeperMatchup } from '@gauntlet/types';
 import { calculateHallOfFameRecords } from '@/features/hall-of-fame/utils/calculations';
 import { getAllCategories } from '@/features/hall-of-fame/utils/categories-expanded';
@@ -13,40 +15,12 @@ import type { HallOfFameRecord, ProcessedMatchup } from '@/features/hall-of-fame
  * against ALL historical categories (50+ categories)
  */
 
-interface PlayerOwnership {
-  league: string;
-  manager: string;
-  teamName: string;
-  status: 'started' | 'benched' | 'free_agent';
-}
-
-interface TopPerformer {
-  rank: number;
-  playerName: string;
-  playerId: string;
-  points: number;
-  ownership: PlayerOwnership[];
-}
-
 interface TopPositionPerformersResult {
   [position: string]: TopPerformer[];
 }
 
-interface RecordBreakdownResult {
-  categoryId: string;
-  categoryName: string;
-  categoryDescription: string;
-  group: string; // 'weekly_team' or 'weekly_matchup'
-  type: 'highest' | 'lowest' | 'both';
-  weekRank: number; // Where this week's performance ranks all-time
-  weekValue: number;
-  isRecord: boolean; // #1 all-time
-  isTopTen: boolean; // Top 10 all-time
-  teamName: string; // Single team or "Team A vs Team B" for matchup records
-  manager: string;
-  league: string;
+interface RecordBreakdownResult extends RecordHighlight {
   topRecords: HallOfFameRecord[]; // Top 5 all-time for context
-  isMatchupRecord?: boolean; // True if this is a matchup-level record (both teams)
 }
 
 /**
@@ -175,6 +149,7 @@ export const checkAllHistoricalRecordsTool: ReportTool<
   }
 > = {
   name: 'check_all_historical_records',
+  argsSchema: weekArgsSchema,
   description: 'Runs week through complete Hall of Fame system to check against ALL 50+ categories',
 
   parameters: {
@@ -293,6 +268,7 @@ export const checkAllHistoricalRecordsTool: ReportTool<
  */
 export const calculateTopPositionPerformersEnhanced: ReportTool<{ week: number }, TopPositionPerformersResult> = {
   name: 'calculate_top_position_performers',
+  argsSchema: weekArgsSchema,
   description: 'Finds top 5 players at each position with ownership details in both leagues',
 
   parameters: {

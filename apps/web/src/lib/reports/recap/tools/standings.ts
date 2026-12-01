@@ -1,6 +1,7 @@
 import { sleeperClient } from '@/lib/sleeper/unified-client';
 import { getCurrentLeagues } from '@/config/leagues';
 import { getRealNameByRoster } from '@/lib/username-mapping';
+import { weekArgsSchema } from './base';
 import type { ReportTool } from './base';
 import type { StandingsEntry } from '../types';
 
@@ -131,7 +132,7 @@ const calculateStandings = async (
 
   // Find the best team in each division
   divisions.forEach((divNum) => {
-    const divisionTeams = standings.filter((s: any) => s.division === divNum);
+    const divisionTeams = standings.filter((s) => s.division === divNum);
     if (divisionTeams.length > 0) {
       divisionWinners.push(divisionTeams[0]); // First team in division (already sorted by record)
     }
@@ -190,6 +191,7 @@ const calculateStandings = async (
  */
 export const fetchStandingsTool: ReportTool<StandingsArgs, StandingsResult> = {
   name: 'fetch_standings',
+  argsSchema: weekArgsSchema,
   description: 'Fetches current league standings with playoff seeding for both AFC and NFC',
 
   parameters: {
@@ -208,17 +210,18 @@ export const fetchStandingsTool: ReportTool<StandingsArgs, StandingsResult> = {
     // AFC/NFC back out by conference (see docs/ETHOS.md — process leagues
     // separately; never merge raw data before this point).
     //
-    // `league.conference as 'AFC'|'NFC'` assumes every current-season league
-    // has a conference — true for 2025's 2 leagues, but League.conference is
-    // optional to allow a future conference-less 3rd league (Phase 2). If one
-    // is added here without also updating this file, its standings are
-    // silently dropped (not found by either .find() below) rather than
-    // erroring — flagged for whoever does the Phase 2 N-league migration.
+    // A league without a conference is labelled by its name. League.conference
+    // is optional to allow a future conference-less 3rd league (Phase 2); such a
+    // league's standings are not returned (not found by either .find() below) —
+    // flagged for whoever does the Phase 2 N-league migration.
     const results = await Promise.all(
-      getCurrentLeagues().map((league) => calculateStandings(league.id, league.conference as string, args.week)),
+      getCurrentLeagues().map((league) => calculateStandings(league.id, league.conference ?? league.name, args.week)),
     );
-    const afcStandings = results.find((r) => r.league === 'AFC')!;
-    const nfcStandings = results.find((r) => r.league === 'NFC')!;
+    const afcStandings = results.find((r) => r.league === 'AFC');
+    const nfcStandings = results.find((r) => r.league === 'NFC');
+    if (!afcStandings || !nfcStandings) {
+      throw new Error('Standings need one AFC and one NFC league in the current season');
+    }
 
     return {
       afc: afcStandings,

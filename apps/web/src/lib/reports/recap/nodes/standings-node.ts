@@ -5,11 +5,45 @@
 
 import { HumanMessage } from '@langchain/core/messages';
 import { createGeminiClient } from '../gemini-client';
+import { messageContentToText, narrativeOrRawText } from '../llm-output';
 import { buildStandingsPrompt } from '../prompts/sections/standings';
 import { fetchStandingsTool } from '../tools/standings';
 import { LEAGUE_IDS } from '@/lib/constants';
 import type { RecapReportState } from '../state';
+import type { LeagueStandingsSummary, StandingsTeamSummary } from '../types';
 import { debugLog } from '@/lib/debug-log';
+
+type LeagueStandings = Awaited<ReturnType<typeof fetchStandingsTool.execute>>['afc'];
+
+/** Converts a league's divisions to the shape the report UI renders. */
+const formatLeagueForUI = (
+  leagueData: LeagueStandings,
+  leagueId: string,
+  leagueName: string,
+): LeagueStandingsSummary => {
+  const divisionsRecord: Record<string, StandingsTeamSummary[]> = {};
+
+  leagueData.divisions.forEach((div) => {
+    divisionsRecord[div.name] = div.teams.map((team) => ({
+      rosterId: team.rosterId,
+      teamName: team.teamName,
+      ownerName: team.ownerName,
+      wins: team.wins,
+      losses: team.losses,
+      ties: team.ties,
+      points: team.pointsFor,
+      leagueId,
+      division: team.division,
+      playoffSeed: team.playoffSeed,
+    }));
+  });
+
+  return {
+    leagueId,
+    leagueName,
+    divisions: divisionsRecord,
+  };
+};
 
 /**
  * Generates the standings section using pre-fetched data and Gemini.
@@ -157,63 +191,12 @@ Now write the standings narrative based on this data. Remember to cover BOTH lea
       }),
     ]);
 
-    // Parse the response
-    let responseText = '';
-    if (typeof response.content === 'string') {
-      responseText = response.content;
-    } else if (Array.isArray(response.content)) {
-      responseText = response.content
-        .map((item) => {
-          if (typeof item === 'string') return item;
-          if (typeof item === 'object' && 'text' in item) return item.text;
-          return '';
-        })
-        .join('');
-    }
+    const responseText = messageContentToText(response.content);
 
-    // Try to extract JSON from response
-    let standingsNarrative;
-    try {
-      // Remove markdown code blocks if present
-      const jsonMatch =
-        responseText.match(/```json\s*([\s\S]*?)\s*```/) || responseText.match(/```\s*([\s\S]*?)\s*```/);
-      const jsonString = jsonMatch ? jsonMatch[1] : responseText;
-
-      const parsedData = JSON.parse(jsonString);
-      standingsNarrative = parsedData.narrative || responseText;
-    } catch {
-      console.warn('⚠️  Failed to parse JSON response, using raw text');
-      standingsNarrative = responseText;
-    }
+    const standingsNarrative = narrativeOrRawText(responseText);
 
     const wordCount = standingsNarrative.split(/\s+/).length;
     debugLog(`   ✅ Narrative generated (${wordCount} words)`);
-
-    // Convert divisions to the format expected by UI
-    const formatLeagueForUI = (leagueData: typeof standingsData.afc, leagueId: string, leagueName: string) => {
-      const divisionsRecord: Record<string, any[]> = {};
-
-      leagueData.divisions.forEach((div) => {
-        divisionsRecord[div.name] = div.teams.map((team) => ({
-          rosterId: team.rosterId,
-          teamName: team.teamName,
-          ownerName: team.ownerName,
-          wins: team.wins,
-          losses: team.losses,
-          ties: team.ties,
-          points: team.pointsFor,
-          leagueId,
-          division: team.division,
-          playoffSeed: team.playoffSeed,
-        }));
-      });
-
-      return {
-        leagueId,
-        leagueName,
-        divisions: divisionsRecord,
-      };
-    };
 
     return {
       standings: standingsNarrative,
@@ -228,31 +211,6 @@ Now write the standings narrative based on this data. Remember to cover BOTH lea
     // Even if narrative generation fails, try to return the structured data
     try {
       const standingsData = await fetchStandingsTool.execute({ week });
-
-      const formatLeagueForUI = (leagueData: typeof standingsData.afc, leagueId: string, leagueName: string) => {
-        const divisionsRecord: Record<string, any[]> = {};
-
-        leagueData.divisions.forEach((div) => {
-          divisionsRecord[div.name] = div.teams.map((team) => ({
-            rosterId: team.rosterId,
-            teamName: team.teamName,
-            ownerName: team.ownerName,
-            wins: team.wins,
-            losses: team.losses,
-            ties: team.ties,
-            points: team.pointsFor,
-            leagueId,
-            division: team.division,
-            playoffSeed: team.playoffSeed,
-          }));
-        });
-
-        return {
-          leagueId,
-          leagueName,
-          divisions: divisionsRecord,
-        };
-      };
 
       return {
         standings: `The playoff picture continues to take shape as Week ${week} concludes.`,

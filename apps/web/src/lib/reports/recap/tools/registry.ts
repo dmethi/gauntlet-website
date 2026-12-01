@@ -3,18 +3,29 @@ import { createToolError } from './errors';
 import { debugLog } from '@/lib/debug-log';
 
 /**
+ * A registered tool with its argument type erased: `run` validates model-supplied
+ * arguments with the tool's `argsSchema` before calling `execute`.
+ */
+interface RegisteredTool {
+  name: string;
+  description: string;
+  parameters: ReportTool['parameters'];
+  run: (args: ToolArgs) => Promise<ToolExecutionResult>;
+}
+
+/**
  * Tool registry interface defining all available methods.
  */
 export interface ToolRegistry {
   register: <TArgs, TResult>(tool: ReportTool<TArgs, TResult>) => void;
-  getTool: (name: string) => ReportTool | undefined;
-  getAllTools: () => ReportTool[];
+  getTool: (name: string) => RegisteredTool | undefined;
+  getAllTools: () => RegisteredTool[];
   getToolDefinitions: () => Array<{
     name: string;
     description: string;
     parameters: ReportTool['parameters'];
   }>;
-  execute: <T = unknown>(toolName: string, args: ToolArgs, context: ToolContext) => Promise<ToolExecutionResult<T>>;
+  execute: (toolName: string, args: ToolArgs, context: ToolContext) => Promise<ToolExecutionResult>;
   getExecutionHistory: () => Array<{
     toolName: string;
     args: unknown;
@@ -36,7 +47,7 @@ export interface ToolRegistry {
  * Manages tool registration, lookup, and execution.
  */
 const createToolRegistry = (): ToolRegistry => {
-  const tools = new Map<string, ReportTool>();
+  const tools = new Map<string, RegisteredTool>();
   const executionHistory: Array<{
     toolName: string;
     args: unknown;
@@ -52,14 +63,28 @@ const createToolRegistry = (): ToolRegistry => {
         throw new Error(`Tool '${tool.name}' is already registered`);
       }
 
-      tools.set(tool.name, tool as ReportTool);
+      tools.set(tool.name, {
+        name: tool.name,
+        description: tool.description,
+        parameters: tool.parameters,
+        run: async (args) => {
+          const startTime = Date.now();
+          const data = await tool.execute(tool.argsSchema.parse(args));
+          return {
+            success: true,
+            data,
+            executionTime: Date.now() - startTime,
+            timestamp: new Date().toISOString(),
+          };
+        },
+      });
       debugLog(`[TOOL REGISTRY] Registered tool: ${tool.name}`);
     },
 
     /**
      * Get a tool by name.
      */
-    getTool: (name: string): ReportTool | undefined => {
+    getTool: (name: string): RegisteredTool | undefined => {
       return tools.get(name);
     },
 
@@ -67,7 +92,7 @@ const createToolRegistry = (): ToolRegistry => {
      * Get all registered tools.
      * Used to provide tool definitions to Gemini.
      */
-    getAllTools: (): ReportTool[] => {
+    getAllTools: (): RegisteredTool[] => {
       return Array.from(tools.values());
     },
 
@@ -87,8 +112,8 @@ const createToolRegistry = (): ToolRegistry => {
      * Execute a tool by name with arguments.
      * Handles errors and tracks execution metrics.
      */
-    execute: <T = unknown>(toolName: string, args: ToolArgs, context: ToolContext): Promise<ToolExecutionResult<T>> => {
-      return (async (): Promise<ToolExecutionResult<T>> => {
+    execute: (toolName: string, args: ToolArgs, context: ToolContext): Promise<ToolExecutionResult> => {
+      return (async (): Promise<ToolExecutionResult> => {
         const startTime = Date.now();
         const tool = tools.get(toolName);
 
@@ -109,15 +134,8 @@ const createToolRegistry = (): ToolRegistry => {
             });
           }
 
-          const data = await tool.execute(args);
-          const executionTime = Date.now() - startTime;
-
-          const result: ToolExecutionResult<T> = {
-            success: true,
-            data: data as T,
-            executionTime,
-            timestamp: new Date().toISOString(),
-          };
+          const result = await tool.run(args);
+          const { executionTime } = result;
 
           executionHistory.push({
             toolName,
@@ -134,7 +152,7 @@ const createToolRegistry = (): ToolRegistry => {
           const executionTime = Date.now() - startTime;
           const toolError = createToolError(toolName, args, error);
 
-          const result: ToolExecutionResult<T> = {
+          const result: ToolExecutionResult = {
             success: false,
             error: toolError.message,
             executionTime,

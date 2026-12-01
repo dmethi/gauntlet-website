@@ -5,6 +5,7 @@
 
 import { HumanMessage } from '@langchain/core/messages';
 import { createGeminiClient } from '../gemini-client';
+import { messageContentToText, parseMatchupNarrativeResponse } from '../llm-output';
 import { buildMatchupNarrativePrompt } from '../prompts/sections/matchup-narrative';
 import {
   fetchH2HHistoryTool,
@@ -19,7 +20,7 @@ import {
   fetchTeamRecordsTool,
 } from '../tools/matchup-data';
 import { gameFlowTool } from '../tools/game-flow';
-import type { RecapReportState } from '../state';
+import type { MatchupData, RecapReportState } from '../state';
 import { debugLog } from '@/lib/debug-log';
 
 /**
@@ -30,23 +31,7 @@ import { debugLog } from '@/lib/debug-log';
  * @param matchupId - Matchup ID
  * @returns All matchup data bundled together
  */
-const prefetchMatchupData = async (
-  leagueId: string,
-  week: number,
-  matchupId: number,
-): Promise<{
-  boxScore: Awaited<ReturnType<typeof fetchMatchupBoxScoreTool.execute>>;
-  rosters: Awaited<ReturnType<typeof fetchMatchupRostersTool.execute>>;
-  scoringBreakdown: Awaited<ReturnType<typeof fetchScoringBreakdownTool.execute>>;
-  projections: Awaited<ReturnType<typeof fetchPreGameProjectionsTool.execute>>;
-  projectionVsActual: Awaited<ReturnType<typeof fetchProjectionVsActualTool.execute>>;
-  records: Awaited<ReturnType<typeof fetchTeamRecordsTool.execute>>;
-  h2hHistory: Awaited<ReturnType<typeof fetchH2HHistoryTool.execute>>;
-  gameFlow: Awaited<ReturnType<typeof gameFlowTool.execute>>;
-  playoffImplications: Awaited<ReturnType<typeof fetchPlayoffImplicationsTool.execute>>;
-  positionBreakdown: Awaited<ReturnType<typeof fetchPositionBreakdownTool.execute>>;
-  keyPlayers: Awaited<ReturnType<typeof fetchKeyPlayerPerformancesTool.execute>>;
-}> => {
+const prefetchMatchupData = async (leagueId: string, week: number, matchupId: number): Promise<MatchupData> => {
   // First, fetch box score to get roster IDs
   const boxScore = await fetchMatchupBoxScoreTool.execute({ leagueId, week, matchupId });
 
@@ -149,34 +134,9 @@ export const matchupNarrativeNode = async (state: RecapReportState): Promise<Par
       }),
     ]);
 
-    // Parse the response
-    let responseText = '';
-    if (typeof response.content === 'string') {
-      responseText = response.content;
-    } else if (Array.isArray(response.content)) {
-      // Handle structured content
-      responseText = response.content
-        .map((item) => {
-          if (typeof item === 'string') return item;
-          if (typeof item === 'object' && item !== null && 'text' in item) {
-            return String(item.text);
-          }
-          return '';
-        })
-        .join('');
-    }
-
-    // Try to extract JSON from response
-    // Gemini might wrap it in markdown code blocks
-    let narrativeData;
-    try {
-      // Remove markdown code blocks if present
-      const jsonMatch =
-        responseText.match(/```json\s*([\s\S]*?)\s*```/) || responseText.match(/```\s*([\s\S]*?)\s*```/);
-      const jsonString = jsonMatch ? jsonMatch[1] : responseText;
-
-      narrativeData = JSON.parse(jsonString);
-    } catch {
+    const responseText = messageContentToText(response.content);
+    let narrativeData = parseMatchupNarrativeResponse(responseText);
+    if (!narrativeData) {
       console.warn('⚠️  Failed to parse JSON response, using raw text');
       // Fallback: treat entire response as narrative
       narrativeData = {
@@ -205,7 +165,7 @@ export const matchupNarrativeNode = async (state: RecapReportState): Promise<Par
             finalScore: narrativeData.metadata.finalScore,
             winner: narrativeData.metadata.winner,
             excitementLevel: narrativeData.metadata.excitementLevel || 'medium',
-            keyPlayers: narrativeData.metadata.keyPlayers || [],
+            keyPlayers: narrativeData.metadata.keyPlayers,
             wordCount: narrativeData.metadata.wordCount,
           },
         },

@@ -7,6 +7,7 @@
 
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
+import { parseStoredReport } from '../schemas';
 
 export interface ReportListItem {
   title: string;
@@ -19,17 +20,6 @@ export interface ReportListItem {
   generationTime?: number;
   tokensUsed?: number;
   description?: string;
-}
-
-interface ReportMetadata {
-  week: number;
-  season: number;
-  generatedAt: string;
-  generationTime?: number;
-  tokensUsed?: number;
-  version?: string;
-  status: 'success' | 'partial' | 'failed';
-  errors?: string[];
 }
 
 /**
@@ -72,12 +62,12 @@ export const getAvailableReports = async (): Promise<ReportListItem[]> => {
         try {
           // Read and parse report metadata
           const data = await fs.readFile(filePath, 'utf8');
-          const report = JSON.parse(data);
-          const metadata: ReportMetadata = report.metadata;
+          const report = parseStoredReport(JSON.parse(data));
+          const { metadata } = report;
 
           // Extract description from league overview or first section
           let description = 'Weekly recap and analysis';
-          if (report.sections?.leagueOverview?.narrative) {
+          if (report.sections.leagueOverview.narrative) {
             const narrative = report.sections.leagueOverview.narrative;
             // Extract first sentence or first 100 chars
             const firstSentence = narrative.match(/^[^.!?]+[.!?]/)?.[0];
@@ -90,18 +80,9 @@ export const getAvailableReports = async (): Promise<ReportListItem[]> => {
           const tags: string[] = [`Week ${weekNum}`];
 
           // Add league tags
-          if (report.sections?.leagueOverview) {
-            tags.push('AFC', 'NFC');
-          }
-
-          // Add feature tags based on what sections exist
-          if (report.sections?.powerRankings) {
-            tags.push('Power Rankings');
-          }
-          if (report.sections?.standings) {
-            tags.push('Standings');
-          }
-          if (weekNum === 1 && report.sections?.hallOfFame) {
+          // Every stored report has all sections (parseStoredReport requires them).
+          tags.push('AFC', 'NFC', 'Power Rankings', 'Standings');
+          if (weekNum === 1) {
             tags.push('Draft Analysis');
           }
 

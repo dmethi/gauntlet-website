@@ -23,6 +23,8 @@
 
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import { z } from 'zod';
+import { parseStoredReport } from '../schemas';
 import type { WeeklyRecapReport } from '../types';
 
 // ============================================================================
@@ -51,25 +53,25 @@ const DEFAULT_CONFIG: Required<StorageConfig> = {
 // ============================================================================
 
 /**
- * Generation history metadata structure.
- */
-interface GenerationMetadata {
-  [season: string]: {
-    [weekKey: string]: WeekMetadata;
-  };
-}
-
-/**
  * Metadata for a specific week's report.
  */
-export interface WeekMetadata {
-  generated: string[]; // ISO timestamps of all generations
-  lastStatus: 'success' | 'partial' | 'failed';
-  lastDuration: number; // milliseconds
-  lastTokens: number;
-  lastGeneratedAt: string; // ISO timestamp
-  fileSize?: number; // bytes
-}
+const weekMetadataSchema = z.object({
+  generated: z.array(z.string()), // ISO timestamps of all generations
+  lastStatus: z.enum(['success', 'partial', 'failed']),
+  lastDuration: z.number(), // milliseconds
+  lastTokens: z.number(),
+  lastGeneratedAt: z.string(), // ISO timestamp
+  fileSize: z.number().optional(), // bytes
+});
+
+export type WeekMetadata = z.infer<typeof weekMetadataSchema>;
+
+/**
+ * Generation history metadata structure (metadata.json): season -> week key -> metadata.
+ */
+const generationMetadataSchema = z.record(z.string(), z.record(z.string(), weekMetadataSchema));
+
+type GenerationMetadata = z.infer<typeof generationMetadataSchema>;
 
 /**
  * Result of save operation.
@@ -179,7 +181,7 @@ export const loadReport = async (season: number, week: number, config: StorageCo
     }
 
     const content = await fs.readFile(reportPath, 'utf8');
-    const report = JSON.parse(content) as WeeklyRecapReport;
+    const report = parseStoredReport(JSON.parse(content));
 
     return {
       success: true,
@@ -213,7 +215,7 @@ export const loadBackup = async (season: number, week: number, config: StorageCo
     }
 
     const content = await fs.readFile(backupPath, 'utf8');
-    const report = JSON.parse(content) as WeeklyRecapReport;
+    const report = parseStoredReport(JSON.parse(content));
 
     return {
       success: true,
@@ -338,7 +340,7 @@ const loadMetadata = async (season: number, baseDir: string = REPORTS_BASE_DIR):
     }
 
     const content = await fs.readFile(metadataPath, 'utf8');
-    return JSON.parse(content) as GenerationMetadata;
+    return generationMetadataSchema.parse(JSON.parse(content));
   } catch (error) {
     console.error('Failed to load metadata:', error);
     return {};

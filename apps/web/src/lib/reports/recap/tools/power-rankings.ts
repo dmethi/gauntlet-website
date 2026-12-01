@@ -1,6 +1,7 @@
 import { sleeperClient } from '@/lib/sleeper/unified-client';
 import { getCurrentLeagues } from '@/config/leagues';
 import { getRealNameByRoster } from '@/lib/username-mapping';
+import { currentWeekArgsSchema } from './base';
 import type { ReportTool } from './base';
 import type { PowerRanking, RankingChange, TierSummary } from '../types';
 
@@ -177,8 +178,8 @@ const calculateRankings = async (week: number): Promise<PowerRanking[]> => {
   }
 
   // Second pass: calculate metrics for each team
-  for (const [i, { id: leagueId, conference }] of leagues.entries()) {
-    const league = conference as string;
+  for (const [i, { id: leagueId, conference, name }] of leagues.entries()) {
+    const league = conference ?? name;
     const matchups = matchupsByLeague[i];
     const rosters = rostersByLeague[i];
     for (const roster of rosters) {
@@ -299,10 +300,9 @@ const generateTierSummaries = (rankings: PowerRanking[]): TierSummary[] => {
 
   // Group teams by tier
   rankings.forEach((team) => {
-    if (!tierMap.has(team.tier)) {
-      tierMap.set(team.tier, []);
-    }
-    tierMap.get(team.tier)!.push(team);
+    const tierTeams = tierMap.get(team.tier) ?? [];
+    tierTeams.push(team);
+    tierMap.set(team.tier, tierTeams);
   });
 
   // Create tier summaries
@@ -310,7 +310,7 @@ const generateTierSummaries = (rankings: PowerRanking[]): TierSummary[] => {
   const sortedTiers = Array.from(tierMap.keys()).sort((a, b) => a - b);
 
   sortedTiers.forEach((tierNum) => {
-    const teams = tierMap.get(tierNum)!;
+    const teams = tierMap.get(tierNum) ?? [];
     const scores = teams.map((t) => t.powerScore);
     const minScore = Math.min(...scores);
     const maxScore = Math.max(...scores);
@@ -334,6 +334,7 @@ const generateTierSummaries = (rankings: PowerRanking[]): TierSummary[] => {
  */
 export const fetchPowerRankingsTool: ReportTool<PowerRankingsArgs, PowerRankingsResult> = {
   name: 'fetch_power_rankings',
+  argsSchema: currentWeekArgsSchema,
   description: 'Fetches current and previous week power rankings with movement tracking and dynamic tier clustering',
 
   parameters: {

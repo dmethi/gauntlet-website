@@ -5,25 +5,35 @@
  * Supports backwards compatibility for reports generated before RECAP-019.
  */
 
+import { z } from 'zod';
 import type { MatchupNarrativeSection, WeeklyRecapReport } from '../types';
 
-interface LegacyReport {
-  season: string;
-  week: number;
-  lastUpdated: string;
-  dataSource?: string;
-  leagues?: Array<{
-    leagueId: string;
-    leagueName: string;
-    matchups: Array<{
-      matchupId: number;
-      teamAName: string;
-      teamBName: string;
-      pointsA: number;
-      pointsB: number;
-    }>;
-  }>;
-}
+// Legacy reports (data/report-week{N}.json) carry a `leagues` array and no `metadata` or `sections`.
+const legacyReportSchema = z.object({
+  season: z.string(),
+  week: z.number(),
+  lastUpdated: z.string(),
+  dataSource: z.string().optional(),
+  leagues: z.array(
+    z.object({
+      leagueId: z.string(),
+      leagueName: z.string(),
+      matchups: z.array(
+        z.object({
+          matchupId: z.number(),
+          teamAName: z.string(),
+          teamBName: z.string(),
+          pointsA: z.number(),
+          pointsB: z.number(),
+        }),
+      ),
+    }),
+  ),
+  metadata: z.null().optional(),
+  sections: z.null().optional(),
+});
+
+type LegacyReport = z.infer<typeof legacyReportSchema>;
 
 /**
  * Transform legacy report format to new WeeklyRecapReport format.
@@ -192,17 +202,9 @@ export const transformLegacyReport = (legacy: LegacyReport): WeeklyRecapReport =
 };
 
 /**
- * Check if a report is in legacy format
+ * Parses data as a legacy report. Returns null when it is not one.
  */
-export const isLegacyReport = (data: unknown): data is LegacyReport => {
-  if (!data || typeof data !== 'object') return false;
-  const report = new Map(Object.entries(data));
-  // Legacy reports have 'leagues' array and no 'metadata' or 'sections'
-  return (
-    typeof report.get('season') === 'string' &&
-    typeof report.get('week') === 'number' &&
-    Array.isArray(report.get('leagues')) &&
-    !report.get('metadata') &&
-    !report.get('sections')
-  );
+export const parseLegacyReport = (data: unknown): LegacyReport | null => {
+  const parsed = legacyReportSchema.safeParse(data);
+  return parsed.success ? parsed.data : null;
 };
