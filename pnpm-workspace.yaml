@@ -3,3 +3,6 @@ packages:
   - 'apps/sim-engine'
   - 'apps/server'
   - 'packages/*' 
+
+# Supply chain: resolve only versions published at least one day ago (minutes).
+minimumReleaseAge: 1440
