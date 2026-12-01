@@ -3,6 +3,7 @@ import { getLeaguesForSeason } from '@/config/leagues';
 import { formDb } from '@/lib/form-db';
 import { createStatsClient } from '@/lib/sleeper/unified-client';
 import type { SleeperRoster, SleeperUser } from '@gauntlet/types';
+import type { LeagueStructureResponse, StructureData, TeamSlot } from '@/shared/types/api';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -11,41 +12,6 @@ const ISR_REVALIDATE = { revalidate: 3600 };
 const sleeperClient = createStatsClient();
 const PROMO_CUTOFF = 6; // top 6 per league -> Division I
 const BOTTOM_LEAGUE_PROMO_CUTOFF = 6;
-
-export interface TeamSlot {
-  name: string;
-  wins: number;
-  losses: number;
-  pts: number;
-  isConfirmed?: boolean;
-  isDeclined?: boolean;
-  isOpen?: boolean;
-  isPromoted?: boolean;
-  isRegistration?: boolean;
-  registrationPosition?: number;
-  slotLabel?: string;
-  /** Year 1 only — destination division */
-  divDest?: 1 | 2;
-}
-
-export interface LeagueBox {
-  leagueName: string;
-  teams: TeamSlot[];
-}
-
-export interface StructureData {
-  year1: LeagueBox[];
-  year2: {
-    divisionI: LeagueBox;
-    divisionII: LeagueBox;
-    divisionIII: LeagueBox;
-    zones: {
-      divI: { relegation: number };
-      divII: { promotion: number; relegation: number };
-      divIII: { promotion: number };
-    };
-  };
-}
 
 const pts = (roster: SleeperRoster) => {
   return (roster.settings.fpts || 0) + (roster.settings.fpts_decimal || 0) / 100;
@@ -248,7 +214,7 @@ export const GET = async () => {
     }));
     const divIITeams: TeamSlot[] = [...divIIReturnerSlots, ...divisionIIRegistrationSlots];
 
-    return NextResponse.json({
+    return NextResponse.json<LeagueStructureResponse>({
       ok: true,
       data: {
         year1: leagueData.map((league) => ({

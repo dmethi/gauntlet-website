@@ -2,6 +2,7 @@ import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 import { getLeagueOddsHistory } from '@gauntlet/server';
 import { getCurrentLeagues } from '@/config/leagues';
+import type { LeagueOddsHistoryResponse } from '@/shared/types/api';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
@@ -17,11 +18,12 @@ export const GET = async (request: NextRequest, { params }: { params: Promise<{ 
 
   try {
     const snapshots = await getLeagueOddsHistory(season, week);
-    return NextResponse.json({
+    return NextResponse.json<LeagueOddsHistoryResponse>({
       season,
       week,
       snapshots: snapshots.map((snapshot) => ({
         ...snapshot,
+        createdAt: snapshot.createdAt.toISOString(),
         capturedAt: snapshot.createdAt.toISOString(),
       })),
     });

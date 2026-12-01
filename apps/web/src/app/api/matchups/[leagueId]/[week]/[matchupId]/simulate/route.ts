@@ -3,6 +3,7 @@ import type { NextRequest } from 'next/server';
 import { resolveMatchupTeamIdentity } from '@/features/matchups/team-identity';
 import { getDriveFFLiveOdds, getTeamScoreDistribution, toAmericanMoneyline } from '@/lib/driveff-live-odds';
 import { sleeperClient } from '@/lib/sleeper/unified-client';
+import type { MatchupSimulationResponse } from '@/shared/types/api';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
@@ -91,7 +92,7 @@ export const GET = async (
       dataSource: 'driveff',
     }));
 
-    return NextResponse.json({
+    return NextResponse.json<MatchupSimulationResponse>({
       success: true,
       source: 'driveff-live-odds',
       simulation: {

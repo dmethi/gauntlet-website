@@ -3,6 +3,7 @@ import { NextResponse } from 'next/server';
 import { computeWeeklyRollups, getRostersByLeague, getUsersByLeague } from '@/lib/api-replacements';
 import { sleeperClient } from '@/lib/sleeper/unified-client';
 import { resolveCompletedWeeks } from '@/shared/utils/season-weeks';
+import type { SeasonSuperlativesResponse } from '@/shared/types/api';
 
 export const dynamic = 'force-dynamic';
 
@@ -48,14 +49,14 @@ export const GET = async (_request: NextRequest, props: { params: Promise<{ leag
     >;
 
     // Build user/roster lookup
-    const userMap = new Map(users.map((u: any) => [u.id, u]));
-    const rosterMap = new Map(rosters.map((r: any) => [r.rosterId, r]));
+    const userMap = new Map(users.map((u) => [u.id, u]));
+    const rosterMap = new Map(rosters.map((r) => [r.rosterId, r]));
 
     // Helper function to get team name
     const getTeamName = (rosterId: number) => {
       const roster = rosterMap.get(rosterId);
       if (!roster) return `Team ${rosterId}`;
-      const owner = userMap.get(roster.ownerId);
+      const owner = userMap.get(roster.ownerId ?? '');
       return owner?.metadata?.team_name || owner?.displayName || owner?.username || `Team ${rosterId}`;
     };
 
@@ -161,10 +162,9 @@ export const GET = async (_request: NextRequest, props: { params: Promise<{ leag
         const rosterStats = new Map<number, { points: number[]; rosterId: number }>();
 
         allRosterAggregates.forEach((agg) => {
-          if (!rosterStats.has(agg.rosterId)) {
-            rosterStats.set(agg.rosterId, { points: [], rosterId: agg.rosterId });
-          }
-          rosterStats.get(agg.rosterId)!.points.push(agg.points);
+          const stats = rosterStats.get(agg.rosterId) ?? { points: [], rosterId: agg.rosterId };
+          stats.points.push(agg.points);
+          rosterStats.set(agg.rosterId, stats);
         });
 
         let mostConsistent = { stdDev: Infinity, rosterId: 0, avgPoints: 0 };
@@ -191,7 +191,7 @@ export const GET = async (_request: NextRequest, props: { params: Promise<{ leag
       })(),
     };
 
-    return NextResponse.json({
+    return NextResponse.json<SeasonSuperlativesResponse>({
       leagueId,
       season,
       currentWeek,

@@ -3,6 +3,7 @@ import { getLeagueById, getMatchupsByWeek, getRostersByLeague, getUsersByLeague 
 import { getCurrentLeagues } from '@/config/leagues';
 import { sleeperClient } from '@/lib/sleeper/unified-client';
 import { resolveCompletedWeeks } from '@/shared/utils/season-weeks';
+import type { LeagueData } from '@/shared/types/api';
 
 export const dynamic = 'force-dynamic';
 
@@ -38,7 +39,8 @@ export const GET = async (request: Request) => {
       getRostersByLeague(selectedLeagueId),
       getUsersByLeague(selectedLeagueId),
     ]);
-    const currentWeek = resolveCompletedWeeks(league as any, nflState, {
+    // The registry stores the season as a number; Sleeper's NFL state uses a string.
+    const currentWeek = resolveCompletedWeeks({ ...league, season: String(league.season) }, nflState, {
       includeCurrentWeek: true,
     });
     const weeks = Array.from({ length: Math.min(currentWeek, 18) }, (_, i) => i + 1);
@@ -48,40 +50,41 @@ export const GET = async (request: Request) => {
     const matchups = matchupsByWeek.flat();
 
     // Map users to rosters and add matchup data
-    const usersMap = new Map(users.map((u: any) => [u.id, u]));
-    const matchupsByRoster = new Map<number, any[]>();
+    const usersMap = new Map(users.map((u) => [u.id, u]));
+    const matchupsByRoster = new Map<number, LeagueData['rosters'][number]['matchups']>();
 
-    matchups.forEach((m: any) => {
-      if (!matchupsByRoster.has(m.rosterId)) {
-        matchupsByRoster.set(m.rosterId, []);
-      }
-      matchupsByRoster.get(m.rosterId)!.push({
+    matchups.forEach((m) => {
+      const rosterMatchups = matchupsByRoster.get(m.rosterId) ?? [];
+      rosterMatchups.push({
         week: m.week,
         points: m.points,
         matchupId: m.matchupId,
       });
+      matchupsByRoster.set(m.rosterId, rosterMatchups);
     });
 
-    const rostersWithDetails = rosters.map((roster: any) => ({
+    const rostersWithDetails = rosters.map((roster) => ({
       ...roster,
-      owner: usersMap.get(roster.ownerId),
+      owner: usersMap.get(roster.ownerId ?? ''),
       matchups: matchupsByRoster.get(roster.rosterId) || [],
       weeklyMetrics: [], // Can be calculated if needed
     }));
 
-    const leagueWithDetails = {
+    const leagueWithDetails: LeagueData = {
       ...league,
+      playoff_week_start: league.settings.playoff_week_start,
       rosters: rostersWithDetails,
       dbQueries: 0, // ZERO database queries!
       dataSource: 'sleeper-api',
     };
 
-    return NextResponse.json(leagueWithDetails);
+    return NextResponse.json<LeagueData>(leagueWithDetails);
   } catch (error) {
+    const detail = error instanceof Error ? error.message : String(error);
     console.error('league:overview error', {
       hasDbUrl: Boolean(process.env.DATABASE_URL),
-      message: (error as Error).message,
-      stack: (error as Error).stack,
+      message: detail,
+      stack: error instanceof Error ? error.stack : undefined,
     });
     const body = debug
       ? {
@@ -90,7 +93,7 @@ export const GET = async (request: Request) => {
             code: 'INTERNAL',
             message: 'Failed to fetch league overview',
             hasDbUrl: Boolean(process.env.DATABASE_URL),
-            detail: (error as Error).message,
+            detail,
           },
         }
       : { error: 'Internal Server Error' };

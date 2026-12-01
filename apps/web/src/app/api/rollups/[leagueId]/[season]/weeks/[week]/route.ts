@@ -1,6 +1,7 @@
 import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 import { computeWeeklyRollups } from '@/lib/api-replacements';
+import type { WeekRollupResponse } from '@/shared/types/api';
 
 export const dynamic = 'force-dynamic';
 
@@ -23,7 +24,7 @@ export const GET = async (
 
     const rollup = await computeWeeklyRollups(leagueId, weekNumber);
 
-    return NextResponse.json({
+    return NextResponse.json<WeekRollupResponse>({
       leagueId,
       season,
       week: weekNumber,

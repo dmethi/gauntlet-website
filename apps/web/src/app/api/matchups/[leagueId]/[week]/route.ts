@@ -6,45 +6,21 @@ import { calculateLeagueProjections } from '@/lib/calculate-league-projections';
 import type { ScoringSettings } from '@/lib/calculate-league-projections';
 import { getDriveFFLiveOdds } from '@/lib/driveff-live-odds';
 import { resolveCompletedWeeks } from '@/shared/utils/season-weeks';
+import type { WeekMatchupsResponse } from '@/shared/types/api';
 
 export const dynamic = 'force-dynamic';
 
-type User = {
-  id: string;
-  username?: string;
-  displayName?: string;
-  avatar?: string | null;
-  metadata?: unknown;
-};
-type Roster = {
-  id: string;
-  rosterId: number;
-  leagueId: string;
-  ownerId: string | null;
-  starters?: string[] | null;
-  players?: string[];
-};
-type SleeperMatchup = {
-  id: string;
-  leagueId: string;
-  week: number;
-  rosterId: number;
-  matchupId: number | null;
-  points: number;
-  starters?: string[] | null;
-  players?: string[];
-  starterPoints?: number[] | Record<string, number>;
-};
+type User = Awaited<ReturnType<typeof getUsersByLeague>>[number];
+type Roster = Awaited<ReturnType<typeof getRostersByLeague>>[number];
+type SleeperMatchup = Awaited<ReturnType<typeof getMatchupsByWeek>>[number];
+type MatchupTeam = WeekMatchupsResponse['matchups'][number]['teams'][number];
 
 // Helper to resolve a user-facing team name
-const resolveTeamName = (roster: any, owner: any): string => {
-  const rosterMetaName = (roster?.metadata || {})?.team_name as string | undefined;
-  const ownerMetaName = (owner?.metadata || {})?.team_name as string | undefined;
-  const ownerDisplay = owner?.displayName as string | undefined;
-  const ownerUser = owner?.username as string | undefined;
-  const name = rosterMetaName || ownerMetaName || ownerDisplay || ownerUser;
+const resolveTeamName = (roster: Roster | null, owner: User | null): string => {
+  // `getRostersByLeague` does not carry roster metadata, so the owner's team name is the source.
+  const name = owner?.metadata?.team_name || owner?.displayName || owner?.username;
   if (!name) return `Team ${roster?.rosterId ?? ''}`.trim();
-  return String(name);
+  return name;
 };
 
 export const GET = async (
@@ -79,13 +55,13 @@ export const GET = async (
           Array.isArray(users) ? users.length : -1,
           Array.isArray(matchups) ? matchups.length : -1,
         );
-        const sample = (matchups as any[])[0];
+        const sample = matchups.at(0);
         if (sample) {
           console.log('[MATCHUPS API] sample matchup:', {
             rosterId: sample?.rosterId,
             matchupId: sample?.matchupId,
-            startersCount: Array.isArray(sample?.starters) ? sample.starters.length : 0,
-            starters: sample?.starters?.slice?.(0, 10) || [],
+            startersCount: sample.starters.length,
+            starters: sample.starters.slice(0, 10),
             points: sample?.points,
           });
         }
@@ -95,23 +71,18 @@ export const GET = async (
     }
 
     // Build lookups
-    const usersById = new Map<string, User>(users.map((u: User) => [u.id, u]));
-    const rostersById = new Map<number, Roster>(rosters.map((r: Roster) => [r.rosterId, r]));
+    const usersById = new Map<string, User>(users.map((u) => [u.id, u]));
+    const rostersById = new Map<number, Roster>(rosters.map((r) => [r.rosterId, r]));
 
     // Fetch projections for this week/season
     const season = nflState?.season || '2025';
     const rawProjections = await sleeperClient.fetchWeeklyProjections(weekNumber, season);
 
     // Convert projections to array while preserving player_id
-    const rawProjectionsArray: any[] = Array.isArray(rawProjections)
-      ? rawProjections
-      : rawProjections
-        ? Object.entries(rawProjections).map(([playerId, projection]) =>
-            Object.assign({}, typeof projection === 'object' && projection !== null ? projection : null, {
-              player_id: playerId,
-            }),
-          )
-        : [];
+    const rawProjectionsArray = Object.entries(rawProjections).map(([playerId, projection]) => ({
+      ...projection,
+      player_id: playerId,
+    }));
 
     // Calculate league-specific projections using scoring settings
     const scoringSettings: ScoringSettings = league?.scoring_settings || {};
@@ -151,17 +122,15 @@ export const GET = async (
       const liveMatchup = driveFFFeeds.get(mid)?.latest?.matchup;
       const isComplete = weekNumber <= completedWeeks || (liveMatchup?.gameProgress ?? 0) >= 1;
 
-      const makeTeam = (m: SleeperMatchup | null, roster: Roster | null, owner: User | null) => {
+      const makeTeam = (m: SleeperMatchup | null, roster: Roster | null, owner: User | null): MatchupTeam => {
         const allStarters = m?.starters || [];
         const starters = allStarters.filter((pid) => pid !== '0'); // Filter out empty roster slots
-        const starterPoints = m?.starterPoints || {};
+        const starterPoints = m?.starterPoints || [];
 
         // Create actual points mapping using array indices
         const starterActualPoints: Record<string, number> = {};
         starters.forEach((playerId, index) => {
-          // Handle both array and object formats from Sleeper API
-          const pointValue = Array.isArray(starterPoints) ? starterPoints[index] : starterPoints[index.toString()];
-          starterActualPoints[playerId] = Number(pointValue || 0);
+          starterActualPoints[playerId] = Number(starterPoints[index] || 0);
         });
 
         const pregameProjection = Number(
@@ -190,14 +159,15 @@ export const GET = async (
         };
       };
 
-      const teams = [makeTeam(a, rosterA, ownerA)] as any[];
-      if (b) teams.push(makeTeam(b, rosterB, ownerB));
+      const teamA = makeTeam(a, rosterA, ownerA);
+      const teamB = b ? makeTeam(b, rosterB, ownerB) : null;
+      const teams: WeekMatchupsResponse['matchups'][number]['teams'] = teamB ? [teamA, teamB] : [teamA];
       const winnerRosterId =
-        isComplete && teams.length === 2
-          ? teams[0].points > teams[1].points
-            ? teams[0].rosterId
-            : teams[1].points > teams[0].points
-              ? teams[1].rosterId
+        isComplete && teamB
+          ? teamA.points > teamB.points
+            ? teamA.rosterId
+            : teamB.points > teamA.points
+              ? teamB.rosterId
               : null
           : null;
 
@@ -209,7 +179,7 @@ export const GET = async (
       };
     });
 
-    return NextResponse.json({
+    return NextResponse.json<WeekMatchupsResponse>({
       matchups: formatted,
       week: weekNumber,
       season,

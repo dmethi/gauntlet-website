@@ -2,6 +2,7 @@ import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 import { debugLog } from '@/lib/debug-log';
 import { authorizeBearer, createFixedWindowGate } from '@/lib/api-security';
+import type { LiveOddsCronResponse } from '@/shared/types/api';
 
 const replayGate = createFixedWindowGate({ limit: 1, windowMs: 2 * 60_000 });
 
@@ -46,7 +47,7 @@ const runSnapshot = async (request: NextRequest) => {
       totalProcessed: result.totalProcessed,
     });
 
-    return NextResponse.json({
+    return NextResponse.json<LiveOddsCronResponse>({
       success: true,
       ...result,
       triggeredAt: new Date().toISOString(),

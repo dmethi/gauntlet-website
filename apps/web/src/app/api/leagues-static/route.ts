@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getCurrentLeagues } from '@/config/leagues';
 import { sleeperClient } from '@/lib/sleeper/unified-client';
+import type { LeaguesStaticResponse } from '@/shared/types/api';
 
 export const dynamic = 'force-dynamic';
 
@@ -73,7 +74,7 @@ export const GET = async () => {
       }),
     );
 
-    return NextResponse.json({
+    return NextResponse.json<LeaguesStaticResponse>({
       leagues: leagueDetails,
       count: leagueDetails.length,
       dbQueries: 0,

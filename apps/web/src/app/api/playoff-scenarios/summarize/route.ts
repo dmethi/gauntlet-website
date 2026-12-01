@@ -12,6 +12,7 @@ import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { generateTeamScenarioSummary } from '@/features/playoffs/simulations/scenario-summarizer';
 import { authorizeBearer, createFixedWindowGate, readBoundedBody } from '@/lib/api-security';
+import type { ScenarioSummaryResponse } from '@/shared/types/api';
 
 const MAX_REQUEST_BYTES = 48 * 1024;
 const requestGate = createFixedWindowGate({ limit: 10, windowMs: 60_000 });
@@ -231,7 +232,7 @@ export const POST = async (request: NextRequest) => {
 
     const summary = await generateTeamScenarioSummary(parsedBody.data);
 
-    return NextResponse.json(summary);
+    return NextResponse.json<ScenarioSummaryResponse>(summary);
   } catch {
     console.error('Scenario summary request failed');
     return NextResponse.json({ error: 'Failed to generate summary' }, { status: 500 });

@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 import { getDriveFFLiveOdds } from '@/lib/driveff-live-odds';
+import type { MatchupTimeSeriesResponse } from '@/shared/types/api';
 
 export const dynamic = 'force-dynamic';
 
@@ -34,7 +35,7 @@ export const GET = async (
       spread: sample.spread,
     }));
 
-    return NextResponse.json({
+    return NextResponse.json<MatchupTimeSeriesResponse>({
       series,
       metadata: {
         leagueId,

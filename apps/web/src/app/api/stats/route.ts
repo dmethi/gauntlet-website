@@ -2,6 +2,8 @@ import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 import { buildStatsDataset, serializeStatsDataset } from '@/shared/utils/stats';
 import { getLeaguesForSeason } from '@/config/leagues';
+import { startSitDataSchema } from '@/shared/types/api';
+import type { StatsResponse } from '@/shared/types/api';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -14,7 +16,7 @@ export const dynamic = 'force-dynamic';
 // requested season actually matches what it was generated for, otherwise
 // return null so the client falls back to its own season-scoped fetch
 // (StartSitEfficiencyTab -> /api/start-sit-efficiency?season=...).
-const getStartSitEfficiencyData = async (season: string) => {
+const getStartSitEfficiencyData = async (season: string): Promise<StatsResponse['startSitEfficiency']> => {
   try {
     const currentDir = process.cwd();
     const projectRoot = currentDir.endsWith('/apps/web') ? currentDir.slice(0, -9) : currentDir;
@@ -38,10 +40,16 @@ const getStartSitEfficiencyData = async (season: string) => {
       const fileTime = Number.parseInt(latestFile.match(/start-sit-analysis-(\d+)\.json/)?.[1] || '0');
 
       if (now - fileTime < cacheValidDuration) {
-        const data = JSON.parse(readFileSync(join(projectRoot, latestFile), 'utf8'));
-        if (String(data?.configuration?.season) !== season) {
+        const json: unknown = JSON.parse(readFileSync(join(projectRoot, latestFile), 'utf8'));
+        const parsed = startSitDataSchema.safeParse(json);
+        if (!parsed.success) {
+          console.warn(`[Stats] Cached start/sit file ${latestFile} does not match the analysis shape — skipping`);
+          return null;
+        }
+        const data = parsed.data;
+        if (String(data.configuration?.season) !== season) {
           console.log(
-            `[Stats] Cached start/sit data is for season ${data?.configuration?.season}, not requested season ${season} — skipping`,
+            `[Stats] Cached start/sit data is for season ${data.configuration?.season}, not requested season ${season} — skipping`,
           );
           return null;
         }
@@ -81,7 +89,7 @@ export const GET = async (request: NextRequest) => {
 
     const serializedDataset = serializeStatsDataset(dataset);
 
-    return NextResponse.json({
+    return NextResponse.json<StatsResponse>({
       ...serializedDataset,
       startSitEfficiency: startSitData,
     });

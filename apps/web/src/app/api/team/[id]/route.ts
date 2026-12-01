@@ -4,6 +4,7 @@ import { getCurrentLeagues } from '@/config/leagues';
 import { sleeperClient } from '@/lib/sleeper/unified-client';
 import { resolveCompletedWeeks } from '@/shared/utils/season-weeks';
 import { calculateTeamStats } from '@/shared/utils/calculations';
+import type { TeamResponse } from '@/shared/types/api';
 
 export const dynamic = 'force-dynamic';
 
@@ -85,8 +86,8 @@ export const GET = async (_req: NextRequest, props: { params: Promise<{ id: stri
     const teamWeeklyResults = allTeamStats.find((t) => t.rosterId === rosterId)?.weeklyResults ?? [];
 
     // Process matchups for this specific roster
-    const matchups = [];
-    const weeklyMetrics = [];
+    const matchups: TeamResponse['matchups'] = [];
+    const weeklyMetrics: TeamResponse['weeklyMetrics'] = [];
 
     for (const { week, matchups: weekMatchups } of allMatchupData) {
       const teamMatchup = weekMatchups.find((m) => m.roster_id === rosterId);
@@ -133,15 +134,15 @@ export const GET = async (_req: NextRequest, props: { params: Promise<{ id: stri
           displayName: rosterOwner?.display_name || rosterOwner?.username || 'Unknown',
           username: rosterOwner?.username || 'Unknown',
           metadata: {
-            team_name: rosterOwner?.metadata?.team_name || '',
             ...rosterOwner?.metadata,
+            team_name: rosterOwner?.metadata?.team_name || '',
           },
         },
       };
     });
 
     // Build the response in the expected format
-    const teamData = {
+    const teamData: TeamResponse = {
       id: rosterId.toString(),
       name: owner?.metadata?.team_name || owner?.display_name || owner?.username || `Team ${rosterId}`,
       ownerId: roster.owner_id,
@@ -159,11 +160,11 @@ export const GET = async (_req: NextRequest, props: { params: Promise<{ id: stri
         ownerId: '', // Not used
         teams: [], // Not used
         rosters: rostersForResponse,
-        settings: league.settings || {},
+        settings: league.settings,
         season: Number.parseInt(league.season, 10),
         currentWeek: nflState.week,
-        status: 'active' as const,
-        playoff_week_start: league.settings?.playoff_week_start || 15,
+        status: 'active',
+        playoff_week_start: league.settings.playoff_week_start || 15,
       },
       settings: roster.settings,
       owner: {
@@ -171,14 +172,14 @@ export const GET = async (_req: NextRequest, props: { params: Promise<{ id: stri
         username: owner?.username || 'Unknown',
         avatar: owner?.avatar,
         metadata: {
-          team_name: owner?.metadata?.team_name || '',
           ...owner?.metadata,
+          team_name: owner?.metadata?.team_name || '',
         },
       },
       coOwnerDetails: [], // Not implemented yet
     };
 
-    return NextResponse.json(teamData);
+    return NextResponse.json<TeamResponse>(teamData);
   } catch (error) {
     console.error('Error fetching team data:', error);
     return NextResponse.json({ error: 'Failed to fetch team data' }, { status: 500 });

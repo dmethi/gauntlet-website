@@ -1,6 +1,7 @@
 import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 import { calculateWinProbability, getMatchupsByWeek, getRostersByLeague } from '@/lib/api-replacements';
+import type { LeagueWinProbabilityResponse } from '@/shared/types/api';
 
 export const dynamic = 'force-dynamic';
 
@@ -24,18 +25,17 @@ export const GET = async (_request: NextRequest, props: { params: Promise<{ leag
     const rostersMap = new Map(rosters.map((r) => [r.rosterId, r]));
 
     // Group matchups by matchupId
-    const matchupPairs = new Map<number, any[]>();
+    const matchupPairs = new Map<number, typeof matchups>();
     matchups.forEach((m) => {
       if (m.matchupId == null) return;
-      if (!matchupPairs.has(m.matchupId)) {
-        matchupPairs.set(m.matchupId, []);
-      }
-      matchupPairs.get(m.matchupId)!.push(m);
+      const pair = matchupPairs.get(m.matchupId) ?? [];
+      pair.push(m);
+      matchupPairs.set(m.matchupId, pair);
     });
 
     // Calculate win probabilities for each matchup
     const results = await Promise.all(
-      Array.from(matchupPairs.values()).map(async (pair) => {
+      Array.from(matchupPairs.entries()).map(async ([matchupId, pair]) => {
         if (pair.length !== 2) return null;
 
         const [team1, team2] = pair;
@@ -47,7 +47,7 @@ export const GET = async (_request: NextRequest, props: { params: Promise<{ leag
         const winProb = await calculateWinProbability(roster1.starters, roster2.starters, weekNumber);
 
         return {
-          matchupId: team1.matchupId,
+          matchupId,
           week: weekNumber,
           team1: {
             rosterId: team1.rosterId,
@@ -66,7 +66,7 @@ export const GET = async (_request: NextRequest, props: { params: Promise<{ leag
 
     const validResults = results.filter((r) => r !== null);
 
-    return NextResponse.json({
+    return NextResponse.json<LeagueWinProbabilityResponse>({
       leagueId,
       week: weekNumber,
       matchups: validResults,

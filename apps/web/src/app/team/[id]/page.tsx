@@ -16,7 +16,7 @@ import {
   useSeasonalAggregates,
   useTeamData,
 } from '@/lib/hooks';
-import type { LeagueData, Roster } from '@/shared/types';
+import type { Roster } from '@/shared/types';
 import { TeamTransactionsList } from '@/components/transactions';
 import { PageHeaderHero, WarRoomLoader } from '@gauntlet/ui';
 import { GauntletLogo } from '@/components/gauntlet-logo';
@@ -132,7 +132,7 @@ export default function TeamPage(props: { params: Promise<{ id: string }> }) {
     );
   }
 
-  const playoffStart = Number((team.league as LeagueData).playoff_week_start) || 15;
+  const playoffStart = team.league.playoff_week_start || 15;
 
   const weeklyData = (team.weeklyMetrics ?? [])
     // Regular season only (Weeks 1–(playoffStart-1))
@@ -270,8 +270,8 @@ export default function TeamPage(props: { params: Promise<{ id: string }> }) {
               const rows = seasonal.data.rosterWeekAggregates
                 .filter((r) => r.rosterId === Number(team.id) && r.week >= 1 && r.week < Number(playoffStart))
                 .reduce<Record<string, { team: number; opponent: number }>>((acc, r) => {
-                  const pos = (r.positionalPoints as Record<string, number>) || {};
-                  const opp = (r.opponentPositionalPoints as Record<string, number>) || {};
+                  const pos = r.positionalPoints || {};
+                  const opp = r.opponentPositionalPoints || {};
                   for (const p of Object.keys(pos)) {
                     // Filter out unknown positions like 'UNK'
                     if (!VALID_POSITIONS.includes(p as (typeof VALID_POSITIONS)[number])) continue;
@@ -295,7 +295,7 @@ export default function TeamPage(props: { params: Promise<{ id: string }> }) {
               seasonal.data.rosterWeekAggregates
                 .filter((r) => r.week >= 1 && r.week < Number(playoffStart))
                 .forEach((r) => {
-                  const pos = (r.positionalPoints as Record<string, number>) || {};
+                  const pos = r.positionalPoints || {};
                   for (const p of Object.keys(pos)) {
                     if (!VALID_POSITIONS.includes(p as (typeof VALID_POSITIONS)[number])) continue;
                     perRosterTotals[r.rosterId][p] = (perRosterTotals[r.rosterId][p] ?? 0) + Number(pos[p] ?? 0);
@@ -349,7 +349,7 @@ export default function TeamPage(props: { params: Promise<{ id: string }> }) {
                 seasonal.data.rosterWeekAggregates
                   .filter((r) => r.rosterId === compareTeamId && r.week >= 1 && r.week < Number(playoffStart))
                   .forEach((r) => {
-                    const pos = (r.positionalPoints as Record<string, number>) || {};
+                    const pos = r.positionalPoints || {};
                     for (const p of Object.keys(pos)) {
                       if (!allowedPositions.includes(p as (typeof VALID_POSITIONS)[number])) continue;
                       compareTotals[p] = (compareTotals[p] ?? 0) + Number(pos[p] ?? 0);
@@ -667,12 +667,7 @@ export default function TeamPage(props: { params: Promise<{ id: string }> }) {
                   })
                   .slice(0, 20);
 
-                return (
-                  <TeamTransactionsList
-                    transactions={filteredTransactions}
-                    league={team.league as Parameters<typeof TeamTransactionsList>[0]['league']}
-                  />
-                );
+                return <TeamTransactionsList transactions={filteredTransactions} league={team.league} />;
               })()
             ) : (
               <div className="text-sm text-muted-foreground">

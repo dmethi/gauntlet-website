@@ -2,6 +2,7 @@ import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 import { getPlayerById } from '@/data/players-loader';
 import { getPlayerOutcomes, getPositionDistribution } from '@gauntlet/sim-engine/data';
+import type { PlayerDistributionResponse } from '@/shared/types/api';
 
 export const GET = async (_request: NextRequest, props: { params: Promise<{ playerId: string }> }) => {
   const params = await props.params;
@@ -26,7 +27,7 @@ export const GET = async (_request: NextRequest, props: { params: Promise<{ play
     ]);
 
     // Format response
-    const distribution = {
+    const distribution: PlayerDistributionResponse = {
       player: {
         id: playerId,
         name: player.full_name || player.first_name + ' ' + player.last_name,
@@ -47,7 +48,7 @@ export const GET = async (_request: NextRequest, props: { params: Promise<{ play
       dataSource: 'static-variance-data',
     };
 
-    return NextResponse.json(distribution);
+    return NextResponse.json<PlayerDistributionResponse>(distribution);
   } catch (error) {
     console.error('Error fetching player distribution:', error);
     return NextResponse.json(

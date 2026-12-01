@@ -14,8 +14,8 @@ vi.mock('@/lib/api-replacements', () => ({
   getRostersByLeague,
   getUsersByLeague,
 }));
-vi.mock(import('@/lib/driveff-live-odds'), async (importOriginal) => {
-  const actual = await importOriginal();
+vi.mock('@/lib/driveff-live-odds', async (importOriginal) => {
+  const actual = await importOriginal<object>();
   return { ...actual, getDriveFFLiveOdds };
 });
 

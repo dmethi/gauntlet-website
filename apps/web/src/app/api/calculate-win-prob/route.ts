@@ -1,20 +1,23 @@
 import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 import { calculateWinProbability, getCurrentWeek } from '@/lib/api-replacements';
+import { winProbabilityRequestSchema } from '@/shared/types/api';
+import type { WinProbabilityResponse, WinProbabilityUsageResponse } from '@/shared/types/api';
 
 export const dynamic = 'force-dynamic';
 
 export const POST = async (request: NextRequest) => {
   try {
-    const body = await request.json();
-    const { team1Starters, team2Starters, week } = body;
+    const body: unknown = await request.json();
+    const parsed = winProbabilityRequestSchema.safeParse(body);
 
-    if (!Array.isArray(team1Starters) || !Array.isArray(team2Starters)) {
+    if (!parsed.success) {
       return NextResponse.json(
-        { error: 'team1Starters and team2Starters must be arrays of player IDs' },
+        { error: 'team1Starters and team2Starters must be arrays of player IDs; week must be a number' },
         { status: 400 },
       );
     }
+    const { team1Starters, team2Starters, week } = parsed.data;
 
     // Use provided week or current week
     const targetWeek = week || (await getCurrentWeek());
@@ -25,7 +28,7 @@ export const POST = async (request: NextRequest) => {
 
     const result = await calculateWinProbability(team1Starters, team2Starters, targetWeek);
 
-    return NextResponse.json({
+    return NextResponse.json<WinProbabilityResponse>({
       ...result,
       week: targetWeek,
       dbQueries: 0,
@@ -44,7 +47,7 @@ export const POST = async (request: NextRequest) => {
 };
 
 export const GET = async () => {
-  return NextResponse.json({
+  return NextResponse.json<WinProbabilityUsageResponse>({
     message: 'This endpoint requires POST with team1Starters and team2Starters arrays',
     usage: {
       method: 'POST',

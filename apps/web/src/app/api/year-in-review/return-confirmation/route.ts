@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { formDb } from '@/lib/form-db';
 import { z } from 'zod';
+import type { FormRecordResponse } from '@/shared/types/api';
 
 export const runtime = 'nodejs';
 
@@ -25,7 +26,7 @@ export const POST = async (request: Request) => {
       create: data,
     });
 
-    return NextResponse.json({ ok: true, id: record.id });
+    return NextResponse.json<FormRecordResponse>({ ok: true, id: record.id });
   } catch (error) {
     console.error('[return-confirmation]', error);
     return NextResponse.json({ ok: false, error: 'Internal error' }, { status: 500 });

@@ -2,6 +2,9 @@ import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 import { getPlayersByIds } from '@/data/players-loader';
 import { sleeperClient } from '@/lib/sleeper/unified-client';
+import type { SleeperPlayer } from '@/data/players-data.types';
+import { playerStatsRequestSchema } from '@/shared/types/api';
+import type { PlayerStatsResponse } from '@/shared/types/api';
 
 export const dynamic = 'force-dynamic';
 
@@ -10,6 +13,62 @@ const getCurrentWeek = async () => {
   const nflState = await sleeperClient.fetchNFLState();
   return nflState.week || 1;
 };
+
+type StatLine = Record<string, number>;
+
+/** One player's info with their projection for the week, broken out by stat group. */
+const toPlayerStats = (
+  players: Record<string, SleeperPlayer>,
+  projections: Record<string, StatLine>,
+  week: number,
+  season: string,
+): PlayerStatsResponse['playerStats'] =>
+  Object.entries(players).map(([playerId, player]) => {
+    const projection: StatLine = projections[playerId] || {};
+
+    return {
+      id: playerId,
+      name: player.full_name || `${player.first_name} ${player.last_name}`,
+      position: player.position,
+      team: player.team,
+      week,
+      season,
+      projections: {
+        points: projection.pts_half_ppr || projection.pts_ppr || 0,
+        passing: {
+          yards: projection.pass_yd || 0,
+          touchdowns: projection.pass_td || 0,
+          interceptions: projection.pass_int || 0,
+          completions: projection.pass_cmp || 0,
+          attempts: projection.pass_att || 0,
+        },
+        rushing: {
+          yards: projection.rush_yd || 0,
+          touchdowns: projection.rush_td || 0,
+          attempts: projection.rush_att || 0,
+        },
+        receiving: {
+          yards: projection.rec_yd || 0,
+          touchdowns: projection.rec_td || 0,
+          receptions: projection.rec || 0,
+          targets: projection.rec_tgt || 0,
+        },
+        kicking: {
+          fieldGoals: projection.fgm || 0,
+          extraPoints: projection.xpm || 0,
+        },
+        defense: {
+          sacks: projection.def_sack || 0,
+          interceptions: projection.def_int || 0,
+          fumbleRecoveries: projection.def_fr || 0,
+          touchdowns: projection.def_td || 0,
+          pointsAllowed: projection.def_pa || 0,
+        },
+      },
+      // Store raw projection data for reference
+      rawProjection: projection,
+    };
+  });
 
 export const GET = async (request: NextRequest) => {
   try {
@@ -40,54 +99,9 @@ export const GET = async (request: NextRequest) => {
     ]);
 
     // Combine player info with their projections/stats
-    const playerStats = Object.entries(players).map(([playerId, player]) => {
-      const projection = projections[playerId] || {};
+    const playerStats = toPlayerStats(players, projections, week, season);
 
-      return {
-        id: playerId,
-        name: player.full_name || `${player.first_name} ${player.last_name}`,
-        position: player.position,
-        team: player.team,
-        week,
-        season,
-        projections: {
-          points: projection.pts_half_ppr || projection.pts_ppr || 0,
-          passing: {
-            yards: projection.pass_yd || 0,
-            touchdowns: projection.pass_td || 0,
-            interceptions: projection.pass_int || 0,
-            completions: projection.pass_cmp || 0,
-            attempts: projection.pass_att || 0,
-          },
-          rushing: {
-            yards: projection.rush_yd || 0,
-            touchdowns: projection.rush_td || 0,
-            attempts: projection.rush_att || 0,
-          },
-          receiving: {
-            yards: projection.rec_yd || 0,
-            touchdowns: projection.rec_td || 0,
-            receptions: projection.rec || 0,
-            targets: projection.rec_tgt || 0,
-          },
-          kicking: {
-            fieldGoals: projection.fgm || 0,
-            extraPoints: projection.xpm || 0,
-          },
-          defense: {
-            sacks: projection.def_sack || 0,
-            interceptions: projection.def_int || 0,
-            fumbleRecoveries: projection.def_fr || 0,
-            touchdowns: projection.def_td || 0,
-            pointsAllowed: projection.def_pa || 0,
-          },
-        },
-        // Store raw projection data for reference
-        rawProjection: projection,
-      };
-    });
-
-    return NextResponse.json({
+    return NextResponse.json<PlayerStatsResponse>({
       playerStats,
       count: playerStats.length,
       week,
@@ -110,12 +124,16 @@ export const GET = async (request: NextRequest) => {
 
 export const POST = async (request: NextRequest) => {
   try {
-    const body = await request.json();
-    const { playerIds, week, season = '2025' } = body;
+    const body: unknown = await request.json();
+    const parsed = playerStatsRequestSchema.safeParse(body);
 
-    if (!Array.isArray(playerIds)) {
-      return NextResponse.json({ error: 'playerIds must be an array' }, { status: 400 });
+    if (!parsed.success) {
+      return NextResponse.json(
+        { error: 'playerIds must be an array of player ID strings; week must be a number; season a string' },
+        { status: 400 },
+      );
     }
+    const { playerIds, week, season } = parsed.data;
 
     // Use provided week or current week
     const targetWeek = week || (await getCurrentWeek());
@@ -131,55 +149,9 @@ export const POST = async (request: NextRequest) => {
       sleeperClient.fetchNFLState(),
     ]);
 
-    // Format the same way as GET endpoint
-    const playerStats = Object.entries(players).map(([playerId, player]) => {
-      const projection = projections[playerId] || {};
+    const playerStats = toPlayerStats(players, projections, targetWeek, season);
 
-      return {
-        id: playerId,
-        name: player.full_name || `${player.first_name} ${player.last_name}`,
-        position: player.position,
-        team: player.team,
-        week: targetWeek,
-        season,
-        projections: {
-          points: projection.pts_half_ppr || projection.pts_ppr || 0,
-          // Include all the same projection breakdowns as GET
-          passing: {
-            yards: projection.pass_yd || 0,
-            touchdowns: projection.pass_td || 0,
-            interceptions: projection.pass_int || 0,
-            completions: projection.pass_cmp || 0,
-            attempts: projection.pass_att || 0,
-          },
-          rushing: {
-            yards: projection.rush_yd || 0,
-            touchdowns: projection.rush_td || 0,
-            attempts: projection.rush_att || 0,
-          },
-          receiving: {
-            yards: projection.rec_yd || 0,
-            touchdowns: projection.rec_td || 0,
-            receptions: projection.rec || 0,
-            targets: projection.rec_tgt || 0,
-          },
-          kicking: {
-            fieldGoals: projection.fgm || 0,
-            extraPoints: projection.xpm || 0,
-          },
-          defense: {
-            sacks: projection.def_sack || 0,
-            interceptions: projection.def_int || 0,
-            fumbleRecoveries: projection.def_fr || 0,
-            touchdowns: projection.def_td || 0,
-            pointsAllowed: projection.def_pa || 0,
-          },
-        },
-        rawProjection: projection,
-      };
-    });
-
-    return NextResponse.json({
+    return NextResponse.json<PlayerStatsResponse>({
       playerStats,
       count: playerStats.length,
       week: targetWeek,

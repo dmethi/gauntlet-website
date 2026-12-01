@@ -1,6 +1,21 @@
 import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 import { simulateMatchupProbabilityFromPlayers } from '@gauntlet/sim-engine/models';
+import { matchupDetailResponseSchema } from '@/shared/types/api';
+import type { MatchupDetailResponse, MatchupDistributionsResponse } from '@/shared/types/api';
+
+type MatchupPlayer = MatchupDetailResponse['matchup']['teams'][number]['starters'][number];
+type LineupPlayer = Parameters<typeof simulateMatchupProbabilityFromPlayers>[0][number];
+
+// Positions the sim engine accepts; anything else (e.g. FLEX) is simulated as an RB.
+const SIM_POSITIONS = new Set(['QB', 'RB', 'WR', 'TE', 'K', 'DEF', 'DST']);
+
+const toLineupPlayer = (player: MatchupPlayer): LineupPlayer => ({
+  id: player.id,
+  name: player.name || 'Unknown Player',
+  position: SIM_POSITIONS.has(player.position) ? player.position : 'RB',
+  projection: player.projectedPoints || 0,
+});
 
 export const GET = async (
   request: NextRequest,
@@ -24,47 +39,18 @@ export const GET = async (
       throw new Error(`Failed to fetch matchup data: ${matchupResponse.status}`);
     }
 
-    const matchupData = await matchupResponse.json();
+    const json: unknown = await matchupResponse.json();
+    const parsedMatchup = matchupDetailResponseSchema.safeParse(json);
 
-    if (!matchupData.matchup) {
-      throw new Error('Invalid matchup data structure');
+    if (!parsedMatchup.success) {
+      throw new Error('Invalid matchup data structure', { cause: parsedMatchup.error });
     }
 
-    const { teams } = matchupData.matchup;
-    const [teamA, teamB] = teams;
+    const [teamA, teamB] = parsedMatchup.data.matchup.teams;
 
     // Extract player projections for simulation (convert to LineupPlayer format)
-    const team1Players = teamA.starters.map((player: any) => {
-      // Ensure position is valid for sim-engine validation
-      // Valid positions: QB, RB, WR, TE, K, DEF, DST
-      let position = player.position;
-      if (!position || !['QB', 'RB', 'WR', 'TE', 'K', 'DEF', 'DST'].includes(position)) {
-        position = 'RB';
-      }
-
-      return {
-        id: player.id,
-        name: player.name || 'Unknown Player',
-        position,
-        projection: player.projectedPoints || 0,
-      };
-    });
-
-    const team2Players = teamB.starters.map((player: any) => {
-      // Ensure position is valid for sim-engine validation
-      // Valid positions: QB, RB, WR, TE, K, DEF, DST
-      let position = player.position;
-      if (!position || !['QB', 'RB', 'WR', 'TE', 'K', 'DEF', 'DST'].includes(position)) {
-        position = 'RB';
-      }
-
-      return {
-        id: player.id,
-        name: player.name || 'Unknown Player',
-        position,
-        projection: player.projectedPoints || 0,
-      };
-    });
+    const team1Players = teamA.starters.map(toLineupPlayer);
+    const team2Players = teamB.starters.map(toLineupPlayer);
 
     // Run simulation to get team distributions
     const simulation = await simulateMatchupProbabilityFromPlayers(team1Players, team2Players, 10000, 0);
@@ -77,7 +63,7 @@ export const GET = async (
     const team1StdDev = (simulation.team1Scores.p90 - simulation.team1Scores.p10) / 2.56;
     const team2StdDev = (simulation.team2Scores.p90 - simulation.team2Scores.p10) / 2.56;
 
-    const distributionData = {
+    const distributionData: MatchupDistributionsResponse = {
       team1: {
         name: teamA.teamName || teamA.ownerName,
         mean: simulation.team1Scores.mean,
@@ -100,7 +86,7 @@ export const GET = async (
       },
     };
 
-    return NextResponse.json(distributionData);
+    return NextResponse.json<MatchupDistributionsResponse>(distributionData);
   } catch (error) {
     console.error('❌ [DISTRIBUTIONS API] Error:', error);
     return NextResponse.json(

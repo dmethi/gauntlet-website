@@ -1,6 +1,8 @@
 import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 import { getAllTransactionsByLeague, getTransactionsByWeek } from '@/lib/api-replacements';
+import type { LeagueTransaction } from '@/lib/api-replacements';
+import type { LeagueTransactionsResponse } from '@/shared/types/api';
 
 export const dynamic = 'force-dynamic';
 
@@ -17,11 +19,12 @@ export const GET = async (request: NextRequest, props: { params: Promise<{ leagu
       return NextResponse.json({ error: 'League ID is required' }, { status: 400 });
     }
 
-    let transactions: any[];
+    let transactions: LeagueTransaction[];
+    let week: number | 'all' = 'all';
 
     if (weekParam) {
       // Fetch specific week
-      const week = Number.parseInt(weekParam, 10);
+      week = Number.parseInt(weekParam, 10);
       if (!Number.isFinite(week) || week < 1 || week > 18) {
         return NextResponse.json({ error: 'Invalid week parameter' }, { status: 400 });
       }
@@ -37,12 +40,15 @@ export const GET = async (request: NextRequest, props: { params: Promise<{ leagu
       paginatedTransactions = transactions.slice(offset, offset + limit);
     }
 
-    return NextResponse.json({
+    return NextResponse.json<LeagueTransactionsResponse>({
       ok: true,
-      data: paginatedTransactions,
+      data: paginatedTransactions.map((transaction) => ({
+        ...transaction,
+        createdAt: transaction.createdAt.toISOString(),
+      })),
       count: paginatedTransactions.length,
       totalCount: transactions.length,
-      week: weekParam ? Number.parseInt(weekParam, 10) : 'all',
+      week,
       leagueId,
       dbQueries: 0,
       dataSource: 'sleeper-api',

@@ -3,6 +3,7 @@ import { NextResponse } from 'next/server';
 import { getDraftByLeague, getLeagueById, getRostersByLeague } from '@/lib/api-replacements';
 import { getCurrentLeagues } from '@/config/leagues';
 import { sleeperClient } from '@/lib/sleeper/unified-client';
+import type { LeagueDraftResponse } from '@/shared/types/api';
 
 // This route needs to be dynamic since it uses query parameters
 export const dynamic = 'force-dynamic';
@@ -32,7 +33,7 @@ export const GET = async (request: NextRequest) => {
     ]);
 
     if (!draft) {
-      return NextResponse.json({
+      return NextResponse.json<LeagueDraftResponse>({
         ok: true,
         data: {
           league: { id: league.id, name: league.name, season: String(league.season) },
@@ -74,7 +75,7 @@ export const GET = async (request: NextRequest) => {
       };
     });
 
-    return NextResponse.json({
+    return NextResponse.json<LeagueDraftResponse>({
       ok: true,
       data: {
         league: { id: league.id, name: league.name, season: String(league.season) },

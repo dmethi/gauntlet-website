@@ -48,7 +48,6 @@ const nextRules = [
 
 // Ratchet: remove a path once its findings are fixed; never add one.
 const ratchetPending = [
-  'apps/web/src/app/api/**',
   'apps/web/src/app/archive/**',
   'apps/web/src/app/competition/**',
   'apps/web/src/app/draft/**',
@@ -68,7 +67,6 @@ const ratchetPending = [
   'apps/web/src/features/transactions/**',
   'apps/web/src/features/waiver-analysis/**',
   'apps/web/src/features/weekly-recap/**',
-  'apps/web/src/lib/hooks.ts',
 ];
 
 const ratchetRules = [
