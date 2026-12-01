@@ -5,7 +5,8 @@
  */
 
 import { useQuery } from '@tanstack/react-query';
-import type { SuperlativesResponse } from '@/shared/types/api';
+import type { SeasonSuperlativesResponse } from '@/shared/types/api';
+import { fetchParsed, seasonSuperlativesResponseSchema } from './schemas';
 
 /**
  * Options for useSuperlatives hook
@@ -36,17 +37,17 @@ export interface SuperlativesOptions {
  *   limit: 10
  * });
  *
- * if (!data?.ok) return <ErrorMessage />;
+ * if (!data) return <ErrorMessage />;
  *
- * return <SuperlativesList superlatives={data.data} />;
+ * return <SuperlativesList superlatives={data.superlatives} />;
  * ```
  */
-export const useSuperlatives = <T = unknown>(leagueId: string, season: string, options?: SuperlativesOptions) => {
+export const useSuperlatives = (leagueId: string, season: string, options?: SuperlativesOptions) => {
   const { category, limit, offset, enabled = true } = options || {};
 
-  return useQuery<SuperlativesResponse<T>>({
+  return useQuery<SeasonSuperlativesResponse>({
     queryKey: ['superlatives', leagueId, season, category, limit, offset],
-    queryFn: async (): Promise<SuperlativesResponse<T>> => {
+    queryFn: (): Promise<SeasonSuperlativesResponse> => {
       const params = new URLSearchParams();
       if (category) params.set('category', category);
       if (limit) params.set('limit', String(limit));
@@ -55,9 +56,7 @@ export const useSuperlatives = <T = unknown>(leagueId: string, season: string, o
       const queryString = params.toString();
       const url = `/api/rollups/${leagueId}/${season}/superlatives${queryString ? `?${queryString}` : ''}`;
 
-      const res = await fetch(url);
-      if (!res.ok) throw new Error('Failed to fetch superlatives');
-      return res.json();
+      return fetchParsed(url, seasonSuperlativesResponseSchema, 'Failed to fetch superlatives');
     },
     enabled: enabled && !!leagueId && !!season,
     staleTime: 15 * 60 * 1000, // 15 minutes (superlatives change less frequently)

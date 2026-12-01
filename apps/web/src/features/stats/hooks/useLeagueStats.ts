@@ -6,21 +6,19 @@
 
 import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import type { LeagueData, Matchup, Roster, RosterWeekAggregate, TeamStats } from '@/shared/types/api';
+import { leagueDataSchema } from '@/shared/types/api';
+import type { LeagueData, RosterWeekAggregate, SeasonalAggregatesResponse, TeamStats } from '@/shared/types/api';
 import { useSeasonAggregates } from './useSeasonAggregates';
+import { fetchParsed } from './schemas';
 
 /**
  * Fetch league overview data from API
  *
  * @returns Promise resolving to league data
  */
-const getLeagueData = async (leagueId?: string): Promise<LeagueData> => {
+const getLeagueData = (leagueId?: string): Promise<LeagueData> => {
   const url = leagueId ? `/api/league/overview?leagueId=${leagueId}` : '/api/league/overview';
-  const res = await fetch(url);
-  if (!res.ok) {
-    throw new Error('Network response was not ok');
-  }
-  return res.json();
+  return fetchParsed(url, leagueDataSchema, 'Network response was not ok');
 };
 
 /**
@@ -30,7 +28,7 @@ export interface LeagueStatsResult {
   league: LeagueData | undefined;
   teamStats: TeamStats[];
   weeklyAverages: Array<{ week: number; averagePoints: number }>;
-  seasonal: any;
+  seasonal: SeasonalAggregatesResponse['data'] | undefined;
   loading: boolean;
 }
 
@@ -72,17 +70,17 @@ export const useLeagueStats = (leagueId?: string): LeagueStatsResult => {
     // Create a map of roster aggregates for easier lookup
     const rosterAggregates = new Map<number, RosterWeekAggregate[]>();
     seasonal.data.rosterWeekAggregates.forEach((agg) => {
-      if (!rosterAggregates.has(agg.rosterId)) {
-        rosterAggregates.set(agg.rosterId, []);
-      }
-      rosterAggregates.get(agg.rosterId)!.push(agg);
+      const aggregates = rosterAggregates.get(agg.rosterId) ?? [];
+      aggregates.push(agg);
+      rosterAggregates.set(agg.rosterId, aggregates);
     });
 
-    const teams = (league.rosters || []).map((roster: Roster) => {
-      const aggregates = rosterAggregates.get(Number(roster.id)) || [];
+    const teams = league.rosters.map((roster) => {
+      // roster.id is `${leagueId}-${rosterId}`; aggregates are keyed by the numeric roster id.
+      const aggregates = rosterAggregates.get(roster.rosterId) || [];
 
       // Calculate total points from matchups
-      const totalPoints = (roster.matchups || []).reduce((sum: number, matchup: Matchup) => sum + matchup.points, 0);
+      const totalPoints = (roster.matchups || []).reduce((sum, matchup) => sum + matchup.points, 0);
 
       // Use authoritative record data from RosterWeekAggregate
       // Filter to regular season weeks
@@ -154,10 +152,10 @@ export const useLeagueStats = (leagueId?: string): LeagueStatsResult => {
     if (!league) return [];
     return Array.from({ length: 18 }, (_, week) => {
       const weekNumber = week + 1;
-      const weekMatchups = (league.rosters || []).flatMap((r: Roster) =>
-        (r.matchups || []).filter((m: Matchup) => m.week === weekNumber),
+      const weekMatchups = (league.rosters || []).flatMap((r) =>
+        (r.matchups || []).filter((m) => m.week === weekNumber),
       );
-      const totalPoints = weekMatchups.reduce((sum: number, m: Matchup) => sum + m.points, 0);
+      const totalPoints = weekMatchups.reduce((sum, m) => sum + m.points, 0);
       const averagePoints = weekMatchups.length > 0 ? totalPoints / weekMatchups.length : 0;
       return {
         week: weekNumber,

@@ -1,8 +1,9 @@
 import { renderHook, waitFor } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { useLeagueStats } from './useLeagueStats';
 import type { ReactNode } from 'react';
+import { useLeagueStats } from './useLeagueStats';
+import { leagueOverview, overviewRoster, routeFetch, rosterWeek, seasonalAggregates } from './test-fixtures';
 
 const createWrapper = () => {
   const queryClient = new QueryClient({
@@ -14,53 +15,39 @@ const createWrapper = () => {
   return Wrapper;
 };
 
+const owner = (id: string, displayName: string, teamName?: string) => ({
+  id,
+  displayName,
+  username: id,
+  metadata: teamName ? { team_name: teamName } : {},
+});
+
+const stubRoutes = (overview: unknown, seasonal: unknown) => {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(
+      routeFetch([
+        [(url) => url === '/api/league/overview', overview],
+        [(url) => url.includes('/api/rollups/'), seasonal],
+      ]),
+    ),
+  );
+};
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
 describe('useLeagueStats', () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-  });
-
   it('should fetch and compute team stats', async () => {
-    global.fetch = vi.fn((url) => {
-      if (url === '/api/league/overview') {
-        return Promise.resolve({
-          ok: true,
-          json: () =>
-            Promise.resolve({
-              id: '123',
-              season: '2025',
-              playoff_week_start: 15,
-              rosters: [
-                {
-                  id: '1',
-                  owner: {
-                    displayName: 'Team 1',
-                    username: 'team1',
-                    metadata: { team_name: 'Team One' },
-                  },
-                  matchups: [{ week: 1, points: 100, projected: 95, result: 'W' }],
-                },
-              ],
-            }),
-        });
-      } else if (url.includes('/api/rollups/')) {
-        return Promise.resolve({
-          ok: true,
-          json: () =>
-            Promise.resolve({
-              ok: true,
-              data: {
-                rosterWeekAggregates: [{ rosterId: 1, week: 1, won: true, expectedWins: 0.7, luck: 0.3 }],
-                leagueWeekSummaries: [],
-              },
-            }),
-        });
-      }
-      return Promise.reject(new Error('Not found'));
-    }) as any;
+    stubRoutes(
+      leagueOverview([
+        overviewRoster(1, owner('team1', 'Team 1', 'Team One'), [{ week: 1, points: 100, matchupId: 1 }]),
+      ]),
+      seasonalAggregates([rosterWeek(1, 1, { won: true, expectedWins: 0.7, luck: 0.3 })]),
+    );
 
-    const { result } = renderHook(() => useLeagueStats(), {
-      wrapper: createWrapper(),
-    });
+    const { result } = renderHook(() => useLeagueStats(), { wrapper: createWrapper() });
 
     await waitFor(() => {
       expect(result.current.loading).toBe(false);
@@ -72,64 +59,32 @@ describe('useLeagueStats', () => {
   });
 
   it('should return empty stats when loading', () => {
-    global.fetch = vi.fn(() => new Promise(() => {})) as any;
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => new Promise(() => {})),
+    );
 
-    const { result } = renderHook(() => useLeagueStats(), {
-      wrapper: createWrapper(),
-    });
+    const { result } = renderHook(() => useLeagueStats(), { wrapper: createWrapper() });
 
     expect(result.current.teamStats).toEqual([]);
     expect(result.current.loading).toBe(true);
   });
 
-  it('should calculate win percentage correctly', async () => {
-    global.fetch = vi.fn((url) => {
-      if (url === '/api/league/overview') {
-        return Promise.resolve({
-          ok: true,
-          json: () =>
-            Promise.resolve({
-              id: '123',
-              season: '2025',
-              playoff_week_start: 15,
-              rosters: [
-                {
-                  id: '1',
-                  owner: {
-                    displayName: 'Team 1',
-                    username: 'team1',
-                    metadata: { team_name: 'Team 1' },
-                  },
-                  matchups: [
-                    { week: 1, points: 100, projected: 95, result: 'W' },
-                    { week: 2, points: 90, projected: 95, result: 'L' },
-                  ],
-                },
-              ],
-            }),
-        });
-      } else if (url.includes('/api/rollups/')) {
-        return Promise.resolve({
-          ok: true,
-          json: () =>
-            Promise.resolve({
-              ok: true,
-              data: {
-                rosterWeekAggregates: [
-                  { rosterId: 1, week: 1, won: true, expectedWins: 0.7, luck: 0.3 },
-                  { rosterId: 1, week: 2, won: false, expectedWins: 0.6, luck: -0.6 },
-                ],
-                leagueWeekSummaries: [],
-              },
-            }),
-        });
-      }
-      return Promise.reject(new Error('Not found'));
-    }) as any;
+  it('matches aggregates by numeric roster id, not the overview id `${leagueId}-${rosterId}`', async () => {
+    stubRoutes(
+      leagueOverview([
+        overviewRoster(1, owner('team1', 'Team 1'), [
+          { week: 1, points: 100, matchupId: 1 },
+          { week: 2, points: 90, matchupId: 1 },
+        ]),
+      ]),
+      seasonalAggregates([
+        rosterWeek(1, 1, { won: true, expectedWins: 0.7, luck: 0.3 }),
+        rosterWeek(1, 2, { won: false, expectedWins: 0.6, luck: -0.6 }),
+      ]),
+    );
 
-    const { result } = renderHook(() => useLeagueStats(), {
-      wrapper: createWrapper(),
-    });
+    const { result } = renderHook(() => useLeagueStats(), { wrapper: createWrapper() });
 
     await waitFor(() => {
       expect(result.current.loading).toBe(false);
@@ -138,53 +93,19 @@ describe('useLeagueStats', () => {
     expect(result.current.teamStats[0].wins).toBe(1);
     expect(result.current.teamStats[0].losses).toBe(1);
     expect(result.current.teamStats[0].winPercentage).toBe(0.5);
+    expect(result.current.teamStats[0].expectedWins).toBeCloseTo(1.3);
   });
 
   it('should compute weekly averages', async () => {
-    global.fetch = vi.fn((url) => {
-      if (url === '/api/league/overview') {
-        return Promise.resolve({
-          ok: true,
-          json: () =>
-            Promise.resolve({
-              id: '123',
-              season: '2025',
-              playoff_week_start: 15,
-              rosters: [
-                {
-                  id: '1',
-                  owner: {
-                    displayName: 'Team 1',
-                    username: 'team1',
-                    metadata: { team_name: 'Team 1' },
-                  },
-                  matchups: [
-                    { week: 1, points: 100, projected: 95, result: 'W' },
-                    { week: 1, points: 90, projected: 95, result: 'L' },
-                  ],
-                },
-              ],
-            }),
-        });
-      } else if (url.includes('/api/rollups/')) {
-        return Promise.resolve({
-          ok: true,
-          json: () =>
-            Promise.resolve({
-              ok: true,
-              data: {
-                rosterWeekAggregates: [],
-                leagueWeekSummaries: [],
-              },
-            }),
-        });
-      }
-      return Promise.reject(new Error('Not found'));
-    }) as any;
+    stubRoutes(
+      leagueOverview([
+        overviewRoster(1, owner('team1', 'Team 1'), [{ week: 1, points: 100, matchupId: 1 }]),
+        overviewRoster(2, owner('team2', 'Team 2'), [{ week: 1, points: 90, matchupId: 1 }]),
+      ]),
+      seasonalAggregates([]),
+    );
 
-    const { result } = renderHook(() => useLeagueStats(), {
-      wrapper: createWrapper(),
-    });
+    const { result } = renderHook(() => useLeagueStats(), { wrapper: createWrapper() });
 
     await waitFor(() => {
       expect(result.current.loading).toBe(false);
@@ -196,43 +117,9 @@ describe('useLeagueStats', () => {
   });
 
   it('should handle missing owner metadata', async () => {
-    global.fetch = vi.fn((url) => {
-      if (url === '/api/league/overview') {
-        return Promise.resolve({
-          ok: true,
-          json: () =>
-            Promise.resolve({
-              id: '123',
-              season: '2025',
-              playoff_week_start: 15,
-              rosters: [
-                {
-                  id: '5',
-                  owner: { displayName: 'User5', username: 'user5', metadata: {} },
-                  matchups: [],
-                },
-              ],
-            }),
-        });
-      } else if (url.includes('/api/rollups/')) {
-        return Promise.resolve({
-          ok: true,
-          json: () =>
-            Promise.resolve({
-              ok: true,
-              data: {
-                rosterWeekAggregates: [],
-                leagueWeekSummaries: [],
-              },
-            }),
-        });
-      }
-      return Promise.reject(new Error('Not found'));
-    }) as any;
+    stubRoutes(leagueOverview([overviewRoster(5, owner('user5', 'User5'))]), seasonalAggregates([]));
 
-    const { result } = renderHook(() => useLeagueStats(), {
-      wrapper: createWrapper(),
-    });
+    const { result } = renderHook(() => useLeagueStats(), { wrapper: createWrapper() });
 
     await waitFor(() => {
       expect(result.current.loading).toBe(false);

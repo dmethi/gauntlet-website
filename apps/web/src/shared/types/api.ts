@@ -439,16 +439,6 @@ export type WeekRollupResponse = WeeklyRollup & {
   dataSource: string;
 };
 
-/**
- * @deprecated The week rollups route does not send `ok` or `data`; it sends
- * {@link WeekRollupResponse}. Kept until `features/stats/hooks/useWeekStats` moves over.
- */
-export interface WeekRollupsResponse<T = unknown> {
-  ok: boolean;
-  data: T[];
-  meta: unknown;
-}
-
 interface Superlative {
   category: string;
   rosterId: number;
@@ -467,16 +457,6 @@ export interface SeasonSuperlativesResponse {
   weeksAnalyzed: number;
   dbQueries: number;
   dataSource: string;
-}
-
-/**
- * @deprecated The superlatives route does not send `ok` or `data`; it sends
- * {@link SeasonSuperlativesResponse}. Kept until `features/stats/hooks/useSuperlatives` moves over.
- */
-export interface SuperlativesResponse<T = unknown> {
-  ok: boolean;
-  data: T[];
-  meta: unknown;
 }
 
 // ============================================================================
