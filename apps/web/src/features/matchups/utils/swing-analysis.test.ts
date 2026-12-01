@@ -379,7 +379,7 @@ describe('Swing Analysis Utilities', () => {
     it('returns teamA for positive win prob change', () => {
       const swing = {
         winProbChange: 0.3,
-      } as any;
+      };
 
       expect(getSwingBeneficiary(swing)).toBe('teamA');
     });
@@ -387,7 +387,7 @@ describe('Swing Analysis Utilities', () => {
     it('returns teamB for negative win prob change', () => {
       const swing = {
         winProbChange: -0.3,
-      } as any;
+      };
 
       expect(getSwingBeneficiary(swing)).toBe('teamB');
     });
@@ -395,7 +395,7 @@ describe('Swing Analysis Utilities', () => {
     it('returns teamA for zero change', () => {
       const swing = {
         winProbChange: 0,
-      } as any;
+      };
 
       expect(getSwingBeneficiary(swing)).toBe('teamB'); // 0 is not > 0
     });
@@ -408,7 +408,7 @@ describe('Swing Analysis Utilities', () => {
         scoreChangeB: 5,
         projectionChangeA: 2,
         projectionChangeB: 1,
-      } as any;
+      };
 
       expect(getSwingDriver(swing)).toBe('scoreA');
     });
@@ -419,7 +419,7 @@ describe('Swing Analysis Utilities', () => {
         scoreChangeB: 20,
         projectionChangeA: 2,
         projectionChangeB: 1,
-      } as any;
+      };
 
       expect(getSwingDriver(swing)).toBe('scoreB');
     });
@@ -430,7 +430,7 @@ describe('Swing Analysis Utilities', () => {
         scoreChangeB: 1,
         projectionChangeA: 20,
         projectionChangeB: 5,
-      } as any;
+      };
 
       expect(getSwingDriver(swing)).toBe('projectionA');
     });
@@ -441,7 +441,7 @@ describe('Swing Analysis Utilities', () => {
         scoreChangeB: 1,
         projectionChangeA: 5,
         projectionChangeB: 20,
-      } as any;
+      };
 
       expect(getSwingDriver(swing)).toBe('projectionB');
     });
@@ -452,7 +452,7 @@ describe('Swing Analysis Utilities', () => {
         scoreChangeB: 10,
         projectionChangeA: 10,
         projectionChangeB: 10,
-      } as any;
+      };
 
       expect(getSwingDriver(swing)).not.toBe('mixed'); // One will be max
     });
@@ -463,7 +463,7 @@ describe('Swing Analysis Utilities', () => {
         scoreChangeB: 5,
         projectionChangeA: 2,
         projectionChangeB: 1,
-      } as any;
+      };
 
       expect(getSwingDriver(swing)).toBe('scoreA'); // -20 has largest absolute value
     });

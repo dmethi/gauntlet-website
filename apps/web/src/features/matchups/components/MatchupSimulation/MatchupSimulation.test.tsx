@@ -3,7 +3,8 @@ import { render, screen, waitFor } from '@testing-library/react';
 import { MatchupSimulation } from './MatchupSimulation';
 
 // Mock fetch globally
-global.fetch = vi.fn();
+const fetchMock = vi.fn();
+vi.stubGlobal('fetch', fetchMock);
 
 const mockSimulationData = {
   success: true,
@@ -51,7 +52,7 @@ const mockSimulationData = {
 describe('MatchupSimulation', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    (global.fetch as ReturnType<typeof vi.fn>).mockResolvedValue({
+    fetchMock.mockResolvedValue({
       ok: true,
       json: async () => mockSimulationData,
     });
@@ -79,7 +80,7 @@ describe('MatchupSimulation', () => {
         expect(screen.getAllByText('Team Beta')).toHaveLength(3);
       });
 
-      expect(global.fetch).toHaveBeenCalledWith('/api/matchups/league-1/1/1/simulate', {
+      expect(fetchMock).toHaveBeenCalledWith('/api/matchups/league-1/1/1/simulate', {
         cache: 'no-store',
       });
     });
@@ -179,7 +180,7 @@ describe('MatchupSimulation', () => {
 
   describe('Error Handling', () => {
     it('displays error message when fetch fails', async () => {
-      (global.fetch as ReturnType<typeof vi.fn>).mockRejectedValueOnce(new Error('Network error'));
+      fetchMock.mockRejectedValueOnce(new Error('Network error'));
 
       render(<MatchupSimulation leagueId="league-1" week={1} matchupId={1} />);
 
@@ -191,7 +192,7 @@ describe('MatchupSimulation', () => {
     });
 
     it('displays error when API returns error', async () => {
-      (global.fetch as ReturnType<typeof vi.fn>).mockResolvedValueOnce({
+      fetchMock.mockResolvedValueOnce({
         ok: false,
         status: 500,
       });
@@ -215,7 +216,7 @@ describe('MatchupSimulation', () => {
         },
       };
 
-      (global.fetch as ReturnType<typeof vi.fn>).mockResolvedValueOnce({
+      fetchMock.mockResolvedValueOnce({
         ok: true,
         json: async () => zeroWinData,
       });
@@ -243,7 +244,7 @@ describe('MatchupSimulation', () => {
         },
       };
 
-      (global.fetch as ReturnType<typeof vi.fn>).mockResolvedValueOnce({
+      fetchMock.mockResolvedValueOnce({
         ok: true,
         json: async () => evenData,
       });

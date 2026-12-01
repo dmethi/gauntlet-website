@@ -160,6 +160,12 @@ export interface SimulationData {
   generatedAt?: string;
   modelSource?: string;
   modelVersion?: string;
+  nflGameContext?: {
+    averageGameProgress: number;
+    averageMinutesRemaining: number;
+    totalNflGames: number;
+    gameStates: Array<{ team: string; state: string; gameDescription?: string }>;
+  };
 }
 
 // ============================================================================

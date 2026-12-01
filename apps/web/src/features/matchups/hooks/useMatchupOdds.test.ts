@@ -32,14 +32,16 @@ const mockOddsData: MatchupOddsData = {
   },
 };
 
+const fetchMock = vi.fn();
+
 describe('useMatchupOdds', () => {
   beforeEach(() => {
-    global.fetch = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
     vi.clearAllMocks();
   });
 
   it('starts in loading state', () => {
-    (global.fetch as any).mockResolvedValue({
+    fetchMock.mockResolvedValue({
       ok: true,
       json: async () => ({ success: true, simulation: mockOddsData }),
     });
@@ -58,7 +60,7 @@ describe('useMatchupOdds', () => {
   });
 
   it('fetches and returns odds data successfully', async () => {
-    (global.fetch as any).mockResolvedValue({
+    fetchMock.mockResolvedValue({
       ok: true,
       json: async () => ({ success: true, simulation: mockOddsData }),
     });
@@ -77,13 +79,13 @@ describe('useMatchupOdds', () => {
 
     expect(result.current.oddsData).toEqual(mockOddsData);
     expect(result.current.error).toBeNull();
-    expect(global.fetch).toHaveBeenCalledWith('/api/matchups/12345/5/1/simulate', {
+    expect(fetchMock).toHaveBeenCalledWith('/api/matchups/12345/5/1/simulate', {
       cache: 'no-store',
     });
   });
 
   it('handles 404 gracefully without error', async () => {
-    (global.fetch as any).mockResolvedValue({
+    fetchMock.mockResolvedValue({
       ok: false,
       status: 404,
     });
@@ -105,7 +107,7 @@ describe('useMatchupOdds', () => {
   });
 
   it('handles unsuccessful response gracefully', async () => {
-    (global.fetch as any).mockResolvedValue({
+    fetchMock.mockResolvedValue({
       ok: true,
       json: async () => ({ success: false }),
     });
@@ -127,7 +129,7 @@ describe('useMatchupOdds', () => {
   });
 
   it('handles fetch errors', async () => {
-    (global.fetch as any).mockRejectedValue(new Error('Network error'));
+    fetchMock.mockRejectedValue(new Error('Network error'));
 
     const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
 
@@ -151,7 +153,7 @@ describe('useMatchupOdds', () => {
   });
 
   it('handles non-404 HTTP errors', async () => {
-    (global.fetch as any).mockResolvedValue({
+    fetchMock.mockResolvedValue({
       ok: false,
       status: 500,
     });
@@ -178,7 +180,7 @@ describe('useMatchupOdds', () => {
   });
 
   it('refetches when parameters change', async () => {
-    (global.fetch as any).mockResolvedValue({
+    fetchMock.mockResolvedValue({
       ok: true,
       json: async () => ({ success: true, simulation: mockOddsData }),
     });
@@ -188,15 +190,15 @@ describe('useMatchupOdds', () => {
     });
 
     await waitFor(() => {
-      expect(global.fetch).toHaveBeenCalledTimes(1);
+      expect(fetchMock).toHaveBeenCalledTimes(1);
     });
 
     // Change parameters
     rerender({ leagueId: '12345', week: 6, matchupId: 1 });
 
     await waitFor(() => {
-      expect(global.fetch).toHaveBeenCalledTimes(2);
-      expect(global.fetch).toHaveBeenLastCalledWith('/api/matchups/12345/6/1/simulate', {
+      expect(fetchMock).toHaveBeenCalledTimes(2);
+      expect(fetchMock).toHaveBeenLastCalledWith('/api/matchups/12345/6/1/simulate', {
         cache: 'no-store',
       });
     });

@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import { timeSeriesResponseSchema } from '../api-schemas';
 
 /**
  * Time series data point for win probability and score over time charts
@@ -70,7 +71,7 @@ export const useMatchupTimeSeries = (
         throw new Error(`Failed to fetch time series: ${res.statusText}`);
       }
 
-      return res.json();
+      return timeSeriesResponseSchema.parse(await res.json());
     },
     staleTime: 60 * 1000,
     refetchInterval: options.historical ? false : 2 * 60 * 1000,

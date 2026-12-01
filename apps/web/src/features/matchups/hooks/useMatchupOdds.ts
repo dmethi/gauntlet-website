@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { MatchupOddsData } from '../types';
+import { matchupOddsDataSchema, simulateResponseSchema } from '../api-schemas';
 
 export interface UseMatchupOddsOptions {
   readonly leagueId: string;
@@ -53,7 +54,7 @@ export const useMatchupOdds = (options: UseMatchupOddsOptions): UseMatchupOddsRe
           throw new Error(`Failed to fetch odds`);
         }
 
-        const data = await response.json();
+        const data = simulateResponseSchema.parse(await response.json());
 
         if (!data.success) {
           // Gracefully handle absence of simulation data
@@ -61,7 +62,7 @@ export const useMatchupOdds = (options: UseMatchupOddsOptions): UseMatchupOddsRe
           return;
         }
 
-        setOddsData(data.simulation);
+        setOddsData(matchupOddsDataSchema.parse(data.simulation));
       } catch (error_) {
         setError('Failed to load odds');
         console.error('Odds preview error:', error_);
