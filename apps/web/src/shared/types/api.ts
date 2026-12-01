@@ -899,7 +899,7 @@ export interface PlayerStatsResponse {
 // Stats and analysis
 // ============================================================================
 
-const positionBreakdownSchema = z.object({
+const positionBreakdownSchema = z.looseObject({
   decisionRate: z.number(),
   efficiencyRate: z.number(),
   decisionsCount: z.number(),
@@ -908,13 +908,13 @@ const positionBreakdownSchema = z.object({
   pointsLostVsMedian: z.number(),
 });
 
-const decisionPlayerSchema = z.object({
+const decisionPlayerSchema = z.looseObject({
   playerId: z.string(),
   projectedPoints: z.number(),
   actualPoints: z.number(),
 });
 
-const decisionDetailSchema = z.object({
+const decisionDetailSchema = z.looseObject({
   managerId: z.string(),
   managerName: z.string(),
   leagueId: z.string(),
@@ -936,8 +936,13 @@ const decisionDetailSchema = z.object({
   actualOutcome: z.number().optional(),
 });
 
-/** A start/sit analysis, as `analyzeStartSitEfficiency` returns it and the analysis script caches it. */
-export const startSitDataSchema = z.object({
+/**
+ * A start/sit analysis, as `analyzeStartSitEfficiency` returns it and the
+ * analysis script caches it. The analysis sends more than `StartSitData`
+ * declares (e.g. each decision's `rawProjection`, `rawStats` and
+ * `riskyAlternatives`); every object is loose so those pass through.
+ */
+export const startSitDataSchema = z.looseObject({
   configuration: z
     .object({
       projectionThreshold: z.number(),
@@ -948,7 +953,7 @@ export const startSitDataSchema = z.object({
     })
     .optional(),
   managerEfficiencies: z.array(
-    z.object({
+    z.looseObject({
       managerId: z.string(),
       managerName: z.string(),
       leagueId: z.string(),
@@ -964,19 +969,19 @@ export const startSitDataSchema = z.object({
   bestRiskyDecisions: z.array(decisionDetailSchema),
   rosterContext: z
     .array(
-      z.object({
+      z.looseObject({
         managerId: z.string(),
         managerName: z.string(),
         leagueId: z.string(),
         week: z.number(),
-        startingLineup: z.array(z.object({ position: z.string(), player: z.unknown(), pointsScored: z.number() })),
+        startingLineup: z.array(z.looseObject({ position: z.string(), player: z.unknown(), pointsScored: z.number() })),
         benchPlayers: z.array(z.unknown()),
         waiverAlternatives: z.array(z.unknown()),
         decisions: z.array(z.unknown()),
       }),
     )
     .optional(),
-  leagueStats: z.object({
+  leagueStats: z.looseObject({
     totalDecisions: z.number(),
     avgWeightedScore: z.number(),
     avgPointsImpact: z.number(),
