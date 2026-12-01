@@ -15,7 +15,7 @@ import type {
 type LeagueDataInput = z.input<typeof leagueDataSchema>;
 type OverviewRosterInput = LeagueDataInput['rosters'][number];
 
-export const LEAGUE_ID = 'league-1';
+const LEAGUE_ID = 'league-1';
 
 export const overviewRoster = (
   rosterId: number,
