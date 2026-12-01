@@ -3,9 +3,7 @@ import { RidgePlot } from '@/app/stats/components/RidgePlot';
 import type { TrendsViewProps } from '@/features/stats';
 import { buildTeamRidgePlot } from './utils';
 
-export const TeamScoringDistribution = ({
-  allTeamEntries,
-}: Pick<TrendsViewProps, 'allTeamEntries'>) => {
+export const TeamScoringDistribution = ({ allTeamEntries }: Pick<TrendsViewProps, 'allTeamEntries'>) => {
   const { chartData, domain } = buildTeamRidgePlot(allTeamEntries);
 
   return (
@@ -13,8 +11,8 @@ export const TeamScoringDistribution = ({
       <CardHeader>
         <CardTitle>Team Scoring Distribution Analysis</CardTitle>
         <CardDescription>
-          Ridge plots showing each team&apos;s scoring distribution shape. Narrow ridges =
-          consistent, wide ridges = volatile.
+          Ridge plots showing each team&apos;s scoring distribution shape. Narrow ridges = consistent, wide ridges =
+          volatile.
         </CardDescription>
       </CardHeader>
       <CardContent>
@@ -25,16 +23,13 @@ export const TeamScoringDistribution = ({
           <h4 className="font-semibold mb-2">Reading Team Ridge Plots</h4>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-muted-foreground">
             <div>
-              <span className="font-semibold">Narrow ridge:</span> Tall, thin curve = consistent
-              scoring.
+              <span className="font-semibold">Narrow ridge:</span> Tall, thin curve = consistent scoring.
             </div>
             <div>
-              <span className="font-semibold">Wide ridge:</span> Flat, spread curve = volatile
-              performance.
+              <span className="font-semibold">Wide ridge:</span> Flat, spread curve = volatile performance.
             </div>
             <div>
-              <span className="font-semibold">Median line:</span> Dashed vertical line shows typical
-              output.
+              <span className="font-semibold">Median line:</span> Dashed vertical line shows typical output.
             </div>
           </div>
         </div>

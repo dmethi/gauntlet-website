@@ -127,12 +127,7 @@ Return a JSON object:
  * @param matchupId - Matchup ID within the league
  * @param data - All prefetched matchup data
  */
-export const buildMatchupNarrativePrompt = (
-  leagueId: string,
-  week: number,
-  matchupId: number,
-  data: any, // eslint-disable-line @typescript-eslint/no-explicit-any
-): string => {
+export const buildMatchupNarrativePrompt = (leagueId: string, week: number, matchupId: number, data: any): string => {
   return `${MATCHUP_NARRATIVE_PROMPT}
 
 ## Matchup Data for Week ${week}, Matchup ${matchupId}

@@ -15,11 +15,8 @@ export const GET = async (request: Request) => {
 
     // Fetch rosters and users for each league
     const leaguesWithDetails = await Promise.all(
-      leagues.map(async league => {
-        const [rosters, users] = await Promise.all([
-          getRostersByLeague(league.id),
-          getUsersByLeague(league.id),
-        ]);
+      leagues.map(async (league) => {
+        const [rosters, users] = await Promise.all([getRostersByLeague(league.id), getUsersByLeague(league.id)]);
 
         // Map users to rosters
         const usersMap = new Map(users.map((u: any) => [u.id, u]));

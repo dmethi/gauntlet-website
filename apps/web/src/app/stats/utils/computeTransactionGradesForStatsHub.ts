@@ -1,9 +1,44 @@
-import { Facts } from '@/features/transactions/utils';
+import type { Facts } from '@/features/transactions/utils';
 import { debugLog } from '@/lib/debug-log';
 import { playoffWeight } from '@/shared/utils/calculations';
-import { TeamInfo } from '../types';
-import { GradeTxn } from '../types';
-import { RawTxn } from '../types';
+import type { TeamInfo } from '../types';
+import type { GradeTxn } from '../types';
+import type { RawTxn } from '../types';
+
+// Date to NFL week mapping (2025 season)
+// Returns the FIRST WEEK where an added player can contribute points
+// Rule: Transactions ON/AFTER Tuesday exclude that week (games already finished Monday)
+const getTransactionWeek = (iso: string): number => {
+  const transactionDate = new Date(iso);
+
+  // 2025 NFL Season: Week 1 starts Thursday Sept 5, 2025
+  // Tuesday boundaries: When previous week's games are complete
+  const SEASON_START = new Date('2025-09-05T00:00:00-04:00');
+  const TUESDAY_SEPT_9 = new Date('2025-09-09T00:00:00-04:00'); // Week 2 starts
+
+  if (transactionDate < SEASON_START) {
+    return 0; // Preseason
+  }
+
+  if (transactionDate < TUESDAY_SEPT_9) {
+    return 1; // Before Sept 9 Tuesday → include Week 1
+  }
+
+  // Calculate weeks from first Tuesday boundary
+  // Each week period = 7 days (Tuesday to Tuesday)
+  const MS_PER_WEEK = 7 * 24 * 60 * 60 * 1000;
+  const msSinceFirstTuesday = transactionDate.getTime() - TUESDAY_SEPT_9.getTime();
+  const weeksSinceFirstBoundary = Math.floor(msSinceFirstTuesday / MS_PER_WEEK);
+
+  // Transaction on/after Tuesday → start counting from NEXT week
+  // Sept 9-15: Week 2 (skip Week 1, which ended Sept 8)
+  // Sept 16-22: Week 3 (skip Week 2, which ended Sept 15)
+  // Sept 23-29: Week 4 (skip Week 3, which ended Sept 22)
+  const week = 2 + weeksSinceFirstBoundary;
+
+  // Cap at 18 (regular season end)
+  return Math.min(18, week);
+};
 
 export const computeTransactionGradesForStatsHub = async (
   transactions: RawTxn[],
@@ -22,11 +57,11 @@ export const computeTransactionGradesForStatsHub = async (
 
   // Build player info lookup
   const idToPlayer = new Map<string, { name: string; position: string }>();
-  transactions.forEach(t => {
-    [t.adds, t.drops].forEach(group => {
+  transactions.forEach((t) => {
+    [t.adds, t.drops].forEach((group) => {
       if (group && Array.isArray(group)) {
-        group.forEach(item => {
-          item.players?.forEach(p => {
+        group.forEach((item) => {
+          item.players?.forEach((p) => {
             idToPlayer.set(p.id, { name: p.fullName || p.id, position: p.position || 'UNK' });
           });
         });
@@ -39,7 +74,7 @@ export const computeTransactionGradesForStatsHub = async (
   const LEAGUE_FAAB_BUDGET = 200; // Standard FAAB budget for this league
 
   // Use dynamic weeks from facts instead of hardcoding
-  const completedWeeks = facts.weeks.filter(w => w <= currentNflWeek);
+  const completedWeeks = facts.weeks.filter((w) => w <= currentNflWeek);
   debugLog(
     `[Transaction Grading] Processing weeks: ${completedWeeks.join(', ')} (current NFL week: ${currentNflWeek})`,
   );
@@ -52,48 +87,11 @@ export const computeTransactionGradesForStatsHub = async (
     // Copy replacement levels from facts (stored as ${week}:ALL_STARTERS)
     for (const [key, value] of facts.replacementByWeekPos.entries()) {
       replacementLevels.set(key, value);
-      debugLog(
-        `[Replacement Levels] Week ${key.split(':')[0]}: ${value.toFixed(2)} pts (median of all starters)`,
-      );
+      debugLog(`[Replacement Levels] Week ${key.split(':')[0]}: ${value.toFixed(2)} pts (median of all starters)`);
     }
   }
 
   debugLog(`[Replacement Levels] Loaded ${replacementLevels.size} week-level replacement values`);
-
-  // Date to NFL week mapping (2025 season)
-  // Returns the FIRST WEEK where an added player can contribute points
-  // Rule: Transactions ON/AFTER Tuesday exclude that week (games already finished Monday)
-  const getTransactionWeek = (iso: string): number => {
-    const transactionDate = new Date(iso);
-
-    // 2025 NFL Season: Week 1 starts Thursday Sept 5, 2025
-    // Tuesday boundaries: When previous week's games are complete
-    const SEASON_START = new Date('2025-09-05T00:00:00-04:00');
-    const TUESDAY_SEPT_9 = new Date('2025-09-09T00:00:00-04:00'); // Week 2 starts
-
-    if (transactionDate < SEASON_START) {
-      return 0; // Preseason
-    }
-
-    if (transactionDate < TUESDAY_SEPT_9) {
-      return 1; // Before Sept 9 Tuesday → include Week 1
-    }
-
-    // Calculate weeks from first Tuesday boundary
-    // Each week period = 7 days (Tuesday to Tuesday)
-    const MS_PER_WEEK = 7 * 24 * 60 * 60 * 1000;
-    const msSinceFirstTuesday = transactionDate.getTime() - TUESDAY_SEPT_9.getTime();
-    const weeksSinceFirstBoundary = Math.floor(msSinceFirstTuesday / MS_PER_WEEK);
-
-    // Transaction on/after Tuesday → start counting from NEXT week
-    // Sept 9-15: Week 2 (skip Week 1, which ended Sept 8)
-    // Sept 16-22: Week 3 (skip Week 2, which ended Sept 15)
-    // Sept 23-29: Week 4 (skip Week 3, which ended Sept 22)
-    const week = 2 + weeksSinceFirstBoundary;
-
-    // Cap at 18 (regular season end)
-    return Math.min(18, week);
-  };
 
   // Helper to calculate VORP for a player in a specific week
   const calculateVORP = (playerId: string, week: number): number => {
@@ -123,21 +121,19 @@ export const computeTransactionGradesForStatsHub = async (
     const addPairs: Array<{ rosterId: number; playerId: string }> = [];
     if (t.adds && Array.isArray(t.adds)) {
       t.adds
-        .filter(a => a.rosterId === rosterId) // Only adds for this specific roster
-        .forEach(a => a.players?.forEach(p => addPairs.push({ rosterId, playerId: p.id })));
+        .filter((a) => a.rosterId === rosterId) // Only adds for this specific roster
+        .forEach((a) => a.players?.forEach((p) => addPairs.push({ rosterId, playerId: p.id })));
     }
 
     // For THIS roster, get their specific drops (what they gave up in the trade)
     const dropPairs: Array<{ rosterId: number; playerId: string }> = [];
     if (t.drops && Array.isArray(t.drops)) {
       t.drops
-        .filter(d => d.rosterId === rosterId) // Only drops for this specific roster
-        .forEach(d => d.players?.forEach(p => dropPairs.push({ rosterId, playerId: p.id })));
+        .filter((d) => d.rosterId === rosterId) // Only drops for this specific roster
+        .forEach((d) => d.players?.forEach((p) => dropPairs.push({ rosterId, playerId: p.id })));
     }
 
-    debugLog(
-      `[Trade Split] Roster ${rosterId}: +${addPairs.length} adds, -${dropPairs.length} drops`,
-    );
+    debugLog(`[Trade Split] Roster ${rosterId}: +${addPairs.length} adds, -${dropPairs.length} drops`);
 
     // Process added players (same logic as before)
     for (const { rosterId: rId, playerId } of addPairs) {
@@ -162,9 +158,7 @@ export const computeTransactionGradesForStatsHub = async (
         const points = f.playerWeekPoints.get(`${week}:${playerId}`) || 0;
         const started = starters?.has(playerId) || false;
 
-        debugLog(
-          `[Add Debug] ${playerInfo?.name} W${week}: ${points}pts, started=${started} by roster ${rId}`,
-        );
+        debugLog(`[Add Debug] ${playerInfo?.name} W${week}: ${points}pts, started=${started} by roster ${rId}`);
 
         const vorp = calculateVORP(playerId, week);
         const replacementLevel = replacementLevels.get(`${week}:ALL_STARTERS`) || 0;
@@ -219,9 +213,7 @@ export const computeTransactionGradesForStatsHub = async (
 
       for (const week of completedWeeks) {
         if (week < startWeek) {
-          debugLog(
-            `[Drop Debug] ${playerInfo?.name} W${week}: SKIPPED (before transaction week ${startWeek})`,
-          );
+          debugLog(`[Drop Debug] ${playerInfo?.name} W${week}: SKIPPED (before transaction week ${startWeek})`);
           continue;
         }
 
@@ -316,33 +308,26 @@ export const computeTransactionGradesForStatsHub = async (
   };
 
   // Process each completed transaction
-  const validTransactions = transactions.filter(t => t.status === 'complete');
+  const validTransactions = transactions.filter((t) => t.status === 'complete');
 
-  debugLog(
-    `[Transaction Processing] Starting to process ${validTransactions.length} completed transactions`,
-  );
-  debugLog(
-    `[Transaction Processing] League: ${leagueName}, Weeks available: ${completedWeeks.join(', ')}`,
-  );
+  debugLog(`[Transaction Processing] Starting to process ${validTransactions.length} completed transactions`);
+  debugLog(`[Transaction Processing] League: ${leagueName}, Weeks available: ${completedWeeks.join(', ')}`);
 
   for (const t of validTransactions) {
     // Parse transaction date - API now returns proper Sleeper dates
-    const createdAt =
-      typeof t.createdAt === 'string' ? t.createdAt : new Date(t.createdAt).toISOString();
+    const createdAt = typeof t.createdAt === 'string' ? t.createdAt : new Date(t.createdAt).toISOString();
     const transactionWeek = getTransactionWeek(createdAt);
 
     // Extract FAAB cost from transaction settings
     const faabCost = t.settings?.waiver_bid || 0; // Default to 0 for free agents/trades
 
     // Debug transaction details
-    const addPlayers = t.adds?.flatMap(a => a.players?.map(p => p.fullName || p.id) || []) || [];
-    const dropPlayers = t.drops?.flatMap(d => d.players?.map(p => p.fullName || p.id) || []) || [];
+    const addPlayers = t.adds?.flatMap((a) => a.players?.map((p) => p.fullName || p.id) || []) || [];
+    const dropPlayers = t.drops?.flatMap((d) => d.players?.map((p) => p.fullName || p.id) || []) || [];
     const rosterIds = t.rosterIds || [];
 
     debugLog(`[Transaction ${t.id}] Type: ${t.type}, Week: ${transactionWeek}, Date: ${createdAt}`);
-    debugLog(
-      `  └─ Rosters: ${rosterIds.join(', ')}, Adds: ${addPlayers.length}, Drops: ${dropPlayers.length}`,
-    );
+    debugLog(`  └─ Rosters: ${rosterIds.join(', ')}, Adds: ${addPlayers.length}, Drops: ${dropPlayers.length}`);
     if (addPlayers.length > 0) debugLog(`  └─ Added: ${addPlayers.join(', ')}`);
     if (dropPlayers.length > 0) debugLog(`  └─ Dropped: ${dropPlayers.join(', ')}`);
     debugLog(`  └─ FAAB: $${faabCost}`);
@@ -350,16 +335,14 @@ export const computeTransactionGradesForStatsHub = async (
     // Start counting from Week 1 for preseason transactions, otherwise from transaction week
     const startWeek = Math.max(transactionWeek, 1);
 
-    debugLog(
-      `[Transaction Debug] ID ${t.id}: Date ${createdAt}, Week ${transactionWeek}, Start Week ${startWeek}`,
-    );
+    debugLog(`[Transaction Debug] ID ${t.id}: Date ${createdAt}, Week ${transactionWeek}, Start Week ${startWeek}`);
 
     // 🔄 TRADE PROCESSING: Create separate transactions for each owner in a trade
     if (t.type === 'trade') {
       // Identify all unique roster IDs involved in this trade
       const uniqueRosterIds = new Set([
-        ...(t.adds?.map(a => a.rosterId) || []),
-        ...(t.drops?.map(d => d.rosterId) || []),
+        ...(t.adds?.map((a) => a.rosterId) || []),
+        ...(t.drops?.map((d) => d.rosterId) || []),
       ]);
 
       debugLog(`[Trade Split] Transaction ${t.id}: ${uniqueRosterIds.size} owners involved`);

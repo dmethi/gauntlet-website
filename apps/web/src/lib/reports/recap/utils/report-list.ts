@@ -5,8 +5,8 @@
  * Used by the API route to provide report listings for the frontend.
  */
 
-import { promises as fs } from 'fs';
-import path from 'path';
+import { promises as fs } from 'node:fs';
+import path from 'node:path';
 
 export interface ReportListItem {
   title: string;
@@ -21,7 +21,7 @@ export interface ReportListItem {
   description?: string;
 }
 
-export interface ReportMetadata {
+interface ReportMetadata {
   week: number;
   season: number;
   generatedAt: string;
@@ -53,8 +53,8 @@ export const getAvailableReports = async (): Promise<ReportListItem[]> => {
     // Get all year directories
     const entries = await fs.readdir(reportsDir, { withFileTypes: true });
     const yearDirs = entries
-      .filter(entry => entry.isDirectory() && /^\d{4}$/.test(entry.name))
-      .map(entry => entry.name);
+      .filter((entry) => entry.isDirectory() && /^\d{4}$/.test(entry.name))
+      .map((entry) => entry.name);
 
     // Scan each year directory for report files
     for (const year of yearDirs) {
@@ -66,12 +66,12 @@ export const getAvailableReports = async (): Promise<ReportListItem[]> => {
         const match = file.match(/^week-(\d+)\.json$/);
         if (!match) continue;
 
-        const weekNum = parseInt(match[1], 10);
+        const weekNum = Number.parseInt(match[1], 10);
         const filePath = path.join(yearPath, file);
 
         try {
           // Read and parse report metadata
-          const data = await fs.readFile(filePath, 'utf-8');
+          const data = await fs.readFile(filePath, 'utf8');
           const report = JSON.parse(data);
           const metadata: ReportMetadata = report.metadata;
 
@@ -82,8 +82,8 @@ export const getAvailableReports = async (): Promise<ReportListItem[]> => {
             // Extract first sentence or first 100 chars
             const firstSentence = narrative.match(/^[^.!?]+[.!?]/)?.[0];
             description = firstSentence
-              ? firstSentence.trim().substring(0, 120) + (firstSentence.length > 120 ? '...' : '')
-              : narrative.substring(0, 120) + '...';
+              ? firstSentence.trim().slice(0, 120) + (firstSentence.length > 120 ? '...' : '')
+              : narrative.slice(0, 120) + '...';
           }
 
           // Build tags based on report content
@@ -110,7 +110,7 @@ export const getAvailableReports = async (): Promise<ReportListItem[]> => {
             href: `/competition/reports/${year}/week-${weekNum}`,
             date: metadata.generatedAt,
             week: weekNum,
-            season: parseInt(year, 10),
+            season: Number.parseInt(year, 10),
             tags,
             status: metadata.status,
             generationTime: metadata.generationTime,
@@ -147,17 +147,6 @@ export const getLatestReports = async (count: number = 5): Promise<ReportListIte
 };
 
 /**
- * Gets reports for a specific season
- *
- * @param season - Season year (e.g., 2025)
- * @returns Array of report list items for that season
- */
-export const getSeasonReports = async (season: number): Promise<ReportListItem[]> => {
-  const allReports = await getAvailableReports();
-  return allReports.filter(report => report.season === season);
-};
-
-/**
  * Checks if a report exists for a given week and season
  *
  * @param season - Season year
@@ -165,12 +154,7 @@ export const getSeasonReports = async (season: number): Promise<ReportListItem[]
  * @returns True if report exists
  */
 export const reportExists = async (season: number, week: number): Promise<boolean> => {
-  const filePath = path.join(
-    process.cwd(),
-    'data/reports/recap',
-    season.toString(),
-    `week-${week}.json`,
-  );
+  const filePath = path.join(process.cwd(), 'data/reports/recap', season.toString(), `week-${week}.json`);
 
   try {
     await fs.access(filePath);

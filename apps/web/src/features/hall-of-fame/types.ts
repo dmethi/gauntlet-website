@@ -7,6 +7,30 @@
 // Core Record Types
 // ============================================================================
 
+interface HallOfFameContextTeam {
+  managerName: string;
+  name: string;
+  id: number;
+  points: number;
+}
+
+interface HallOfFameContextOpponent {
+  managerName: string | undefined;
+  name: string | undefined;
+  id: number | undefined;
+  points: number | undefined;
+}
+
+interface HallOfFameContextData {
+  points?: number;
+  opponentPoints?: number;
+  projectedPoints?: number;
+  won?: boolean;
+  matchupId?: number;
+  isMatchupRecord?: boolean;
+  bothTeams?: { teamA: HallOfFameContextTeam; teamB: HallOfFameContextOpponent };
+}
+
 export interface HallOfFameRecord {
   category: string;
   categoryDisplay: string;
@@ -22,7 +46,7 @@ export interface HallOfFameRecord {
   opponent?: string;
   opponentManagerName?: string;
   opponentId?: number;
-  contextData?: Record<string, any>;
+  contextData?: HallOfFameContextData;
   scope?: 'weekly' | 'rolling' | 'seasonal' | 'playoff' | 'alltime';
 }
 
@@ -60,78 +84,4 @@ export interface ProcessedMatchup {
   matchupId?: number;
   isPlayoff?: boolean;
   custom_points?: number; // For optimal lineup calculations
-}
-
-// ============================================================================
-// Display & UI Types
-// ============================================================================
-
-export interface HallOfFameEntry {
-  category: string;
-  description?: string;
-  player: string;
-  team: string;
-  value: string;
-  isNewThisWeek: boolean;
-}
-
-export interface HallOfFameSection {
-  title: string;
-  description: string;
-  records: HallOfFameRecord[];
-}
-
-export interface SeasonalRecord {
-  rank: number;
-  managerName: string;
-  teamName: string;
-  value: number;
-  formattedValue: string;
-  season: string;
-  context?: string;
-}
-
-export interface WeeklyHighlight {
-  week: number;
-  category: string;
-  record: HallOfFameRecord;
-  isNewRecord: boolean;
-}
-
-// ============================================================================
-// Aggregation Types
-// ============================================================================
-
-export interface CategoryGroup {
-  groupName: string;
-  categories: HallOfFameCategory[];
-}
-
-export interface RecordsByCategory {
-  categoryId: string;
-  categoryName: string;
-  records: HallOfFameRecord[];
-  topRecord: HallOfFameRecord;
-  bottomRecord?: HallOfFameRecord; // For 'both' type categories
-}
-
-export interface LeaderboardData {
-  season: string;
-  week?: number;
-  categories: RecordsByCategory[];
-  lastUpdated: string;
-}
-
-// ============================================================================
-// Calculation Options
-// ============================================================================
-
-export interface HallOfFameOptions {
-  includeWeekly?: boolean;
-  includeSeasonal?: boolean;
-  includePlayoffs?: boolean;
-  includeAllTime?: boolean;
-  minWeek?: number;
-  maxWeek?: number;
-  categories?: string[]; // Filter to specific category IDs
 }

@@ -3,38 +3,64 @@
  */
 
 import { useQuery } from '@tanstack/react-query';
-import {
-  calculatePositionalScoring,
-  calculateTeamStats,
-  calculationCache,
-  PositionalScoring,
-  TeamSeasonStats,
-} from '@/shared/utils/calculations';
-import { CACHE_DURATIONS, CURRENT_SEASON } from '@/lib/constants';
+import type { TeamSeasonStats } from '@/shared/utils/calculations';
+import { calculateTeamStats } from '@/shared/utils/calculations';
+import { CACHE_DURATIONS } from '@/lib/constants';
 import { getCurrentLeagues } from '@/config/leagues';
 import { createBrowserStatsClient } from '@/lib/sleeper/browser-client';
 import { resolveCompletedWeeks } from '@/shared/utils/season-weeks';
-import type { SleeperMatchup, SleeperPlayer } from '@gauntlet/types';
+import type { SleeperMatchup } from '@gauntlet/types';
 
 const sleeperClient = createBrowserStatsClient();
 
 const DEFAULT_LEAGUE_ID = getCurrentLeagues()[0]?.id ?? '';
 
+interface WeeklyAverage {
+  week: number;
+  averagePoints: number;
+  highScore: number;
+  lowScore: number;
+  totalGames: number;
+}
+
+/**
+ * Typed in-memory cache with a max age (one week by default).
+ */
+const createCalculationCache = <T>() => {
+  const entries = new Map<string, { data: T; timestamp: number }>();
+
+  return {
+    get(key: string, maxAge: number = CACHE_DURATIONS.ONE_WEEK): T | null {
+      const cached = entries.get(key);
+      if (!cached) return null;
+      if (Date.now() - cached.timestamp > maxAge) {
+        entries.delete(key);
+        return null;
+      }
+      return cached.data;
+    },
+    set(key: string, data: T): void {
+      entries.set(key, { data, timestamp: Date.now() });
+    },
+  };
+};
+
+const teamStatsCache = createCalculationCache<TeamSeasonStats[]>();
+
+const weeklyAveragesCache = createCalculationCache<WeeklyAverage[]>();
+
 /**
  * Get all matchups for a season
  */
-const getAllMatchups = async (
-  leagueId: string,
-  weeks: number,
-): Promise<Map<number, SleeperMatchup[]>> => {
+const getAllMatchups = async (leagueId: string, weeks: number): Promise<Map<number, SleeperMatchup[]>> => {
   const matchupsByWeek = new Map<number, SleeperMatchup[]>();
 
   // Fetch all weeks in parallel
   const promises = Array.from({ length: weeks }, (_, i) => i + 1).map(
-    week =>
+    (week) =>
       sleeperClient
         .fetchMatchups(leagueId, week)
-        .then(matchups => ({ week, matchups }))
+        .then((matchups) => ({ week, matchups }))
         .catch(() => ({ week, matchups: [] })), // Handle weeks that haven't happened yet
   );
 
@@ -60,7 +86,7 @@ export const useClientTeamStats = (leagueId?: string) => {
     queryFn: async (): Promise<TeamSeasonStats[]> => {
       // Check cache first
       const cacheKey = `team-stats-${effectiveLeagueId}`;
-      const cached = calculationCache.get(cacheKey);
+      const cached = teamStatsCache.get(cacheKey);
       if (cached) return cached;
 
       // Fetch all necessary data from Sleeper
@@ -83,54 +109,10 @@ export const useClientTeamStats = (leagueId?: string) => {
       const teamStats = calculateTeamStats(rosters, matchupsByWeek, users);
 
       // Cache the results
-      calculationCache.set(cacheKey, teamStats);
+      teamStatsCache.set(cacheKey, teamStats);
 
       return teamStats;
     },
-    staleTime: CACHE_DURATIONS.ONE_HOUR,
-    gcTime: CACHE_DURATIONS.ONE_WEEK,
-  });
-};
-
-/**
- * Hook to get positional scoring for a specific team
- */
-export const useClientPositionalScoring = (
-  leagueId: string | undefined,
-  rosterId: number | undefined,
-) => {
-  return useQuery({
-    queryKey: ['client-positional-scoring', leagueId, rosterId],
-    queryFn: async (): Promise<PositionalScoring[]> => {
-      if (!leagueId || !rosterId) throw new Error('Missing required parameters');
-
-      // Check cache
-      const cacheKey = `positional-${leagueId}-${rosterId}`;
-      const cached = calculationCache.get(cacheKey);
-      if (cached) return cached;
-
-      // Get current week
-      const nflState = await sleeperClient.fetchNFLState();
-      const currentWeek = Math.min(nflState.week, 14);
-
-      // Get matchups and players
-      const [matchupsByWeek, players] = await Promise.all([
-        getAllMatchups(leagueId, currentWeek),
-        sleeperClient.fetchAllPlayers(),
-      ]);
-
-      // Convert players to Map
-      const playerMap = new Map(Object.entries(players)) as Map<string, SleeperPlayer>;
-
-      // Calculate positional scoring
-      const positionalScoring = calculatePositionalScoring(matchupsByWeek, playerMap, rosterId);
-
-      // Cache results
-      calculationCache.set(cacheKey, positionalScoring);
-
-      return positionalScoring;
-    },
-    enabled: !!leagueId && !!rosterId,
     staleTime: CACHE_DURATIONS.ONE_HOUR,
     gcTime: CACHE_DURATIONS.ONE_WEEK,
   });
@@ -144,10 +126,10 @@ export const useClientWeeklyAverages = (leagueId?: string) => {
 
   return useQuery({
     queryKey: ['client-weekly-averages', effectiveLeagueId],
-    queryFn: async () => {
+    queryFn: async (): Promise<WeeklyAverage[]> => {
       // Check cache
       const cacheKey = `weekly-avg-${effectiveLeagueId}`;
-      const cached = calculationCache.get(cacheKey);
+      const cached = weeklyAveragesCache.get(cacheKey);
       if (cached) return cached;
 
       // Get current week
@@ -162,7 +144,7 @@ export const useClientWeeklyAverages = (leagueId?: string) => {
 
       // Calculate weekly averages
       const weeklyAverages = Array.from(matchupsByWeek.entries()).map(([week, matchups]) => {
-        const scores = matchups.map(m => m.points || 0);
+        const scores = matchups.map((m) => m.points || 0);
         const total = scores.reduce((sum, score) => sum + score, 0);
         const average = scores.length > 0 ? total / scores.length : 0;
 
@@ -176,7 +158,7 @@ export const useClientWeeklyAverages = (leagueId?: string) => {
       });
 
       // Cache results
-      calculationCache.set(cacheKey, weeklyAverages);
+      weeklyAveragesCache.set(cacheKey, weeklyAverages);
 
       return weeklyAverages;
     },

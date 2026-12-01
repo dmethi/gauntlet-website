@@ -14,14 +14,28 @@ import {
   createMetrics,
   disconnect,
   logger,
+  readMatchupScores,
   saveSnapshotIfChanged,
 } from '@/lib';
-import type {
-  CompleteSnapshot,
-  DebugPlayer,
-  SimulationPlayer,
-  SleeperMatchup,
-} from '@gauntlet/types';
+import type { CompleteSnapshot, DebugPlayer, SimulationPlayer } from '@gauntlet/types';
+
+const toDebugPlayers = (players: SimulationPlayer[]): DebugPlayer[] =>
+  players.map((p) => ({
+    name: p.name || p.playerName || p.id,
+    position: p.position || 'FLEX',
+    nflTeam: p.nflTeam || '',
+    currentScore: p.currentScore,
+    remainingProjection: p.projection,
+    fullProjection: p.fullProjection || p.projection,
+    gameState: p.gameState,
+  }));
+
+const calculateMoneyLine = (prob: number): number => {
+  if (prob >= 0.5) {
+    return -Math.round((prob / (1 - prob)) * 100);
+  }
+  return Math.round(((1 - prob) / prob) * 100);
+};
 
 /**
  * Helper to capture individual matchup data combining API and Sleeper data
@@ -31,32 +45,19 @@ const captureIndividualMatchup = async (
   week: number,
   matchupId: number,
   teamNames: Map<number, string>,
-  apiClient: ReturnType<typeof createGauntletAPIClient>
+  apiClient: ReturnType<typeof createGauntletAPIClient>,
 ): Promise<CompleteSnapshot | null> => {
   try {
     // Get fresh current scores directly from Sleeper API
-    const sleeperResponse = await fetch(
-      `https://api.sleeper.app/v1/league/${leagueId}/matchups/${week}`
-    );
-    const matchups = (await sleeperResponse.json()) as SleeperMatchup[];
-    const matchupPair = matchups.filter(m => m.matchup_id === matchupId);
+    const sleeperResponse = await fetch(`https://api.sleeper.app/v1/league/${leagueId}/matchups/${week}`);
+    const matchups = readMatchupScores(await sleeperResponse.json());
+    const matchupPair = matchups.filter((m) => m.matchupId === matchupId);
 
     if (matchupPair.length !== 2) return null;
 
     // Fetch simulation from Gauntlet API
     const data = await apiClient.fetchMatchupSimulation(leagueId, week, matchupId);
     const sim = data.simulation;
-
-    const toDebugPlayers = (players: SimulationPlayer[]): DebugPlayer[] =>
-      players.map(p => ({
-        name: p.name || p.playerName || p.id,
-        position: p.position || 'FLEX',
-        nflTeam: p.nflTeam || '',
-        currentScore: p.currentScore,
-        remainingProjection: p.projection,
-        fullProjection: p.fullProjection || p.projection,
-        gameState: p.gameState,
-      }));
 
     const team1Players = toDebugPlayers(sim.teams?.[0]?.players || []);
     const team2Players = toDebugPlayers(sim.teams?.[1]?.players || []);
@@ -66,10 +67,8 @@ const captureIndividualMatchup = async (
     const team2RawProj = sim.teams[1].players.reduce((sum, p) => sum + p.projection, 0);
 
     // Use FRESH current scores from direct Sleeper API instead of cached simulation data
-    const team1CurrentScore =
-      matchupPair.find(m => m.roster_id === sim.teams[0].rosterId)?.points || 0;
-    const team2CurrentScore =
-      matchupPair.find(m => m.roster_id === sim.teams[1].rosterId)?.points || 0;
+    const team1CurrentScore = matchupPair.find((m) => m.rosterId === sim.teams[0].rosterId)?.points || 0;
+    const team2CurrentScore = matchupPair.find((m) => m.rosterId === sim.teams[1].rosterId)?.points || 0;
 
     // The simulated means are what show as "Proj:" in your screenshot
     const team1SimMean = sim.team1Scores.mean;
@@ -82,15 +81,6 @@ const captureIndividualMatchup = async (
     // Get team names for better logging
     const team1Name = teamNames.get(sim.teams[0].rosterId) || `Roster ${sim.teams[0].rosterId}`;
     const team2Name = teamNames.get(sim.teams[1].rosterId) || `Roster ${sim.teams[1].rosterId}`;
-
-    // Calculate money lines
-    const calculateMoneyLine = (prob: number): number => {
-      if (prob >= 0.5) {
-        return -Math.round((prob / (1 - prob)) * 100);
-      } else {
-        return Math.round(((1 - prob) / prob) * 100);
-      }
-    };
 
     return {
       week,
@@ -175,13 +165,7 @@ const main = async (): Promise<void> => {
     jobLogger.debug({ event: 'team_names_fetched', count: teamNames.size, leagueId });
 
     for (let matchupId = 1; matchupId <= 6; matchupId++) {
-      const snapshot = await captureIndividualMatchup(
-        leagueId,
-        week,
-        matchupId,
-        teamNames,
-        apiClient
-      );
+      const snapshot = await captureIndividualMatchup(leagueId, week, matchupId, teamNames, apiClient);
 
       if (snapshot) {
         const result = await saveSnapshotIfChanged(snapshot, metrics);
@@ -201,7 +185,9 @@ const main = async (): Promise<void> => {
       }
 
       // Small delay to avoid API overload
-      await new Promise(resolve => setTimeout(resolve, 500));
+      await new Promise<void>((resolve) => {
+        setTimeout(resolve, 500);
+      });
     }
   }
 
@@ -221,16 +207,16 @@ const main = async (): Promise<void> => {
   });
 };
 
-main()
-  .catch(e => {
-    logger.error({
-      event: 'fatal_error',
-      error: e instanceof Error ? e.message : String(e),
-      stack: e instanceof Error ? e.stack : undefined,
-      message: 'Fatal error in live snapshot job',
-    });
-    process.exit(1);
-  })
-  .finally(async () => {
-    await disconnect();
+try {
+  await main();
+} catch (error: unknown) {
+  logger.error({
+    event: 'fatal_error',
+    error: error instanceof Error ? error.message : String(error),
+    stack: error instanceof Error ? error.stack : undefined,
+    message: 'Fatal error in live snapshot job',
   });
+  process.exit(1);
+}
+
+await disconnect();

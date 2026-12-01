@@ -8,6 +8,29 @@ interface PlayerBreakdownProps {
   position: TrackedPosition;
 }
 
+const STAT_LABELS = new Map([
+  ['pass_yd', 'Pass Yd'],
+  ['pass_td', 'Pass TD'],
+  ['pass_int', 'INT'],
+  ['pass_cmp', 'Comp'],
+  ['pass_att', 'Att'],
+  ['rush_yd', 'Rush Yd'],
+  ['rush_td', 'Rush TD'],
+  ['rush_att', 'Att'],
+  ['rec', 'Rec'],
+  ['rec_yd', 'Rec Yd'],
+  ['rec_td', 'Rec TD'],
+  ['rec_tgt', 'Tgt'],
+  ['sack', 'Sack'],
+  ['int', 'INT'],
+  ['fum_rec', 'FR'],
+  ['def_td', 'TD'],
+  ['pts_allow', 'PA'],
+  ['tkl', 'Tkl'],
+]);
+
+const formatStatKey = (key: string): string => STAT_LABELS.get(key) || key;
+
 export const PlayerBreakdownRow = ({ players, position }: PlayerBreakdownProps) => {
   if (players.length === 0) {
     return <div className="text-xs text-muted-foreground py-2 px-4">No players</div>;
@@ -19,15 +42,7 @@ export const PlayerBreakdownRow = ({ players, position }: PlayerBreakdownProps) 
 
     switch (position) {
       case 'QB':
-        statKeys.push(
-          'pass_yd',
-          'pass_td',
-          'pass_int',
-          'pass_cmp',
-          'pass_att',
-          'rush_yd',
-          'rush_td',
-        );
+        statKeys.push('pass_yd', 'pass_td', 'pass_int', 'pass_cmp', 'pass_att', 'rush_yd', 'rush_td');
         break;
       case 'RB':
         statKeys.push('rush_yd', 'rush_td', 'rush_att', 'rec', 'rec_yd', 'rec_td', 'rec_tgt');
@@ -41,36 +56,12 @@ export const PlayerBreakdownRow = ({ players, position }: PlayerBreakdownProps) 
         break;
     }
 
-    return statKeys.filter(key => stats[key] != null && stats[key] !== 0);
-  };
-
-  const formatStatKey = (key: string): string => {
-    const statLabels: Record<string, string> = {
-      pass_yd: 'Pass Yd',
-      pass_td: 'Pass TD',
-      pass_int: 'INT',
-      pass_cmp: 'Comp',
-      pass_att: 'Att',
-      rush_yd: 'Rush Yd',
-      rush_td: 'Rush TD',
-      rush_att: 'Att',
-      rec: 'Rec',
-      rec_yd: 'Rec Yd',
-      rec_td: 'Rec TD',
-      rec_tgt: 'Tgt',
-      sack: 'Sack',
-      int: 'INT',
-      fum_rec: 'FR',
-      def_td: 'TD',
-      pts_allow: 'PA',
-      tkl: 'Tkl',
-    };
-    return statLabels[key] || key;
+    return statKeys.filter((key) => stats[key] != null && stats[key] !== 0);
   };
 
   return (
     <div className="space-y-2 py-2 px-4 bg-muted/10 border-t">
-      {players.map((player, idx) => {
+      {players.map((player) => {
         const relevantStats = getRelevantStats(player.stats);
 
         return (
@@ -84,7 +75,7 @@ export const PlayerBreakdownRow = ({ players, position }: PlayerBreakdownProps) 
             </div>
 
             <div className="flex items-center gap-3 text-xs">
-              {relevantStats.map(statKey => (
+              {relevantStats.map((statKey) => (
                 <span key={statKey} className="font-mono">
                   {formatStatKey(statKey)}: <strong>{player.stats[statKey]}</strong>
                 </span>

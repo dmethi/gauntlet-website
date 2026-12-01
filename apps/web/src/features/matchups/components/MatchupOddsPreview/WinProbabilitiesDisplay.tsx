@@ -26,24 +26,20 @@ export interface WinProbabilitiesDisplayProps {
  * />
  * ```
  */
-export const WinProbabilitiesDisplay = memo<WinProbabilitiesDisplayProps>(props => {
+export const WinProbabilitiesDisplay = memo<WinProbabilitiesDisplayProps>((props) => {
   const { team1Name, team1WinPct, team1MoneyLine, team2Name, team2WinPct, team2MoneyLine } = props;
 
   return (
     <div className="grid grid-cols-2 gap-2 text-sm">
       <div className="text-center">
         <div className="text-xs text-muted-foreground truncate">{team1Name}</div>
-        <div className={`font-bold ${getWinProbColor(team1WinPct)}`}>
-          {formatWinProbability(team1WinPct)}
-        </div>
+        <div className={`font-bold ${getWinProbColor(team1WinPct)}`}>{formatWinProbability(team1WinPct)}</div>
         <div className="text-xs text-muted-foreground">{formatOdds(team1MoneyLine)}</div>
       </div>
 
       <div className="text-center">
         <div className="text-xs text-muted-foreground truncate">{team2Name}</div>
-        <div className={`font-bold ${getWinProbColor(team2WinPct)}`}>
-          {formatWinProbability(team2WinPct)}
-        </div>
+        <div className={`font-bold ${getWinProbColor(team2WinPct)}`}>{formatWinProbability(team2WinPct)}</div>
         <div className="text-xs text-muted-foreground">{formatOdds(team2MoneyLine)}</div>
       </div>
     </div>

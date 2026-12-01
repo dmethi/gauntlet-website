@@ -1,44 +1,19 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
-
 import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { getCurrentWeek } from '@gauntlet/lib';
 import { useSeasonAggregates as useSeasonalAggregatesImport } from '@/features/stats/hooks';
-import { createBrowserStatsClient } from '@/lib/sleeper/browser-client';
 import type {
   LeagueData,
   LeagueTransactionsResponse,
   Matchup,
-  MatchupData,
-  MatchupsResponse,
-  MatchupTeam,
-  PlayerInfo,
   PlayersResponse,
-  PlayerStats,
-  PlayerStatsResponse,
-  PlayoffBracketResponse,
-  PlayoffMatchup,
   Roster,
   RosterDetailsResponse,
   RosterWeekAggregate,
-  SeasonalAggregatesResponse,
-  SingleMatchupResponse,
-  SuperlativesResponse,
   TeamStats,
-  WeeklyMetric,
-  WeekRollupsResponse,
 } from '@/shared/types';
 
 // Re-export types for backwards compatibility
-export type { TeamStats, PlayerInfo, PlayerStats, LeagueTransactionsResponse };
-
-const getLeagueData = async (): Promise<LeagueData> => {
-  const res = await fetch('/api/league/overview');
-  if (!res.ok) {
-    throw new Error('Network response was not ok');
-  }
-  return res.json();
-};
+export type { TeamStats, LeagueTransactionsResponse };
 
 // useLeagueData moved to @/features/stats/hooks/useLeagueStats.ts
 // Re-exported at bottom of file for backwards compatibility
@@ -68,7 +43,7 @@ export const useLeagueDataById = (leagueId?: string) => {
 
     // Create a map of roster aggregates for easier lookup
     const rosterAggregates = new Map<number, RosterWeekAggregate[]>();
-    seasonal.data.rosterWeekAggregates.forEach(agg => {
+    seasonal.data.rosterWeekAggregates.forEach((agg) => {
       if (!rosterAggregates.has(agg.rosterId)) {
         rosterAggregates.set(agg.rosterId, []);
       }
@@ -79,17 +54,12 @@ export const useLeagueDataById = (leagueId?: string) => {
       const aggregates = rosterAggregates.get(Number(roster.id)) || [];
 
       // Calculate total points from matchups (unchanged)
-      const totalPoints = (roster.matchups || []).reduce(
-        (sum: number, matchup: Matchup) => sum + matchup.points,
-        0,
-      );
+      const totalPoints = (roster.matchups || []).reduce((sum: number, matchup: Matchup) => sum + matchup.points, 0);
 
       // Use authoritative record data from RosterWeekAggregate
       // Filter to regular season weeks (we'll use dynamic playoff start if available)
       const playoffStart = Number(league?.playoff_week_start ?? 15);
-      const regularSeasonAggregates = (aggregates || []).filter(
-        agg => agg.week >= 1 && agg.week < playoffStart,
-      );
+      const regularSeasonAggregates = (aggregates || []).filter((agg) => agg.week >= 1 && agg.week < playoffStart);
 
       const wins = (regularSeasonAggregates || []).reduce(
         (count: number, agg: RosterWeekAggregate) => count + (agg.won ? 1 : 0),
@@ -109,10 +79,7 @@ export const useLeagueDataById = (leagueId?: string) => {
       );
 
       const name =
-        roster.owner?.metadata?.team_name ||
-        roster.owner?.displayName ||
-        roster.owner?.username ||
-        `Team ${roster.id}`;
+        roster.owner?.metadata?.team_name || roster.owner?.displayName || roster.owner?.username || `Team ${roster.id}`;
 
       // Extract division from roster settings
       const division = roster.settings?.division || null;
@@ -142,7 +109,7 @@ export const useLeagueDataById = (leagueId?: string) => {
   const weeklyAverages = useMemo(() => {
     if (!seasonal?.ok) return [];
 
-    return seasonal.data.leagueWeekSummaries.map(summary => ({
+    return seasonal.data.leagueWeekSummaries.map((summary) => ({
       week: summary.week,
       averagePoints: summary.averagePoints,
       medianPoints: summary.medianPoints,
@@ -208,82 +175,9 @@ export const useLeagueTransactions = (leagueId?: string) => {
   });
 };
 
-const playoffBracketClient = createBrowserStatsClient();
-
-export const usePlayoffBracket = (leagueId?: string) => {
-  return useQuery<PlayoffBracketResponse>({
-    queryKey: ['playoffBracket', leagueId],
-    queryFn: async () => {
-      // Fetch both winners and losers brackets from Sleeper API
-      const [winnersRes, losersRes] = await Promise.allSettled([
-        playoffBracketClient.fetchWinnersBracket(leagueId!),
-        playoffBracketClient.fetchLosersBracket(leagueId!),
-      ]);
-
-      const result: PlayoffBracketResponse = {};
-
-      // Handle winners bracket. Sleeper's bracket endpoints return shorthand
-      // keys (r/m/t1/t2/w/l) matching local PlayoffMatchup, not
-      // @gauntlet/types's SleeperPlayoffMatchup shape — same pre-existing
-      // looseness noted in unified-client.ts's RosterWithOwner cast.
-      if (winnersRes.status === 'fulfilled') {
-        result.winners_bracket = winnersRes.value as unknown as PlayoffMatchup[];
-      }
-
-      // Handle losers bracket
-      if (losersRes.status === 'fulfilled') {
-        result.losers_bracket = losersRes.value as unknown as PlayoffMatchup[];
-      }
-
-      return result;
-    },
-    enabled: Boolean(leagueId),
-  });
-};
-
-// useWeekRollups moved to @/features/stats/hooks/useWeekStats.ts
-// useSeasonSuperlatives moved to @/features/stats/hooks/useSuperlatives.ts
-// Re-exported at bottom of file for backwards compatibility
-
-// Matchups hook
-export const useMatchups = (leagueId: string, week: number) => {
-  return useQuery<MatchupsResponse>({
-    queryKey: ['matchups', leagueId, week],
-    queryFn: async () => {
-      const url = `/api/matchups/${leagueId}/${week}`;
-      const res = await fetch(url);
-
-      if (!res.ok) {
-        const errorText = await res.text();
-        throw new Error(`Failed to fetch matchups: ${res.status} ${errorText}`);
-      }
-
-      const data = await res.json();
-
-      return data;
-    },
-    enabled: Boolean(leagueId && week),
-    select: data => ({
-      ...data,
-      matchups: data.matchups || [],
-    }),
-    // Note: onError and onSuccess are deprecated in newer versions of React Query
-    // Consider using useEffect or error boundaries for error handling
-  });
-};
-
-export const useMatchup = (leagueId: string, week: number, matchupId: number) => {
-  return useQuery<SingleMatchupResponse>({
-    queryKey: ['matchup', leagueId, week, matchupId],
-    queryFn: async () => {
-      const res = await fetch(`/api/matchups/${leagueId}/${week}/${matchupId}`);
-      if (!res.ok) throw new Error('Failed to fetch matchup');
-      return res.json();
-    },
-    enabled: Boolean(leagueId && week && matchupId),
-    select: data => data,
-  });
-};
+// Sleeper's bracket endpoints return shorthand keys (r/m/t1/t2/w/l), not the
+// SleeperPlayoffMatchup shape that the client declares. Later-round slots have
+// no team yet (null t1/t2), which the bracket UI already treats like 0.
 
 // Hook for fetching multiple players by IDs
 export const usePlayers = (playerIds: string[]) => {
@@ -312,65 +206,8 @@ export const usePlayers = (playerIds: string[]) => {
   });
 };
 
-// Hook for fetching a single player
-export const usePlayer = (playerId: string) => {
-  return useQuery<{ player: PlayerInfo }>({
-    queryKey: ['player', playerId],
-    queryFn: async () => {
-      const res = await fetch(`/api/players/${playerId}`);
-      if (!res.ok) throw new Error('Failed to fetch player');
-      return res.json();
-    },
-    enabled: Boolean(playerId),
-    staleTime: 5 * 60 * 1000, // 5 minutes
-  });
-};
-
-// Hook for fetching player stats for multiple players
-export const usePlayerStats = (playerIds: string[], season: string, week: number) => {
-  return useQuery<PlayerStatsResponse>({
-    queryKey: ['playerStats', 'batch', playerIds.sort(), season, week],
-    queryFn: async () => {
-      if (playerIds.length === 0) {
-        return { playerStats: {}, week, season, requested: 0, foundStats: 0, foundProjections: 0 };
-      }
-
-      const res = await fetch('/api/players/stats/batch', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ playerIds, season, week }),
-      });
-
-      if (!res.ok) throw new Error('Failed to fetch player stats');
-      const data = await res.json();
-      return data;
-    },
-    enabled: playerIds.length > 0 && Boolean(season) && Boolean(week),
-    staleTime: 2 * 60 * 1000, // 2 minutes - stats are more dynamic than player info
-  });
-};
-
-// Hook for fetching a single player's stats
-export const usePlayerStatsSingle = (playerId: string, season: string, week: number) => {
-  return useQuery<PlayerStats & { playerId: string; week: number; season: string }>({
-    queryKey: ['playerStats', playerId, season, week],
-    queryFn: async () => {
-      const res = await fetch(`/api/players/${playerId}/stats/${season}/${week}`);
-      if (!res.ok) throw new Error('Failed to fetch player stats');
-      return res.json();
-    },
-    enabled: Boolean(playerId && season && week),
-    staleTime: 2 * 60 * 1000, // 2 minutes
-  });
-};
-
 // Re-export stats hooks for backwards compatibility
 export { useLeagueStats as useLeagueData } from '@/features/stats/hooks';
 export {
-  useSeasonAggregates,
   useSeasonAggregates as useSeasonalAggregates, // Old name for backwards compatibility
 } from '@/features/stats/hooks';
-export { useWeekStats as useWeekRollups } from '@/features/stats/hooks';
-export { useSuperlatives as useSeasonSuperlatives } from '@/features/stats/hooks';

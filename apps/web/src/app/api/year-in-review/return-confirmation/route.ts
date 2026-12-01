@@ -12,8 +12,12 @@ const schema = z.object({
 
 export const POST = async (request: Request) => {
   try {
-    const body = await request.json();
-    const data = schema.parse(body);
+    const body: unknown = await request.json();
+    const parsed = schema.safeParse(body);
+    if (!parsed.success) {
+      return NextResponse.json({ ok: false, error: parsed.error.issues }, { status: 400 });
+    }
+    const data = parsed.data;
 
     const record = await formDb.returnConfirmation.upsert({
       where: { email: data.email },
@@ -22,11 +26,8 @@ export const POST = async (request: Request) => {
     });
 
     return NextResponse.json({ ok: true, id: record.id });
-  } catch (e) {
-    if (e instanceof z.ZodError) {
-      return NextResponse.json({ ok: false, error: e.issues }, { status: 400 });
-    }
-    console.error('[return-confirmation]', e);
+  } catch (error) {
+    console.error('[return-confirmation]', error);
     return NextResponse.json({ ok: false, error: 'Internal error' }, { status: 500 });
   }
 };

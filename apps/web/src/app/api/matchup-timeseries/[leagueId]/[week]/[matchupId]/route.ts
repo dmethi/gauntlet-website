@@ -1,4 +1,5 @@
-import { type NextRequest, NextResponse } from 'next/server';
+import { NextResponse } from 'next/server';
+import type { NextRequest } from 'next/server';
 import { getDriveFFLiveOdds } from '@/lib/driveff-live-odds';
 
 export const dynamic = 'force-dynamic';
@@ -22,7 +23,7 @@ export const GET = async (
   try {
     const feed = await getDriveFFLiveOdds(leagueId, weekNum, matchupIdNum);
     const firstSample = feed.samples[0];
-    const series = feed.samples.map(sample => ({
+    const series = feed.samples.map((sample) => ({
       timestamp: sample.timestamp,
       team1Score: sample.currentScoreA,
       team2Score: sample.currentScoreB,

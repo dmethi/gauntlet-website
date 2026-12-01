@@ -9,11 +9,10 @@
 
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { PageHeader } from '@gauntlet/ui';
-import { AlertCircle, Award, Skull, Star, TrendingUp, Trophy } from 'lucide-react';
+import { AlertCircle, Skull, Star, TrendingUp, Trophy } from 'lucide-react';
 import type { WeeklyRecapReport } from '@/lib/reports/recap/types';
-import { getRankColor, getTextColor } from '@/shared/utils/colors';
+import { getTextColor } from '@/shared/utils/colors';
 import { ScoreChart, WinProbChart } from '@/components/matchup-charts';
 
 interface RecapReportViewProps {
@@ -60,9 +59,7 @@ export const RecapReportView = ({ report }: RecapReportViewProps) => {
         <section className="space-y-4">
           <h2 className="text-2xl font-geizer font-bold">League Overview</h2>
           <div className="prose prose-sm max-w-none dark:prose-invert">
-            <p className="whitespace-pre-wrap leading-relaxed">
-              {sections.leagueOverview.narrative}
-            </p>
+            <p className="whitespace-pre-wrap leading-relaxed">{sections.leagueOverview.narrative}</p>
           </div>
           {sections.leagueOverview.stats && (
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
@@ -72,9 +69,7 @@ export const RecapReportView = ({ report }: RecapReportViewProps) => {
               </div>
               <div className="p-3 bg-muted/50 rounded-lg">
                 <div className="text-muted-foreground text-xs">Avg Score</div>
-                <div className="text-lg font-bold">
-                  {sections.leagueOverview.stats.averageScore.toFixed(1)}
-                </div>
+                <div className="text-lg font-bold">{sections.leagueOverview.stats.averageScore.toFixed(1)}</div>
               </div>
               <div className="p-3 bg-muted/50 rounded-lg">
                 <div className="text-muted-foreground text-xs">High Score</div>
@@ -117,17 +112,14 @@ export const RecapReportView = ({ report }: RecapReportViewProps) => {
                             return 'Unknown';
                           })()}
                         </Badge>
-                        <span className="text-xs text-muted-foreground">
-                          Matchup {matchup.matchupId}
-                        </span>
+                        <span className="text-xs text-muted-foreground">Matchup {matchup.matchupId}</span>
                       </div>
                       <div className="text-lg font-bold">
                         {matchup.boxScore.team1.teamName} vs {matchup.boxScore.team2.teamName}
                       </div>
                       <div className="text-sm text-muted-foreground">
                         Final: {matchup.boxScore.finalScore.team1.toFixed(1)} -{' '}
-                        {matchup.boxScore.finalScore.team2.toFixed(1)} (Margin:{' '}
-                        {matchup.boxScore.margin.toFixed(1)})
+                        {matchup.boxScore.finalScore.team2.toFixed(1)} (Margin: {matchup.boxScore.margin.toFixed(1)})
                       </div>
                     </div>
                   </div>
@@ -162,12 +154,9 @@ export const RecapReportView = ({ report }: RecapReportViewProps) => {
                   {/* Game Flow Stats */}
                   {matchup.gameFlow && (
                     <div className="text-xs text-muted-foreground pt-2">
-                      Combined:{' '}
-                      {matchup.boxScore.finalScore.team1 + matchup.boxScore.finalScore.team2} •
-                      Margin: {matchup.boxScore.margin.toFixed(1)}
-                      {matchup.gameFlow.leadChanges > 0 && (
-                        <> • Lead changes: {matchup.gameFlow.leadChanges}</>
-                      )}
+                      Combined: {matchup.boxScore.finalScore.team1 + matchup.boxScore.finalScore.team2} • Margin:{' '}
+                      {matchup.boxScore.margin.toFixed(1)}
+                      {matchup.gameFlow.leadChanges > 0 && <> • Lead changes: {matchup.gameFlow.leadChanges}</>}
                     </div>
                   )}
 
@@ -222,15 +211,13 @@ export const RecapReportView = ({ report }: RecapReportViewProps) => {
           </h2>
           {sections.powerRankings.narrative && (
             <div className="prose prose-sm max-w-none dark:prose-invert mb-4">
-              <p className="whitespace-pre-wrap leading-relaxed">
-                {sections.powerRankings.narrative}
-              </p>
+              <p className="whitespace-pre-wrap leading-relaxed">{sections.powerRankings.narrative}</p>
             </div>
           )}
           {sections.powerRankings.rankings.length > 0 &&
             (() => {
               // Calculate min/max power scores for gradient mapping
-              const powerScores = sections.powerRankings.rankings.map(t => t.powerScore || 0);
+              const powerScores = sections.powerRankings.rankings.map((t) => t.powerScore || 0);
               const minScore = Math.min(...powerScores);
               const maxScore = Math.max(...powerScores);
 
@@ -289,35 +276,21 @@ export const RecapReportView = ({ report }: RecapReportViewProps) => {
                                 style={{ backgroundColor: bgColor }}
                               >
                                 <div className="flex items-center gap-2.5">
-                                  <div
-                                    className="text-base font-bold w-6 flex-shrink-0"
-                                    style={{ color: textColor }}
-                                  >
+                                  <div className="text-base font-bold w-6 flex-shrink-0" style={{ color: textColor }}>
                                     #{team.rank}
                                   </div>
                                   <div className="min-w-0">
-                                    <div
-                                      className="font-semibold text-sm"
-                                      style={{ color: textColor }}
-                                    >
+                                    <div className="font-semibold text-sm" style={{ color: textColor }}>
                                       {team.teamName}
                                     </div>
-                                    <div
-                                      className="text-xs opacity-70"
-                                      style={{ color: textColor }}
-                                    >
+                                    <div className="text-xs opacity-70" style={{ color: textColor }}>
                                       {team.record} • {team.points.toFixed(1)} PF
-                                      {team.powerScore && (
-                                        <> • {team.powerScore.toFixed(2)} power</>
-                                      )}
+                                      {team.powerScore && <> • {team.powerScore.toFixed(2)} power</>}
                                     </div>
                                   </div>
                                 </div>
                                 <div className="flex items-center gap-2">
-                                  <div
-                                    className="text-sm font-mono font-bold"
-                                    style={{ color: textColor }}
-                                  >
+                                  <div className="text-sm font-mono font-bold" style={{ color: textColor }}>
                                     {team.powerScore?.toFixed(2) || '0.00'}
                                   </div>
                                   {team.movementAmount && team.movementAmount > 0 && (
@@ -376,8 +349,7 @@ export const RecapReportView = ({ report }: RecapReportViewProps) => {
                                 PR #
                                 {sections.powerRankings?.rankings?.find(
                                   (p: any) =>
-                                    p.leagueId === league.leagueId &&
-                                    String(p.rosterId) === String(team.rosterId),
+                                    p.leagueId === league.leagueId && String(p.rosterId) === String(team.rosterId),
                                 )?.rank ?? '-'}
                               </span>
                             </div>
@@ -441,9 +413,7 @@ export const RecapReportView = ({ report }: RecapReportViewProps) => {
                       <div className="font-semibold">{matchup.team2}</div>
                     </div>
                   </div>
-                  {matchup.storyline && (
-                    <div className="text-xs text-muted-foreground mt-2">{matchup.storyline}</div>
-                  )}
+                  {matchup.storyline && <div className="text-xs text-muted-foreground mt-2">{matchup.storyline}</div>}
                 </CardContent>
               </Card>
             ))}
@@ -463,9 +433,7 @@ export const RecapReportView = ({ report }: RecapReportViewProps) => {
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="prose prose-sm max-w-none dark:prose-invert">
-                <p className="whitespace-pre-wrap leading-relaxed text-sm">
-                  {sections.hallOfFame.narrative}
-                </p>
+                <p className="whitespace-pre-wrap leading-relaxed text-sm">{sections.hallOfFame.narrative}</p>
               </div>
               {/* New Records / Top-10 All-Time (enhanced) */}
               {(hof?.records || hof?.highlights?.records) && (
@@ -475,26 +443,22 @@ export const RecapReportView = ({ report }: RecapReportViewProps) => {
                     New Records & Top-10 All-Time
                   </div>
                   <div className="space-y-2">
-                    {(hof?.records || hof?.highlights?.records || [])
-                      .slice(0, 50)
-                      .map((r: any, idx: number) => (
-                        <div
-                          key={idx}
-                          className="p-2 bg-gauntlet-gold/10 rounded text-xs flex items-center justify-between"
-                        >
-                          <div className="min-w-0 pr-2">
-                            <div className="font-semibold truncate">
-                              {r.categoryName || r.categoryId}
-                            </div>
-                            <div className="text-muted-foreground truncate">
-                              {r.teamName} • {r.league} • Rank {r.weekRank || r.rank}
-                            </div>
-                          </div>
-                          <div className="font-medium">
-                            {(r.weekValue ?? r.value)?.toFixed?.(2) ?? r.weekValue ?? r.value}
+                    {(hof?.records || hof?.highlights?.records || []).slice(0, 50).map((r: any, idx: number) => (
+                      <div
+                        key={idx}
+                        className="p-2 bg-gauntlet-gold/10 rounded text-xs flex items-center justify-between"
+                      >
+                        <div className="min-w-0 pr-2">
+                          <div className="font-semibold truncate">{r.categoryName || r.categoryId}</div>
+                          <div className="text-muted-foreground truncate">
+                            {r.teamName} • {r.league} • Rank {r.weekRank || r.rank}
                           </div>
                         </div>
-                      ))}
+                        <div className="font-medium">
+                          {(r.weekValue ?? r.value)?.toFixed?.(2) ?? r.weekValue ?? r.value}
+                        </div>
+                      </div>
+                    ))}
                   </div>
                 </div>
               )}
@@ -502,11 +466,9 @@ export const RecapReportView = ({ report }: RecapReportViewProps) => {
               {/* Top performers by position (enhanced or basic) */}
               {(hof?.highlights?.topPerformers || hof?.topPerformersByPosition) && (
                 <div className="space-y-3 pt-2 border-t">
-                  <div className="text-xs uppercase tracking-wide text-muted-foreground">
-                    Top 5 by Position
-                  </div>
+                  <div className="text-xs uppercase tracking-wide text-muted-foreground">Top 5 by Position</div>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                    {['QB', 'RB', 'WR', 'TE', 'K', 'DEF'].map(position => {
+                    {['QB', 'RB', 'WR', 'TE', 'K', 'DEF'].map((position) => {
                       // Prefer formatted highlights.topPerformers (has real names) over raw topPerformersByPosition
                       const formatted = hof?.highlights?.topPerformers?.[position];
                       const raw = hof?.topPerformersByPosition?.[position];
@@ -517,10 +479,7 @@ export const RecapReportView = ({ report }: RecapReportViewProps) => {
                           <div className="text-xs font-semibold mb-2">{position}</div>
                           <div className="space-y-1">
                             {list.slice(0, 5).map((p: any, i: number) => (
-                              <div
-                                key={i}
-                                className="flex items-start justify-between text-xs gap-2"
-                              >
+                              <div key={i} className="flex items-start justify-between text-xs gap-2">
                                 <div className="min-w-0">
                                   <div className="truncate">
                                     {p.playerName || p.name || p.player || p.player_id}
@@ -565,9 +524,7 @@ export const RecapReportView = ({ report }: RecapReportViewProps) => {
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="prose prose-sm max-w-none dark:prose-invert">
-                <p className="whitespace-pre-wrap leading-relaxed text-sm">
-                  {sections.hallOfShame.narrative}
-                </p>
+                <p className="whitespace-pre-wrap leading-relaxed text-sm">{sections.hallOfShame.narrative}</p>
               </div>
 
               {/* Biggest projection misses (Top 10) */}
@@ -595,18 +552,12 @@ export const RecapReportView = ({ report }: RecapReportViewProps) => {
                         >
                           <div className="truncate">
                             <span className="font-medium">{i + 1}.</span> {p.name}
-                            {p.team ? (
-                              <span className="text-muted-foreground"> — {p.team}</span>
-                            ) : null}
+                            {p.team ? <span className="text-muted-foreground"> — {p.team}</span> : null}
                           </div>
                           <div className="whitespace-nowrap">
-                            <span className="text-muted-foreground mr-2">
-                              Proj {p.projection.toFixed(1)}
-                            </span>
+                            <span className="text-muted-foreground mr-2">Proj {p.projection.toFixed(1)}</span>
                             <span className="mr-2">Actual {p.points.toFixed(1)}</span>
-                            <span className="font-semibold text-gauntlet-crimson">
-                              −{p.under.toFixed(1)}
-                            </span>
+                            <span className="font-semibold text-gauntlet-crimson">−{p.under.toFixed(1)}</span>
                           </div>
                         </div>
                       ))}

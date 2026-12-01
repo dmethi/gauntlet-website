@@ -1,4 +1,3 @@
-/* eslint-disable prettier/prettier */
 /**
  * Result type for functional error handling.
  * Represents either success (Ok) or failure (Err).
@@ -44,7 +43,7 @@ export const unwrap = <T, E>(result: Result<T, E>): T => {
   if (result.ok) {
     return result.value;
   }
-  throw result.error;
+  throw result.error instanceof Error ? result.error : new Error(String(result.error), { cause: result.error });
 };
 
 /**

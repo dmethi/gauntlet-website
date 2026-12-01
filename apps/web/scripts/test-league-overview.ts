@@ -3,12 +3,10 @@
  * Tests both the tools and the full node with Gemini integration.
  */
 
-import {
-  fetchLeagueDataTool,
-  calculateWeekSummaryStatsTool,
-} from '../src/lib/reports/recap/tools/league-overview';
+import { fetchLeagueDataTool, calculateWeekSummaryStatsTool } from '../src/lib/reports/recap/tools/league-overview';
 import { leagueOverviewNode } from '../src/lib/reports/recap/nodes/league-overview-node';
 import type { RecapReportState } from '../src/lib/reports/recap/state';
+import { runScript } from '../src/scripts/run-script';
 
 const testLeagueOverview = async (): Promise<void> => {
   console.log('🧪 Testing League Overview Section for Week 5\n');
@@ -71,7 +69,7 @@ const testLeagueOverview = async (): Promise<void> => {
 
     if (result.errors && result.errors.length > 0) {
       console.log('\n⚠️  Errors encountered:');
-      result.errors.forEach(err => console.log(`   • ${err}`));
+      result.errors.forEach((err) => console.log(`   • ${err}`));
     }
 
     // ========================================
@@ -108,12 +106,12 @@ const testLeagueOverview = async (): Promise<void> => {
       },
     ];
 
-    checks.forEach(check => {
+    checks.forEach((check) => {
       const icon = check.passed ? '✅' : '❌';
       console.log(`${icon} ${check.name}: ${check.details}`);
     });
 
-    const allPassed = checks.every(c => c.passed);
+    const allPassed = checks.every((c) => c.passed);
 
     console.log('\n' + '='.repeat(60));
     if (allPassed) {
@@ -130,4 +128,4 @@ const testLeagueOverview = async (): Promise<void> => {
 };
 
 // Run the test
-testLeagueOverview();
+runScript(testLeagueOverview);

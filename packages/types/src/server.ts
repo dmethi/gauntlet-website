@@ -75,6 +75,11 @@ export interface GauntletAPIOptions {
 }
 
 /**
+ * Any JSON-serializable value
+ */
+export type JsonValue = string | number | boolean | null | JsonValue[] | { [key: string]: JsonValue };
+
+/**
  * League-wide odds response from /api/matchups/league-odds/{week}
  */
 export interface LeagueOddsResponse {
@@ -84,7 +89,11 @@ export interface LeagueOddsResponse {
     projectedScore: number;
     rank: number;
   }>;
-  [key: string]: unknown; // Allow additional fields
+  lowestScorer?: JsonValue;
+  closestMatchup?: JsonValue;
+  biggestBlowout?: JsonValue;
+  highestScoringMatchup?: JsonValue;
+  lowestScoringMatchup?: JsonValue;
 }
 
 /**

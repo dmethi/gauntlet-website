@@ -7,12 +7,7 @@
 
 import { logger } from './logger.js';
 import { getLastWinProbSample, saveLiveWinProbSample } from './historical-data.js';
-import type {
-  CompleteSnapshot,
-  Metrics,
-  PreviousSnapshot,
-  ValidationResult,
-} from '@gauntlet/types';
+import type { CompleteSnapshot, Metrics, PreviousSnapshot, ValidationResult } from '@gauntlet/types';
 
 /**
  * Check if snapshot data has changed significantly since the last snapshot
@@ -40,7 +35,7 @@ import type {
 export const hasSignificantChange = (
   previous: PreviousSnapshot,
   current: CompleteSnapshot,
-  threshold = 0.01
+  threshold = 0.01,
 ): boolean => {
   // 1. Check if actual scores changed (ANY change in live scores is significant!)
   const scoreChangedA = Math.abs(previous.currentScoreA - current.team1.currentScore) >= threshold;
@@ -58,10 +53,8 @@ export const hasSignificantChange = (
   const projThresholdA = Math.max(previous.projectedFinalA * PROJECTION_THRESHOLD_PCT, 1.0);
   const projThresholdB = Math.max(previous.projectedFinalB * PROJECTION_THRESHOLD_PCT, 1.0);
 
-  const projChangedA =
-    Math.abs(previous.projectedFinalA - current.team1.simulatedMean) >= projThresholdA;
-  const projChangedB =
-    Math.abs(previous.projectedFinalB - current.team2.simulatedMean) >= projThresholdB;
+  const projChangedA = Math.abs(previous.projectedFinalA - current.team1.simulatedMean) >= projThresholdA;
+  const projChangedB = Math.abs(previous.projectedFinalB - current.team2.simulatedMean) >= projThresholdB;
 
   if (projChangedA || projChangedB) {
     // Projection changed by >10% - might be meaningful (player status change, etc.)
@@ -70,10 +63,8 @@ export const hasSignificantChange = (
 
   // 3. Check win probability changes (>5% swing is meaningful)
   const WIN_PROB_THRESHOLD = 0.05; // 5%
-  const winProbChangedA =
-    Math.abs(previous.winProbA - current.team1.winProbability) >= WIN_PROB_THRESHOLD;
-  const winProbChangedB =
-    Math.abs(previous.winProbB - current.team2.winProbability) >= WIN_PROB_THRESHOLD;
+  const winProbChangedA = Math.abs(previous.winProbA - current.team1.winProbability) >= WIN_PROB_THRESHOLD;
+  const winProbChangedB = Math.abs(previous.winProbB - current.team2.winProbability) >= WIN_PROB_THRESHOLD;
 
   if (winProbChangedA || winProbChangedB) {
     // Win probability shifted significantly
@@ -111,7 +102,7 @@ const printPlayerTable = (label: string, players?: CompleteSnapshot['team1Player
 
   logger.debug(`   ── ${label}`);
   const header = ['Player', 'Pos', 'NFL', 'Curr', 'Remain', 'Full', 'State', 'Clock', 'MinRem'];
-  const rows = players.map(p => [
+  const rows = players.map((p) => [
     p.name,
     p.position,
     p.nflTeam || '-',
@@ -124,12 +115,12 @@ const printPlayerTable = (label: string, players?: CompleteSnapshot['team1Player
   ]);
 
   const widths = header.map((h, i) =>
-    Math.min(Math.max(h.length, ...rows.map(r => String(r[i]).length)), i === 0 ? 26 : 12)
+    Math.min(Math.max(h.length, ...rows.map((r) => String(r[i]).length)), i === 0 ? 26 : 12),
   );
   const fmt = (v: string, i: number): string => v.padEnd(widths[i], ' ');
 
   logger.debug('     ' + header.map(fmt).join('  '));
-  logger.debug('     ' + widths.map(w => ''.padEnd(w, '─')).join('  '));
+  logger.debug('     ' + widths.map((w) => ''.padEnd(w, '─')).join('  '));
 
   for (const r of rows) {
     logger.debug('     ' + r.map((v, i) => fmt(String(v), i)).join('  '));
@@ -142,11 +133,11 @@ const printPlayerTable = (label: string, players?: CompleteSnapshot['team1Player
       acc.full += p.fullProjection;
       return acc;
     },
-    { curr: 0, rem: 0, full: 0 }
+    { curr: 0, rem: 0, full: 0 },
   );
 
   logger.debug(
-    `     Totals → Curr: ${totals.curr.toFixed(1)} | Remain: ${totals.rem.toFixed(1)} | Full: ${totals.full.toFixed(1)}`
+    `     Totals → Curr: ${totals.curr.toFixed(1)} | Remain: ${totals.rem.toFixed(1)} | Full: ${totals.full.toFixed(1)}`,
   );
 };
 
@@ -179,16 +170,12 @@ const printPlayerTable = (label: string, players?: CompleteSnapshot['team1Player
  */
 export const saveSnapshotIfChanged = async (
   snapshot: CompleteSnapshot,
-  metrics?: Metrics
+  metrics?: Metrics,
 ): Promise<ValidationResult> => {
   const start = Date.now();
   try {
     // 1. Get last snapshot from database
-    const lastSnapshot = await getLastWinProbSample(
-      snapshot.leagueId,
-      snapshot.week,
-      snapshot.matchupId
-    );
+    const lastSnapshot = await getLastWinProbSample(snapshot.leagueId, snapshot.week, snapshot.matchupId);
 
     // 2. Check if data has changed significantly
     if (lastSnapshot) {

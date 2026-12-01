@@ -37,9 +37,9 @@ describe('buildLeagueProfileTeamOptions', () => {
     const options = buildLeagueProfileTeamOptions(league, [roster()], users);
 
     expect(options).toHaveLength(2);
-    expect(options.map(option => option.sleeperUserId)).toEqual(['owner-1', 'co-owner-1']);
-    expect(options.every(option => option.rosterId === 7)).toBe(true);
-    expect(options.every(option => option.teamName === 'The Keepers')).toBe(true);
+    expect(options.map((option) => option.sleeperUserId)).toEqual(['owner-1', 'co-owner-1']);
+    expect(options.every((option) => option.rosterId === 7)).toBe(true);
+    expect(options.every((option) => option.teamName === 'The Keepers')).toBe(true);
   });
 
   it('does not expose unassigned rosters as claimable identities', () => {

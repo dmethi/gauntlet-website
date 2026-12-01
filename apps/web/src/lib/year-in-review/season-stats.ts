@@ -1,3 +1,4 @@
+import { z } from 'zod';
 import { getLeaguesForSeason } from '@/config/leagues';
 import { createStatsClient } from '@/lib/sleeper/unified-client';
 import type { SleeperMatchup, SleeperRoster, SleeperUser } from '@gauntlet/types';
@@ -8,14 +9,21 @@ const sleeperClient = createStatsClient();
 // Sleeper's winners_bracket endpoint returns shorthand keys (r/m/t1/t2/w/l),
 // not @gauntlet/types's SleeperPlayoffMatchup shape — same pre-existing
 // looseness as unified-client.ts's RosterWithOwner cast.
-interface BracketMatch {
-  r: number;
-  m: number;
-  t1: number | null;
-  t2: number | null;
-  w: number | null;
-  l: number | null;
-}
+const nullableRosterId = z
+  .number()
+  .nullish()
+  .transform((value) => value ?? null);
+const bracketSchema = z.array(
+  z.object({
+    r: z.number(),
+    m: z.number(),
+    t1: nullableRosterId,
+    t2: nullableRosterId,
+    w: nullableRosterId,
+    l: nullableRosterId,
+  }),
+);
+type BracketMatch = z.infer<typeof bracketSchema>[number];
 
 export interface SeasonStats {
   totals: {
@@ -72,30 +80,30 @@ const totalPoints = (r: SleeperRoster): number => {
 };
 
 const getTeamName = (rosterId: number, rosters: SleeperRoster[], users: SleeperUser[]): string => {
-  const roster = rosters.find(r => r.roster_id === rosterId);
+  const roster = rosters.find((r) => r.roster_id === rosterId);
   if (!roster?.owner_id) return `Team ${rosterId}`;
-  const user = users.find(u => u.user_id === roster.owner_id);
+  const user = users.find((u) => u.user_id === roster.owner_id);
   return user?.metadata?.team_name || user?.display_name || user?.username || `Team ${rosterId}`;
 };
 
 const findChampion = (bracket: BracketMatch[]): number | null => {
   if (!bracket.length) return null;
-  const maxRound = Math.max(...bracket.map(m => m.r));
-  return bracket.filter(m => m.r === maxRound)[0]?.w ?? null;
+  const maxRound = Math.max(...bracket.map((m) => m.r));
+  return bracket.filter((m) => m.r === maxRound)[0]?.w ?? null;
 };
 
 const findRunnerUp = (bracket: BracketMatch[]): number | null => {
   if (!bracket.length) return null;
-  const maxRound = Math.max(...bracket.map(m => m.r));
-  return bracket.filter(m => m.r === maxRound)[0]?.l ?? null;
+  const maxRound = Math.max(...bracket.map((m) => m.r));
+  return bracket.filter((m) => m.r === maxRound)[0]?.l ?? null;
 };
 
 const findThirdPlace = (bracket: BracketMatch[]): number | null => {
   if (!bracket.length) return null;
-  const maxRound = Math.max(...bracket.map(m => m.r));
-  const finalRound = bracket.filter(m => m.r === maxRound);
+  const maxRound = Math.max(...bracket.map((m) => m.r));
+  const finalRound = bracket.filter((m) => m.r === maxRound);
   if (finalRound.length > 1) return finalRound[1]?.w ?? null;
-  const penultimate = bracket.filter(m => m.r === maxRound - 1);
+  const penultimate = bracket.filter((m) => m.r === maxRound - 1);
   if (penultimate.length > 1) return penultimate[1]?.w ?? null;
   return null;
 };
@@ -104,21 +112,21 @@ export const fetchSeasonStats = async (): Promise<SeasonStats> => {
   // This feeds /year-in-review, which is unambiguously about the 2025 season
   // (see its page metadata) — pin explicitly, don't read CURRENT_LEAGUES.
   const leagueData = await Promise.all(
-    getLeaguesForSeason('2025').map(async league => {
+    getLeaguesForSeason('2025').map(async (league) => {
       const [rosters, users, bracket] = await Promise.all([
         sleeperClient.fetchRosters(league.id, ISR_REVALIDATE),
         sleeperClient.fetchUsers(league.id, ISR_REVALIDATE),
         sleeperClient
           .fetchWinnersBracket(league.id, ISR_REVALIDATE)
-          .then(b => b as unknown as BracketMatch[])
-          .catch(() => [] as BracketMatch[]),
+          .then((b): BracketMatch[] => bracketSchema.parse(b))
+          .catch((): BracketMatch[] => []),
       ]);
 
       const weeklyMatchups = await Promise.all(
-        Array.from({ length: 14 }, (_, i) => i + 1).map(week =>
+        Array.from({ length: 14 }, (_, i) => i + 1).map((week) =>
           sleeperClient
             .fetchMatchups(league.id, week, ISR_REVALIDATE)
-            .then(matchups => ({ week, matchups, leagueId: league.id, leagueName: league.name }))
+            .then((matchups) => ({ week, matchups, leagueId: league.id, leagueName: league.name }))
             .catch(() => ({ week, matchups: [], leagueId: league.id, leagueName: league.name })),
         ),
       );
@@ -131,7 +139,7 @@ export const fetchSeasonStats = async (): Promise<SeasonStats> => {
     const champRosterId = findChampion(bracket);
     const runnerUpId = findRunnerUp(bracket);
     const thirdId = findThirdPlace(bracket);
-    const champRoster = rosters.find(r => r.roster_id === champRosterId);
+    const champRoster = rosters.find((r) => r.roster_id === champRosterId);
 
     return {
       leagueId: league.id,
@@ -154,8 +162,7 @@ export const fetchSeasonStats = async (): Promise<SeasonStats> => {
 
   const allRosters = leagueData.flatMap(({ rosters }) => rosters);
   const totalPointsScored = allRosters.reduce((sum, r) => sum + totalPoints(r), 0);
-  const totalGames =
-    allRosters.reduce((sum, r) => sum + r.settings.wins + r.settings.losses, 0) / 2;
+  const totalGames = allRosters.reduce((sum, r) => sum + r.settings.wins + r.settings.losses, 0) / 2;
 
   const bestRecords = leagueData.map(({ league, rosters, users }) => {
     const sorted = [...rosters].sort((a, b) => {
@@ -174,7 +181,7 @@ export const fetchSeasonStats = async (): Promise<SeasonStats> => {
   });
 
   const allRosterPoints = leagueData.flatMap(({ league, rosters, users }) =>
-    rosters.map(r => ({
+    rosters.map((r) => ({
       managerName: getTeamName(r.roster_id, rosters, users),
       leagueName: league.name,
       points: totalPoints(r),
@@ -211,10 +218,7 @@ export const fetchSeasonStats = async (): Promise<SeasonStats> => {
     for (const { week, matchups } of weeklyMatchups) {
       if (!matchups.length) continue;
 
-      const topInLeague = matchups.reduce(
-        (best, m) => (m.points > best.points ? m : best),
-        matchups[0],
-      );
+      const topInLeague = matchups.reduce((best, m) => (m.points > best.points ? m : best), matchups[0]);
 
       if (topInLeague) {
         const managerName = getTeamName(topInLeague.roster_id, rosters, users);
@@ -236,12 +240,13 @@ export const fetchSeasonStats = async (): Promise<SeasonStats> => {
       }
 
       const matchupGroups = new Map<number, SleeperMatchup[]>();
-      matchups.forEach(m => {
-        if (!matchupGroups.has(m.matchup_id)) matchupGroups.set(m.matchup_id, []);
-        matchupGroups.get(m.matchup_id)!.push(m);
+      matchups.forEach((m) => {
+        const group = matchupGroups.get(m.matchup_id);
+        if (group) group.push(m);
+        else matchupGroups.set(m.matchup_id, [m]);
       });
 
-      matchupGroups.forEach(pair => {
+      matchupGroups.forEach((pair) => {
         if (pair.length !== 2) return;
         const [a, b] = pair;
         const margin = Math.abs(a.points - b.points);
@@ -272,14 +277,10 @@ export const fetchSeasonStats = async (): Promise<SeasonStats> => {
 
   const crossLeagueWeeklyWins: Record<string, number> = {};
   for (let week = 1; week <= 14; week++) {
-    const weekScores = highScoresByWeek.filter(h => h.week === week);
+    const weekScores = highScoresByWeek.filter((h) => h.week === week);
     if (!weekScores.length) continue;
-    const weekWinner = weekScores.reduce(
-      (best, h) => (h.points > best.points ? h : best),
-      weekScores[0],
-    );
-    crossLeagueWeeklyWins[weekWinner.managerName] =
-      (crossLeagueWeeklyWins[weekWinner.managerName] || 0) + 1;
+    const weekWinner = weekScores.reduce((best, h) => (h.points > best.points ? h : best), weekScores[0]);
+    crossLeagueWeeklyWins[weekWinner.managerName] = (crossLeagueWeeklyWins[weekWinner.managerName] || 0) + 1;
   }
 
   const weeklyWarrior =
@@ -302,7 +303,7 @@ export const fetchSeasonStats = async (): Promise<SeasonStats> => {
       topPointsScorer,
       allTimeHighScore: allTimeHighScore.points > 0 ? allTimeHighScore : null,
       weeklyWarrior,
-      narrowestVictory: isFinite(narrowestVictory.margin) ? narrowestVictory : null,
+      narrowestVictory: Number.isFinite(narrowestVictory.margin) ? narrowestVictory : null,
       biggestBlowout: biggestBlowout.margin > 0 ? biggestBlowout : null,
     },
   };

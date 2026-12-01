@@ -1,19 +1,14 @@
 import { memo, useMemo, useState } from 'react';
 import { Card } from '@/components/ui/card';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import type { DecisionDetail } from '@/features/start-sit/types';
 import { getLeagueLabel, getPlayerDisplayName } from './utils';
+import type { PlayerNameLookup } from './utils';
 import { ChevronDown } from 'lucide-react';
 
 interface DecisionTableProps {
   decisions: DecisionDetail[];
-  players: Record<string, any>;
+  players: PlayerNameLookup;
 }
 
 export const WorstDecisionsTable = memo(({ decisions, players }: DecisionTableProps) => {
@@ -21,26 +16,24 @@ export const WorstDecisionsTable = memo(({ decisions, players }: DecisionTablePr
   const [threshold, setThreshold] = useState<number>(5);
 
   const weeks = useMemo(() => {
-    return Array.from(new Set(decisions.map(decision => decision.week))).sort((a, b) => a - b);
+    return Array.from(new Set(decisions.map((decision) => decision.week))).sort((a, b) => a - b);
   }, [decisions]);
 
   const filtered = useMemo(() => {
     let current = decisions;
     if (selectedWeek !== 'all') {
       const week = Number(selectedWeek);
-      current = current.filter(decision => decision.week === week);
+      current = current.filter((decision) => decision.week === week);
     }
-    return current.filter(decision => (decision.pointsLeft || 0) >= threshold);
+    return current.filter((decision) => (decision.pointsLeft || 0) >= threshold);
   }, [decisions, selectedWeek, threshold]);
 
   return (
     <div className="space-y-4">
       <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-        <h3 className="text-lg font-semibold text-foreground">
-          Worst Decisions • {filtered.length} cases
-        </h3>
+        <h3 className="text-lg font-semibold text-foreground">Worst Decisions • {filtered.length} cases</h3>
         <div className="grid grid-cols-2 gap-2">
-          <Select value={threshold.toString()} onValueChange={value => setThreshold(Number(value))}>
+          <Select value={threshold.toString()} onValueChange={(value) => setThreshold(Number(value))}>
             <SelectTrigger className="h-11 w-full sm:w-32">
               <SelectValue />
             </SelectTrigger>
@@ -57,7 +50,7 @@ export const WorstDecisionsTable = memo(({ decisions, players }: DecisionTablePr
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="all">All Weeks</SelectItem>
-              {weeks.map(week => (
+              {weeks.map((week) => (
                 <SelectItem key={week} value={week.toString()}>
                   Week {week}
                 </SelectItem>
@@ -68,7 +61,7 @@ export const WorstDecisionsTable = memo(({ decisions, players }: DecisionTablePr
       </div>
 
       <div className="divide-y divide-border/70 border-y border-border/70 sm:space-y-3 sm:divide-y-0 sm:border-y-0">
-        {filtered.map(decision => {
+        {filtered.map((decision) => {
           const league = getLeagueLabel(decision.leagueId);
           const selectedName = getPlayerDisplayName(decision.selectedPlayer.playerId, players);
           const optimalName = decision.optimalPlayer?.playerId
@@ -90,9 +83,7 @@ export const WorstDecisionsTable = memo(({ decisions, players }: DecisionTablePr
                   </div>
                 </div>
                 <div className="text-right">
-                  <div className="text-xl font-bold text-destructive">
-                    +{(decision.pointsLeft || 0).toFixed(1)} pts
-                  </div>
+                  <div className="text-xl font-bold text-destructive">+{(decision.pointsLeft || 0).toFixed(1)} pts</div>
                   <div className="text-xs text-muted-foreground">Points Left</div>
                 </div>
               </div>
@@ -100,17 +91,13 @@ export const WorstDecisionsTable = memo(({ decisions, players }: DecisionTablePr
               <div className="grid gap-3 md:grid-cols-2">
                 <div className="border-y border-destructive/30 bg-destructive/10 py-3 sm:rounded-lg sm:border sm:p-3">
                   <div className="font-medium text-foreground">
-                    Started: {selectedName} ({decision.selectedPlayer.projectedPoints.toFixed(1)}{' '}
-                    proj.)
+                    Started: {selectedName} ({decision.selectedPlayer.projectedPoints.toFixed(1)} proj.)
                   </div>
-                  <div className="text-sm">
-                    Actual: {decision.selectedPlayer.actualPoints.toFixed(1)} pts
-                  </div>
+                  <div className="text-sm">Actual: {decision.selectedPlayer.actualPoints.toFixed(1)} pts</div>
                 </div>
                 <div className="border-y border-success/30 bg-success/10 py-3 sm:rounded-lg sm:border sm:p-3">
                   <div className="font-medium text-foreground">
-                    Optimal: {optimalName}{' '}
-                    {decision.optimalPlayer?.source === 'waiver' ? '(waiver*)' : '(bench)'}
+                    Optimal: {optimalName} {decision.optimalPlayer?.source === 'waiver' ? '(waiver*)' : '(bench)'}
                   </div>
                   <div className="text-sm">
                     Actual:{' '}
@@ -131,12 +118,10 @@ export const WorstDecisionsTable = memo(({ decisions, players }: DecisionTablePr
                     <ChevronDown className="h-4 w-4 transition-transform group-open:rotate-180" />
                   </summary>
                   <div className="divide-y divide-border/70 border-y border-border/70 text-xs text-muted-foreground">
-                    {decision.alternatives.slice(0, 5).map(alt => {
+                    {decision.alternatives.slice(0, 5).map((alt) => {
                       const altName = getPlayerDisplayName(alt.playerId, players);
-                      const projDiff =
-                        alt.projectedPoints - decision.selectedPlayer.projectedPoints;
-                      const actualDiff =
-                        alt.adjustedActualPoints - decision.selectedPlayer.actualPoints;
+                      const projDiff = alt.projectedPoints - decision.selectedPlayer.projectedPoints;
+                      const actualDiff = alt.adjustedActualPoints - decision.selectedPlayer.actualPoints;
 
                       return (
                         <div
@@ -157,23 +142,17 @@ export const WorstDecisionsTable = memo(({ decisions, players }: DecisionTablePr
                             <span className="font-medium text-foreground">
                               {alt.adjustedActualPoints.toFixed(1)}{' '}
                               {alt.source === 'waiver' && (
-                                <span className="text-xs text-muted-foreground">
-                                  ({alt.actualPoints.toFixed(1)})
-                                </span>
+                                <span className="text-xs text-muted-foreground">({alt.actualPoints.toFixed(1)})</span>
                               )}
                             </span>
-                            <span className="font-medium text-foreground">
-                              +{actualDiff.toFixed(1)}
-                            </span>
+                            <span className="font-medium text-foreground">+{actualDiff.toFixed(1)}</span>
                           </div>
                         </div>
                       );
                     })}
                   </div>
-                  {decision.alternatives.some(alt => alt.source === 'waiver') && (
-                    <div className="pt-2 text-xs text-muted-foreground">
-                      * Adjusted with 35% waiver pickup penalty
-                    </div>
+                  {decision.alternatives.some((alt) => alt.source === 'waiver') && (
+                    <div className="pt-2 text-xs text-muted-foreground">* Adjusted with 35% waiver pickup penalty</div>
                   )}
                 </details>
               ) : null}

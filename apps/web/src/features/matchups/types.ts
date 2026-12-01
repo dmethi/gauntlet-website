@@ -111,7 +111,7 @@ export interface LeagueMatchups {
 /**
  * Score distribution statistics from Monte Carlo simulation
  */
-export interface ScoreDistribution {
+interface ScoreDistribution {
   mean: number;
   median: number;
   p10: number;
@@ -160,32 +160,6 @@ export interface SimulationData {
   generatedAt?: string;
   modelSource?: string;
   modelVersion?: string;
-}
-
-/**
- * Simulation request parameters
- */
-export interface SimulationRequest {
-  leagueId: string;
-  week: number;
-  matchupId: number;
-  iterations?: number;
-  useVariance?: boolean;
-}
-
-/**
- * Simulation API response
- */
-export interface SimulationResponse {
-  ok: boolean;
-  data?: SimulationData;
-  error?: string;
-  cached?: boolean;
-  _meta?: {
-    source: string;
-    responseTime: string;
-    iterations: number;
-  };
 }
 
 // ============================================================================
@@ -268,47 +242,4 @@ export interface LeagueWideOddsType {
 export interface LeagueWideOddsProps {
   week: number;
   className?: string;
-}
-
-/**
- * Odds preview for quick matchup overview
- */
-export interface OddsPreview {
-  matchupId: number;
-  week: number;
-  team1Name: string;
-  team2Name: string;
-  team1WinPct: number;
-  team2WinPct: number;
-  favorite: 'team1' | 'team2' | 'even';
-  spread: number; // Projected point differential
-}
-
-// ============================================================================
-// Live Matchup Updates
-// ============================================================================
-
-/**
- * Live matchup update with real-time scoring
- */
-export interface LiveMatchupUpdate {
-  matchupId: number;
-  week: number;
-  leagueId: string;
-  timestamp: string;
-  team1: {
-    rosterId: number;
-    currentScore: number;
-    projectedFinalScore: number;
-    liveWinProbability: number;
-  };
-  team2: {
-    rosterId: number;
-    currentScore: number;
-    projectedFinalScore: number;
-    liveWinProbability: number;
-  };
-  gamesInProgress: number;
-  gamesCompleted: number;
-  totalGames: number;
 }

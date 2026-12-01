@@ -59,13 +59,11 @@ const calculateRecord = async (
   let losses = 0;
   let pointsFor = 0;
 
-  matchupsByWeek.forEach(weekMatchups => {
-    const team = weekMatchups.find(m => m.roster_id === rosterId);
+  matchupsByWeek.forEach((weekMatchups) => {
+    const team = weekMatchups.find((m) => m.roster_id === rosterId);
     if (!team) return;
 
-    const opponent = weekMatchups.find(
-      m => m.matchup_id === team.matchup_id && m.roster_id !== rosterId,
-    );
+    const opponent = weekMatchups.find((m) => m.matchup_id === team.matchup_id && m.roster_id !== rosterId);
     if (!opponent) return;
 
     const teamScore = team.points || 0;
@@ -113,14 +111,12 @@ const buildUpcomingMatchups = async (
     if (processedMatchupIds.has(matchup.matchup_id)) continue;
     processedMatchupIds.add(matchup.matchup_id);
 
-    const opponent = matchups.find(
-      m => m.matchup_id === matchup.matchup_id && m.roster_id !== matchup.roster_id,
-    );
+    const opponent = matchups.find((m) => m.matchup_id === matchup.matchup_id && m.roster_id !== matchup.roster_id);
 
     if (!opponent) continue;
 
-    const team1Roster = rosters.find(r => r.roster_id === matchup.roster_id);
-    const team2Roster = rosters.find(r => r.roster_id === opponent.roster_id);
+    const team1Roster = rosters.find((r) => r.roster_id === matchup.roster_id);
+    const team2Roster = rosters.find((r) => r.roster_id === opponent.roster_id);
 
     const [team1Record, team2Record] = await Promise.all([
       calculateRecord(matchup.roster_id, leagueId, currentWeek),
@@ -179,11 +175,11 @@ export const fetchNextWeekMatchupsTool: ReportTool<UpcomingMatchupsArgs, Upcomin
     // Fetch next week's matchups for every registered league (may not be set
     // yet early in the week)
     const matchupsByLeague = await Promise.all(
-      leagues.map(league => sleeperClient.fetchMatchups(league.id, nextWeek).catch(() => [])),
+      leagues.map((league) => sleeperClient.fetchMatchups(league.id, nextWeek).catch(() => [])),
     );
 
     // If next week's matchups aren't available, return empty
-    if (matchupsByLeague.every(m => m.length === 0)) {
+    if (matchupsByLeague.every((m) => m.length === 0)) {
       return {
         week: nextWeek,
         available: false,
@@ -195,9 +191,7 @@ export const fetchNextWeekMatchupsTool: ReportTool<UpcomingMatchupsArgs, Upcomin
     }
 
     // Fetch rosters for every registered league
-    const rostersByLeague = await Promise.all(
-      leagues.map(league => sleeperClient.fetchRostersWithOwners(league.id)),
-    );
+    const rostersByLeague = await Promise.all(leagues.map((league) => sleeperClient.fetchRostersWithOwners(league.id)));
 
     // Build upcoming matchups for every registered league
     const upcomingByLeague = await Promise.all(
@@ -215,8 +209,8 @@ export const fetchNextWeekMatchupsTool: ReportTool<UpcomingMatchupsArgs, Upcomin
     // `{afc, nfc}` result shape assumes exactly 2 conference-tagged leagues —
     // a 3rd (conference-less) league is silently dropped here (same known gap
     // as recap/tools/standings.ts; flagged for the Phase 2 N-league migration).
-    const afcIndex = leagues.findIndex(l => l.conference === 'AFC');
-    const nfcIndex = leagues.findIndex(l => l.conference === 'NFC');
+    const afcIndex = leagues.findIndex((l) => l.conference === 'AFC');
+    const nfcIndex = leagues.findIndex((l) => l.conference === 'NFC');
     const afcUpcoming = afcIndex === -1 ? [] : upcomingByLeague[afcIndex];
     const nfcUpcoming = nfcIndex === -1 ? [] : upcomingByLeague[nfcIndex];
 

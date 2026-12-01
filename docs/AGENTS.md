@@ -22,6 +22,18 @@ These are non-negotiable rules. Violating them blocks merge.
 
 ---
 
+## Pre-merge check
+
+`pnpm check` (oxlint + landmines, oxfmt, tsc per package, knip, tests, gitleaks)
+must pass before merge. Fix findings; never loosen `oxlint.config.ts` to pass.
+The type-safety rules (`no-explicit-any`, `no-unsafe-*`, `no-non-null-assertion`)
+are off only for paths on the `ratchetPending` list in `oxlint.config.ts`. Remove a
+path once its findings are fixed; never add one. Sign off with `pnpm signoff` on a
+clean, pushed branch; merge with `scripts/merge-pr.sh <pr>`, which requires the
+signoff and Vercel statuses.
+
+---
+
 ## Common Patterns
 
 > TODO: Expand this section when working on issue #20

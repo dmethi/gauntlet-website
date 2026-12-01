@@ -16,6 +16,7 @@ import type {
   PlayerStats,
   SleeperLeague,
   SleeperMatchup,
+  SleeperPlayer,
   SleeperPlayoffMatchup,
   SleeperRoster,
   SleeperTransaction,
@@ -24,6 +25,13 @@ import type {
 
 // Re-export PlayerStats for backwards compatibility
 export type { PlayerStats };
+
+/**
+ * One player's stat or projection line. The stat keys vary by position and
+ * scoring, so they are not enumerated here; every value is a number.
+ */
+type SleeperStatLine = Record<string, number>;
+export type SleeperStatsById = Record<string, SleeperStatLine>;
 
 // The documented shape of fetchRostersWithOwners's result, used by callers
 // (e.g. manager-history.ts) that want a typed contract. NOTE: the method
@@ -194,7 +202,12 @@ export class BrowserSleeperClient {
 
     if (this.config.cacheStrategy === 'memory' && effectiveCacheDuration > 0) {
       this.pending.set(cacheKey, requestPromise);
-      requestPromise.finally(() => this.pending.delete(cacheKey));
+      // Handle both outcomes here: a bare `.finally()` would leave an unhandled
+      // rejection behind when the request fails (callers handle the original promise).
+      const clearPending = () => {
+        this.pending.delete(cacheKey);
+      };
+      void requestPromise.then(clearPending, clearPending);
     }
 
     return requestPromise;
@@ -227,17 +240,18 @@ export class BrowserSleeperClient {
     this.log(`Fetching ${url}`);
 
     try {
-      const response = await fetch(url, {
+      const init: RequestInit = {
         headers: {
           'User-Agent': this.config.userAgent,
         },
-        // No default cache/next directive — callers govern freshness via
-        // their own `export const dynamic`/`revalidate` (Next.js segment
-        // config), matching driveff's client convention. `next` lets a
-        // specific call opt into ISR-style ({ revalidate: N }) ala
-        // year-in-review's Sleeper reads. See SCRATCHPAD.md (2026-07-23).
-        ...(next ? { next } : {}),
-      });
+      };
+      // No default cache/next directive — callers govern freshness via
+      // their own `export const dynamic`/`revalidate` (Next.js segment
+      // config), matching driveff's client convention. `next` lets a
+      // specific call opt into ISR-style ({ revalidate: N }) ala
+      // year-in-review's Sleeper reads. See SCRATCHPAD.md (2026-07-23).
+      if (next) init.next = next;
+      const response = await fetch(url, init);
 
       this.lastRequestTime = Date.now();
 
@@ -250,14 +264,12 @@ export class BrowserSleeperClient {
       });
 
       if (!response.ok) {
-        const error = new Error(
-          `Sleeper API error: ${response.status} ${response.statusText} for ${url}`,
-        );
+        const error = new Error(`Sleeper API error: ${response.status} ${response.statusText} for ${url}`);
         return this.handleError(error, endpoint);
       }
 
       const text = await response.text();
-      this.log(`Response text (first 500 chars): ${text.substring(0, 500)}`);
+      this.log(`Response text (first 500 chars): ${text.slice(0, 500)}`);
 
       let data: T;
       try {
@@ -363,8 +375,9 @@ export class BrowserSleeperClient {
    * Rate limiting delay
    */
   private async delay(ms: number): Promise<void> {
-    // eslint-disable-next-line no-undef
-    return new Promise(resolve => setTimeout(resolve, ms));
+    return new Promise((resolve) => {
+      setTimeout(resolve, ms);
+    });
   }
 
   // ========================
@@ -379,18 +392,12 @@ export class BrowserSleeperClient {
     return this.fetchFromSleeper(`/league/${leagueId}`);
   }
 
-  async fetchUsers(
-    leagueId: string,
-    next?: { revalidate?: number | false },
-  ): Promise<SleeperUser[]> {
+  async fetchUsers(leagueId: string, next?: { revalidate?: number | false }): Promise<SleeperUser[]> {
     assertSleeperId(leagueId, 'league');
     return this.fetchFromSleeper(`/league/${leagueId}/users`, undefined, next);
   }
 
-  async fetchRosters(
-    leagueId: string,
-    next?: { revalidate?: number | false },
-  ): Promise<SleeperRoster[]> {
+  async fetchRosters(leagueId: string, next?: { revalidate?: number | false }): Promise<SleeperRoster[]> {
     assertSleeperId(leagueId, 'league');
     return this.fetchFromSleeper(`/league/${leagueId}/rosters`, undefined, next);
   }
@@ -431,7 +438,7 @@ export class BrowserSleeperClient {
 
   async fetchPlayersIndex(): Promise<PlayerIndex> {
     // Cache players for 1 week since most data is static
-    const allPlayers = await this.fetchFromSleeper<Record<string, any>>(
+    const allPlayers = await this.fetchFromSleeper<Record<string, SleeperPlayer>>(
       '/players/nfl',
       CACHE_DURATIONS.ONE_WEEK,
     );
@@ -443,8 +450,7 @@ export class BrowserSleeperClient {
       if (player.position && ['QB', 'RB', 'WR', 'TE', 'DEF'].includes(player.position)) {
         playerIndex[playerId] = {
           position: player.position,
-          full_name:
-            player.full_name || `${player.first_name || ''} ${player.last_name || ''}`.trim(),
+          full_name: player.full_name || `${player.first_name || ''} ${player.last_name || ''}`.trim(),
           team: player.team,
         };
       }
@@ -453,7 +459,8 @@ export class BrowserSleeperClient {
     return playerIndex;
   }
 
-  async fetchAllPlayers(): Promise<Record<string, any>> {
+  // Callers pick the entry shape they read; the full payload is large and only partly modeled.
+  async fetchAllPlayers<TPlayer = any>(): Promise<Record<string, TPlayer>> {
     // Cache full players data for 1 week - it's a massive endpoint (11K+ players)
     // Most data is static (names, positions), only news/depth_chart changes frequently
     return this.fetchFromSleeper('/players/nfl', CACHE_DURATIONS.ONE_WEEK);
@@ -462,29 +469,15 @@ export class BrowserSleeperClient {
   /**
    * Stats and projections
    */
-  async fetchWeeklyPlayerStats(
-    week: number,
-    season = '2025',
-    seasonType = 'regular',
-  ): Promise<Record<string, any>> {
-    return this.fetchFromSleeper(
-      `/stats/nfl/${seasonType}/${season}/${week}`,
-      CACHE_DURATIONS.ONE_HOUR,
-    );
+  async fetchWeeklyPlayerStats(week: number, season = '2025', seasonType = 'regular'): Promise<SleeperStatsById> {
+    return this.fetchFromSleeper(`/stats/nfl/${seasonType}/${season}/${week}`, CACHE_DURATIONS.ONE_HOUR);
   }
 
-  async fetchWeeklyProjections(
-    week: number,
-    season = '2025',
-    seasonType = 'regular',
-  ): Promise<Record<string, any>> {
-    return this.fetchFromSleeper(
-      `/projections/nfl/${seasonType}/${season}/${week}`,
-      CACHE_DURATIONS.ONE_HOUR,
-    );
+  async fetchWeeklyProjections(week: number, season = '2025', seasonType = 'regular'): Promise<SleeperStatsById> {
+    return this.fetchFromSleeper(`/projections/nfl/${seasonType}/${season}/${week}`, CACHE_DURATIONS.ONE_HOUR);
   }
 
-  async fetchSeasonStats(season = '2025', seasonType = 'regular'): Promise<Record<string, any>> {
+  async fetchSeasonStats(season = '2025', seasonType = 'regular'): Promise<SleeperStatsById> {
     return this.fetchFromSleeper(`/stats/nfl/${seasonType}/${season}`, CACHE_DURATIONS.ONE_DAY);
   }
 
@@ -506,10 +499,7 @@ export class BrowserSleeperClient {
    */
   async fetchRostersWithOwners(leagueId: string): Promise<any[]> {
     assertSleeperId(leagueId, 'league');
-    const [rosters, users] = await Promise.all([
-      this.fetchRosters(leagueId),
-      this.fetchUsers(leagueId),
-    ]);
+    const [rosters, users] = await Promise.all([this.fetchRosters(leagueId), this.fetchUsers(leagueId)]);
 
     if (!Array.isArray(rosters)) {
       this.log(`No rosters found for league ${leagueId}. Response was:`, rosters, 'error');
@@ -533,7 +523,7 @@ export class BrowserSleeperClient {
 // CONVENIENCE FACTORY FUNCTIONS
 // ========================
 
-export const createBrowserSleeperClient = () => new BrowserSleeperClient(CLIENT_CONFIGS.direct);
+const createBrowserSleeperClient = () => new BrowserSleeperClient(CLIENT_CONFIGS.direct);
 // 'throw' error strategy — matches the raw-fetch-and-throw-on-!ok behavior
 // client hooks previously implemented by hand.
 export const createBrowserStatsClient = () => new BrowserSleeperClient(CLIENT_CONFIGS.stats);

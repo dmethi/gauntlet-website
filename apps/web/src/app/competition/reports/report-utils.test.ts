@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { type ReportListItem, reportsForSeason } from './report-utils';
+import { reportsForSeason } from './report-utils';
+import type { ReportListItem } from './report-utils';
 
 const reports: ReportListItem[] = [
   {
@@ -24,7 +25,7 @@ const reports: ReportListItem[] = [
 
 describe('reportsForSeason', () => {
   it('keeps archived seasons out of the current recap feed', () => {
-    expect(reportsForSeason(reports, 2026).map(report => report.season)).toEqual([2026]);
-    expect(reportsForSeason(reports, 2025).map(report => report.season)).toEqual([2025]);
+    expect(reportsForSeason(reports, 2026).map((report) => report.season)).toEqual([2026]);
+    expect(reportsForSeason(reports, 2025).map((report) => report.season)).toEqual([2025]);
   });
 });

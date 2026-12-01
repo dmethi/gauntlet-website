@@ -1,5 +1,70 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { QueryClient } from '@tanstack/react-query';
+
+type KeyParams = Record<string, string | number>;
+
+const getCacheKey = (resource: string, params: KeyParams) => {
+  return [resource, ...Object.entries(params).map(([k, v]) => `${k}:${v}`)].join('-');
+};
+
+const getSortedCacheKey = (resource: string, params: KeyParams) => {
+  // Convert params to sorted array to ensure consistent ordering
+  const sortedParams = Object.entries(params)
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([k, v]) => `${k}:${v}`);
+  return [resource, ...sortedParams].join('-');
+};
+
+// Recommended React Query pattern
+const createQueryKey = (resource: string, params: KeyParams): (string | KeyParams)[] => {
+  return [resource, params];
+};
+
+const createSortedQueryKey = (resource: string, params: KeyParams) => {
+  // Sort params to ensure consistency
+  const sortedParams = Object.fromEntries(
+    Object.keys(params)
+      .sort()
+      .map((key) => [key, params[key]]),
+  );
+  return [resource, sortedParams];
+};
+
+const fetchLeagueStats = async (leagueId: string) => ({
+  leagueId,
+  totalPoints: 1000,
+  averagePoints: 100,
+});
+
+const fetchTestData = async (leagueId: string) => ({ leagueId, data: 'test' });
+
+const fetchLeagueIdOnly = async (leagueId: string) => ({ leagueId });
+
+const fetchLeague = async (leagueId: string) => {
+  // Simulate API delay
+  await new Promise<void>((resolve) => {
+    setTimeout(resolve, 10);
+  });
+  return { leagueId, name: `League ${leagueId}` };
+};
+
+const fetchMatchups = async (leagueId: string, week: number) => ({
+  leagueId,
+  week,
+  matchups: [],
+});
+
+const fetchRoster = async (leagueId: string, rosterId: number) => ({
+  league_id: leagueId,
+  roster_id: rosterId,
+  owner_id: `${leagueId}-user-${rosterId}`,
+});
+
+const fetchWeekData = async (leagueId: string, week: number) => ({
+  leagueId,
+  week,
+  timestamp: Date.now(),
+});
 
 /**
  * Integration Tests: Caching
@@ -13,10 +78,6 @@ import { QueryClient } from '@tanstack/react-query';
 describe('Caching Integration', () => {
   describe('Cache Key Generation', () => {
     it('generates unique cache keys per league for matchups', () => {
-      const getCacheKey = (resource: string, params: Record<string, unknown>) => {
-        return [resource, ...Object.entries(params).map(([k, v]) => `${k}:${v}`)].join('-');
-      };
-
       const afcKey = getCacheKey('matchups', { leagueId: 'afc-123', week: 5 });
       const nfcKey = getCacheKey('matchups', { leagueId: 'nfc-456', week: 5 });
 
@@ -28,10 +89,6 @@ describe('Caching Integration', () => {
     });
 
     it('includes roster IDs in composite keys', () => {
-      const getCacheKey = (resource: string, params: Record<string, unknown>) => {
-        return [resource, ...Object.entries(params).map(([k, v]) => `${k}:${v}`)].join('-');
-      };
-
       const afcKey = getCacheKey('roster', { leagueId: 'afc-123', rosterId: 1 });
       const nfcKey = getCacheKey('roster', { leagueId: 'nfc-456', rosterId: 1 });
 
@@ -41,19 +98,11 @@ describe('Caching Integration', () => {
     });
 
     it('prevents collisions between similar queries', () => {
-      const getCacheKey = (resource: string, params: Record<string, unknown>) => {
-        // Convert params to sorted array to ensure consistent ordering
-        const sortedParams = Object.entries(params)
-          .sort(([a], [b]) => a.localeCompare(b))
-          .map(([k, v]) => `${k}:${v}`);
-        return [resource, ...sortedParams].join('-');
-      };
-
       const keys = [
-        getCacheKey('matchups', { leagueId: 'afc-123', week: 5 }),
-        getCacheKey('matchups', { leagueId: 'afc-123', week: 6 }),
-        getCacheKey('matchups', { leagueId: 'nfc-456', week: 5 }),
-        getCacheKey('matchups', { leagueId: 'nfc-456', week: 6 }),
+        getSortedCacheKey('matchups', { leagueId: 'afc-123', week: 5 }),
+        getSortedCacheKey('matchups', { leagueId: 'afc-123', week: 6 }),
+        getSortedCacheKey('matchups', { leagueId: 'nfc-456', week: 5 }),
+        getSortedCacheKey('matchups', { leagueId: 'nfc-456', week: 6 }),
       ];
 
       // All keys should be unique
@@ -77,12 +126,6 @@ describe('Caching Integration', () => {
     });
 
     it('caches data separately per league', async () => {
-      const fetchLeagueStats = async (leagueId: string) => ({
-        leagueId,
-        totalPoints: 1000,
-        averagePoints: 100,
-      });
-
       // Fetch AFC data
       await queryClient.fetchQuery({
         queryKey: ['stats', 'afc-123'],
@@ -118,21 +161,19 @@ describe('Caching Integration', () => {
     });
 
     it('invalidates cache correctly for specific league', async () => {
-      const fetchData = async (leagueId: string) => ({ leagueId, data: 'test' });
-
       // Fetch both leagues
       await queryClient.fetchQuery({
         queryKey: ['stats', 'afc-123'],
-        queryFn: () => fetchData('afc-123'),
+        queryFn: () => fetchTestData('afc-123'),
       });
 
       await queryClient.fetchQuery({
         queryKey: ['stats', 'nfc-456'],
-        queryFn: () => fetchData('nfc-456'),
+        queryFn: () => fetchTestData('nfc-456'),
       });
 
       // Invalidate only AFC cache
-      queryClient.invalidateQueries({ queryKey: ['stats', 'afc-123'] });
+      await queryClient.invalidateQueries({ queryKey: ['stats', 'afc-123'] });
 
       // AFC cache should be invalidated
       const afcState = queryClient.getQueryState(['stats', 'afc-123']);
@@ -144,12 +185,6 @@ describe('Caching Integration', () => {
     });
 
     it('handles parallel queries for both leagues', async () => {
-      const fetchLeague = async (leagueId: string) => {
-        // Simulate API delay
-        await new Promise(resolve => setTimeout(resolve, 10));
-        return { leagueId, name: `League ${leagueId}` };
-      };
-
       // Fetch both leagues in parallel
       const [afcData, nfcData] = await Promise.all([
         queryClient.fetchQuery({
@@ -174,12 +209,6 @@ describe('Caching Integration', () => {
     });
 
     it('supports nested query keys with league context', async () => {
-      const fetchMatchups = async (leagueId: string, week: number) => ({
-        leagueId,
-        week,
-        matchups: [],
-      });
-
       // Fetch week 5 for both leagues
       await Promise.all([
         queryClient.fetchQuery({
@@ -202,26 +231,24 @@ describe('Caching Integration', () => {
     });
 
     it('invalidates all league queries with wildcard', async () => {
-      const fetchData = async (leagueId: string) => ({ leagueId });
-
       // Fetch data for multiple queries
       await Promise.all([
         queryClient.fetchQuery({
           queryKey: ['stats', 'afc-123'],
-          queryFn: () => fetchData('afc-123'),
+          queryFn: () => fetchLeagueIdOnly('afc-123'),
         }),
         queryClient.fetchQuery({
           queryKey: ['stats', 'nfc-456'],
-          queryFn: () => fetchData('nfc-456'),
+          queryFn: () => fetchLeagueIdOnly('nfc-456'),
         }),
         queryClient.fetchQuery({
           queryKey: ['matchups', 'afc-123', 5],
-          queryFn: () => fetchData('afc-123'),
+          queryFn: () => fetchLeagueIdOnly('afc-123'),
         }),
       ]);
 
       // Invalidate all stats queries
-      queryClient.invalidateQueries({ queryKey: ['stats'] });
+      await queryClient.invalidateQueries({ queryKey: ['stats'] });
 
       // Stats queries should be invalidated
       const afcStatsState = queryClient.getQueryState(['stats', 'afc-123']);
@@ -238,14 +265,6 @@ describe('Caching Integration', () => {
 
   describe('Cache Key Patterns', () => {
     it('uses array-based keys for React Query', () => {
-      // Recommended React Query pattern
-      const createQueryKey = (
-        resource: string,
-        params: Record<string, string | number>,
-      ): (string | Record<string, string | number>)[] => {
-        return [resource, params];
-      };
-
       const afcKey = createQueryKey('matchups', { leagueId: 'afc-123', week: 5 });
       const nfcKey = createQueryKey('matchups', { leagueId: 'nfc-456', week: 5 });
 
@@ -257,22 +276,8 @@ describe('Caching Integration', () => {
     });
 
     it('maintains consistent key ordering', () => {
-      const createQueryKey = (resource: string, params: Record<string, unknown>) => {
-        // Sort params to ensure consistency
-        const sortedParams = Object.keys(params)
-          .sort()
-          .reduce(
-            (acc, key) => {
-              acc[key] = params[key];
-              return acc;
-            },
-            {} as Record<string, unknown>,
-          );
-        return [resource, sortedParams];
-      };
-
-      const key1 = createQueryKey('matchups', { week: 5, leagueId: 'afc-123' });
-      const key2 = createQueryKey('matchups', { leagueId: 'afc-123', week: 5 });
+      const key1 = createSortedQueryKey('matchups', { week: 5, leagueId: 'afc-123' });
+      const key2 = createSortedQueryKey('matchups', { leagueId: 'afc-123', week: 5 });
 
       // Keys should be identical regardless of parameter order
       expect(JSON.stringify(key1)).toBe(JSON.stringify(key2));
@@ -291,12 +296,6 @@ describe('Caching Integration', () => {
     });
 
     it('handles roster lookups across leagues', async () => {
-      const fetchRoster = async (leagueId: string, rosterId: number) => ({
-        league_id: leagueId,
-        roster_id: rosterId,
-        owner_id: `${leagueId}-user-${rosterId}`,
-      });
-
       // Fetch roster 1 from both leagues
       const [afcRoster, nfcRoster] = await Promise.all([
         queryClient.fetchQuery({
@@ -324,12 +323,6 @@ describe('Caching Integration', () => {
     });
 
     it('handles weekly data for both leagues', async () => {
-      const fetchWeekData = async (leagueId: string, week: number) => ({
-        leagueId,
-        week,
-        timestamp: Date.now(),
-      });
-
       // Fetch week 5 for both leagues
       await Promise.all([
         queryClient.fetchQuery({
@@ -343,7 +336,7 @@ describe('Caching Integration', () => {
       ]);
 
       // Invalidate week 5 for AFC only
-      queryClient.invalidateQueries({ queryKey: ['week', 'afc-123', 5] });
+      await queryClient.invalidateQueries({ queryKey: ['week', 'afc-123', 5] });
 
       const afcState = queryClient.getQueryState(['week', 'afc-123', 5]);
       const nfcState = queryClient.getQueryState(['week', 'nfc-456', 5]);
@@ -378,7 +371,7 @@ describe('Caching Integration', () => {
       expect(nfcCallCount).toBe(1);
 
       // Invalidate AFC only
-      queryClient.invalidateQueries({ queryKey: ['data', 'afc-123'] });
+      await queryClient.invalidateQueries({ queryKey: ['data', 'afc-123'] });
 
       // Refetch AFC
       await queryClient.fetchQuery({

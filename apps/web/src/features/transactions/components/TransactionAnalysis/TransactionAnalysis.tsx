@@ -18,13 +18,8 @@ import { TransactionSummary } from './TransactionSummary';
 import { TransactionFilters } from './TransactionFilters';
 import { TransactionTable } from './TransactionTable';
 import { TransactionDetailsDialog } from './TransactionDetailsDialog';
-import {
-  filterTransactions,
-  getUniqueValues,
-  type SortBy,
-  type SortOrder,
-  sortTransactions,
-} from './utils';
+import { filterTransactions, getUniqueValues, sortTransactions } from './utils';
+import type { SortBy, SortOrder } from './utils';
 
 /**
  * Props for TransactionAnalysis component
@@ -34,6 +29,9 @@ export interface TransactionAnalysisProps {
   readonly season: string;
 }
 
+const isFocusableElement = (element: Element | null): element is HTMLElement =>
+  element !== null && 'focus' in element && typeof element.focus === 'function';
+
 /**
  * Transaction Analysis Component
  *
@@ -42,7 +40,7 @@ export interface TransactionAnalysisProps {
  * @example
  * <TransactionAnalysis currentWeek={dataset.currentWeek} />
  */
-export const TransactionAnalysis = memo<TransactionAnalysisProps>(props => {
+export const TransactionAnalysis = memo<TransactionAnalysisProps>((props) => {
   const { currentWeek, season } = props;
   const model = useTransactionAnalysisModel(currentWeek, season);
   const [selectedTxn, setSelectedTxn] = useState<GradeTxn | null>(null);
@@ -70,18 +68,10 @@ export const TransactionAnalysis = memo<TransactionAnalysisProps>(props => {
 
   // Get unique values for filters
   const uniqueTeams = useMemo(() => getUniqueValues(model.allData, 'teamName'), [model.allData]);
-  const uniqueLeagues = useMemo(
-    () => getUniqueValues(model.allData, 'leagueName'),
-    [model.allData],
-  );
+  const uniqueLeagues = useMemo(() => getUniqueValues(model.allData, 'leagueName'), [model.allData]);
 
   // Loading state
-  if (
-    model.loading ||
-    !model.teamsLoaded ||
-    !model.transactionsProcessed ||
-    model.allData.length === 0
-  ) {
+  if (model.loading || !model.teamsLoaded || !model.transactionsProcessed || model.allData.length === 0) {
     return <WarRoomLoader show logo={<GauntletLogo size="lg" />} />;
   }
 
@@ -94,8 +84,8 @@ export const TransactionAnalysis = memo<TransactionAnalysisProps>(props => {
   };
 
   const handleOpenTransaction = (transaction: GradeTxn): void => {
-    transactionTriggerRef.current =
-      document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const activeElement = document.activeElement;
+    transactionTriggerRef.current = isFocusableElement(activeElement) ? activeElement : null;
     setSelectedTxn(transaction);
   };
 
@@ -116,9 +106,7 @@ export const TransactionAnalysis = memo<TransactionAnalysisProps>(props => {
                 <TrendingUp className="h-5 w-5" />
                 Transaction Analysis
               </CardTitle>
-              <CardDescription>
-                All transactions ranked by Cost-Adjusted VORP (Raw VORP - FAAB Penalty)
-              </CardDescription>
+              <CardDescription>All transactions ranked by Cost-Adjusted VORP (Raw VORP - FAAB Penalty)</CardDescription>
             </div>
 
             {/* Stats Overview */}
@@ -151,6 +139,7 @@ export const TransactionAnalysis = memo<TransactionAnalysisProps>(props => {
             <div className="text-center py-12">
               <div className="text-muted-foreground">No transactions match your filters</div>
               <button
+                type="button"
                 onClick={handleClearFilters}
                 className="mt-2 min-h-11 rounded-md px-3 text-sm font-medium text-primary hover:bg-primary/10 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >

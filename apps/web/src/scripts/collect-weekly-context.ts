@@ -7,10 +7,11 @@
  * Usage: npx tsx apps/web/src/scripts/collect-weekly-context.ts --week=4
  */
 
-import fs from 'fs';
-import path from 'path';
+import fs from 'node:fs';
+import path from 'node:path';
+import { runScript } from './run-script';
 
-const WEEK = parseInt(process.argv.find(arg => arg.startsWith('--week'))?.split('=')[1] || '4');
+const WEEK = Number.parseInt(process.argv.find((arg) => arg.startsWith('--week'))?.split('=')[1] || '4');
 
 console.log(`\n📊 Collecting Week ${WEEK} Context Data\n`);
 
@@ -28,7 +29,7 @@ function median(values: number[]): number {
 function stdDev(values: number[]): number {
   if (values.length === 0) return 0;
   const avg = values.reduce((sum, val) => sum + val, 0) / values.length;
-  const squaredDiffs = values.map(val => Math.pow(val - avg, 2));
+  const squaredDiffs = values.map((val) => Math.pow(val - avg, 2));
   const variance = squaredDiffs.reduce((sum, val) => sum + val, 0) / values.length;
   return Math.sqrt(variance);
 }
@@ -41,13 +42,11 @@ async function fetchStatsData() {
   console.log('📥 Fetching stats hub data...');
 
   try {
-    const { buildStatsDataset, serializeStatsDataset } = await import(
-      '../shared/utils/stats/compose.js'
-    );
+    const { buildStatsDataset, serializeStatsDataset } = await import('../shared/utils/stats/compose.js');
     const { CURRENT_LEAGUES } = await import('../config/leagues.js');
 
-    const leagueIds = CURRENT_LEAGUES.map(l => l.id);
-    const labels = CURRENT_LEAGUES.map(l => l.name);
+    const leagueIds = CURRENT_LEAGUES.map((l) => l.id);
+    const labels = CURRENT_LEAGUES.map((l) => l.name);
 
     const dataset = await buildStatsDataset({
       leagueIds,
@@ -91,7 +90,7 @@ function processPositionalTrends(dataset: any) {
           const weekScore = teamPosData.scores.find((s: any) => s.week === week);
           return { teamKey, score: weekScore?.value || 0 };
         })
-        .filter(item => item.score > 0)
+        .filter((item) => item.score > 0)
         .sort((a, b) => b.score - a.score);
 
       const ranks = new Map<string, number>();
@@ -130,15 +129,11 @@ function processPositionalTrends(dataset: any) {
       }
 
       if (weeklyData.length > 0) {
-        const previousWeeks = weeklyData.filter(w => w.week < WEEK);
+        const previousWeeks = weeklyData.filter((w) => w.week < WEEK);
         const avgPreviousPoints =
-          previousWeeks.length > 0
-            ? previousWeeks.reduce((sum, w) => sum + w.points, 0) / previousWeeks.length
-            : 0;
+          previousWeeks.length > 0 ? previousWeeks.reduce((sum, w) => sum + w.points, 0) / previousWeeks.length : 0;
         const avgPreviousRank =
-          previousWeeks.length > 0
-            ? previousWeeks.reduce((sum, w) => sum + w.rank, 0) / previousWeeks.length
-            : 0;
+          previousWeeks.length > 0 ? previousWeeks.reduce((sum, w) => sum + w.rank, 0) / previousWeeks.length : 0;
 
         results.push({
           teamName: teamInfo.teamInfo.teamName,
@@ -158,8 +153,7 @@ function processPositionalTrends(dataset: any) {
           // Calculated metrics
           rankChange: avgPreviousRank - currentWeekRank,
           pointsChange: currentWeekPoints - avgPreviousPoints,
-          pointsChangePct:
-            avgPreviousPoints > 0 ? (currentWeekPoints - avgPreviousPoints) / avgPreviousPoints : 0,
+          pointsChangePct: avgPreviousPoints > 0 ? (currentWeekPoints - avgPreviousPoints) / avgPreviousPoints : 0,
         });
       }
     }
@@ -176,14 +170,11 @@ function processPositionalTrends(dataset: any) {
 function processLuckAndSchedule(dataset: any, currentWeek: number) {
   console.log('🍀 Processing luck and schedule analysis...');
 
-  const allTeamEntries = Array.from(dataset.teams) as any[];
+  const allTeamEntries = Array.from<any>(dataset.teams);
   const results: any[] = [];
 
   // Build head-to-head record matrix (exactly like ScheduleAnalysis.tsx)
-  const scheduleMatrix = new Map<
-    string,
-    Map<string, { wins: number; losses: number; totalGames: number }>
-  >();
+  const scheduleMatrix = new Map<string, Map<string, { wins: number; losses: number; totalGames: number }>>();
 
   // Initialize matrix for all teams
   for (const [teamKey] of allTeamEntries) {
@@ -270,7 +261,7 @@ function processLuckAndSchedule(dataset: any, currentWeek: number) {
     }
 
     // Get this team's record with their own schedule
-    const myRecord = scheduleMatrix.get(teamKey)?.get(teamKey);
+
     const actualGames = actualWins + actualLosses;
 
     // Expected wins: average of what this team did vs all OTHER schedules
@@ -287,11 +278,10 @@ function processLuckAndSchedule(dataset: any, currentWeek: number) {
       }
     }
 
-    const expectedWins =
-      expectedGamesSum > 0 ? (expectedWinsSum / expectedGamesSum) * actualGames : actualWins;
+    const expectedWins = expectedGamesSum > 0 ? (expectedWinsSum / expectedGamesSum) * actualGames : actualWins;
 
     // Get schedule difficulty info
-    const scheduleInfo = scheduleDifficulty.find(s => s.teamKey === teamKey);
+    const scheduleInfo = scheduleDifficulty.find((s) => s.teamKey === teamKey);
 
     // Calculate counterfactual: "How many teams would have X record with MY schedule?"
     const othersWithMySchedule = new Map<number, number>(); // wins -> count
@@ -342,10 +332,8 @@ function processLuckAndSchedule(dataset: any, currentWeek: number) {
         totalOtherTeams: teamsWithBetter + teamsWithSame + teamsWithWorse,
       },
       scoring: {
-        avgPointsFor:
-          teamScores.reduce((sum: number, s: any) => sum + s.value, 0) / teamScores.length,
-        avgPointsAgainst:
-          opponentScores.reduce((sum: number, s: any) => sum + s.value, 0) / opponentScores.length,
+        avgPointsFor: teamScores.reduce((sum: number, s: any) => sum + s.value, 0) / teamScores.length,
+        avgPointsAgainst: opponentScores.reduce((sum: number, s: any) => sum + s.value, 0) / opponentScores.length,
       },
     });
   }
@@ -372,10 +360,8 @@ function processScatterData(dataset: any) {
     const oppScores = teamData.opponentScores.filter((s: any) => s.value > 0);
 
     if (teamScores.length > 0) {
-      const avgFor =
-        teamScores.reduce((sum: number, s: any) => sum + s.value, 0) / teamScores.length;
-      const avgAgainst =
-        oppScores.reduce((sum: number, s: any) => sum + s.value, 0) / oppScores.length;
+      const avgFor = teamScores.reduce((sum: number, s: any) => sum + s.value, 0) / teamScores.length;
+      const avgAgainst = oppScores.reduce((sum: number, s: any) => sum + s.value, 0) / oppScores.length;
 
       overallData.push({
         teamKey,
@@ -388,14 +374,14 @@ function processScatterData(dataset: any) {
   }
 
   // Calculate z-scores
-  const forValues = overallData.map(d => d.pointsFor);
-  const againstValues = overallData.map(d => d.pointsAgainst);
+  const forValues = overallData.map((d) => d.pointsFor);
+  const againstValues = overallData.map((d) => d.pointsAgainst);
   const forMedian = median(forValues);
   const againstMedian = median(againstValues);
   const forStd = stdDev(forValues);
   const againstStd = stdDev(againstValues);
 
-  results.overall = overallData.map(d => ({
+  results.overall = overallData.map((d) => ({
     ...d,
     zScoreFor: forStd > 0 ? (d.pointsFor - forMedian) / forStd : 0,
     zScoreAgainst: againstStd > 0 ? (d.pointsAgainst - againstMedian) / againstStd : 0,
@@ -436,9 +422,7 @@ function processScatterData(dataset: any) {
     results.byPosition[position] = positionScores;
   }
 
-  console.log(
-    `✅ Processed scatter data for overall + ${Object.keys(results.byPosition).length} positions`,
-  );
+  console.log(`✅ Processed scatter data for overall + ${Object.keys(results.byPosition).length} positions`);
   return results;
 }
 
@@ -451,7 +435,7 @@ function processNarrativePatterns(dataset: any, currentWeek: number) {
 
   const teamsMap = new Map(dataset.teams);
   const positionsMap = new Map(dataset.positions);
-  const allTeamEntries = Array.from(dataset.teams) as any[];
+
   const results: any[] = [];
 
   // Calculate league-wide position averages for each week
@@ -469,10 +453,9 @@ function processNarrativePatterns(dataset: any, currentWeek: number) {
           const weekScore = teamPosData.scores.find((s: any) => s.week === week);
           return weekScore?.value || 0;
         })
-        .filter(score => score > 0);
+        .filter((score) => score > 0);
 
-      const avg =
-        weekScores.length > 0 ? weekScores.reduce((sum, s) => sum + s, 0) / weekScores.length : 0;
+      const avg = weekScores.length > 0 ? weekScores.reduce((sum, s) => sum + s, 0) / weekScores.length : 0;
 
       leagueAvgByPosWeek.set(`${position}-${week}`, avg);
     }
@@ -497,17 +480,17 @@ function processNarrativePatterns(dataset: any, currentWeek: number) {
         // Calculate rank for this week
         const allWeekScores = Array.from(teamsMap.values())
           .map((t: any) => t.teamScores.find((s: any) => s.week === week)?.value || 0)
-          .filter(s => s > 0)
+          .filter((s) => s > 0)
           .sort((a, b) => b - a);
 
-        const rank = allWeekScores.findIndex(s => s === weekScore.value) + 1;
+        const rank = allWeekScores.indexOf(weekScore.value) + 1;
         scoringRanks.push(rank);
         outcomes.push(weekScore.value > oppScore.value ? 'W' : 'L');
       }
     }
 
-    const topScoringWeeks = scoringRanks.filter(r => r <= 5).length;
-    const lowScoringWeeks = scoringRanks.filter(r => r > 12).length;
+    const topScoringWeeks = scoringRanks.filter((r) => r <= 5).length;
+    const lowScoringWeeks = scoringRanks.filter((r) => r > 12).length;
     const winsInTopScoring = outcomes.filter((o, i) => o === 'W' && scoringRanks[i] <= 5).length;
     const lossesInTopScoring = outcomes.filter((o, i) => o === 'L' && scoringRanks[i] <= 5).length;
 
@@ -523,15 +506,12 @@ function processNarrativePatterns(dataset: any, currentWeek: number) {
 
       if (!teamPosData) continue;
 
-      const validScores = teamPosData.scores.filter(
-        (s: any) => s.week >= 1 && s.week <= currentWeek && s.value > 0,
-      );
+      const validScores = teamPosData.scores.filter((s: any) => s.week >= 1 && s.week <= currentWeek && s.value > 0);
 
       if (validScores.length === 0) continue;
 
       // Calculate PPW and season rank
-      const ppw =
-        validScores.reduce((sum: number, s: any) => sum + s.value, 0) / validScores.length;
+      const ppw = validScores.reduce((sum: number, s: any) => sum + s.value, 0) / validScores.length;
 
       // Calculate vs league average
       let advantageVsLeague = 0;
@@ -549,26 +529,25 @@ function processNarrativePatterns(dataset: any, currentWeek: number) {
 
         const allWeekPosScores = Array.from(posTeamsMap.values())
           .map((tpd: any) => tpd.scores.find((s: any) => s.week === week)?.value || 0)
-          .filter(s => s > 0)
+          .filter((s) => s > 0)
           .sort((a, b) => b - a);
 
-        const rank = allWeekPosScores.findIndex(s => s === weekScore.value) + 1;
+        const rank = allWeekPosScores.indexOf(weekScore.value) + 1;
         weeklyRanks.push(rank);
       }
 
       // Consistency patterns
-      const neverOutsideTop3 = weeklyRanks.every(r => r <= 3);
-      const neverOutsideTop5 = weeklyRanks.every(r => r <= 5);
-      const bottom3Count = weeklyRanks.filter(r => r >= 22).length;
-      const consecutiveBottom3 = bottom3Count >= 3 && weeklyRanks.slice(-3).every(r => r >= 22);
+      const neverOutsideTop3 = weeklyRanks.every((r) => r <= 3);
+      const neverOutsideTop5 = weeklyRanks.every((r) => r <= 5);
+      const bottom3Count = weeklyRanks.filter((r) => r >= 22).length;
+      const consecutiveBottom3 = bottom3Count >= 3 && weeklyRanks.slice(-3).every((r) => r >= 22);
 
       // Recent trend
-      const recentWeekRank = weeklyRanks[weeklyRanks.length - 1] || 0;
-      const recentWeekPoints = validScores[validScores.length - 1]?.value || 0;
+      const recentWeekRank = weeklyRanks.at(-1) || 0;
+      const recentWeekPoints = validScores.at(-1)?.value || 0;
       const previousAvg =
         validScores.length > 1
-          ? validScores.slice(0, -1).reduce((sum: number, s: any) => sum + s.value, 0) /
-            (validScores.length - 1)
+          ? validScores.slice(0, -1).reduce((sum: number, s: any) => sum + s.value, 0) / (validScores.length - 1)
           : 0;
       const isBestOfSeason = recentWeekPoints === Math.max(...validScores.map((s: any) => s.value));
 
@@ -576,14 +555,11 @@ function processNarrativePatterns(dataset: any, currentWeek: number) {
         ppw: Math.round(ppw * 10) / 10,
         advantageVsLeague: Math.round(advantageVsLeague * 10) / 10,
         percentageEdge:
-          advantageVsLeague > 0
-            ? Math.round((advantageVsLeague / (ppw - advantageVsLeague)) * 1000) / 10
-            : 0,
+          advantageVsLeague > 0 ? Math.round((advantageVsLeague / (ppw - advantageVsLeague)) * 1000) / 10 : 0,
         weeklyRanks,
         avgRank:
           weeklyRanks.length > 0
-            ? Math.round((weeklyRanks.reduce((sum, r) => sum + r, 0) / weeklyRanks.length) * 10) /
-              10
+            ? Math.round((weeklyRanks.reduce((sum, r) => sum + r, 0) / weeklyRanks.length) * 10) / 10
             : 0,
         consistency: {
           neverOutsideTop3,
@@ -602,12 +578,12 @@ function processNarrativePatterns(dataset: any, currentWeek: number) {
 
     // Net positional balance
     const strengths = Object.entries(positionalAnalysis)
-      .filter(([_, data]: any) => data.advantageVsLeague > 3)
-      .sort(([_, a]: any, [__, b]: any) => b.advantageVsLeague - a.advantageVsLeague);
+      .filter(([, data]: any) => data.advantageVsLeague > 3)
+      .sort(([, a]: any, [, b]: any) => b.advantageVsLeague - a.advantageVsLeague);
 
     const weaknesses = Object.entries(positionalAnalysis)
-      .filter(([_, data]: any) => data.advantageVsLeague < -3)
-      .sort(([_, a]: any, [__, b]: any) => a.advantageVsLeague - b.advantageVsLeague);
+      .filter(([, data]: any) => data.advantageVsLeague < -3)
+      .sort(([, a]: any, [, b]: any) => a.advantageVsLeague - b.advantageVsLeague);
 
     const netAdvantage = Object.values(positionalAnalysis).reduce(
       (sum: number, data: any) => sum + data.advantageVsLeague,
@@ -628,8 +604,8 @@ function processNarrativePatterns(dataset: any, currentWeek: number) {
         winsInTopScoring,
         lossesInTopScoring,
         record: {
-          wins: outcomes.filter(o => o === 'W').length,
-          losses: outcomes.filter(o => o === 'L').length,
+          wins: outcomes.filter((o) => o === 'W').length,
+          losses: outcomes.filter((o) => o === 'L').length,
         },
       },
 
@@ -785,9 +761,7 @@ async function collectContext() {
     console.log(`   • Positional trends: ${context.positionalTrends.length} entries`);
     console.log(`   • Luck/schedule: ${context.luckAndSchedule.length} teams`);
     console.log(`   • Scatter data: ${context.scatterData.overall.length} teams`);
-    console.log(
-      `   • Narrative patterns: ${context.narrativePatterns.length} teams (14 pattern types)`,
-    );
+    console.log(`   • Narrative patterns: ${context.narrativePatterns.length} teams (14 pattern types)`);
     console.log(
       `   • Transactions: ${context.transactions.thisWeek?.length || 0} this week, ${context.transactions.seasonTop?.length || 0} season top`,
     );
@@ -800,4 +774,4 @@ async function collectContext() {
   }
 }
 
-collectContext();
+runScript(collectContext);

@@ -10,7 +10,7 @@ import { ALL_HALL_OF_FAME_CATEGORIES } from './categories';
  * E. WEEKLY - PLAYER ON TEAM (Starters Only)
  * These categories require detailed player stats from the undocumented API
  */
-export const WEEKLY_PLAYER_CATEGORIES: HallOfFameCategory[] = [
+const WEEKLY_PLAYER_CATEGORIES: HallOfFameCategory[] = [
   // Passing - Team Total
   {
     id: 'most_passing_yards',
@@ -23,7 +23,7 @@ export const WEEKLY_PLAYER_CATEGORIES: HallOfFameCategory[] = [
       if (!matchup.starters || !matchup.playerStats) return null;
 
       let totalPassYards = 0;
-      matchup.starters.forEach(playerId => {
+      matchup.starters.forEach((playerId) => {
         const stats = matchup.playerStats?.get(playerId);
         if (stats?.pass_yd) {
           totalPassYards += stats.pass_yd;
@@ -32,7 +32,7 @@ export const WEEKLY_PLAYER_CATEGORIES: HallOfFameCategory[] = [
 
       return totalPassYards > 0 ? totalPassYards : null;
     },
-    formatValue: value => `${value} passing yards`,
+    formatValue: (value) => `${value} passing yards`,
   },
   {
     id: 'most_passing_tds',
@@ -45,7 +45,7 @@ export const WEEKLY_PLAYER_CATEGORIES: HallOfFameCategory[] = [
       if (!matchup.starters || !matchup.playerStats) return null;
 
       let totalPassTDs = 0;
-      matchup.starters.forEach(playerId => {
+      matchup.starters.forEach((playerId) => {
         const stats = matchup.playerStats?.get(playerId);
         if (stats?.pass_td) {
           totalPassTDs += stats.pass_td;
@@ -54,7 +54,7 @@ export const WEEKLY_PLAYER_CATEGORIES: HallOfFameCategory[] = [
 
       return totalPassTDs > 0 ? totalPassTDs : null;
     },
-    formatValue: value => `${value} passing TDs`,
+    formatValue: (value) => `${value} passing TDs`,
   },
 
   // Rushing - Team Total
@@ -69,7 +69,7 @@ export const WEEKLY_PLAYER_CATEGORIES: HallOfFameCategory[] = [
       if (!matchup.starters || !matchup.playerStats) return null;
 
       let totalRushYards = 0;
-      matchup.starters.forEach(playerId => {
+      matchup.starters.forEach((playerId) => {
         const stats = matchup.playerStats?.get(playerId);
         if (stats?.rush_yd) {
           totalRushYards += stats.rush_yd;
@@ -78,7 +78,7 @@ export const WEEKLY_PLAYER_CATEGORIES: HallOfFameCategory[] = [
 
       return totalRushYards > 0 ? totalRushYards : null;
     },
-    formatValue: value => `${value} rushing yards`,
+    formatValue: (value) => `${value} rushing yards`,
   },
   {
     id: 'most_rushing_tds',
@@ -91,7 +91,7 @@ export const WEEKLY_PLAYER_CATEGORIES: HallOfFameCategory[] = [
       if (!matchup.starters || !matchup.playerStats) return null;
 
       let totalRushTDs = 0;
-      matchup.starters.forEach(playerId => {
+      matchup.starters.forEach((playerId) => {
         const stats = matchup.playerStats?.get(playerId);
         if (stats?.rush_td) {
           totalRushTDs += stats.rush_td;
@@ -100,7 +100,7 @@ export const WEEKLY_PLAYER_CATEGORIES: HallOfFameCategory[] = [
 
       return totalRushTDs > 0 ? totalRushTDs : null;
     },
-    formatValue: value => `${value} rushing TDs`,
+    formatValue: (value) => `${value} rushing TDs`,
   },
 
   // Receiving - Team Total
@@ -115,7 +115,7 @@ export const WEEKLY_PLAYER_CATEGORIES: HallOfFameCategory[] = [
       if (!matchup.starters || !matchup.playerStats) return null;
 
       let totalRecYards = 0;
-      matchup.starters.forEach(playerId => {
+      matchup.starters.forEach((playerId) => {
         const stats = matchup.playerStats?.get(playerId);
         if (stats?.rec_yd) {
           totalRecYards += stats.rec_yd;
@@ -124,7 +124,7 @@ export const WEEKLY_PLAYER_CATEGORIES: HallOfFameCategory[] = [
 
       return totalRecYards > 0 ? totalRecYards : null;
     },
-    formatValue: value => `${value} receiving yards`,
+    formatValue: (value) => `${value} receiving yards`,
   },
   {
     id: 'most_receptions',
@@ -137,7 +137,7 @@ export const WEEKLY_PLAYER_CATEGORIES: HallOfFameCategory[] = [
       if (!matchup.starters || !matchup.playerStats) return null;
 
       let totalRec = 0;
-      matchup.starters.forEach(playerId => {
+      matchup.starters.forEach((playerId) => {
         const stats = matchup.playerStats?.get(playerId);
         if (stats?.rec) {
           totalRec += stats.rec;
@@ -146,7 +146,7 @@ export const WEEKLY_PLAYER_CATEGORIES: HallOfFameCategory[] = [
 
       return totalRec > 0 ? totalRec : null;
     },
-    formatValue: value => `${value} receptions`,
+    formatValue: (value) => `${value} receptions`,
   },
 
   // Passing Completions - Team Total
@@ -160,7 +160,7 @@ export const WEEKLY_PLAYER_CATEGORIES: HallOfFameCategory[] = [
     calculateValue: (matchup: EnhancedMatchup) => {
       if (!matchup.starters || !matchup.playerStats) return null;
       let total = 0;
-      matchup.starters.forEach(playerId => {
+      matchup.starters.forEach((playerId) => {
         const stats = matchup.playerStats?.get(playerId);
         if (stats?.pass_cmp) {
           total += stats.pass_cmp;
@@ -168,7 +168,7 @@ export const WEEKLY_PLAYER_CATEGORIES: HallOfFameCategory[] = [
       });
       return total > 0 ? total : null;
     },
-    formatValue: value => `${value} completions`,
+    formatValue: (value) => `${value} completions`,
   },
 
   // Passing Attempts - Team Total
@@ -182,7 +182,7 @@ export const WEEKLY_PLAYER_CATEGORIES: HallOfFameCategory[] = [
     calculateValue: (matchup: EnhancedMatchup) => {
       if (!matchup.starters || !matchup.playerStats) return null;
       let total = 0;
-      matchup.starters.forEach(playerId => {
+      matchup.starters.forEach((playerId) => {
         const stats = matchup.playerStats?.get(playerId);
         if (stats?.pass_att) {
           total += stats.pass_att;
@@ -190,7 +190,7 @@ export const WEEKLY_PLAYER_CATEGORIES: HallOfFameCategory[] = [
       });
       return total > 0 ? total : null;
     },
-    formatValue: value => `${value} attempts`,
+    formatValue: (value) => `${value} attempts`,
   },
 
   // Rushing Attempts - Team Total
@@ -204,7 +204,7 @@ export const WEEKLY_PLAYER_CATEGORIES: HallOfFameCategory[] = [
     calculateValue: (matchup: EnhancedMatchup) => {
       if (!matchup.starters || !matchup.playerStats) return null;
       let total = 0;
-      matchup.starters.forEach(playerId => {
+      matchup.starters.forEach((playerId) => {
         const stats = matchup.playerStats?.get(playerId);
         if (stats?.rush_att) {
           total += stats.rush_att;
@@ -212,7 +212,7 @@ export const WEEKLY_PLAYER_CATEGORIES: HallOfFameCategory[] = [
       });
       return total > 0 ? total : null;
     },
-    formatValue: value => `${value} rushes`,
+    formatValue: (value) => `${value} rushes`,
   },
 
   // Yards per Rush
@@ -226,7 +226,7 @@ export const WEEKLY_PLAYER_CATEGORIES: HallOfFameCategory[] = [
     calculateValue: (matchup: EnhancedMatchup) => {
       if (!matchup.starters || !matchup.playerStats) return null;
       let maxYPC = 0;
-      matchup.starters.forEach(playerId => {
+      matchup.starters.forEach((playerId) => {
         const stats = matchup.playerStats?.get(playerId);
         if (stats?.rush_att && stats.rush_att >= 5 && stats.rush_yd) {
           const ypc = stats.rush_yd / stats.rush_att;
@@ -235,7 +235,7 @@ export const WEEKLY_PLAYER_CATEGORIES: HallOfFameCategory[] = [
       });
       return maxYPC > 0 ? maxYPC : null;
     },
-    formatValue: value => `${value.toFixed(1)} YPC`,
+    formatValue: (value) => `${value.toFixed(1)} YPC`,
   },
 
   // Total Touchdowns - Team Total
@@ -249,7 +249,7 @@ export const WEEKLY_PLAYER_CATEGORIES: HallOfFameCategory[] = [
     calculateValue: (matchup: EnhancedMatchup) => {
       if (!matchup.starters || !matchup.playerStats) return null;
       let totalTDs = 0;
-      matchup.starters.forEach(playerId => {
+      matchup.starters.forEach((playerId) => {
         const stats = matchup.playerStats?.get(playerId);
         if (stats) {
           totalTDs += (stats.pass_td || 0) + (stats.rush_td || 0) + (stats.rec_td || 0);
@@ -257,7 +257,7 @@ export const WEEKLY_PLAYER_CATEGORIES: HallOfFameCategory[] = [
       });
       return totalTDs > 0 ? totalTDs : null;
     },
-    formatValue: value => `${value} TDs`,
+    formatValue: (value) => `${value} TDs`,
   },
 
   // Receiving Targets - Team Total
@@ -271,7 +271,7 @@ export const WEEKLY_PLAYER_CATEGORIES: HallOfFameCategory[] = [
     calculateValue: (matchup: EnhancedMatchup) => {
       if (!matchup.starters || !matchup.playerStats) return null;
       let total = 0;
-      matchup.starters.forEach(playerId => {
+      matchup.starters.forEach((playerId) => {
         const stats = matchup.playerStats?.get(playerId);
         if (stats?.rec_tgt) {
           total += stats.rec_tgt;
@@ -279,7 +279,7 @@ export const WEEKLY_PLAYER_CATEGORIES: HallOfFameCategory[] = [
       });
       return total > 0 ? total : null;
     },
-    formatValue: value => `${value} targets`,
+    formatValue: (value) => `${value} targets`,
   },
 
   // Yards per Reception
@@ -293,7 +293,7 @@ export const WEEKLY_PLAYER_CATEGORIES: HallOfFameCategory[] = [
     calculateValue: (matchup: EnhancedMatchup) => {
       if (!matchup.starters || !matchup.playerStats) return null;
       let maxYPR = 0;
-      matchup.starters.forEach(playerId => {
+      matchup.starters.forEach((playerId) => {
         const stats = matchup.playerStats?.get(playerId);
         if (stats?.rec && stats.rec >= 3 && stats.rec_yd) {
           const ypr = stats.rec_yd / stats.rec;
@@ -302,7 +302,7 @@ export const WEEKLY_PLAYER_CATEGORIES: HallOfFameCategory[] = [
       });
       return maxYPR > 0 ? maxYPR : null;
     },
-    formatValue: value => `${value.toFixed(1)} YPR`,
+    formatValue: (value) => `${value.toFixed(1)} YPR`,
   },
 
   // Pass Interceptions - Team Total
@@ -316,7 +316,7 @@ export const WEEKLY_PLAYER_CATEGORIES: HallOfFameCategory[] = [
     calculateValue: (matchup: EnhancedMatchup) => {
       if (!matchup.starters || !matchup.playerStats) return null;
       let total = 0;
-      matchup.starters.forEach(playerId => {
+      matchup.starters.forEach((playerId) => {
         const stats = matchup.playerStats?.get(playerId);
         if (stats?.pass_int) {
           total += stats.pass_int;
@@ -324,7 +324,7 @@ export const WEEKLY_PLAYER_CATEGORIES: HallOfFameCategory[] = [
       });
       return total > 0 ? total : null;
     },
-    formatValue: value => `${value} INTs`,
+    formatValue: (value) => `${value} INTs`,
   },
 
   // Defensive Sacks - Team Total
@@ -338,7 +338,7 @@ export const WEEKLY_PLAYER_CATEGORIES: HallOfFameCategory[] = [
     calculateValue: (matchup: EnhancedMatchup) => {
       if (!matchup.starters || !matchup.playerStats) return null;
       let total = 0;
-      matchup.starters.forEach(playerId => {
+      matchup.starters.forEach((playerId) => {
         const stats = matchup.playerStats?.get(playerId);
         if (stats?.def_st_sack) {
           total += stats.def_st_sack;
@@ -346,7 +346,7 @@ export const WEEKLY_PLAYER_CATEGORIES: HallOfFameCategory[] = [
       });
       return total > 0 ? total : null;
     },
-    formatValue: value => `${value} sacks`,
+    formatValue: (value) => `${value} sacks`,
   },
 
   // Defensive Interceptions - Team Total
@@ -360,7 +360,7 @@ export const WEEKLY_PLAYER_CATEGORIES: HallOfFameCategory[] = [
     calculateValue: (matchup: EnhancedMatchup) => {
       if (!matchup.starters || !matchup.playerStats) return null;
       let total = 0;
-      matchup.starters.forEach(playerId => {
+      matchup.starters.forEach((playerId) => {
         const stats = matchup.playerStats?.get(playerId);
         if (stats?.def_st_int) {
           total += stats.def_st_int;
@@ -368,7 +368,7 @@ export const WEEKLY_PLAYER_CATEGORIES: HallOfFameCategory[] = [
       });
       return total > 0 ? total : null;
     },
-    formatValue: value => `${value} INTs`,
+    formatValue: (value) => `${value} INTs`,
   },
 
   // Fumbles Lost - Team Total
@@ -382,7 +382,7 @@ export const WEEKLY_PLAYER_CATEGORIES: HallOfFameCategory[] = [
     calculateValue: (matchup: EnhancedMatchup) => {
       if (!matchup.starters || !matchup.playerStats) return null;
       let total = 0;
-      matchup.starters.forEach(playerId => {
+      matchup.starters.forEach((playerId) => {
         const stats = matchup.playerStats?.get(playerId);
         if (stats?.fum_lost) {
           total += stats.fum_lost;
@@ -390,7 +390,7 @@ export const WEEKLY_PLAYER_CATEGORIES: HallOfFameCategory[] = [
       });
       return total > 0 ? total : null;
     },
-    formatValue: value => `${value} fumbles`,
+    formatValue: (value) => `${value} fumbles`,
   },
 
   // Fantasy Points
@@ -406,7 +406,7 @@ export const WEEKLY_PLAYER_CATEGORIES: HallOfFameCategory[] = [
       const maxScore = Math.max(...matchup.starters_points);
       return maxScore > 0 ? maxScore : null;
     },
-    formatValue: value => `${value.toFixed(2)} pts`,
+    formatValue: (value) => `${value.toFixed(2)} pts`,
   },
 ];
 
@@ -414,7 +414,7 @@ export const WEEKLY_PLAYER_CATEGORIES: HallOfFameCategory[] = [
  * Win Probability Based Categories
  * Using LiveWinProbSample data from the database
  */
-export const WIN_PROBABILITY_CATEGORIES: HallOfFameCategory[] = [
+const WIN_PROBABILITY_CATEGORIES: HallOfFameCategory[] = [
   {
     id: 'most_exciting_game_winprob',
     name: 'Most Exciting Game (Win Prob)',
@@ -425,7 +425,7 @@ export const WIN_PROBABILITY_CATEGORIES: HallOfFameCategory[] = [
     calculateValue: (matchup: EnhancedMatchup) => {
       return matchup.excitementScore || null;
     },
-    formatValue: value => `${value.toFixed(1)} excitement score`,
+    formatValue: (value) => `${value.toFixed(1)} excitement score`,
   },
   {
     id: 'biggest_comeback',
@@ -439,7 +439,7 @@ export const WIN_PROBABILITY_CATEGORIES: HallOfFameCategory[] = [
 
       // Find the lowest win probability for the winning team
       let lowestWinProb = 1.0;
-      matchup.winProbSamples.forEach(sample => {
+      matchup.winProbSamples.forEach((sample) => {
         const winProb = matchup.rosterId === sample.rosterAId ? sample.winProbA : sample.winProbB;
         lowestWinProb = Math.min(lowestWinProb, winProb);
       });
@@ -447,7 +447,7 @@ export const WIN_PROBABILITY_CATEGORIES: HallOfFameCategory[] = [
       // Comeback size is 1 - lowest win prob (if they won)
       return matchup.won ? (1 - lowestWinProb) * 100 : null;
     },
-    formatValue: value => `${value.toFixed(1)}% comeback`,
+    formatValue: (value) => `${value.toFixed(1)}% comeback`,
   },
   {
     id: 'biggest_collapse',
@@ -461,7 +461,7 @@ export const WIN_PROBABILITY_CATEGORIES: HallOfFameCategory[] = [
 
       // Find the highest win probability for the losing team
       let highestWinProb = 0;
-      matchup.winProbSamples.forEach(sample => {
+      matchup.winProbSamples.forEach((sample) => {
         const winProb = matchup.rosterId === sample.rosterAId ? sample.winProbA : sample.winProbB;
         highestWinProb = Math.max(highestWinProb, winProb);
       });
@@ -469,7 +469,7 @@ export const WIN_PROBABILITY_CATEGORIES: HallOfFameCategory[] = [
       // Collapse size is highest win prob (if they lost)
       return !matchup.won ? highestWinProb * 100 : null;
     },
-    formatValue: value => `${value.toFixed(1)}% collapse`,
+    formatValue: (value) => `${value.toFixed(1)}% collapse`,
   },
   {
     id: 'most_lead_changes',
@@ -494,7 +494,7 @@ export const WIN_PROBABILITY_CATEGORIES: HallOfFameCategory[] = [
 
       return leadChanges;
     },
-    formatValue: value => `${value} lead changes`,
+    formatValue: (value) => `${value} lead changes`,
   },
 ];
 
@@ -502,7 +502,7 @@ export const WIN_PROBABILITY_CATEGORIES: HallOfFameCategory[] = [
  * C. ROLLING WINDOWS - TEAM SUBJECT
  * Aggregated stats over multiple weeks
  */
-export const ROLLING_WINDOW_CATEGORIES: HallOfFameCategory[] = [
+const ROLLING_WINDOW_CATEGORIES: HallOfFameCategory[] = [
   {
     id: 'highest_3week_total',
     name: 'Highest 3-Week Total',
@@ -514,7 +514,7 @@ export const ROLLING_WINDOW_CATEGORIES: HallOfFameCategory[] = [
       // Use windowSize === 3 and totalPoints
       return data.windowSize === 3 ? data.totalPoints : null;
     },
-    formatValue: value => `${value.toFixed(2)} pts (3 weeks)`,
+    formatValue: (value) => `${value.toFixed(2)} pts (3 weeks)`,
   },
   {
     id: 'lowest_3week_total',
@@ -526,7 +526,7 @@ export const ROLLING_WINDOW_CATEGORIES: HallOfFameCategory[] = [
     calculateValue: (data: RollingWindowData) => {
       return data.windowSize === 3 ? data.totalPoints : null;
     },
-    formatValue: value => `${value.toFixed(2)} pts (3 weeks)`,
+    formatValue: (value) => `${value.toFixed(2)} pts (3 weeks)`,
   },
   {
     id: 'hot_streak',
@@ -538,7 +538,7 @@ export const ROLLING_WINDOW_CATEGORIES: HallOfFameCategory[] = [
     calculateValue: (data: RollingWindowData) => {
       return data.aboveMedianCount || null;
     },
-    formatValue: value => `${value} weeks`,
+    formatValue: (value) => `${value} weeks`,
   },
   {
     id: 'cold_streak',
@@ -550,7 +550,7 @@ export const ROLLING_WINDOW_CATEGORIES: HallOfFameCategory[] = [
     calculateValue: (data: RollingWindowData) => {
       return data.belowMedianCount || null;
     },
-    formatValue: value => `${value} weeks`,
+    formatValue: (value) => `${value} weeks`,
   },
 ];
 
@@ -558,7 +558,7 @@ export const ROLLING_WINDOW_CATEGORIES: HallOfFameCategory[] = [
  * D. SEASONAL - TEAM SUBJECT
  * Full season aggregated stats
  */
-export const SEASONAL_CATEGORIES: HallOfFameCategory[] = [
+const SEASONAL_CATEGORIES: HallOfFameCategory[] = [
   {
     id: 'season_total_points',
     name: 'Season Points Record',
@@ -569,7 +569,7 @@ export const SEASONAL_CATEGORIES: HallOfFameCategory[] = [
     calculateValue: (data: SeasonalData) => {
       return data.totalPoints || null;
     },
-    formatValue: value => `${value.toFixed(2)} pts`,
+    formatValue: (value) => `${value.toFixed(2)} pts`,
   },
   {
     id: 'season_wins',
@@ -581,7 +581,7 @@ export const SEASONAL_CATEGORIES: HallOfFameCategory[] = [
     calculateValue: (data: SeasonalData) => {
       return data.wins || null;
     },
-    formatValue: value => `${value} wins`,
+    formatValue: (value) => `${value} wins`,
   },
   {
     id: 'season_luck_delta',
@@ -593,7 +593,7 @@ export const SEASONAL_CATEGORIES: HallOfFameCategory[] = [
     calculateValue: (data: SeasonalData) => {
       return data.luckDelta || null;
     },
-    formatValue: value => `+${value.toFixed(2)} luck`,
+    formatValue: (value) => `+${value.toFixed(2)} luck`,
   },
   {
     id: 'season_unlucky',
@@ -605,7 +605,7 @@ export const SEASONAL_CATEGORIES: HallOfFameCategory[] = [
     calculateValue: (data: SeasonalData) => {
       return data.luckDelta || null;
     },
-    formatValue: value => `${value.toFixed(2)} luck`,
+    formatValue: (value) => `${value.toFixed(2)} luck`,
   },
   {
     id: 'total_donuts_season',
@@ -617,7 +617,7 @@ export const SEASONAL_CATEGORIES: HallOfFameCategory[] = [
     calculateValue: (data: SeasonalData) => {
       return data.totalDonuts || null;
     },
-    formatValue: value => `${value} donuts`,
+    formatValue: (value) => `${value} donuts`,
   },
   {
     id: 'longest_win_streak',
@@ -629,7 +629,7 @@ export const SEASONAL_CATEGORIES: HallOfFameCategory[] = [
     calculateValue: (data: SeasonalData) => {
       return data.longestWinStreak || null;
     },
-    formatValue: value => `${value} straight wins`,
+    formatValue: (value) => `${value} straight wins`,
   },
   {
     id: 'longest_losing_streak',
@@ -641,14 +641,14 @@ export const SEASONAL_CATEGORIES: HallOfFameCategory[] = [
     calculateValue: (data: SeasonalData) => {
       return data.longestLosingStreak || null;
     },
-    formatValue: value => `${value} straight losses`,
+    formatValue: (value) => `${value} straight losses`,
   },
 ];
 
 /**
  * G. PLAYOFF-SPECIFIC - TEAM SUBJECT
  */
-export const PLAYOFF_CATEGORIES: HallOfFameCategory[] = [
+const PLAYOFF_CATEGORIES: HallOfFameCategory[] = [
   {
     id: 'playoff_high_score',
     name: 'Playoff Points Record',
@@ -660,7 +660,7 @@ export const PLAYOFF_CATEGORIES: HallOfFameCategory[] = [
       if (!matchup.isPlayoff) return null;
       return matchup.points || 0;
     },
-    formatValue: value => `${value.toFixed(2)} pts`,
+    formatValue: (value) => `${value.toFixed(2)} pts`,
   },
   {
     id: 'playoff_upset',
@@ -673,14 +673,14 @@ export const PLAYOFF_CATEGORIES: HallOfFameCategory[] = [
       if (!matchup.upsetMagnitude) return null;
       return matchup.upsetMagnitude;
     },
-    formatValue: value => `${value} seed differential`,
+    formatValue: (value) => `${value} seed differential`,
   },
 ];
 
 /**
  * Export all expanded categories
  */
-export const ALL_EXPANDED_CATEGORIES: HallOfFameCategory[] = [
+const ALL_EXPANDED_CATEGORIES: HallOfFameCategory[] = [
   ...WEEKLY_PLAYER_CATEGORIES,
   ...WIN_PROBABILITY_CATEGORIES,
   ...ROLLING_WINDOW_CATEGORIES,
@@ -701,20 +701,5 @@ export const getAllCategories = (): HallOfFameCategory[] => {
  */
 export const getCategoryInfoExpanded = (categoryId: string): HallOfFameCategory | undefined => {
   const allCategories = getAllCategories();
-  return allCategories.find(c => c.id === categoryId);
-};
-
-/**
- * Get expanded categories grouped
- */
-export const getExpandedCategoriesGrouped = (): Map<string, HallOfFameCategory[]> => {
-  const grouped = new Map<string, HallOfFameCategory[]>();
-
-  grouped.set('Player Records', WEEKLY_PLAYER_CATEGORIES);
-  grouped.set('Win Probability', WIN_PROBABILITY_CATEGORIES);
-  grouped.set('Rolling Windows', ROLLING_WINDOW_CATEGORIES);
-  grouped.set('Season Records', SEASONAL_CATEGORIES);
-  grouped.set('Playoff Records', PLAYOFF_CATEGORIES);
-
-  return grouped;
+  return allCategories.find((c) => c.id === categoryId);
 };

@@ -19,9 +19,7 @@ describe('UnifiedSleeperClient ID validation', () => {
   });
 
   it('accepts a numeric-string league ID and proceeds to fetch', async () => {
-    const fetchMock = vi.fn(
-      async () => new Response(JSON.stringify({ league_id: '123' }), { status: 200 }),
-    );
+    const fetchMock = vi.fn(async () => new Response(JSON.stringify({ league_id: '123' }), { status: 200 }));
     vi.stubGlobal('fetch', fetchMock);
 
     const client = createStatsClient();
@@ -47,9 +45,7 @@ describe('UnifiedSleeperClient ID validation', () => {
     const [roster] = await createStatsClient().fetchRostersWithOwners('123');
 
     expect(roster.owner.display_name).toBe('Primary');
-    expect(roster.coOwners.map((user: { display_name: string }) => user.display_name)).toEqual([
-      'Co-manager',
-    ]);
+    expect(roster.coOwners.map((user: { display_name: string }) => user.display_name)).toEqual(['Co-manager']);
     vi.unstubAllGlobals();
   });
 });
@@ -60,9 +56,7 @@ describe('memory caching for expensive endpoints', () => {
   });
 
   it('caches fetchWeeklyPlayerStats so repeat calls for the same week/season do not refetch', async () => {
-    const fetchMock = vi.fn(
-      async () => new Response(JSON.stringify({ '1': { pts: 10 } }), { status: 200 }),
-    );
+    const fetchMock = vi.fn(async () => new Response(JSON.stringify({ '1': { pts: 10 } }), { status: 200 }));
     vi.stubGlobal('fetch', fetchMock);
 
     const client = createStatsClient();
@@ -73,9 +67,7 @@ describe('memory caching for expensive endpoints', () => {
   });
 
   it('still fetches fresh data for a different week', async () => {
-    const fetchMock = vi.fn(
-      async () => new Response(JSON.stringify({ '1': { pts: 10 } }), { status: 200 }),
-    );
+    const fetchMock = vi.fn(async () => new Response(JSON.stringify({ '1': { pts: 10 } }), { status: 200 }));
     vi.stubGlobal('fetch', fetchMock);
 
     const client = createStatsClient();
@@ -89,7 +81,7 @@ describe('memory caching for expensive endpoints', () => {
     let resolveFetch: (value: Response) => void;
     const fetchMock = vi.fn(
       () =>
-        new Promise<Response>(resolve => {
+        new Promise<Response>((resolve) => {
           resolveFetch = resolve;
         }),
     );
@@ -113,9 +105,7 @@ describe('memory caching for expensive endpoints', () => {
   });
 
   it('does not cache endpoints with no explicit cache duration, e.g. fetchLeague', async () => {
-    const fetchMock = vi.fn(
-      async () => new Response(JSON.stringify({ league_id: '123' }), { status: 200 }),
-    );
+    const fetchMock = vi.fn(async () => new Response(JSON.stringify({ league_id: '123' }), { status: 200 }));
     vi.stubGlobal('fetch', fetchMock);
 
     const client = createStatsClient();
@@ -152,8 +142,7 @@ describe('SLEEPER_FIXTURES replay', () => {
 
   it('does not enable fixture mode for non-"1" truthy-looking values', async () => {
     const fetchMock = vi.fn(
-      async () =>
-        new Response(JSON.stringify({ league_id: CAPTURED_FIXTURE_LEAGUE_ID }), { status: 200 }),
+      async () => new Response(JSON.stringify({ league_id: CAPTURED_FIXTURE_LEAGUE_ID }), { status: 200 }),
     );
     vi.stubGlobal('fetch', fetchMock);
     vi.stubEnv('SLEEPER_FIXTURES', 'false');

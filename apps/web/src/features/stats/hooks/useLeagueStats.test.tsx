@@ -8,9 +8,10 @@ const createWrapper = () => {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
-  return ({ children }: { children: ReactNode }) => (
+  const Wrapper = ({ children }: { children: ReactNode }) => (
     <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
   );
+  return Wrapper;
 };
 
 describe('useLeagueStats', () => {
@@ -19,7 +20,7 @@ describe('useLeagueStats', () => {
   });
 
   it('should fetch and compute team stats', async () => {
-    global.fetch = vi.fn(url => {
+    global.fetch = vi.fn((url) => {
       if (url === '/api/league/overview') {
         return Promise.resolve({
           ok: true,
@@ -48,9 +49,7 @@ describe('useLeagueStats', () => {
             Promise.resolve({
               ok: true,
               data: {
-                rosterWeekAggregates: [
-                  { rosterId: 1, week: 1, won: true, expectedWins: 0.7, luck: 0.3 },
-                ],
+                rosterWeekAggregates: [{ rosterId: 1, week: 1, won: true, expectedWins: 0.7, luck: 0.3 }],
                 leagueWeekSummaries: [],
               },
             }),
@@ -84,7 +83,7 @@ describe('useLeagueStats', () => {
   });
 
   it('should calculate win percentage correctly', async () => {
-    global.fetch = vi.fn(url => {
+    global.fetch = vi.fn((url) => {
       if (url === '/api/league/overview') {
         return Promise.resolve({
           ok: true,
@@ -142,7 +141,7 @@ describe('useLeagueStats', () => {
   });
 
   it('should compute weekly averages', async () => {
-    global.fetch = vi.fn(url => {
+    global.fetch = vi.fn((url) => {
       if (url === '/api/league/overview') {
         return Promise.resolve({
           ok: true,
@@ -197,7 +196,7 @@ describe('useLeagueStats', () => {
   });
 
   it('should handle missing owner metadata', async () => {
-    global.fetch = vi.fn(url => {
+    global.fetch = vi.fn((url) => {
       if (url === '/api/league/overview') {
         return Promise.resolve({
           ok: true,

@@ -29,7 +29,7 @@ export const ManagerRankings = ({
       }
     >();
 
-    allTeams.forEach(team => {
+    allTeams.forEach((team) => {
       stats.set(team.teamName, {
         teamName: team.teamName,
         netVORP: 0,
@@ -40,7 +40,7 @@ export const ManagerRankings = ({
       });
     });
 
-    transactions.forEach(txn => {
+    transactions.forEach((txn) => {
       if (!txn.teamName) return;
 
       const existing = stats.get(txn.teamName);
@@ -60,9 +60,7 @@ export const ManagerRankings = ({
     return Array.from(stats.values()).sort((a, b) => b.netVORP - a.netVORP);
   }, [transactions, allTeams]);
 
-  const selectedManagerData = selectedManager
-    ? managerStats.find(m => m.teamName === selectedManager)
-    : null;
+  const selectedManagerData = selectedManager ? managerStats.find((m) => m.teamName === selectedManager) : null;
 
   if (allTeams.size === 0) {
     return (
@@ -92,8 +90,8 @@ export const ManagerRankings = ({
             Manager Rankings by Net Cost-Adjusted VORP
           </CardTitle>
           <CardDescription>
-            Transaction efficiency ranking based on Cost-Adjusted VORP (FAAB penalties applied) with
-            playoff weighting. Open a manager to see their transaction history.
+            Transaction efficiency ranking based on Cost-Adjusted VORP (FAAB penalties applied) with playoff weighting.
+            Open a manager to see their transaction history.
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -128,7 +126,7 @@ export const ManagerRankings = ({
                         type="button"
                         className="min-h-11 w-full px-2 text-left text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
                         aria-label={`View ${manager.teamName} details`}
-                        onClick={event => {
+                        onClick={(event) => {
                           event.stopPropagation();
                           setSelectedManager(manager.teamName);
                         }}
@@ -136,18 +134,12 @@ export const ManagerRankings = ({
                         {manager.teamName}
                       </button>
                     </td>
-                    <td
-                      className={`p-2 text-right font-mono font-bold ${deltaTextClass(manager.netVORP)}`}
-                    >
+                    <td className={`p-2 text-right font-mono font-bold ${deltaTextClass(manager.netVORP)}`}>
                       {manager.netVORP >= 0 ? '+' : ''}
                       {manager.netVORP.toFixed(1)}
                     </td>
-                    <td className="p-2 text-right text-success font-medium">
-                      {manager.positiveTransactions}
-                    </td>
-                    <td className="p-2 text-right text-destructive font-medium">
-                      {manager.negativeTransactions}
-                    </td>
+                    <td className="p-2 text-right text-success font-medium">{manager.positiveTransactions}</td>
+                    <td className="p-2 text-right text-destructive font-medium">{manager.negativeTransactions}</td>
                     <td className="p-2 text-right">{manager.totalTransactions}</td>
                     <td className="p-2 text-right">
                       {manager.totalTransactions > 0

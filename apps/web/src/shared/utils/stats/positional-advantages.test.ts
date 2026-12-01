@@ -8,277 +8,277 @@ import {
 } from './positional-advantages';
 import type { PlainStatsDataset } from './compose';
 
-describe('Positional Advantages', () => {
-  const createMockDataset = (): PlainStatsDataset => {
-    const teams: PlainStatsDataset['teams'] = [
-      [
-        'afc-1',
-        {
-          teamInfo: {
-            leagueId: 'afc',
-            leagueName: 'AFC',
-            rosterId: 1,
-            teamName: 'Team 1',
-            managerName: 'Manager 1',
-            ownerId: 'user1',
-          },
-          teamScores: [],
-          opponentScores: [],
-          seasonTotals: {
-            teamTotal: 1500,
-            opponentTotal: 1400,
-            diff: 100,
-            avgDelta: 10,
-            medianDelta: 5,
-            rank24: 1,
-            rankLeague: 1,
-            gamesPlayed: 14,
-          },
+const createMockDataset = (): PlainStatsDataset => {
+  const teams: PlainStatsDataset['teams'] = [
+    [
+      'afc-1',
+      {
+        teamInfo: {
+          leagueId: 'afc',
+          leagueName: 'AFC',
+          rosterId: 1,
+          teamName: 'Team 1',
+          managerName: 'Manager 1',
+          ownerId: 'user1',
         },
-      ],
-      [
-        'afc-2',
-        {
-          teamInfo: {
-            leagueId: 'afc',
-            leagueName: 'AFC',
-            rosterId: 2,
-            teamName: 'Team 2',
-            managerName: 'Manager 2',
-            ownerId: 'user2',
-          },
-          teamScores: [],
-          opponentScores: [],
-          seasonTotals: {
-            teamTotal: 1400,
-            opponentTotal: 1450,
-            diff: -50,
-            avgDelta: -5,
-            medianDelta: -8,
-            rank24: 2,
-            rankLeague: 2,
-            gamesPlayed: 14,
-          },
+        teamScores: [],
+        opponentScores: [],
+        seasonTotals: {
+          teamTotal: 1500,
+          opponentTotal: 1400,
+          diff: 100,
+          avgDelta: 10,
+          medianDelta: 5,
+          rank24: 1,
+          rankLeague: 1,
+          gamesPlayed: 14,
         },
-      ],
-    ];
+      },
+    ],
+    [
+      'afc-2',
+      {
+        teamInfo: {
+          leagueId: 'afc',
+          leagueName: 'AFC',
+          rosterId: 2,
+          teamName: 'Team 2',
+          managerName: 'Manager 2',
+          ownerId: 'user2',
+        },
+        teamScores: [],
+        opponentScores: [],
+        seasonTotals: {
+          teamTotal: 1400,
+          opponentTotal: 1450,
+          diff: -50,
+          avgDelta: -5,
+          medianDelta: -8,
+          rank24: 2,
+          rankLeague: 2,
+          gamesPlayed: 14,
+        },
+      },
+    ],
+  ];
 
-    const positions: PlainStatsDataset['positions'] = [
-      [
-        'QB',
-        {
-          position: 'QB',
-          teams: [
-            [
-              'afc-1',
-              {
-                teamInfo: teams[0][1].teamInfo,
-                scores: [
-                  { week: 1, value: 25 },
-                  { week: 2, value: 30 },
-                ],
-                opponentScores: [],
-                seasonTotal: 55,
-                opponentTotal: 0,
-                diff: 0,
-                rank24: 1,
-                rankLeague: 1,
-              },
-            ],
-            [
-              'afc-2',
-              {
-                teamInfo: teams[1][1].teamInfo,
-                scores: [
-                  { week: 1, value: 15 },
-                  { week: 2, value: 18 },
-                ],
-                opponentScores: [],
-                seasonTotal: 33,
-                opponentTotal: 0,
-                diff: 0,
-                rank24: 2,
-                rankLeague: 2,
-              },
-            ],
+  const positions: PlainStatsDataset['positions'] = [
+    [
+      'QB',
+      {
+        position: 'QB',
+        teams: [
+          [
+            'afc-1',
+            {
+              teamInfo: teams[0][1].teamInfo,
+              scores: [
+                { week: 1, value: 25 },
+                { week: 2, value: 30 },
+              ],
+              opponentScores: [],
+              seasonTotal: 55,
+              opponentTotal: 0,
+              diff: 0,
+              rank24: 1,
+              rankLeague: 1,
+            },
           ],
-        },
-      ],
-      [
-        'RB',
-        {
-          position: 'RB',
-          teams: [
-            [
-              'afc-1',
-              {
-                teamInfo: teams[0][1].teamInfo,
-                scores: [
-                  { week: 1, value: 35 },
-                  { week: 2, value: 40 },
-                ],
-                opponentScores: [],
-                seasonTotal: 75,
-                opponentTotal: 0,
-                diff: 0,
-                rank24: 1,
-                rankLeague: 1,
-              },
-            ],
-            [
-              'afc-2',
-              {
-                teamInfo: teams[1][1].teamInfo,
-                scores: [
-                  { week: 1, value: 30 },
-                  { week: 2, value: 32 },
-                ],
-                opponentScores: [],
-                seasonTotal: 62,
-                opponentTotal: 0,
-                diff: 0,
-                rank24: 2,
-                rankLeague: 2,
-              },
-            ],
+          [
+            'afc-2',
+            {
+              teamInfo: teams[1][1].teamInfo,
+              scores: [
+                { week: 1, value: 15 },
+                { week: 2, value: 18 },
+              ],
+              opponentScores: [],
+              seasonTotal: 33,
+              opponentTotal: 0,
+              diff: 0,
+              rank24: 2,
+              rankLeague: 2,
+            },
           ],
-        },
-      ],
-      [
-        'WR',
-        {
-          position: 'WR',
-          teams: [
-            [
-              'afc-1',
-              {
-                teamInfo: teams[0][1].teamInfo,
-                scores: [
-                  { week: 1, value: 30 },
-                  { week: 2, value: 35 },
-                ],
-                opponentScores: [],
-                seasonTotal: 65,
-                opponentTotal: 0,
-                diff: 0,
-                rank24: 2,
-                rankLeague: 2,
-              },
-            ],
-            [
-              'afc-2',
-              {
-                teamInfo: teams[1][1].teamInfo,
-                scores: [
-                  { week: 1, value: 40 },
-                  { week: 2, value: 45 },
-                ],
-                opponentScores: [],
-                seasonTotal: 85,
-                opponentTotal: 0,
-                diff: 0,
-                rank24: 1,
-                rankLeague: 1,
-              },
-            ],
+        ],
+      },
+    ],
+    [
+      'RB',
+      {
+        position: 'RB',
+        teams: [
+          [
+            'afc-1',
+            {
+              teamInfo: teams[0][1].teamInfo,
+              scores: [
+                { week: 1, value: 35 },
+                { week: 2, value: 40 },
+              ],
+              opponentScores: [],
+              seasonTotal: 75,
+              opponentTotal: 0,
+              diff: 0,
+              rank24: 1,
+              rankLeague: 1,
+            },
           ],
-        },
-      ],
-      [
-        'TE',
-        {
-          position: 'TE',
-          teams: [
-            [
-              'afc-1',
-              {
-                teamInfo: teams[0][1].teamInfo,
-                scores: [
-                  { week: 1, value: 12 },
-                  { week: 2, value: 15 },
-                ],
-                opponentScores: [],
-                seasonTotal: 27,
-                opponentTotal: 0,
-                diff: 0,
-                rank24: 1,
-                rankLeague: 1,
-              },
-            ],
-            [
-              'afc-2',
-              {
-                teamInfo: teams[1][1].teamInfo,
-                scores: [
-                  { week: 1, value: 8 },
-                  { week: 2, value: 10 },
-                ],
-                opponentScores: [],
-                seasonTotal: 18,
-                opponentTotal: 0,
-                diff: 0,
-                rank24: 2,
-                rankLeague: 2,
-              },
-            ],
+          [
+            'afc-2',
+            {
+              teamInfo: teams[1][1].teamInfo,
+              scores: [
+                { week: 1, value: 30 },
+                { week: 2, value: 32 },
+              ],
+              opponentScores: [],
+              seasonTotal: 62,
+              opponentTotal: 0,
+              diff: 0,
+              rank24: 2,
+              rankLeague: 2,
+            },
           ],
-        },
-      ],
-      [
-        'DEF',
-        {
-          position: 'DEF',
-          teams: [
-            [
-              'afc-1',
-              {
-                teamInfo: teams[0][1].teamInfo,
-                scores: [
-                  { week: 1, value: 8 },
-                  { week: 2, value: 10 },
-                ],
-                opponentScores: [],
-                seasonTotal: 18,
-                opponentTotal: 0,
-                diff: 0,
-                rank24: 1,
-                rankLeague: 1,
-              },
-            ],
-            [
-              'afc-2',
-              {
-                teamInfo: teams[1][1].teamInfo,
-                scores: [
-                  { week: 1, value: 6 },
-                  { week: 2, value: 7 },
-                ],
-                opponentScores: [],
-                seasonTotal: 13,
-                opponentTotal: 0,
-                diff: 0,
-                rank24: 2,
-                rankLeague: 2,
-              },
-            ],
+        ],
+      },
+    ],
+    [
+      'WR',
+      {
+        position: 'WR',
+        teams: [
+          [
+            'afc-1',
+            {
+              teamInfo: teams[0][1].teamInfo,
+              scores: [
+                { week: 1, value: 30 },
+                { week: 2, value: 35 },
+              ],
+              opponentScores: [],
+              seasonTotal: 65,
+              opponentTotal: 0,
+              diff: 0,
+              rank24: 2,
+              rankLeague: 2,
+            },
           ],
-        },
-      ],
-    ];
+          [
+            'afc-2',
+            {
+              teamInfo: teams[1][1].teamInfo,
+              scores: [
+                { week: 1, value: 40 },
+                { week: 2, value: 45 },
+              ],
+              opponentScores: [],
+              seasonTotal: 85,
+              opponentTotal: 0,
+              diff: 0,
+              rank24: 1,
+              rankLeague: 1,
+            },
+          ],
+        ],
+      },
+    ],
+    [
+      'TE',
+      {
+        position: 'TE',
+        teams: [
+          [
+            'afc-1',
+            {
+              teamInfo: teams[0][1].teamInfo,
+              scores: [
+                { week: 1, value: 12 },
+                { week: 2, value: 15 },
+              ],
+              opponentScores: [],
+              seasonTotal: 27,
+              opponentTotal: 0,
+              diff: 0,
+              rank24: 1,
+              rankLeague: 1,
+            },
+          ],
+          [
+            'afc-2',
+            {
+              teamInfo: teams[1][1].teamInfo,
+              scores: [
+                { week: 1, value: 8 },
+                { week: 2, value: 10 },
+              ],
+              opponentScores: [],
+              seasonTotal: 18,
+              opponentTotal: 0,
+              diff: 0,
+              rank24: 2,
+              rankLeague: 2,
+            },
+          ],
+        ],
+      },
+    ],
+    [
+      'DEF',
+      {
+        position: 'DEF',
+        teams: [
+          [
+            'afc-1',
+            {
+              teamInfo: teams[0][1].teamInfo,
+              scores: [
+                { week: 1, value: 8 },
+                { week: 2, value: 10 },
+              ],
+              opponentScores: [],
+              seasonTotal: 18,
+              opponentTotal: 0,
+              diff: 0,
+              rank24: 1,
+              rankLeague: 1,
+            },
+          ],
+          [
+            'afc-2',
+            {
+              teamInfo: teams[1][1].teamInfo,
+              scores: [
+                { week: 1, value: 6 },
+                { week: 2, value: 7 },
+              ],
+              opponentScores: [],
+              seasonTotal: 13,
+              opponentTotal: 0,
+              diff: 0,
+              rank24: 2,
+              rankLeague: 2,
+            },
+          ],
+        ],
+      },
+    ],
+  ];
 
-    return {
-      currentWeek: 2,
-      currentSeason: '2024',
-      leagues: [{ id: 'afc', name: 'AFC' }],
-      weekRange: { from: 1, to: 2 },
-      teams,
-      positions,
-      weeklyPlayerData: {},
-      weeklyMedians: {},
-      weeklyAverages: {},
-    };
+  return {
+    currentWeek: 2,
+    currentSeason: '2024',
+    leagues: [{ id: 'afc', name: 'AFC' }],
+    weekRange: { from: 1, to: 2 },
+    teams,
+    positions,
+    weeklyPlayerData: {},
+    weeklyMedians: {},
+    weeklyAverages: {},
   };
+};
 
+describe('Positional Advantages', () => {
   describe('calculatePositionalMedians', () => {
     it('calculates median for each position', () => {
       const dataset = createMockDataset();
@@ -341,8 +341,8 @@ describe('Positional Advantages', () => {
       const dataset = createMockDataset();
       const advantages = calculateAllPositionalAdvantages(dataset, { from: 1, to: 2 });
 
-      const qbAdvantages = advantages.filter(a => a.position === 'QB');
-      const team1QB = qbAdvantages.find(a => a.teamKey === 'afc-1');
+      const qbAdvantages = advantages.filter((a) => a.position === 'QB');
+      const team1QB = qbAdvantages.find((a) => a.teamKey === 'afc-1');
 
       // Team 1 QB average is 27.5, median is 22, so advantage is positive
       expect(team1QB?.advantage).toBeGreaterThan(0);
@@ -352,8 +352,8 @@ describe('Positional Advantages', () => {
       const dataset = createMockDataset();
       const advantages = calculateAllPositionalAdvantages(dataset, { from: 1, to: 2 });
 
-      const qbAdvantages = advantages.filter(a => a.position === 'QB');
-      const team2QB = qbAdvantages.find(a => a.teamKey === 'afc-2');
+      const qbAdvantages = advantages.filter((a) => a.position === 'QB');
+      const team2QB = qbAdvantages.find((a) => a.teamKey === 'afc-2');
 
       // Team 2 QB average is 16.5, median is 22, so advantage is negative
       expect(team2QB?.advantage).toBeLessThan(0);
@@ -363,8 +363,8 @@ describe('Positional Advantages', () => {
       const dataset = createMockDataset();
       const advantages = calculateAllPositionalAdvantages(dataset, { from: 1, to: 2 });
 
-      const qbAdvantages = advantages.filter(a => a.position === 'QB');
-      const team1QB = qbAdvantages.find(a => a.teamKey === 'afc-1');
+      const qbAdvantages = advantages.filter((a) => a.position === 'QB');
+      const team1QB = qbAdvantages.find((a) => a.teamKey === 'afc-1');
 
       expect(team1QB?.percentageAdvantage).toBeDefined();
       expect(typeof team1QB?.percentageAdvantage).toBe('number');
@@ -423,18 +423,18 @@ describe('Positional Advantages', () => {
       const summaries = getPositionSummaries(dataset, { from: 1, to: 2 });
 
       expect(summaries).toHaveLength(5);
-      expect(summaries.map(s => s.position)).toContain('QB');
-      expect(summaries.map(s => s.position)).toContain('RB');
-      expect(summaries.map(s => s.position)).toContain('WR');
-      expect(summaries.map(s => s.position)).toContain('TE');
-      expect(summaries.map(s => s.position)).toContain('DEF');
+      expect(summaries.map((s) => s.position)).toContain('QB');
+      expect(summaries.map((s) => s.position)).toContain('RB');
+      expect(summaries.map((s) => s.position)).toContain('WR');
+      expect(summaries.map((s) => s.position)).toContain('TE');
+      expect(summaries.map((s) => s.position)).toContain('DEF');
     });
 
     it('includes league median for each position', () => {
       const dataset = createMockDataset();
       const summaries = getPositionSummaries(dataset, { from: 1, to: 2 });
 
-      summaries.forEach(summary => {
+      summaries.forEach((summary) => {
         expect(summary.leagueMedian).toBeDefined();
         expect(typeof summary.leagueMedian).toBe('number');
       });
@@ -444,7 +444,7 @@ describe('Positional Advantages', () => {
       const dataset = createMockDataset();
       const summaries = getPositionSummaries(dataset, { from: 1, to: 2 });
 
-      summaries.forEach(summary => {
+      summaries.forEach((summary) => {
         expect(summary.teams.length).toBeGreaterThan(0);
       });
     });
@@ -453,12 +453,12 @@ describe('Positional Advantages', () => {
       const dataset = createMockDataset();
       const summaries = getPositionSummaries(dataset, { from: 1, to: 2 });
 
-      const qbSummary = summaries.find(s => s.position === 'QB');
+      const qbSummary = summaries.find((s) => s.position === 'QB');
       expect(qbSummary).toBeDefined();
-      expect(qbSummary?.teams.every(t => t.rank > 0)).toBe(true);
+      expect(qbSummary?.teams.every((t) => t.rank > 0)).toBe(true);
 
       // Check ranks are in order
-      const ranks = qbSummary?.teams.map(t => t.rank).sort((a, b) => a - b);
+      const ranks = qbSummary?.teams.map((t) => t.rank).sort((a, b) => a - b);
       expect(ranks).toEqual([1, 2]);
     });
 
@@ -466,7 +466,7 @@ describe('Positional Advantages', () => {
       const dataset = createMockDataset();
       const summaries = getPositionSummaries(dataset, { from: 1, to: 2 });
 
-      const qbSummary = summaries.find(s => s.position === 'QB');
+      const qbSummary = summaries.find((s) => s.position === 'QB');
       const teams = qbSummary?.teams || [];
 
       for (let i = 1; i < teams.length; i++) {
@@ -489,7 +489,7 @@ describe('Positional Advantages', () => {
       const result = getTopPositionalAdvantages(dataset, { from: 1, to: 2 }, 5);
 
       // All top advantages should have positive advantage values
-      result.topAdvantages.forEach(adv => {
+      result.topAdvantages.forEach((adv) => {
         expect(adv.advantage).toBeGreaterThan(0);
       });
     });
@@ -499,7 +499,7 @@ describe('Positional Advantages', () => {
       const result = getTopPositionalAdvantages(dataset, { from: 1, to: 2 }, 5);
 
       // All top disadvantages should have negative advantage values
-      result.topDisadvantages.forEach(adv => {
+      result.topDisadvantages.forEach((adv) => {
         expect(adv.advantage).toBeLessThan(0);
       });
     });

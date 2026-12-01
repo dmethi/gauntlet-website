@@ -1,7 +1,7 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import type { SleeperLeague, SleeperMatchup, SleeperRoster } from '@gauntlet/types';
-import { MatchupFactory, TeamFactory } from '@/test';
-import { CURRENT_LEAGUES, getLeaguesForSeason } from '@/config/leagues';
+import { TeamFactory } from '../../test/factories/team';
+import { CURRENT_LEAGUES, getLeaguesForSeason } from '../../config/leagues';
 
 /**
  * Integration Tests: Multi-League System
@@ -54,8 +54,108 @@ const createMockMatchups = (leagueId: string, week: number): SleeperMatchup[] =>
     starters: [`player_${week}_${i + 1}`],
     starters_points: [25],
     players: [`player_${week}_${i + 1}`],
-    custom_points: null,
-  })) as SleeperMatchup[];
+  }));
+};
+
+const createCompositeKey = (roster: SleeperRoster) => `${roster.league_id}-${roster.roster_id}`;
+
+// CORRECT: Process each league separately
+const processLeagueMatchups = (matchups: SleeperMatchup[], leagueId: string) => {
+  const grouped = matchups.reduce(
+    (acc, m) => {
+      const key = `${leagueId}-${m.matchup_id}`;
+      if (!acc[key]) acc[key] = [];
+      acc[key].push(m);
+      return acc;
+    },
+    {} as Record<string, SleeperMatchup[]>,
+  );
+
+  return Object.entries(grouped).map(([compositeId, teams]) => ({
+    compositeId,
+    leagueId,
+    matchupId: teams[0].matchup_id,
+    teams,
+  }));
+};
+
+const calculateStats = (rosters: SleeperRoster[], league: string) => {
+  return rosters.map((r) => ({
+    rosterId: r.roster_id,
+    leagueId: r.league_id,
+    league,
+    compositeId: `${r.league_id}-${r.roster_id}`,
+    points: r.settings.fpts,
+  }));
+};
+
+// Calculate league-specific ranks
+const addLeagueRank = (rosters: SleeperRoster[]) => {
+  return rosters
+    .sort((a, b) => b.settings.fpts - a.settings.fpts)
+    .map((r, idx) => ({
+      rosterId: r.roster_id,
+      leagueId: r.league_id,
+      points: r.settings.fpts,
+      leagueRank: idx + 1,
+    }));
+};
+
+const createMatchupCompositeKey = (leagueId: string, week: number, matchupId: number) =>
+  `${leagueId}-${week}-${matchupId}`;
+
+const createRosterCompositeKey = (leagueId: string, rosterId: number) => `${leagueId}-${rosterId}`;
+
+// Process separately - use player IDs as proxy for week detection
+const processWeekTaggedMatchups = (matchups: SleeperMatchup[], leagueId: string) => {
+  return matchups.map((m) => {
+    // Extract week from player ID (player_5_1 -> week 5)
+    const playerId = m.players[0] || 'player_0_0';
+    const week = playerId.split('_')[1] || '0';
+    return {
+      leagueId,
+      matchupId: m.matchup_id,
+      rosterId: m.roster_id,
+      compositeId: `${leagueId}-${week}-${m.matchup_id}-${m.roster_id}`,
+    };
+  });
+};
+
+const processMatchups = (matchups: SleeperMatchup[], leagueId: string) => {
+  return matchups.map((m) => ({
+    leagueId,
+    matchupId: m.matchup_id,
+  }));
+};
+
+// Process separately
+const processWeekMatchups = (matchups: SleeperMatchup[], leagueId: string, week: number) => {
+  const grouped = matchups.reduce(
+    (acc, m) => {
+      const key = `${leagueId}-${week}-${m.matchup_id}`;
+      if (!acc[key]) acc[key] = [];
+      acc[key].push(m);
+      return acc;
+    },
+    {} as Record<string, SleeperMatchup[]>,
+  );
+
+  return Object.entries(grouped).map(([compositeId, teams]) => ({
+    compositeId,
+    leagueId,
+    week,
+    matchupId: teams[0].matchup_id,
+    teamCount: teams.length,
+  }));
+};
+
+// Add league context to each roster
+const enrichRosters = (rosters: SleeperRoster[], conference: string) => {
+  return rosters.map((r) => ({
+    ...r,
+    conference,
+    compositeId: `${r.league_id}-${r.roster_id}`,
+  }));
 };
 
 describe('Multi-League System Integration', () => {
@@ -67,8 +167,8 @@ describe('Multi-League System Integration', () => {
       // labels at all, so pin explicitly to 2025 rather than "current".
       const leagues2025 = getLeaguesForSeason('2025');
       expect(leagues2025.length).toBeGreaterThanOrEqual(2);
-      const afc = leagues2025.find(l => l.conference === 'AFC')!;
-      const nfc = leagues2025.find(l => l.conference === 'NFC')!;
+      const afc = leagues2025.find((l) => l.conference === 'AFC')!;
+      const nfc = leagues2025.find((l) => l.conference === 'NFC')!;
 
       expect(afc).toBeDefined();
       expect(nfc).toBeDefined();
@@ -92,16 +192,16 @@ describe('Multi-League System Integration', () => {
       const nfcRosters = createMockRosters(nfcLeague.league_id, 12);
 
       // Roster IDs can overlap between leagues (both use 1-12)
-      const afcRosterIds = afcRosters.map(r => r.roster_id);
-      const nfcRosterIds = nfcRosters.map(r => r.roster_id);
+      const afcRosterIds = afcRosters.map((r) => r.roster_id);
+      const nfcRosterIds = nfcRosters.map((r) => r.roster_id);
 
       expect(afcRosterIds).toContain(1);
       expect(nfcRosterIds).toContain(1);
 
       // But composite keys must be unique
       const allKeys = [
-        ...afcRosters.map(r => `${r.league_id}-${r.roster_id}`),
-        ...nfcRosters.map(r => `${r.league_id}-${r.roster_id}`),
+        ...afcRosters.map((r) => `${r.league_id}-${r.roster_id}`),
+        ...nfcRosters.map((r) => `${r.league_id}-${r.roster_id}`),
       ];
 
       const uniqueKeys = new Set(allKeys);
@@ -112,9 +212,6 @@ describe('Multi-League System Integration', () => {
     it('generates unique composite keys for rosters', () => {
       const afcRosters = createMockRosters('afc-123', 12);
       const nfcRosters = createMockRosters('nfc-456', 12);
-
-      const createCompositeKey = (roster: SleeperRoster) =>
-        `${roster.league_id}-${roster.roster_id}`;
 
       const afcKeys = afcRosters.map(createCompositeKey);
       const nfcKeys = nfcRosters.map(createCompositeKey);
@@ -136,15 +233,15 @@ describe('Multi-League System Integration', () => {
       const afcMatchups = createMockMatchups('afc-123', 5);
       const nfcMatchups = createMockMatchups('nfc-456', 5);
 
-      const afcMatchupIds = new Set(afcMatchups.map(m => m.matchup_id));
-      const nfcMatchupIds = new Set(nfcMatchups.map(m => m.matchup_id));
+      const afcMatchupIds = new Set(afcMatchups.map((m) => m.matchup_id));
+      const nfcMatchupIds = new Set(nfcMatchups.map((m) => m.matchup_id));
 
       // Both leagues use matchup_id 1-6
       expect(afcMatchupIds).toContain(1);
       expect(nfcMatchupIds).toContain(1);
 
       // Same IDs appear in both leagues
-      const intersection = [...afcMatchupIds].filter(id => nfcMatchupIds.has(id));
+      const intersection = [...afcMatchupIds].filter((id) => nfcMatchupIds.has(id));
       expect(intersection.length).toBeGreaterThan(0);
     });
 
@@ -167,7 +264,7 @@ describe('Multi-League System Integration', () => {
       );
 
       // This creates WRONG groups: matchup_id 1 will have 4 teams instead of 2+2
-      Object.values(grouped).forEach(group => {
+      Object.values(grouped).forEach((group) => {
         // Each group should have 2 teams, but will have 4 when we combine first
         expect(group.length).toBeGreaterThan(2);
       });
@@ -180,26 +277,6 @@ describe('Multi-League System Integration', () => {
       const afcMatchups = createMockMatchups(afcLeagueId, 5);
       const nfcMatchups = createMockMatchups(nfcLeagueId, 5);
 
-      // CORRECT: Process each league separately
-      const processLeagueMatchups = (matchups: SleeperMatchup[], leagueId: string) => {
-        const grouped = matchups.reduce(
-          (acc, m) => {
-            const key = `${leagueId}-${m.matchup_id}`;
-            if (!acc[key]) acc[key] = [];
-            acc[key].push(m);
-            return acc;
-          },
-          {} as Record<string, SleeperMatchup[]>,
-        );
-
-        return Object.entries(grouped).map(([compositeId, teams]) => ({
-          compositeId,
-          leagueId,
-          matchupId: teams[0]!.matchup_id,
-          teams,
-        }));
-      };
-
       const afcResults = processLeagueMatchups(afcMatchups, afcLeagueId);
       const nfcResults = processLeagueMatchups(nfcMatchups, nfcLeagueId);
       const combined = [...afcResults, ...nfcResults];
@@ -208,16 +285,16 @@ describe('Multi-League System Integration', () => {
       expect(combined).toHaveLength(12);
 
       // Each matchup should have exactly 2 teams
-      combined.forEach(matchup => {
+      combined.forEach((matchup) => {
         expect(matchup.teams).toHaveLength(2);
       });
 
       // Verify composite IDs are unique
-      const compositeIds = combined.map(m => m.compositeId);
+      const compositeIds = combined.map((m) => m.compositeId);
       expect(new Set(compositeIds).size).toBe(12);
 
       // Verify composite IDs include league context
-      combined.forEach(matchup => {
+      combined.forEach((matchup) => {
         expect(matchup.compositeId).toContain(matchup.leagueId);
         expect(matchup.compositeId).toContain(String(matchup.matchupId));
       });
@@ -229,16 +306,6 @@ describe('Multi-League System Integration', () => {
       const afcRosters = createMockRosters('afc-123', 12);
       const nfcRosters = createMockRosters('nfc-456', 12);
 
-      const calculateStats = (rosters: SleeperRoster[], league: string) => {
-        return rosters.map(r => ({
-          rosterId: r.roster_id,
-          leagueId: r.league_id,
-          league,
-          compositeId: `${r.league_id}-${r.roster_id}`,
-          points: r.settings.fpts,
-        }));
-      };
-
       const afcStats = calculateStats(afcRosters, 'AFC');
       const nfcStats = calculateStats(nfcRosters, 'NFC');
       const allStats = [...afcStats, ...nfcStats];
@@ -247,14 +314,14 @@ describe('Multi-League System Integration', () => {
       expect(allStats).toHaveLength(24);
 
       // Each team should have league identifier
-      const afcTeams = allStats.filter(t => t.league === 'AFC');
-      const nfcTeams = allStats.filter(t => t.league === 'NFC');
+      const afcTeams = allStats.filter((t) => t.league === 'AFC');
+      const nfcTeams = allStats.filter((t) => t.league === 'NFC');
 
       expect(afcTeams).toHaveLength(12);
       expect(nfcTeams).toHaveLength(12);
 
       // All composite IDs should be unique
-      const compositeIds = allStats.map(t => t.compositeId);
+      const compositeIds = allStats.map((t) => t.compositeId);
       expect(new Set(compositeIds).size).toBe(24);
     });
 
@@ -272,7 +339,7 @@ describe('Multi-League System Integration', () => {
 
       // Combine and rank
       const allTeams = [...afcRosters, ...nfcRosters]
-        .map((r, idx) => ({
+        .map((r) => ({
           rosterId: r.roster_id,
           leagueId: r.league_id,
           league: r.league_id.startsWith('afc') ? 'AFC' : 'NFC',
@@ -285,7 +352,7 @@ describe('Multi-League System Integration', () => {
         }));
 
       // Rankings should be 1-24, not 1-12 repeated
-      const ranks = allTeams.map(t => t.overallRank);
+      const ranks = allTeams.map((t) => t.overallRank);
       const uniqueRanks = new Set(ranks);
 
       expect(Math.max(...ranks)).toBe(24);
@@ -304,28 +371,16 @@ describe('Multi-League System Integration', () => {
         settings: { ...r.settings, fpts: 1100 + i * 50 },
       }));
 
-      // Calculate league-specific ranks
-      const addLeagueRank = (rosters: SleeperRoster[]) => {
-        return rosters
-          .sort((a, b) => b.settings.fpts - a.settings.fpts)
-          .map((r, idx) => ({
-            rosterId: r.roster_id,
-            leagueId: r.league_id,
-            points: r.settings.fpts,
-            leagueRank: idx + 1,
-          }));
-      };
-
       const afcWithRanks = addLeagueRank(afcRosters);
       const nfcWithRanks = addLeagueRank(nfcRosters);
 
       // AFC ranks should be 1-12
-      const afcRanks = afcWithRanks.map(t => t.leagueRank);
+      const afcRanks = afcWithRanks.map((t) => t.leagueRank);
       expect(Math.max(...afcRanks)).toBe(12);
       expect(Math.min(...afcRanks)).toBe(1);
 
       // NFC ranks should be 1-12
-      const nfcRanks = nfcWithRanks.map(t => t.leagueRank);
+      const nfcRanks = nfcWithRanks.map((t) => t.leagueRank);
       expect(Math.max(...nfcRanks)).toBe(12);
       expect(Math.min(...nfcRanks)).toBe(1);
     });
@@ -333,9 +388,6 @@ describe('Multi-League System Integration', () => {
 
   describe('Composite Key Patterns', () => {
     it('generates correct composite keys for matchups', () => {
-      const createMatchupCompositeKey = (leagueId: string, week: number, matchupId: number) =>
-        `${leagueId}-${week}-${matchupId}`;
-
       const afcKey = createMatchupCompositeKey('afc-123', 5, 1);
       const nfcKey = createMatchupCompositeKey('nfc-456', 5, 1);
 
@@ -345,9 +397,6 @@ describe('Multi-League System Integration', () => {
     });
 
     it('generates correct composite keys for rosters', () => {
-      const createRosterCompositeKey = (leagueId: string, rosterId: number) =>
-        `${leagueId}-${rosterId}`;
-
       const afcKey = createRosterCompositeKey('afc-123', 1);
       const nfcKey = createRosterCompositeKey('nfc-456', 1);
 
@@ -364,7 +413,7 @@ describe('Multi-League System Integration', () => {
         { leagueId: 'nfc-456', rosterId: 2 },
       ];
 
-      const keys = data.map(d => `${d.leagueId}-${d.rosterId}`);
+      const keys = data.map((d) => `${d.leagueId}-${d.rosterId}`);
       const uniqueKeys = new Set(keys);
 
       // All keys should be unique
@@ -384,29 +433,14 @@ describe('Multi-League System Integration', () => {
       expect(afcMatchups.length).toBe(24); // 12 per week * 2 weeks
       expect(nfcMatchups.length).toBe(12); // 12 teams in 1 week
 
-      // Process separately - use player IDs as proxy for week detection
-      const processMatchups = (matchups: SleeperMatchup[], leagueId: string) => {
-        return matchups.map(m => {
-          // Extract week from player ID (player_5_1 -> week 5)
-          const playerId = m.players[0] || 'player_0_0';
-          const week = playerId.split('_')[1] || '0';
-          return {
-            leagueId,
-            matchupId: m.matchup_id,
-            rosterId: m.roster_id,
-            compositeId: `${leagueId}-${week}-${m.matchup_id}-${m.roster_id}`,
-          };
-        });
-      };
-
-      const afcResults = processMatchups(afcMatchups, 'afc-123');
-      const nfcResults = processMatchups(nfcMatchups, 'nfc-456');
+      const afcResults = processWeekTaggedMatchups(afcMatchups, 'afc-123');
+      const nfcResults = processWeekTaggedMatchups(nfcMatchups, 'nfc-456');
 
       expect(afcResults.length).toBe(24);
       expect(nfcResults.length).toBe(12);
 
       // All composite IDs should still be unique (includes week now)
-      const allIds = [...afcResults, ...nfcResults].map(r => r.compositeId);
+      const allIds = [...afcResults, ...nfcResults].map((r) => r.compositeId);
       expect(allIds.length).toBe(36); // 24 + 12
       expect(new Set(allIds).size).toBe(36); // All unique
     });
@@ -414,13 +448,6 @@ describe('Multi-League System Integration', () => {
     it('handles empty matchup data from one league', () => {
       const afcMatchups = createMockMatchups('afc-123', 5);
       const nfcMatchups: SleeperMatchup[] = [];
-
-      const processMatchups = (matchups: SleeperMatchup[], leagueId: string) => {
-        return matchups.map(m => ({
-          leagueId,
-          matchupId: m.matchup_id,
-        }));
-      };
 
       const afcResults = processMatchups(afcMatchups, 'afc-123');
       const nfcResults = processMatchups(nfcMatchups, 'nfc-456');
@@ -438,17 +465,17 @@ describe('Multi-League System Integration', () => {
       const nfcRosters = createMockRosters('nfc-456', 12);
 
       // Roster IDs will duplicate
-      const afcRosterIds = afcRosters.map(r => r.roster_id);
-      const nfcRosterIds = nfcRosters.map(r => r.roster_id);
+      const afcRosterIds = afcRosters.map((r) => r.roster_id);
+      const nfcRosterIds = new Set(nfcRosters.map((r) => r.roster_id));
 
       // Find duplicates
-      const duplicates = afcRosterIds.filter(id => nfcRosterIds.includes(id));
+      const duplicates = afcRosterIds.filter((id) => nfcRosterIds.has(id));
       expect(duplicates.length).toBe(12); // All roster IDs are duplicated
 
       // But composite keys should be unique
       const allKeys = [
-        ...afcRosters.map(r => `${r.league_id}-${r.roster_id}`),
-        ...nfcRosters.map(r => `${r.league_id}-${r.roster_id}`),
+        ...afcRosters.map((r) => `${r.league_id}-${r.roster_id}`),
+        ...nfcRosters.map((r) => `${r.league_id}-${r.roster_id}`),
       ];
 
       expect(new Set(allKeys).size).toBe(24); // All unique
@@ -458,32 +485,11 @@ describe('Multi-League System Integration', () => {
   describe('Real-World Scenarios', () => {
     it('processes weekly matchups for both leagues', () => {
       const week = 5;
-      const afcLeagueId = CURRENT_LEAGUES[0]!.id;
-      const nfcLeagueId = CURRENT_LEAGUES[1]!.id;
+      const afcLeagueId = CURRENT_LEAGUES[0].id;
+      const nfcLeagueId = CURRENT_LEAGUES[1].id;
 
       const afcMatchups = createMockMatchups(afcLeagueId, week);
       const nfcMatchups = createMockMatchups(nfcLeagueId, week);
-
-      // Process separately
-      const processWeekMatchups = (matchups: SleeperMatchup[], leagueId: string, week: number) => {
-        const grouped = matchups.reduce(
-          (acc, m) => {
-            const key = `${leagueId}-${week}-${m.matchup_id}`;
-            if (!acc[key]) acc[key] = [];
-            acc[key].push(m);
-            return acc;
-          },
-          {} as Record<string, SleeperMatchup[]>,
-        );
-
-        return Object.entries(grouped).map(([compositeId, teams]) => ({
-          compositeId,
-          leagueId,
-          week,
-          matchupId: teams[0]!.matchup_id,
-          teamCount: teams.length,
-        }));
-      };
 
       const afcResults = processWeekMatchups(afcMatchups, afcLeagueId, week);
       const nfcResults = processWeekMatchups(nfcMatchups, nfcLeagueId, week);
@@ -493,35 +499,26 @@ describe('Multi-League System Integration', () => {
       expect(allMatchups).toHaveLength(12);
 
       // Each matchup should have 2 teams
-      allMatchups.forEach(m => {
+      allMatchups.forEach((m) => {
         expect(m.teamCount).toBe(2);
       });
 
       // All composite IDs should be unique
-      const ids = allMatchups.map(m => m.compositeId);
+      const ids = allMatchups.map((m) => m.compositeId);
       expect(new Set(ids).size).toBe(12);
 
       // Verify IDs contain league context
-      afcResults.forEach(m => {
+      afcResults.forEach((m) => {
         expect(m.compositeId).toContain(afcLeagueId);
       });
-      nfcResults.forEach(m => {
+      nfcResults.forEach((m) => {
         expect(m.compositeId).toContain(nfcLeagueId);
       });
     });
 
     it('combines rosters from both leagues for league-wide view', () => {
-      const afcRosters = createMockRosters(CURRENT_LEAGUES[0]!.id, 12);
-      const nfcRosters = createMockRosters(CURRENT_LEAGUES[1]!.id, 12);
-
-      // Add league context to each roster
-      const enrichRosters = (rosters: SleeperRoster[], conference: string) => {
-        return rosters.map(r => ({
-          ...r,
-          conference,
-          compositeId: `${r.league_id}-${r.roster_id}`,
-        }));
-      };
+      const afcRosters = createMockRosters(CURRENT_LEAGUES[0].id, 12);
+      const nfcRosters = createMockRosters(CURRENT_LEAGUES[1].id, 12);
 
       const afcEnriched = enrichRosters(afcRosters, 'AFC');
       const nfcEnriched = enrichRosters(nfcRosters, 'NFC');
@@ -531,14 +528,14 @@ describe('Multi-League System Integration', () => {
       expect(allTeams).toHaveLength(24);
 
       // Split by conference
-      const afcTeams = allTeams.filter(t => t.conference === 'AFC');
-      const nfcTeams = allTeams.filter(t => t.conference === 'NFC');
+      const afcTeams = allTeams.filter((t) => t.conference === 'AFC');
+      const nfcTeams = allTeams.filter((t) => t.conference === 'NFC');
 
       expect(afcTeams).toHaveLength(12);
       expect(nfcTeams).toHaveLength(12);
 
       // All composite IDs should be unique
-      const ids = allTeams.map(t => t.compositeId);
+      const ids = allTeams.map((t) => t.compositeId);
       expect(new Set(ids).size).toBe(24);
     });
   });

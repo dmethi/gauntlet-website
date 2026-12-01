@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { fetchStandingsTool } from './standings';
 
 /**
  * Multi-league safety for standings: roster_ids only unique within a league,
@@ -79,39 +80,33 @@ beforeEach(() => {
 
 describe('fetchStandingsTool: leagues fetched separately', () => {
   it('fetches matchups and rosters once per league, scoped to that league id', async () => {
-    const { fetchStandingsTool } = await import('./standings');
-
     await fetchStandingsTool.execute({ week: 1 });
 
-    expect(fetchMatchups.mock.calls.map(c => c[0]).sort()).toEqual(
-      [LEAGUE_A.id, LEAGUE_B.id].sort(),
+    expect(fetchMatchups.mock.calls.map((c) => String(c[0])).sort((a, b) => a.localeCompare(b))).toEqual(
+      [LEAGUE_A.id, LEAGUE_B.id].sort((a, b) => a.localeCompare(b)),
     );
-    expect(fetchRostersWithOwners.mock.calls.map(c => c[0]).sort()).toEqual(
-      [LEAGUE_A.id, LEAGUE_B.id].sort(),
+    expect(fetchRostersWithOwners.mock.calls.map((c) => String(c[0])).sort((a, b) => a.localeCompare(b))).toEqual(
+      [LEAGUE_A.id, LEAGUE_B.id].sort((a, b) => a.localeCompare(b)),
     );
   });
 });
 
 describe('fetchStandingsTool: colliding roster_ids stay scoped to their own league', () => {
   it("never lets league B's roster 1 leak into league A's standings", async () => {
-    const { fetchStandingsTool } = await import('./standings');
-
     const result = await fetchStandingsTool.execute({ week: 1 });
 
-    const afcTeamNames = result.afc.allTeams.map(t => t.teamName);
-    const nfcTeamNames = result.nfc.allTeams.map(t => t.teamName);
+    const afcTeamNames = result.afc.allTeams.map((t) => t.teamName);
+    const nfcTeamNames = result.nfc.allTeams.map((t) => t.teamName);
 
     expect(afcTeamNames.sort()).toEqual(['A-Team-One', 'A-Team-Two']);
     expect(nfcTeamNames.sort()).toEqual(['B-Team-One', 'B-Team-Two']);
   });
 
   it("computes each league's win/loss record from only its own matchups", async () => {
-    const { fetchStandingsTool } = await import('./standings');
-
     const result = await fetchStandingsTool.execute({ week: 1 });
 
-    const afcRosterOne = result.afc.allTeams.find(t => t.rosterId === 1)!;
-    const nfcRosterOne = result.nfc.allTeams.find(t => t.rosterId === 1)!;
+    const afcRosterOne = result.afc.allTeams.find((t) => t.rosterId === 1)!;
+    const nfcRosterOne = result.nfc.allTeams.find((t) => t.rosterId === 1)!;
 
     // Same rosterId (1) in both leagues, opposite outcomes: A wins, B loses.
     expect(afcRosterOne.wins).toBe(1);
@@ -123,8 +118,6 @@ describe('fetchStandingsTool: colliding roster_ids stay scoped to their own leag
 
 describe('fetchStandingsTool: {afc, nfc} combination is presentation-layer only', () => {
   it("labels each league's result set with its own conference, not a merged blob", async () => {
-    const { fetchStandingsTool } = await import('./standings');
-
     const result = await fetchStandingsTool.execute({ week: 1 });
 
     expect(result.afc.league).toBe('AFC');

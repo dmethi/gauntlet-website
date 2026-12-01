@@ -45,8 +45,7 @@ export const leagueStatsTool: ReportTool<LeagueStatsArgs, LeagueStatsResult> = {
     debugLog(`[LEAGUE STATS] Fetching data for Week ${args.week}, ${args.season}`);
 
     // Simulate API delay
-    await new Promise(resolve => {
-      // eslint-disable-next-line no-undef
+    await new Promise((resolve) => {
       setTimeout(resolve, 100);
     });
 

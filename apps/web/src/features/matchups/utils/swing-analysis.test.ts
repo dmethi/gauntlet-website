@@ -9,17 +9,17 @@ import {
 import { formatDelta } from '@/shared/utils/formatting';
 import type { TimeSeriesPoint } from '../hooks/useMatchupTimeSeries';
 
-describe('Swing Analysis Utilities', () => {
-  const createTimeSeriesPoint = (overrides: Partial<TimeSeriesPoint>): TimeSeriesPoint => ({
-    timestamp: new Date('2024-01-01T13:00:00').toISOString(),
-    team1Score: 0,
-    team2Score: 0,
-    team1WinProbability: 0.5,
-    projectedFinalA: 100,
-    projectedFinalB: 100,
-    ...overrides,
-  });
+const createTimeSeriesPoint = (overrides: Partial<TimeSeriesPoint>): TimeSeriesPoint => ({
+  timestamp: new Date('2024-01-01T13:00:00').toISOString(),
+  team1Score: 0,
+  team2Score: 0,
+  team1WinProbability: 0.5,
+  projectedFinalA: 100,
+  projectedFinalB: 100,
+  ...overrides,
+});
 
+describe('Swing Analysis Utilities', () => {
   describe('detectConsecutiveSwings', () => {
     it('detects swing when win probability changes exceed threshold', () => {
       const series: TimeSeriesPoint[] = [
@@ -211,7 +211,7 @@ describe('Swing Analysis Utilities', () => {
 
       expect(swings.length).toBeGreaterThan(0);
       // Check that at least one swing has magnitude >= 0.2 (our threshold)
-      const significantSwing = swings.find(s => s.winProbChangeMagnitude >= 0.2);
+      const significantSwing = swings.find((s) => s.winProbChangeMagnitude >= 0.2);
       expect(significantSwing).toBeDefined();
     });
 
@@ -252,7 +252,7 @@ describe('Swing Analysis Utilities', () => {
       const swings = detectWindowSwings(series, 0.2, 15);
 
       // Should only have unique endpoint swings
-      const uniqueIndices = new Set(swings.map(s => s.index));
+      const uniqueIndices = new Set(swings.map((s) => s.index));
       expect(uniqueIndices.size).toBe(swings.length);
     });
 
@@ -340,9 +340,7 @@ describe('Swing Analysis Utilities', () => {
 
       // Check that timestamps are in ascending order
       for (let i = 1; i < result.all.length; i++) {
-        expect(result.all[i].timestamp.getTime()).toBeGreaterThanOrEqual(
-          result.all[i - 1].timestamp.getTime(),
-        );
+        expect(result.all[i].timestamp.getTime()).toBeGreaterThanOrEqual(result.all[i - 1].timestamp.getTime());
       }
     });
 

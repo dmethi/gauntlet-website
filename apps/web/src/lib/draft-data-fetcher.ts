@@ -31,8 +31,8 @@ class DraftDataFetcher {
         | 'TE'
         | 'DEF',
       team: sleeperPlayer.team || 'FA',
-      aav: aav, // Will be calculated based on draft position or auction price
-      rank: rank,
+      aav, // Will be calculated based on draft position or auction price
+      rank,
     };
   }
 
@@ -42,11 +42,8 @@ class DraftDataFetcher {
   private calculatePrice(draftType: string, pick: SleeperDraftPick, _teamSize: number): number {
     if (draftType === 'auction') {
       // For auction drafts, try to extract price from metadata
-      const raw =
-        (pick.metadata as any)?.amount ??
-        (pick.metadata as any)?.price ??
-        (pick.metadata as any)?.cost;
-      const parsed = typeof raw === 'string' ? Number(raw) : typeof raw === 'number' ? raw : NaN;
+      const raw = (pick.metadata as any)?.amount ?? (pick.metadata as any)?.price ?? (pick.metadata as any)?.cost;
+      const parsed = typeof raw === 'string' ? Number(raw) : typeof raw === 'number' ? raw : Number.NaN;
       if (Number.isFinite(parsed) && parsed > 0) {
         return Math.floor(parsed);
       }
@@ -84,21 +81,19 @@ class DraftDataFetcher {
     debugLog(
       `📥 ${draftName} data summary → users: ${users.length}, rosters: ${rosters.length}, picks: ${picks.length}`,
     );
-    const sampleUsers = users
-      .slice(0, 5)
-      .map(u => ({ id: u.user_id, name: u.display_name || u.username }));
+    const sampleUsers = users.slice(0, 5).map((u) => ({ id: u.user_id, name: u.display_name || u.username }));
     debugLog(`👥 Sample users (${draftName}):`, sampleUsers);
 
     // Create user map for team names
-    const userMap = new Map(users.map(u => [u.user_id, u]));
-    const rosterMap = new Map(rosters.map(r => [r.roster_id, r]));
+    const userMap = new Map(users.map((u) => [u.user_id, u]));
+    const rosterMap = new Map(rosters.map((r) => [r.roster_id, r]));
 
     // Sort picks by pick number
     const sortedPicks = picks.sort((a, b) => a.pick_no - b.pick_no);
 
     // Group picks by roster_id to create teams
     const teamPicksMap = new Map<number, SleeperDraftPick[]>();
-    sortedPicks.forEach(pick => {
+    sortedPicks.forEach((pick) => {
       if (!teamPicksMap.has(pick.roster_id)) {
         teamPicksMap.set(pick.roster_id, []);
       }
@@ -114,9 +109,7 @@ class DraftDataFetcher {
 
       const teamName = user?.display_name || user?.username || `Team ${rosterId}`;
       if (!user) {
-        console.warn(
-          `⚠️ Missing user for roster_id=${rosterId} in ${draftName}. Using fallback team name.`,
-        );
+        console.warn(`⚠️ Missing user for roster_id=${rosterId} in ${draftName}. Using fallback team name.`);
       }
 
       // Transform picks
@@ -131,14 +124,14 @@ class DraftDataFetcher {
             player: {
               id: pick.player_id,
               name: 'Unknown Player',
-              position: 'DEF' as 'QB' | 'RB' | 'WR' | 'TE' | 'DEF',
+              position: 'DEF',
               team: 'FA',
               aav: 1,
               rank: 999,
             },
             teamId: rosterId,
-            teamName: teamName,
-            actualPrice: actualPrice,
+            teamName,
+            actualPrice,
             pickNumber: pick.pick_no,
             round: pick.round,
             pickInRound: pick.pick_no % 12 || 12, // Calculate pick in round
@@ -159,10 +152,10 @@ class DraftDataFetcher {
 
         return {
           playerId: pick.player_id,
-          player: player,
+          player,
           teamId: rosterId,
-          teamName: teamName,
-          actualPrice: actualPrice,
+          teamName,
+          actualPrice,
           pickNumber: pick.pick_no,
           round: pick.round,
           pickInRound: pick.pick_no % 12 || 12, // Calculate pick in round
@@ -175,9 +168,7 @@ class DraftDataFetcher {
       // Calculate total spent and warn if outside expected budget
       const totalSpent = transformedPicks.reduce((sum, pick) => sum + pick.actualPrice, 0);
       const expectedBudget =
-        (draftInfo.settings as any)?.auction_budget ||
-        (league.settings as any)?.auction_budget ||
-        200;
+        (draftInfo.settings as any)?.auction_budget || (league.settings as any)?.auction_budget || 200;
       if (totalSpent > expectedBudget * 1.2) {
         console.warn(
           `⚠️ Team ${teamName} spent $${totalSpent} in ${draftName}, expected around $${expectedBudget}. Check price parsing.`,
@@ -186,25 +177,25 @@ class DraftDataFetcher {
 
       teams.push({
         teamId: rosterId,
-        teamName: teamName,
+        teamName,
         picks: transformedPicks,
-        totalSpent: totalSpent,
+        totalSpent,
         budget: 200, // Standard auction budget
         remaining: 200 - totalSpent,
-        qb: transformedPicks.filter(p => p.player.position === 'QB'),
-        rb: transformedPicks.filter(p => p.player.position === 'RB'),
-        wr: transformedPicks.filter(p => p.player.position === 'WR'),
-        te: transformedPicks.filter(p => p.player.position === 'TE'),
+        qb: transformedPicks.filter((p) => p.player.position === 'QB'),
+        rb: transformedPicks.filter((p) => p.player.position === 'RB'),
+        wr: transformedPicks.filter((p) => p.player.position === 'WR'),
+        te: transformedPicks.filter((p) => p.player.position === 'TE'),
         flex: [], // Will be populated by inferStarters
         bench: [], // Will be populated by inferStarters
-        def: transformedPicks.filter(p => p.player.position === 'DEF'),
+        def: transformedPicks.filter((p) => p.player.position === 'DEF'),
       });
     }
 
     return {
       id: draftInfo.draft_id,
       name: `${league.name} (${draftName})`,
-      teams: teams,
+      teams,
       totalPicks: picks.length,
       completedPicks: picks.length,
     };
@@ -213,10 +204,7 @@ class DraftDataFetcher {
   /**
    * Fetch real drafts using unified Sleeper client
    */
-  async fetchRealDrafts(
-    draftId1: string,
-    draftId2: string,
-  ): Promise<{ draft1: MockDraft; draft2: MockDraft }> {
+  async fetchRealDrafts(draftId1: string, draftId2: string): Promise<{ draft1: MockDraft; draft2: MockDraft }> {
     debugLog('🏈 Fetching real draft data from Sleeper API...');
 
     const draftClient = createDraftClient();

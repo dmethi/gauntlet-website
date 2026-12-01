@@ -5,22 +5,15 @@ import { useSearchParams } from 'next/navigation';
 import { PageHeaderHero, WarRoomLoader } from '@gauntlet/ui';
 import { GauntletLogo } from '@/components/gauntlet-logo';
 import { StatsContent } from '@/app/stats/stats-content';
-import { type PlainStatsDataset } from '@/shared/utils/stats';
-import { getLeaguesForSeason, type SeasonId } from '@/config/leagues';
+import type { PlainStatsDataset } from '@/shared/utils/stats';
+import { getLeaguesForSeason } from '@/config/leagues';
+import type { SeasonId } from '@/config/leagues';
 
 interface StatsSeasonViewProps {
   season: SeasonId;
   searchParams: {
     team?: string;
-    view?:
-      | 'team'
-      | 'league'
-      | 'schedule'
-      | 'trends'
-      | 'scatter'
-      | 'transactions'
-      | 'start-sit'
-      | 'waiver-analysis';
+    view?: 'team' | 'league' | 'schedule' | 'trends' | 'scatter' | 'transactions' | 'start-sit' | 'waiver-analysis';
     week?: string;
   };
 }
@@ -32,9 +25,7 @@ interface CachedData {
   timestamp: number;
 }
 
-const fetchStatsData = async (
-  season: SeasonId,
-): Promise<PlainStatsDataset & { startSitEfficiency?: any }> => {
+const fetchStatsData = async (season: SeasonId): Promise<PlainStatsDataset & { startSitEfficiency?: any }> => {
   const cacheKey = `stats-data-cache-${season}`;
 
   try {
@@ -109,8 +100,8 @@ const StatsSeasonViewContent = ({ season, searchParams }: StatsSeasonViewProps) 
           setDataset(data);
           setIsLoading(false);
         }
-      } catch (err) {
-        console.error('Error loading stats data:', err);
+      } catch (error_) {
+        console.error('Error loading stats data:', error_);
         if (isMounted) {
           setError('Failed to load stats data. Please try again.');
           setIsLoading(false);
@@ -118,7 +109,7 @@ const StatsSeasonViewContent = ({ season, searchParams }: StatsSeasonViewProps) 
       }
     };
 
-    loadData();
+    void loadData();
 
     return () => {
       isMounted = false;
@@ -143,6 +134,7 @@ const StatsSeasonViewContent = ({ season, searchParams }: StatsSeasonViewProps) 
             </div>
             <p className="text-destructive/80 mt-2">{error}</p>
             <button
+              type="button"
               onClick={() => window.location.reload()}
               className="mt-4 px-4 py-2 bg-destructive text-destructive-foreground rounded-md hover:bg-destructive/90 transition-colors"
             >
@@ -152,11 +144,7 @@ const StatsSeasonViewContent = ({ season, searchParams }: StatsSeasonViewProps) 
         )}
 
         {!isLoading && !error && dataset && (
-          <StatsContent
-            dataset={dataset}
-            searchParams={clientSearchParams}
-            leagues={getLeaguesForSeason(season)}
-          />
+          <StatsContent dataset={dataset} searchParams={clientSearchParams} leagues={getLeaguesForSeason(season)} />
         )}
       </div>
     </div>

@@ -4,14 +4,8 @@
  * Converts raw stats into contextual stories for weekly recaps
  */
 
-import {
-  LUCK_THRESHOLDS,
-  type NarrativeSeverity,
-  POSITIONAL_THRESHOLDS,
-  SCATTER_THRESHOLDS,
-  START_SIT_THRESHOLDS,
-  TRANSACTION_THRESHOLDS,
-} from '@/config/narrative-thresholds';
+import { LUCK_THRESHOLDS, POSITIONAL_THRESHOLDS, SCATTER_THRESHOLDS } from '@/config/narrative-thresholds';
+import type { NarrativeSeverity } from '@/config/narrative-thresholds';
 
 // ============================================================================
 // TYPES
@@ -63,47 +57,11 @@ export interface ScatterOutlierData {
   quadrant: 'upper-left' | 'upper-right' | 'lower-left' | 'lower-right';
 }
 
-export interface TransactionData {
-  type: string;
-  teamName: string;
-  leagueName: string;
-  grade: string;
-  score: number;
-  faabCost: number;
-  players: Array<{
-    role: 'add' | 'drop';
-    name: string;
-    position: string;
-    forYou?: {
-      starts: number;
-      points: number;
-      weightedPoints: number;
-    };
-    afterDrop?: {
-      oppHarm: number;
-      oppHarmWeighted: number;
-    };
-  }>;
-}
-
-export interface StartSitData {
-  teamName: string;
-  leagueName: string;
-  decision: 'start' | 'bench';
-  playerName: string;
-  position: string;
-  playerPoints: number;
-  alternativePoints: number;
-  alternativeName: string;
-  pointDifferential: number;
-  weightedScore: number;
-}
-
 export interface Narrative {
   severity: NarrativeSeverity;
   type: string;
   narrative: string;
-  data: any;
+  data: unknown;
 }
 
 // ============================================================================
@@ -113,7 +71,7 @@ export interface Narrative {
 const calculateVariance = (values: number[]): number => {
   if (values.length === 0) return 0;
   const mean = values.reduce((sum, val) => sum + val, 0) / values.length;
-  const squaredDiffs = values.map(val => Math.pow(val - mean, 2));
+  const squaredDiffs = values.map((val) => Math.pow(val - mean, 2));
   return squaredDiffs.reduce((sum, val) => sum + val, 0) / values.length;
 };
 
@@ -124,8 +82,7 @@ const calculateVariance = (values: number[]): number => {
 export const generatePositionalTrendNarrative = (data: PositionalTrendData): Narrative | null => {
   const rankChange = data.previousWeeks.avgRank - data.currentWeek.rank;
   const pointsChange = data.currentWeek.points - data.previousWeeks.avgPoints;
-  const pointsChangePct =
-    data.previousWeeks.avgPoints > 0 ? pointsChange / data.previousWeeks.avgPoints : 0;
+  const pointsChangePct = data.previousWeeks.avgPoints > 0 ? pointsChange / data.previousWeeks.avgPoints : 0;
 
   // THRESHOLD 1: Massive Breakout
   if (
@@ -195,9 +152,9 @@ export const generatePositionalTrendNarrative = (data: PositionalTrendData): Nar
   }
 
   // THRESHOLD 6: Inconsistent
-  const rankVariance = calculateVariance(data.previousWeeks.weekByWeek.map(w => w.rank));
+  const rankVariance = calculateVariance(data.previousWeeks.weekByWeek.map((w) => w.rank));
   if (rankVariance > POSITIONAL_THRESHOLDS.volatility.minRankVariance) {
-    const ranks = data.previousWeeks.weekByWeek.map(w => w.rank).join(', ');
+    const ranks = data.previousWeeks.weekByWeek.map((w) => w.rank).join(', ');
     return {
       severity: 'minor',
       type: 'volatility',
@@ -217,11 +174,8 @@ export const generateLuckNarrative = (data: LuckData): Narrative | null => {
   const luckRating = data.record.wins - data.record.expectedWins;
   const scheduleEase = 25 - data.schedule.difficultyRank; // Higher = easier
   const totalTeams =
-    data.counterfactual.teamsWithSameRecord +
-    data.counterfactual.teamsWithBetter +
-    data.counterfactual.teamsWithWorse;
-  const percentile =
-    totalTeams > 0 ? ((data.counterfactual.teamsWithWorse / totalTeams) * 100).toFixed(0) : 50;
+    data.counterfactual.teamsWithSameRecord + data.counterfactual.teamsWithBetter + data.counterfactual.teamsWithWorse;
+  const percentile = totalTeams > 0 ? ((data.counterfactual.teamsWithWorse / totalTeams) * 100).toFixed(0) : 50;
 
   // SCENARIO 1: Lucky + Easy Schedule = Inflated Record
   if (luckRating > LUCK_THRESHOLDS.lucky && scheduleEase >= 18) {
@@ -273,8 +227,7 @@ export const generateLuckNarrative = (data: LuckData): Narrative | null => {
 
 export const generateScatterOutlierNarrative = (data: ScatterOutlierData): Narrative | null => {
   const isOutlier =
-    Math.abs(data.zX) > SCATTER_THRESHOLDS.outlierZScore ||
-    Math.abs(data.zY) > SCATTER_THRESHOLDS.outlierZScore;
+    Math.abs(data.zX) > SCATTER_THRESHOLDS.outlierZScore || Math.abs(data.zY) > SCATTER_THRESHOLDS.outlierZScore;
 
   if (!isOutlier) return null;
 
@@ -337,146 +290,6 @@ export const generateScatterOutlierNarrative = (data: ScatterOutlierData): Narra
       narrative: `😴 ${data.teamName} in low-scoring ${data.chartType} games: ${data.xValue.toFixed(1)} PPG, opponents at ${data.yValue.toFixed(1)} PPG. Both below median - tight, defensive battles.`,
       data,
     };
-  }
-
-  return null;
-};
-
-// ============================================================================
-// 4. TRANSACTION ANALYSIS
-// ============================================================================
-
-export const generateTransactionNarrative = (txn: TransactionData): Narrative | null => {
-  const addedPlayer = txn.players.find(p => p.role === 'add');
-  const droppedPlayer = txn.players.find(p => p.role === 'drop');
-
-  if (!addedPlayer) return null;
-
-  // Only highlight transactions above threshold
-  if (Math.abs(txn.score) < TRANSACTION_THRESHOLDS.notable.minScoreForHighlight) {
-    return null;
-  }
-
-  // TRADE NARRATIVES
-  if (txn.type === 'trade') {
-    // CATASTROPHIC TRADE (F grade, large negative VORP)
-    if (txn.grade === 'F' && txn.score < -15) {
-      return {
-        severity: 'critical',
-        type: 'bad-trade',
-        narrative: `💸 TRADE DISASTER: ${txn.teamName} traded ${droppedPlayer?.name || 'player'} for ${addedPlayer.name}. The damage: ${txn.score.toFixed(1)} VORP. ${addedPlayer.name} has been a bust (${addedPlayer.forYou?.points.toFixed(1) || 0} pts in ${addedPlayer.forYou?.starts || 0} starts), while ${droppedPlayer?.name || 'the other player'} is thriving elsewhere. Season-altering mistake.`,
-        data: txn,
-      };
-    }
-
-    // EXCELLENT TRADE (A+ grade, large positive VORP)
-    if ((txn.grade === 'A+' || txn.grade === 'A') && txn.score > 15) {
-      return {
-        severity: 'critical',
-        type: 'good-trade',
-        narrative: `🏆 TRADE MASTERCLASS: ${txn.teamName} acquired ${addedPlayer.name}${droppedPlayer ? ` for ${droppedPlayer.name}` : ''}. The value: +${txn.score.toFixed(1)} VORP. ${addedPlayer.name} has delivered (${addedPlayer.forYou?.points.toFixed(1) || 0} pts in ${addedPlayer.forYou?.starts || 0} starts). ${txn.grade === 'A+' ? 'Highway robbery.' : 'Excellent move.'}`,
-        data: txn,
-      };
-    }
-  }
-
-  // WAIVER/FREE AGENT NARRATIVES
-  if (txn.type === 'waiver' || txn.type === 'free_agent') {
-    // GENIUS PICKUP (A+ grade, high VORP)
-    if ((txn.grade === 'A+' || txn.grade === 'A') && txn.score > 20) {
-      return {
-        severity: 'critical',
-        type: 'great-pickup',
-        narrative: `💎 WAIVER WIRE GOLD: ${txn.teamName} struck gold adding ${addedPlayer.name}. Score: +${txn.score.toFixed(1)} VORP. ${addedPlayer.name} has been a league-winner (${addedPlayer.forYou?.points.toFixed(1) || 0} pts in ${addedPlayer.forYou?.starts || 0} starts). One of the best pickups of the season.`,
-        data: txn,
-      };
-    }
-
-    // TERRIBLE DROP (F grade, player thriving elsewhere)
-    if (
-      txn.grade === 'F' &&
-      droppedPlayer &&
-      (droppedPlayer.afterDrop?.oppHarm || 0) > TRANSACTION_THRESHOLDS.notable.minOpponentHarm
-    ) {
-      return {
-        severity: 'critical',
-        type: 'bad-drop',
-        narrative: `🤦 BAD DROP: ${txn.teamName} dropped ${droppedPlayer.name} to add ${addedPlayer.name}. ${droppedPlayer.name} has thrived elsewhere (${droppedPlayer.afterDrop?.oppHarm.toFixed(1) || 0} pts to opponent), while ${addedPlayer.name} hasn't delivered. Cost: ${txn.score.toFixed(1)} VORP.`,
-        data: txn,
-      };
-    }
-
-    // FAAB OVERPAY
-    if (txn.faabCost > TRANSACTION_THRESHOLDS.notable.highFaabThreshold && txn.score < 5) {
-      return {
-        severity: 'moderate',
-        type: 'faab-overpay',
-        narrative: `💸 FAAB OVERPAY: ${txn.teamName} spent $${txn.faabCost} on ${addedPlayer.name}. Return: ${txn.score.toFixed(1)} VORP (${addedPlayer.forYou?.points.toFixed(1) || 0} pts in ${addedPlayer.forYou?.starts || 0} starts). Expensive for this production level.`,
-        data: txn,
-      };
-    }
-
-    // FAAB BARGAIN
-    if (
-      txn.faabCost > 0 &&
-      txn.faabCost < TRANSACTION_THRESHOLDS.notable.bargainFaabThreshold &&
-      txn.score > 15
-    ) {
-      return {
-        severity: 'moderate',
-        type: 'faab-bargain',
-        narrative: `💰 BARGAIN HUNTER: ${txn.teamName} spent just $${txn.faabCost} on ${addedPlayer.name}. Massive value: +${txn.score.toFixed(1)} VORP (${addedPlayer.forYou?.points.toFixed(1) || 0} pts in ${addedPlayer.forYou?.starts || 0} starts). Smart, low-cost move.`,
-        data: txn,
-      };
-    }
-  }
-
-  return null;
-};
-
-// ============================================================================
-// 5. START/SIT EFFICIENCY
-// ============================================================================
-
-export const generateStartSitNarrative = (decision: StartSitData): Narrative | null => {
-  const pointsLost = Math.abs(decision.pointDifferential);
-
-  // BAD START (started wrong player)
-  if (decision.decision === 'start' && decision.pointDifferential < 0) {
-    // CATASTROPHIC MISTAKE
-    if (pointsLost > START_SIT_THRESHOLDS.badStart.catastrophic) {
-      return {
-        severity: 'critical',
-        type: 'bad-start',
-        narrative: `💀 BRUTAL START: ${decision.teamName} started ${decision.playerName} (${decision.playerPoints.toFixed(1)} pts) over ${decision.alternativeName} (${decision.alternativePoints.toFixed(1)} pts). Cost: ${pointsLost.toFixed(1)} pts. This decision likely cost them the week.`,
-        data: decision,
-      };
-    }
-
-    // SIGNIFICANT MISTAKE
-    else if (pointsLost > START_SIT_THRESHOLDS.badStart.significant) {
-      return {
-        severity: 'moderate',
-        type: 'bad-start',
-        narrative: `⚠️ Wrong call: ${decision.teamName} started ${decision.playerName} (${decision.playerPoints.toFixed(1)} pts) when ${decision.alternativeName} was available with ${decision.alternativePoints.toFixed(1)} pts. Left ${pointsLost.toFixed(1)} pts on the table.`,
-        data: decision,
-      };
-    }
-  }
-
-  // GOOD START (nailed it)
-  if (
-    decision.decision === 'start' &&
-    decision.pointDifferential > START_SIT_THRESHOLDS.goodStart.good
-  ) {
-    if (decision.pointDifferential > START_SIT_THRESHOLDS.goodStart.excellent) {
-      return {
-        severity: 'moderate',
-        type: 'good-start',
-        narrative: `🎯 PERFECT START: ${decision.teamName} correctly started ${decision.playerName} (${decision.playerPoints.toFixed(1)} pts) over ${decision.alternativeName} (${decision.alternativePoints.toFixed(1)} pts). Gained ${decision.pointDifferential.toFixed(1)} pts from this decision.`,
-        data: decision,
-      };
-    }
   }
 
   return null;

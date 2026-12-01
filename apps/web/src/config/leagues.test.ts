@@ -22,7 +22,7 @@ describe('League registry: seasons kept separate', () => {
   it('returns only the leagues registered for a given season, not other seasons', () => {
     for (const season of getAllSeasons()) {
       const leagues = getLeaguesForSeason(season);
-      expect(leagues.every(l => String(l.season) === season)).toBe(true);
+      expect(leagues.every((l) => String(l.season) === season)).toBe(true);
     }
   });
 
@@ -32,10 +32,7 @@ describe('League registry: seasons kept separate', () => {
 
   it('lists every registered season without merging their league lists', () => {
     const seasons = getAllSeasons();
-    const totalFromSeasons = seasons.reduce(
-      (sum, season) => sum + getLeaguesForSeason(season).length,
-      0,
-    );
+    const totalFromSeasons = seasons.reduce((sum, season) => sum + getLeaguesForSeason(season).length, 0);
 
     expect(totalFromSeasons).toBe(getAllLeagues().length);
   });
@@ -83,7 +80,7 @@ describe('League registry: composite key uniqueness', () => {
     const all = getAllLeagues();
 
     expect(all.length).toBeGreaterThan(0);
-    expect(new Set(all.map(l => l.id)).size).toBe(all.length);
+    expect(new Set(all.map((l) => l.id)).size).toBe(all.length);
   });
 
   it('is not hardcoded to exactly 2 leagues per season — registry supports N', () => {

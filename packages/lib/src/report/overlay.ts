@@ -63,7 +63,7 @@ export function buildMatchupOverlay(inputs: OverlayInputs): OverlayOutcome {
   const seed = Math.abs(
     (teamAName + '|' + teamBName + '|' + String(inputs.matchupId))
       .split('')
-      .reduce((a, c) => (a * 33 + c.charCodeAt(0)) % 2147483647, 5381)
+      .reduce((a, c) => (a * 33 + c.charCodeAt(0)) % 2147483647, 5381),
   );
   const rand = (min: number, max: number) => min + ((seed % 1000) / 1000) * (max - min);
   const pick = <T>(arr: T[]): T => arr[Math.floor(rand(0, arr.length))];

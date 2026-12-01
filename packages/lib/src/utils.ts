@@ -24,41 +24,43 @@ export function randomBetween(min: number, max: number): number {
  * Sleep utility for async operations
  */
 export function sleep(ms: number): Promise<void> {
-  return new Promise(resolve => setTimeout(resolve, ms));
+  return new Promise((resolve) => {
+    setTimeout(resolve, ms);
+  });
 }
 
 /**
  * Capitalize first letter of each word
  */
 export function titleCase(str: string): string {
-  return str.replace(/\w\S*/g, txt => txt.charAt(0).toUpperCase() + txt.substr(1).toLowerCase());
+  return str.replaceAll(/\w\S*/g, (txt) => txt.charAt(0).toUpperCase() + txt.slice(1).toLowerCase());
 }
 
 /**
  * Convert snake_case to camelCase
  */
 export function toCamelCase(str: string): string {
-  return str.replace(/_([a-z])/g, g => g[1].toUpperCase());
+  return str.replaceAll(/_([a-z])/g, (g) => g[1].toUpperCase());
 }
 
 /**
  * Convert camelCase to snake_case
  */
 export function toSnakeCase(str: string): string {
-  return str.replace(/[A-Z]/g, letter => `_${letter.toLowerCase()}`);
+  return str.replaceAll(/[A-Z]/g, (letter) => `_${letter.toLowerCase()}`);
 }
 
 /**
  * Deep clone an object
  */
 export function deepClone<T>(obj: T): T {
-  return JSON.parse(JSON.stringify(obj));
+  return structuredClone(obj);
 }
 
 /**
  * Check if object is empty
  */
-export function isEmpty(obj: object): boolean {
+export function isEmpty<T extends object>(obj: T): boolean {
   return Object.keys(obj).length === 0;
 }
 
@@ -66,9 +68,9 @@ export function isEmpty(obj: object): boolean {
  * Generate UUID v4
  */
 export function generateId(): string {
-  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function (c) {
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replaceAll(/[xy]/g, (c) => {
     const r = (Math.random() * 16) | 0;
-    const v = c == 'x' ? r : (r & 0x3) | 0x8;
+    const v = c === 'x' ? r : (r & 0x3) | 0x8;
     return v.toString(16);
   });
 }
@@ -93,7 +95,7 @@ export function calculateStdDev(values: number[]): number {
   const mean = values.reduce((a, b) => a + b, 0) / values.length;
 
   // Calculate sum of squared differences from mean
-  const squaredDiffs = values.map(x => Math.pow(x - mean, 2));
+  const squaredDiffs = values.map((x) => Math.pow(x - mean, 2));
   const sumSquaredDiffs = squaredDiffs.reduce((a, b) => a + b, 0);
 
   // Calculate variance and standard deviation
@@ -117,6 +119,45 @@ export interface NFLState {
   season_has_scores: boolean;
 }
 
+const SEASON_TYPES: readonly NFLState['season_type'][] = ['pre', 'regular', 'post'];
+
+/**
+ * Validate a Sleeper NFL state response. `week` and `season` are required;
+ * other fields fall back to neutral defaults when absent.
+ */
+function parseNFLState(value: unknown): NFLState {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) {
+    throw new TypeError('NFL state response is not an object');
+  }
+  const fields = new Map<string, unknown>(Object.entries(value));
+  const week = fields.get('week');
+  const season = fields.get('season');
+  if (typeof week !== 'number' || typeof season !== 'string') {
+    throw new TypeError('NFL state response is missing week or season');
+  }
+  const text = (key: string, fallback: string): string => {
+    const field = fields.get(key);
+    return typeof field === 'string' ? field : fallback;
+  };
+  const num = (key: string, fallback: number): number => {
+    const field = fields.get(key);
+    return typeof field === 'number' ? field : fallback;
+  };
+  const hasScores = fields.get('season_has_scores');
+  return {
+    week,
+    leg: num('leg', 0),
+    season,
+    season_type: SEASON_TYPES.find((type) => type === fields.get('season_type')) ?? 'regular',
+    league_season: text('league_season', season),
+    previous_season: text('previous_season', ''),
+    season_start_date: text('season_start_date', ''),
+    display_week: num('display_week', week),
+    league_create_season: text('league_create_season', season),
+    season_has_scores: typeof hasScores === 'boolean' ? hasScores : true,
+  };
+}
+
 /**
  * Fetch current NFL state from Sleeper API
  */
@@ -133,7 +174,8 @@ export async function fetchNFLState(): Promise<NFLState> {
       throw new Error(`Failed to fetch NFL state: ${response.status}`);
     }
 
-    return await response.json();
+    const data: unknown = await response.json();
+    return parseNFLState(data);
   } catch (error) {
     console.error('Error fetching NFL state from Sleeper API:', error);
 
@@ -141,10 +183,7 @@ export async function fetchNFLState(): Promise<NFLState> {
     const now = new Date();
     const seasonStart = new Date('2025-09-04'); // 2025 season start
     const weekMs = 7 * 24 * 60 * 60 * 1000;
-    const calculatedWeek = Math.max(
-      1,
-      Math.min(18, Math.floor((now.getTime() - seasonStart.getTime()) / weekMs) + 1)
-    );
+    const calculatedWeek = Math.max(1, Math.min(18, Math.floor((now.getTime() - seasonStart.getTime()) / weekMs) + 1));
 
     return {
       week: calculatedWeek,
@@ -177,10 +216,7 @@ export function getCurrentWeekSync(): number {
   const now = new Date();
   const seasonStart = new Date('2025-09-04'); // 2025 season start
   const weekMs = 7 * 24 * 60 * 60 * 1000;
-  return Math.max(
-    1,
-    Math.min(18, Math.floor((now.getTime() - seasonStart.getTime()) / weekMs) + 1)
-  );
+  return Math.max(1, Math.min(18, Math.floor((now.getTime() - seasonStart.getTime()) / weekMs) + 1));
 }
 
 /**

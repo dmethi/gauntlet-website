@@ -8,8 +8,8 @@ export const GET = async () => {
   try {
     const data = await fetchSeasonStats();
     return NextResponse.json({ ok: true, data });
-  } catch (e) {
-    console.error('[season-stats]', e);
+  } catch (error) {
+    console.error('[season-stats]', error);
     return NextResponse.json({ ok: false, error: 'Failed to fetch season data' }, { status: 500 });
   }
 };

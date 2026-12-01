@@ -1,6 +1,7 @@
 import type { GauntletProfile, ManagerProfileDetails, ProfileTeamOption } from '@gauntlet/types';
 import { clerkClient } from '@clerk/nextjs/server';
-import { profileRepository, type ProfileRepository } from './repository';
+import { profileRepository } from './repository';
+import type { ProfileRepository } from './repository';
 import { getProfileTeamOptions, profileIdentityKey } from './team-options';
 
 interface ClerkProfileUser {
@@ -33,11 +34,11 @@ export const buildManagerProfilesBySleeperId = (
   teamOptions: ProfileTeamOption[],
   clerkUsers: ClerkProfileUser[],
 ): Map<string, ManagerProfileDetails> => {
-  const optionsByKey = new Map(teamOptions.map(option => [option.key, option]));
-  const clerkUsersById = new Map(clerkUsers.map(user => [user.id, user]));
+  const optionsByKey = new Map(teamOptions.map((option) => [option.key, option]));
+  const clerkUsersById = new Map(clerkUsers.map((user) => [user.id, user]));
 
   return new Map(
-    profiles.map(profile => {
+    profiles.map((profile) => {
       const key = profileIdentityKey(profile.leagueId, profile.rosterId, profile.sleeperUserId);
       const identity = optionsByKey.get(key);
       const clerkUser = clerkUsersById.get(profile.clerkUserId);
@@ -52,10 +53,7 @@ export const buildManagerProfilesBySleeperId = (
           favoritePlayer: profile.favoritePlayer,
           teamName: identity?.teamName ?? `Roster ${profile.rosterId}`,
           sleeperDisplayName: identity?.sleeperDisplayName ?? profile.sleeperUserId,
-          profileImageUrl:
-            clerkUser?.hasImage === true
-              ? clerkUser.imageUrl
-              : (identity?.sleeperAvatarUrl ?? null),
+          profileImageUrl: clerkUser?.hasImage === true ? clerkUser.imageUrl : (identity?.sleeperAvatarUrl ?? null),
         },
       ];
     }),
@@ -68,7 +66,7 @@ export const getManagerProfilesBySleeperId = async (
   const profiles = await dependencies.repository.list();
   const [teamOptions, clerkUsers] = await Promise.all([
     dependencies.getTeamOptions(),
-    dependencies.getClerkUsers(profiles.map(profile => profile.clerkUserId)),
+    dependencies.getClerkUsers(profiles.map((profile) => profile.clerkUserId)),
   ]);
 
   return buildManagerProfilesBySleeperId(profiles, teamOptions, clerkUsers);

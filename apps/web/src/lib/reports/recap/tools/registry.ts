@@ -1,4 +1,4 @@
-import type { ReportTool, ToolContext, ToolExecutionResult } from './base';
+import type { ReportTool, ToolArgs, ToolContext, ToolExecutionResult } from './base';
 import { createToolError } from './errors';
 import { debugLog } from '@/lib/debug-log';
 
@@ -14,11 +14,7 @@ export interface ToolRegistry {
     description: string;
     parameters: ReportTool['parameters'];
   }>;
-  execute: <T = unknown>(
-    toolName: string,
-    args: Record<string, unknown>,
-    context: ToolContext,
-  ) => Promise<ToolExecutionResult<T>>;
+  execute: <T = unknown>(toolName: string, args: ToolArgs, context: ToolContext) => Promise<ToolExecutionResult<T>>;
   getExecutionHistory: () => Array<{
     toolName: string;
     args: unknown;
@@ -39,7 +35,7 @@ export interface ToolRegistry {
  * Registry for all available report tools.
  * Manages tool registration, lookup, and execution.
  */
-export const createToolRegistry = (): ToolRegistry => {
+const createToolRegistry = (): ToolRegistry => {
   const tools = new Map<string, ReportTool>();
   const executionHistory: Array<{
     toolName: string;
@@ -80,7 +76,7 @@ export const createToolRegistry = (): ToolRegistry => {
      * Transforms our tool interface to what Gemini expects.
      */
     getToolDefinitions: () => {
-      return Array.from(tools.values()).map(tool => ({
+      return Array.from(tools.values()).map((tool) => ({
         name: tool.name,
         description: tool.description,
         parameters: tool.parameters,
@@ -91,11 +87,7 @@ export const createToolRegistry = (): ToolRegistry => {
      * Execute a tool by name with arguments.
      * Handles errors and tracks execution metrics.
      */
-    execute: <T = unknown>(
-      toolName: string,
-      args: Record<string, unknown>,
-      context: ToolContext,
-    ): Promise<ToolExecutionResult<T>> => {
+    execute: <T = unknown>(toolName: string, args: ToolArgs, context: ToolContext): Promise<ToolExecutionResult<T>> => {
       return (async (): Promise<ToolExecutionResult<T>> => {
         const startTime = Date.now();
         const tool = tools.get(toolName);
@@ -155,7 +147,6 @@ export const createToolRegistry = (): ToolRegistry => {
             result,
           });
 
-          // eslint-disable-next-line no-console
           console.error(`[TOOL EXECUTE] ${toolName} failed:`, toolError);
 
           return result;
@@ -182,7 +173,7 @@ export const createToolRegistry = (): ToolRegistry => {
      */
     getStats: () => {
       const totalExecutions = executionHistory.length;
-      const successfulExecutions = executionHistory.filter(e => e.result.success).length;
+      const successfulExecutions = executionHistory.filter((e) => e.result.success).length;
       const totalTime = executionHistory.reduce((sum, e) => sum + e.result.executionTime, 0);
 
       return {

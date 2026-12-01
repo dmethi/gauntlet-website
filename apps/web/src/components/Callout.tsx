@@ -15,16 +15,8 @@ const toneStyles: Record<NonNullable<CalloutProps['tone']>, string> = {
   spice: 'border-red-500/30 bg-red-500/10',
 };
 
-export const Callout = ({
-  by = 'Editor',
-  tone = 'info',
-  title,
-  compact,
-  children,
-  className,
-}: CalloutProps) => {
-  const defaultTitle =
-    by === 'Editor' ? '✍️ Editor’s Note' : by === 'Scribe' ? '🪶 Scribe’s Note' : '⚖️ Commish Note';
+export const Callout = ({ by = 'Editor', tone = 'info', title, compact, children, className }: CalloutProps) => {
+  const defaultTitle = by === 'Editor' ? '✍️ Editor’s Note' : by === 'Scribe' ? '🪶 Scribe’s Note' : '⚖️ Commish Note';
   const heading = title || defaultTitle;
   const size = compact ? 'px-2 py-1 text-xs' : 'px-3 py-2 text-sm';
   return (

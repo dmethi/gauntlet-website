@@ -1,14 +1,13 @@
 import { useMemo } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { getRankColor, getTextColor } from '@/shared/utils/colors';
-import { rank, TrackedPosition } from '@/shared/utils/stats';
-import { colors } from '@/lib/colors';
-import type { PlainStatsDataset } from '@/shared/utils/stats';
+import { rank } from '@/shared/utils/stats';
+import type { PlainStatsDataset, TrackedPosition } from '@/shared/utils/stats';
 import type { PositionData, TeamData, TeamInfo, TrendsViewProps } from '@/features/stats';
-import { MobileTrendLedger, type TrendDirection, TrendSignal } from './MobileTrendLedger';
+import { MobileTrendLedger, TrendSignal } from './MobileTrendLedger';
+import type { TrendDirection } from './MobileTrendLedger';
 
-interface PositionPerformanceTrendsProps
-  extends Pick<TrendsViewProps, 'allTeamEntries' | 'positionsMap'> {
+interface PositionPerformanceTrendsProps extends Pick<TrendsViewProps, 'allTeamEntries' | 'positionsMap'> {
   dataset: PlainStatsDataset;
 }
 
@@ -39,15 +38,14 @@ const buildRowsForPosition = (
 
   for (let week = 1; week <= Math.max(0, dataset.currentWeek - 1); week++) {
     const weekTeams = allTeamEntries
-      .map(([key, team]) => {
+      .flatMap(([key, team]) => {
         const scores = teamScores.get(key)?.scores ?? [];
-        const weekScore = scores.find(score => score.week === week)?.value || 0;
-        return { key, teamInfo: team.teamInfo, weekScore };
+        const weekScore = scores.find((score) => score.week === week)?.value || 0;
+        return weekScore === 0 ? [] : [{ key, teamInfo: team.teamInfo, weekScore }];
       })
-      .filter(entry => entry.weekScore !== 0)
       .sort((a, b) => b.weekScore - a.weekScore);
 
-    const weekScores = weekTeams.map(team => team.weekScore);
+    const weekScores = weekTeams.map((team) => team.weekScore);
     const weekRanks = rank(weekScores);
 
     weekTeams.forEach((team, index) => {
@@ -66,7 +64,7 @@ const buildRowsForPosition = (
     });
   }
 
-  rankings.forEach(data => {
+  rankings.forEach((data) => {
     const { weeklyRanks } = data;
     if (weeklyRanks.length < 2) {
       data.trend = 'steady';
@@ -91,13 +89,8 @@ const usePositionPerformanceData = (
   return useMemo(() => {
     const positions: TrackedPosition[] = ['QB', 'RB', 'WR', 'TE', 'DEF'];
 
-    return positions.map(position => {
-      const rows = buildRowsForPosition(
-        position,
-        allTeamEntries,
-        positionsMap.get(position),
-        dataset,
-      );
+    return positions.map((position) => {
+      const rows = buildRowsForPosition(position, allTeamEntries, positionsMap.get(position), dataset);
       return {
         position,
         rows,
@@ -120,8 +113,8 @@ export const PositionPerformanceTrends = ({
           <CardHeader>
             <CardTitle>{position} Weekly Performance Trends</CardTitle>
             <CardDescription>
-              Track each team&apos;s {position} performance week by week. Green = top {position}{' '}
-              groups, Red = bottom {position} groups.
+              Track each team&apos;s {position} performance week by week. Green = top {position} groups, Red = bottom{' '}
+              {position} groups.
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -133,14 +126,11 @@ export const PositionPerformanceTrends = ({
                 teamName: data.teamInfo.teamName,
                 leagueName: data.teamInfo.leagueName,
                 trend: data.trend,
-                history: Array.from(
-                  { length: Math.max(0, dataset.currentWeek - 1) },
-                  (_, index) => ({
-                    week: index + 1,
-                    rank: data.weeklyRanks[index],
-                    score: data.weeklyScores[index],
-                  }),
-                ),
+                history: Array.from({ length: Math.max(0, dataset.currentWeek - 1) }, (_, index) => ({
+                  week: index + 1,
+                  rank: data.weeklyRanks[index],
+                  score: data.weeklyScores[index],
+                })),
               }))}
             />
 
@@ -156,17 +146,16 @@ export const PositionPerformanceTrends = ({
                     <th className="sticky left-0 z-10 bg-muted px-3 py-3 text-left font-semibold min-w-[140px]">
                       Team
                     </th>
-                    {Array.from(
-                      { length: Math.max(0, dataset.currentWeek - 1) },
-                      (_, index) => index + 1,
-                    ).map(week => (
-                      <th
-                        key={week}
-                        className="min-w-[50px] bg-foreground px-3 py-3 text-center font-semibold text-background"
-                      >
-                        W{week}
-                      </th>
-                    ))}
+                    {Array.from({ length: Math.max(0, dataset.currentWeek - 1) }, (_, index) => index + 1).map(
+                      (week) => (
+                        <th
+                          key={week}
+                          className="min-w-[50px] bg-foreground px-3 py-3 text-center font-semibold text-background"
+                        >
+                          W{week}
+                        </th>
+                      ),
+                    )}
                     <th className="min-w-[60px] bg-primary px-3 py-3 text-center font-semibold text-primary-foreground">
                       Trend
                     </th>
@@ -177,54 +166,51 @@ export const PositionPerformanceTrends = ({
                     <tr key={teamKey} className="border-t hover:bg-muted/10">
                       <td className="sticky left-0 z-10 bg-background border-r px-3 py-2">
                         <div className="font-medium">{data.teamInfo.teamName}</div>
-                        <div className="text-xs text-muted-foreground">
-                          {data.teamInfo.leagueName}
-                        </div>
+                        <div className="text-xs text-muted-foreground">{data.teamInfo.leagueName}</div>
                       </td>
-                      {Array.from(
-                        { length: Math.max(0, dataset.currentWeek - 1) },
-                        (_, index) => index,
-                      ).map(weekIndex => {
-                        const weekRank = data.weeklyRanks[weekIndex];
-                        const weekScore = data.weeklyScores[weekIndex];
+                      {Array.from({ length: Math.max(0, dataset.currentWeek - 1) }, (_, index) => index).map(
+                        (weekIndex) => {
+                          const weekRank = data.weeklyRanks[weekIndex];
+                          const weekScore = data.weeklyScores[weekIndex];
 
-                        if (!weekRank) {
+                          if (!weekRank) {
+                            return (
+                              <td key={weekIndex} className="px-1 py-2 text-center border-r">
+                                <div className="text-xs text-muted-foreground">—</div>
+                              </td>
+                            );
+                          }
+
+                          const rankColor = getRankColor(weekRank, 24);
                           return (
                             <td key={weekIndex} className="px-1 py-2 text-center border-r">
-                              <div className="text-xs text-muted-foreground">—</div>
+                              <div
+                                className="rounded-md p-2 transition-colors"
+                                style={{
+                                  backgroundColor: rankColor,
+                                }}
+                              >
+                                <div
+                                  className="font-mono font-bold text-xs"
+                                  style={{
+                                    color: getTextColor(rankColor),
+                                  }}
+                                >
+                                  #{weekRank}
+                                </div>
+                                <div
+                                  className="font-mono text-xs mt-1"
+                                  style={{
+                                    color: getTextColor(rankColor),
+                                  }}
+                                >
+                                  {weekScore?.toFixed(1)}
+                                </div>
+                              </div>
                             </td>
                           );
-                        }
-
-                        const rankColor = getRankColor(weekRank, 24);
-                        return (
-                          <td key={weekIndex} className="px-1 py-2 text-center border-r">
-                            <div
-                              className="rounded-md p-2 transition-colors"
-                              style={{
-                                backgroundColor: rankColor,
-                              }}
-                            >
-                              <div
-                                className="font-mono font-bold text-xs"
-                                style={{
-                                  color: getTextColor(rankColor),
-                                }}
-                              >
-                                #{weekRank}
-                              </div>
-                              <div
-                                className="font-mono text-xs mt-1"
-                                style={{
-                                  color: getTextColor(rankColor),
-                                }}
-                              >
-                                {weekScore?.toFixed(1)}
-                              </div>
-                            </div>
-                          </td>
-                        );
-                      })}
+                        },
+                      )}
                       <td className="px-3 py-2 text-center">
                         <div className="flex items-center justify-center gap-2">
                           <TrendSignal
@@ -244,8 +230,7 @@ export const PositionPerformanceTrends = ({
               <h4 className="font-semibold mb-2">How to Read {position} Trends</h4>
               <div className="text-muted-foreground">
                 <p>
-                  <strong>Colors:</strong> Green = top {position} performance, Red = bottom{' '}
-                  {position} performance
+                  <strong>Colors:</strong> Green = top {position} performance, Red = bottom {position} performance
                 </p>
                 <p>
                   <strong>Trends:</strong> Improving, stable, declining

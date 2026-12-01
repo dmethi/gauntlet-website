@@ -1,10 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  formatPercentage,
-  getClusterBadgeVariant,
-  getContrastingTextColor,
-  getHeatmapColor,
-} from './utils';
+import { formatPercentage, getClusterBadgeVariant, getContrastingTextColor, getHeatmapColor } from './utils';
 
 describe('ManagerAnalysis Utils', () => {
   describe('getHeatmapColor', () => {

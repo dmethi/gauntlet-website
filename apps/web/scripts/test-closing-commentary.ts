@@ -6,6 +6,7 @@
 import { Annotation, END, START, StateGraph } from '@langchain/langgraph';
 import { closingCommentaryNode } from '../src/lib/reports/recap/nodes/closing-commentary-node';
 import type { RecapReportState } from '../src/lib/reports/recap/state';
+import { runScript } from '../src/scripts/run-script';
 
 /**
  * State annotation for the test graph.
@@ -36,18 +37,11 @@ const testClosingCommentary = async (): Promise<void> => {
   console.log('='.repeat(70));
 
   // Create a simple graph with just the closing commentary node
-  const workflow = new StateGraph(TestStateAnnotation);
-
-  workflow.addNode('closing_commentary', closingCommentaryNode);
-  // Note: TypeScript has trouble inferring node types with LangGraph 0.4.9
-  // eslint-disable-next-line @typescript-eslint/ban-ts-comment
-  // @ts-expect-error - LangGraph type inference limitation
-  workflow.addEdge(START, 'closing_commentary');
-  // eslint-disable-next-line @typescript-eslint/ban-ts-comment
-  // @ts-expect-error - LangGraph type inference limitation
-  workflow.addEdge('closing_commentary', END);
-
-  const app = workflow.compile();
+  const app = new StateGraph(TestStateAnnotation)
+    .addNode('closing_commentary', closingCommentaryNode)
+    .addEdge(START, 'closing_commentary')
+    .addEdge('closing_commentary', END)
+    .compile();
 
   // Create mock state with sample data from all sections
   const initialState: RecapReportState = {
@@ -148,7 +142,7 @@ watching as the standings continue to take shape.`,
 
     if (result.errors && result.errors.length > 0) {
       console.log('\n⚠️  Errors:');
-      result.errors.forEach(err => console.log(`  - ${err}`));
+      result.errors.forEach((err) => console.log(`  - ${err}`));
     }
 
     console.log('\n✅ Test completed successfully!');
@@ -168,4 +162,4 @@ watching as the standings continue to take shape.`,
 };
 
 // Run the test
-testClosingCommentary();
+runScript(testClosingCommentary);

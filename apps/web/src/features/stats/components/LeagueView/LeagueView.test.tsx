@@ -16,18 +16,14 @@ const createMockDataset = (): PlainStatsDataset => ({
   weeklyAverages: {},
 });
 
-const createMockTeamEntry = (
-  key: string,
-  teamName: string,
-  totalPoints: number,
-): [string, TeamData] => [
+const createMockTeamEntry = (key: string, teamName: string, totalPoints: number): [string, TeamData] => [
   key,
   {
     teamInfo: {
       teamName,
       leagueName: 'Test League',
       leagueId: 'league-1',
-      rosterId: parseInt(key.split('-')[1]),
+      rosterId: Number.parseInt(key.split('-')[1]),
     },
     teamScores: [
       { week: 1, value: totalPoints / 3 },
@@ -109,9 +105,7 @@ describe('LeagueView', () => {
 
       render(<LeagueView {...createProps({ allTeamEntries: entries })} />);
 
-      expect(
-        screen.getByRole('img', { name: /Team Alpha weekly scoring trend/i }),
-      ).toBeInTheDocument();
+      expect(screen.getByRole('img', { name: /Team Alpha weekly scoring trend/i })).toBeInTheDocument();
 
       const disclosureLabel = screen.getByText('Position trends & ranks');
       const disclosure = disclosureLabel.closest('details');

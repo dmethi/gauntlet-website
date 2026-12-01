@@ -8,15 +8,13 @@
   "scripts": {
     "build": "tsc",
     "dev": "tsc --watch",
-    "lint": "eslint . --ext .ts",
-    "lint:fix": "eslint . --ext .ts --fix",
     "type-check": "tsc --noEmit",
     "test": "jest --passWithNoTests",
     "clean": "rm -rf dist"
   },
   "dependencies": {
-    "@gauntlet/types": "workspace:*",
-    "@gauntlet/lib": "workspace:*"
+    "@gauntlet/lib": "workspace:*",
+    "@gauntlet/types": "workspace:*"
   },
   "devDependencies": {
     "@types/jest": "^29.5.12",

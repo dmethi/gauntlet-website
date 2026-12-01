@@ -21,7 +21,7 @@ export interface Matchup {
 /**
  * Weekly performance metrics for a team
  */
-export interface WeeklyMetric {
+interface WeeklyMetric {
   week: number;
   totalPoints: number;
   expectedWins: number;
@@ -38,7 +38,6 @@ export interface Roster extends FantasyTeam {
   league: League;
   settings?: {
     division?: number;
-    [key: string]: any;
   };
   owner: {
     displayName: string;
@@ -184,90 +183,9 @@ export interface LeagueTransactionsResponse {
 }
 
 /**
- * Playoff matchup structure
- */
-export interface PlayoffMatchup {
-  r: number; // round
-  m: number; // matchup id
-  t1: number; // team 1 roster id
-  t2: number; // team 2 roster id
-  w?: number; // winner roster id
-  l?: number; // loser roster id
-  t1_from?: { w?: number; l?: number }; // source matchup for team 1
-  t2_from?: { w?: number; l?: number }; // source matchup for team 2
-}
-
-/**
- * Playoff bracket API response
- */
-export interface PlayoffBracketResponse {
-  winners_bracket?: PlayoffMatchup[];
-  losers_bracket?: PlayoffMatchup[];
-}
-
-/**
- * Matchup team information
- */
-export interface MatchupTeam {
-  rosterId: number;
-  owner: {
-    id: string;
-    username: string;
-    displayName: string;
-    avatar?: string;
-  } | null;
-  teamName?: string;
-  points: number;
-  customPoints?: number;
-  starters: string[];
-  startersPoints: number[] | Record<string, number>;
-  players: string[];
-  playersPoints: Record<string, number>;
-  currentPoints?: number;
-  projectedPoints?: number;
-  rosterSettings?: Record<string, unknown>;
-  rosterMetadata?: Record<string, unknown>;
-}
-
-/**
- * Complete matchup data
- */
-export interface MatchupData {
-  matchupId: number;
-  teams: MatchupTeam[];
-  summary?: {
-    spread: number;
-    favoredTeamId: number;
-    pointsA?: number;
-    pointsB?: number;
-    winnerRosterId?: number;
-    margin?: number;
-  } | null;
-}
-
-/**
- * Matchups list API response
- */
-export interface MatchupsResponse {
-  matchups: MatchupData[];
-  week: number;
-  leagueId: string;
-  totalMatchups: number;
-}
-
-/**
- * Single matchup API response
- */
-export interface SingleMatchupResponse {
-  matchup: MatchupData;
-  week: number;
-  leagueId: string;
-}
-
-/**
  * Player information
  */
-export interface PlayerInfo {
+interface PlayerInfo {
   id: string;
   firstName: string;
   lastName: string;
@@ -284,26 +202,4 @@ export interface PlayersResponse {
   players: Record<string, PlayerInfo>;
   found: number;
   requested: number;
-}
-
-/**
- * Player statistics for a specific week
- */
-export interface PlayerStats {
-  actual: Record<string, number> | null;
-  projections: Record<string, number> | null;
-  hasActual: boolean;
-  hasProjections: boolean;
-}
-
-/**
- * Player stats API response
- */
-export interface PlayerStatsResponse {
-  playerStats: Record<string, PlayerStats>;
-  week: number;
-  season: string;
-  requested: number;
-  foundStats: number;
-  foundProjections: number;
 }

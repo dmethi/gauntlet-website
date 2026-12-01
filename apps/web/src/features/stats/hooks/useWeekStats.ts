@@ -37,11 +37,7 @@ export interface WeekStatsOptions {
  * return <WeeklyStats rollups={data.data} />;
  * ```
  */
-export const useWeekStats = <T = unknown>(
-  leagueId: string,
-  season: string,
-  options?: WeekStatsOptions,
-) => {
+export const useWeekStats = <T = unknown>(leagueId: string, season: string, options?: WeekStatsOptions) => {
   const { week, enabled = true } = options || {};
   const targetWeek = week ?? getCurrentWeek();
 

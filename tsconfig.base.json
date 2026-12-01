@@ -21,7 +21,6 @@
     "noImplicitThis": true,
     "noImplicitOverride": true,
     "exactOptionalPropertyTypes": false,
-    "baseUrl": ".",
     "paths": {
       "@/*": ["./apps/web/src/*"],
       "@/components/*": ["./apps/web/src/components/*"],

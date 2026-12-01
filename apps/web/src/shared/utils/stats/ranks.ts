@@ -37,7 +37,7 @@ export const percentileRank = (values: number[]): number[] => {
   const ranks = rank(values);
   const n = values.length;
 
-  return ranks.map(r => {
+  return ranks.map((r) => {
     // Convert rank to percentile
     // rank 1 = 100th percentile, rank n = 0th percentile
     return ((n - r + 1) / n) * 100;
@@ -67,7 +67,7 @@ export const rankWithinLeagues = (
   const leagueRanks = new Map<string, number>();
 
   for (const [, group] of leagueGroups.entries()) {
-    const sortedValues = group.map(g => g.value);
+    const sortedValues = group.map((g) => g.value);
     const ranks = rank(sortedValues);
 
     group.forEach((item, index) => {

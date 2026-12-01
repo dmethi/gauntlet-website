@@ -32,7 +32,7 @@ export interface SeriesPoint {
 /**
  * Detailed matchup view for reports
  */
-export interface MatchupView {
+interface MatchupView {
   leagueId: string;
   matchupId: number;
   rosterAId: number;
@@ -67,85 +67,6 @@ export interface ApiLeague {
   matchups: MatchupView[];
 }
 
-/**
- * Standings team information
- */
-export interface StandingsTeam {
-  rosterId: number;
-  name: string;
-  wins: number;
-  losses: number;
-  ties: number;
-  pointsFor: number;
-  pointsAgainst: number;
-  divisionRank?: number;
-  playoffSeed?: number;
-}
-
-/**
- * Division standings
- */
-export interface StandingsDivision {
-  divisionName: string;
-  teams: StandingsTeam[];
-}
-
-/**
- * League standings
- */
-export interface LeagueStandings {
-  leagueId: string;
-  leagueName: string;
-  divisions: Record<string, StandingsTeam[]>;
-}
-
-/**
- * Power ranking for a team
- */
-export interface PowerRanking {
-  leagueId: string;
-  rosterId: string;
-  name: string;
-  score: number;
-  rank: number;
-  change?: number; // Change from previous week
-  trend?: 'up' | 'down' | 'stable';
-}
-
-/**
- * Upcoming matchup preview
- */
-export interface UpcomingMatchup {
-  week: number;
-  leagueId: string;
-  team1: {
-    rosterId: number;
-    name: string;
-    record: string;
-  };
-  team2: {
-    rosterId: number;
-    name: string;
-    record: string;
-  };
-  winProbability?: {
-    team1: number;
-    team2: number;
-  };
-  preview?: string;
-}
-
-/**
- * Weekly callout (praise/roast/prediction)
- */
-export interface WeeklyCallout {
-  type: 'praise' | 'roast' | 'upset' | 'blowout' | 'prediction';
-  title: string;
-  content: string;
-  targetTeam?: string;
-  targetManager?: string;
-}
-
 // ============================================================================
 // Report Response Types
 // ============================================================================
@@ -153,7 +74,7 @@ export interface WeeklyCallout {
 /**
  * Weekly report data structure
  */
-export interface WeeklyReportData {
+interface WeeklyReportData {
   season: string;
   week: number;
   myIntro?: string; // AI-generated intro (My voice)
@@ -162,7 +83,7 @@ export interface WeeklyReportData {
   standings?: {
     leagueId: string;
     leagueName: string;
-    divisions: Record<string, any[]>;
+    divisions: Record<string, unknown[]>;
   }[];
   powerRankings?: {
     leagueId: string;
@@ -170,7 +91,7 @@ export interface WeeklyReportData {
     name: string;
     score: number;
   }[];
-  upcoming?: Record<string, any[]>; // By league ID
+  upcoming?: Record<string, unknown[]>; // By league ID
   callouts?: Record<string, string>; // By manager ID or team name
   hallOfFame?: Array<{
     category: string;
@@ -194,77 +115,4 @@ export interface ApiResponse {
     cached: boolean;
     responseTime: string;
   };
-}
-
-// ============================================================================
-// Report Generation Types
-// ============================================================================
-
-/**
- * Configuration for report generation
- */
-export interface ReportConfig {
-  season: string;
-  week: number;
-  includeStandings: boolean;
-  includePowerRankings: boolean;
-  includeUpcoming: boolean;
-  includeCallouts: boolean;
-  includeHallOfFame: boolean;
-  aiVoice: 'my' | 'scribe' | 'both' | 'none';
-}
-
-/**
- * Report section definition
- */
-export interface ReportSection {
-  id: string;
-  title: string;
-  order: number;
-  visible: boolean;
-  component: React.ComponentType<any>;
-}
-
-// ============================================================================
-// Preview Types (for pre-week previews)
-// ============================================================================
-
-/**
- * Week preview data
- */
-export interface WeekPreviewData {
-  season: string;
-  week: number;
-  intro?: string;
-  matchupPreviews: Array<{
-    leagueId: string;
-    matchupId: number;
-    team1: {
-      name: string;
-      record: string;
-      recentForm: string; // e.g., "W-L-W"
-    };
-    team2: {
-      name: string;
-      record: string;
-      recentForm: string;
-    };
-    prediction: {
-      favorite: 'team1' | 'team2' | 'even';
-      confidence: 'high' | 'medium' | 'low';
-      reasoning: string;
-    };
-  }>;
-  keyMatchups: string[]; // Array of matchup descriptions
-  sleepers: string[]; // Teams/players to watch
-  predictions: string[]; // Bold predictions for the week
-}
-
-/**
- * Preview API response
- */
-export interface PreviewApiResponse {
-  ok: boolean;
-  data?: WeekPreviewData;
-  error?: string;
 }

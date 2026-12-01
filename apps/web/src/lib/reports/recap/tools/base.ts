@@ -1,8 +1,14 @@
+/** A JSON value, as carried by LLM function-call arguments. */
+export type JsonValue = string | number | boolean | null | JsonValue[] | { [key: string]: JsonValue };
+
+/** Arguments for a tool call, as the model supplies them. */
+export type ToolArgs = Record<string, JsonValue>;
+
 /**
  * Base interface for all report generation tools.
  * Tools are functions that Gemini can call to fetch data.
  */
-export interface ReportTool<TArgs = Record<string, unknown>, TResult = unknown> {
+export interface ReportTool<TArgs = ToolArgs, TResult = unknown> {
   /** Unique identifier for the tool */
   name: string;
 

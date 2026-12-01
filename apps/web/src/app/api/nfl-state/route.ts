@@ -1,10 +1,11 @@
-import { NextRequest, NextResponse } from 'next/server';
+import type { NextRequest } from 'next/server';
+import { NextResponse } from 'next/server';
 import { debugLog } from '@/lib/debug-log';
 import { sleeperClient } from '@/lib/sleeper/unified-client';
 
 export const dynamic = 'force-dynamic';
 
-export const GET = async (request: NextRequest) => {
+export const GET = async (_request: NextRequest) => {
   try {
     debugLog('🏈 [NFL STATE API] Fetching current NFL state from Sleeper...');
 
@@ -26,10 +27,7 @@ export const GET = async (request: NextRequest) => {
     const now = new Date();
     const seasonStart = new Date('2025-09-04'); // 2025 season start
     const weekMs = 7 * 24 * 60 * 60 * 1000;
-    const calculatedWeek = Math.max(
-      1,
-      Math.min(18, Math.floor((now.getTime() - seasonStart.getTime()) / weekMs) + 1),
-    );
+    const calculatedWeek = Math.max(1, Math.min(18, Math.floor((now.getTime() - seasonStart.getTime()) / weekMs) + 1));
 
     const fallbackState = {
       week: calculatedWeek,

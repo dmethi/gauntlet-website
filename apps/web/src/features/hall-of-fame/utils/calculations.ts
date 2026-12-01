@@ -3,11 +3,7 @@
  * Cross-league leaderboard for legendary performances and epic fails
  */
 
-import type {
-  HallOfFameCategory,
-  HallOfFameRecord,
-  ProcessedMatchup,
-} from '@/features/hall-of-fame/types';
+import type { HallOfFameCategory, HallOfFameRecord, ProcessedMatchup } from '@/features/hall-of-fame/types';
 
 // Import comprehensive categories
 import { ALL_HALL_OF_FAME_CATEGORIES, getCategoriesGrouped } from './categories';
@@ -16,11 +12,7 @@ import { ALL_HALL_OF_FAME_CATEGORIES, getCategoriesGrouped } from './categories'
 export const HALL_OF_FAME_CATEGORIES = ALL_HALL_OF_FAME_CATEGORIES;
 
 // Re-export types for backward compatibility
-export type {
-  HallOfFameRecord,
-  HallOfFameCategory,
-  ProcessedMatchup,
-} from '@/features/hall-of-fame/types';
+export type { HallOfFameRecord, HallOfFameCategory, ProcessedMatchup } from '@/features/hall-of-fame/types';
 
 /**
  * Calculate Hall of Fame records from matchup data
@@ -32,12 +24,12 @@ export const calculateHallOfFameRecords = (
   const recordsByCategory = new Map<string, HallOfFameRecord[]>();
 
   // Initialize each category
-  categories.forEach(category => {
+  categories.forEach((category) => {
     recordsByCategory.set(category.id, []);
   });
 
   // For matchup-scoped categories, we need to deduplicate
-  const matchupCategories = [
+  const matchupCategories = new Set([
     'biggest_blowout',
     'closest_game',
     'highest_combined',
@@ -54,14 +46,14 @@ export const calculateHallOfFameRecords = (
     'lowest_combined_te',
     'highest_combined_def',
     'lowest_combined_def',
-  ];
+  ]);
   const processedMatchupPairs = new Set<string>();
 
   // Process each matchup against each category
-  matchups.forEach(matchup => {
-    categories.forEach(category => {
+  matchups.forEach((matchup) => {
+    categories.forEach((category) => {
       // For matchup categories, only process once per matchup pair
-      if (matchupCategories.includes(category.id)) {
+      if (matchupCategories.has(category.id)) {
         const matchupKey = `${matchup.leagueId}-${matchup.week}-${matchup.matchupId}-${category.id}`;
         if (processedMatchupPairs.has(matchupKey)) {
           return; // Skip if we've already processed this matchup
@@ -70,7 +62,7 @@ export const calculateHallOfFameRecords = (
       }
 
       const value = category.calculateValue(matchup, matchups);
-      if (value !== null && !isNaN(value)) {
+      if (value !== null && !Number.isNaN(value)) {
         const record: HallOfFameRecord = {
           category: category.id,
           categoryDisplay: category.name,
@@ -93,9 +85,9 @@ export const calculateHallOfFameRecords = (
             won: matchup.won,
             // Add matchup-specific data for linking
             matchupId: matchup.matchupId,
-            isMatchupRecord: matchupCategories.includes(category.id),
+            isMatchupRecord: matchupCategories.has(category.id),
             // For matchup records, include both teams
-            ...(matchupCategories.includes(category.id) && {
+            ...(matchupCategories.has(category.id) && {
               bothTeams: {
                 teamA: {
                   managerName: matchup.managerName,
@@ -120,7 +112,7 @@ export const calculateHallOfFameRecords = (
   });
 
   // Sort and limit to top/bottom 5 for each category
-  categories.forEach(category => {
+  categories.forEach((category) => {
     const records = recordsByCategory.get(category.id)!;
 
     if (category.type === 'highest') {
@@ -148,7 +140,7 @@ export const calculateHallOfFameRecords = (
  * Note: Only searches base categories. For expanded categories, use getAllCategories from categories-expanded.ts
  */
 export const getCategoryInfo = (categoryId: string): HallOfFameCategory | undefined => {
-  return HALL_OF_FAME_CATEGORIES.find(c => c.id === categoryId);
+  return HALL_OF_FAME_CATEGORIES.find((c) => c.id === categoryId);
 };
 
 /**

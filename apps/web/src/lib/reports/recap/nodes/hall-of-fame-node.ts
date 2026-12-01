@@ -7,10 +7,7 @@ import { HumanMessage } from '@langchain/core/messages';
 import { createGeminiClient } from '../gemini-client';
 import { HALL_OF_FAME_PROMPT } from '../prompts/sections/hall-of-fame';
 import { HALL_OF_SHAME_PROMPT } from '../prompts/sections/hall-of-shame';
-import {
-  calculateTopPositionPerformersEnhanced,
-  checkAllHistoricalRecordsTool,
-} from '../tools/hall-of-fame-enhanced';
+import { calculateTopPositionPerformersEnhanced, checkAllHistoricalRecordsTool } from '../tools/hall-of-fame-enhanced';
 import { fetchHallOfShameTool } from '../tools/hall-of-shame';
 import type { RecapReportState } from '../state';
 import { debugLog } from '@/lib/debug-log';
@@ -33,9 +30,7 @@ import { debugLog } from '@/lib/debug-log';
  * @param state - Current state (must include week)
  * @returns Updated state with hallOfFame and hallOfShame added
  */
-export const hallOfFameNode = async (
-  state: RecapReportState,
-): Promise<Partial<RecapReportState>> => {
+export const hallOfFameNode = async (state: RecapReportState): Promise<Partial<RecapReportState>> => {
   const { week } = state;
 
   if (!week) {
@@ -60,14 +55,10 @@ export const hallOfFameNode = async (
 
     // Validate tool results
     if (!historicalRecords || typeof historicalRecords !== 'object') {
-      throw new Error(
-        `Historical records tool returned invalid data: ${JSON.stringify(historicalRecords)}`,
-      );
+      throw new Error(`Historical records tool returned invalid data: ${JSON.stringify(historicalRecords)}`);
     }
     if (!topPerformers || typeof topPerformers !== 'object') {
-      throw new Error(
-        `Top performers tool returned invalid data: ${JSON.stringify(topPerformers)}`,
-      );
+      throw new Error(`Top performers tool returned invalid data: ${JSON.stringify(topPerformers)}`);
     }
     if (!shameData || typeof shameData !== 'object') {
       throw new Error(`Hall of Shame tool returned invalid data: ${JSON.stringify(shameData)}`);
@@ -76,8 +67,8 @@ export const hallOfFameNode = async (
     const recordBreakdowns = historicalRecords.recordBreakdowns || [];
 
     debugLog('   ✅ Data fetched successfully');
-    debugLog(`      • ${recordBreakdowns.filter(r => r.isRecord).length} new all-time records`);
-    debugLog(`      • ${recordBreakdowns.filter(r => r.isTopTen).length} top-10 appearances`);
+    debugLog(`      • ${recordBreakdowns.filter((r) => r.isRecord).length} new all-time records`);
+    debugLog(`      • ${recordBreakdowns.filter((r) => r.isTopTen).length} top-10 appearances`);
     debugLog(`      • Top 5 performers at 6 positions`);
     debugLog(`      • ${shameData.biggestBusts.length} biggest busts`);
     debugLog(`      • ${shameData.worstTeams.length} worst teams`);
@@ -92,24 +83,21 @@ export const hallOfFameNode = async (
       debugLog('   🤖 Generating Hall of Fame narrative...');
 
       // Build context-enriched prompt for Hall of Fame
-      const newRecords = recordBreakdowns.filter(r => r.isRecord);
-      const top10Appearances = recordBreakdowns.filter(r => r.isTopTen && !r.isRecord);
+      const newRecords = recordBreakdowns.filter((r) => r.isRecord);
+      const top10Appearances = recordBreakdowns.filter((r) => r.isTopTen && !r.isRecord);
 
       const fameContext = `
 Week ${week} Data:
 
 ## Historical Records
 ${newRecords.length > 0 ? '### NEW ALL-TIME RECORDS SET:' : '### No New All-Time Records'}
-${newRecords.map(record => `- **${record.categoryName}**: ${record.weekValue} (Manager: ${record.manager}, Team: ${record.teamName}, League: ${record.league})`).join('\n')}
+${newRecords.map((record) => `- **${record.categoryName}**: ${record.weekValue} (Manager: ${record.manager}, Team: ${record.teamName}, League: ${record.league})`).join('\n')}
 
 ${
   top10Appearances.length > 0
     ? `\n### Top 10 Historical Performances:\n${top10Appearances
         .slice(0, 5)
-        .map(
-          record =>
-            `- **${record.categoryName}** (#${record.weekRank}): ${record.weekValue} (${record.manager})`,
-        )
+        .map((record) => `- **${record.categoryName}** (#${record.weekRank}): ${record.weekValue} (${record.manager})`)
         .join('\n')}`
     : ''
 }
@@ -180,14 +168,13 @@ Now write the Hall of Fame narrative based on this data.`;
         fameText = fameResponse.content;
       } else if (Array.isArray(fameResponse.content)) {
         fameText = fameResponse.content
-          .map(item => (typeof item === 'string' ? item : 'text' in item ? item.text : ''))
+          .map((item) => (typeof item === 'string' ? item : 'text' in item ? item.text : ''))
           .join('');
       }
 
       // Extract JSON or use raw text
       try {
-        const jsonMatch =
-          fameText.match(/```json\s*([\s\S]*?)\s*```/) || fameText.match(/```\s*([\s\S]*?)\s*```/);
+        const jsonMatch = fameText.match(/```json\s*([\s\S]*?)\s*```/) || fameText.match(/```\s*([\s\S]*?)\s*```/);
         const jsonString = jsonMatch ? jsonMatch[1] : fameText;
         const fameData = JSON.parse(jsonString);
         hallOfFameNarrative = fameData.narrative || fameText;
@@ -211,10 +198,9 @@ Now write the Hall of Fame narrative based on this data.`;
 
       // Build context-enriched prompt for Hall of Shame
       const shameRecords = recordBreakdowns.filter(
-        r =>
+        (r) =>
           r.isTopTen &&
-          (r.categoryName.toLowerCase().includes('lowest') ||
-            r.categoryName.toLowerCase().includes('worst')),
+          (r.categoryName.toLowerCase().includes('lowest') || r.categoryName.toLowerCase().includes('worst')),
       );
 
       const shameContext = `
@@ -225,7 +211,7 @@ ${shameData.worstTeams.length > 0 ? '### Bottom Teams This Week:' : '### No low 
 ${shameData.worstTeams
   .slice(0, 5)
   .map(
-    team =>
+    (team) =>
       `${team.rank}. **${team.manager}** (${team.teamName}) - ${team.totalScore.toFixed(2)} pts [${team.league}]`,
   )
   .join('\n')}
@@ -235,7 +221,7 @@ ${shameData.biggestBusts.length > 0 ? '### Top 10 Disappointments:' : '### No ma
 ${shameData.biggestBusts
   .slice(0, 10)
   .map(
-    bust =>
+    (bust) =>
       `- **${bust.playerName}** (${bust.position}): ${bust.actual.toFixed(1)} pts (Projected: ${bust.projected.toFixed(1)}, Diff: ${bust.diff.toFixed(1)})${bust.ownedBy.map((o: any) => `\n   ${o.league}: ${o.manager} (${o.teamName}) - ${o.started ? 'Started' : 'Benched'}`).join('')}`,
   )
   .join('\n')}
@@ -243,19 +229,14 @@ ${shameData.biggestBusts
 ${shameRecords.length > 0 ? '\n## Historical Low Performances:' : ''}
 ${shameRecords
   .slice(0, 5)
-  .map(
-    record =>
-      `- **${record.categoryName}** (#${record.weekRank}): ${record.weekValue} (${record.manager})`,
-  )
+  .map((record) => `- **${record.categoryName}** (#${record.weekRank}): ${record.weekValue} (${record.manager})`)
   .join('\n')}
 
 ${HALL_OF_SHAME_PROMPT}
 
 Now write the Hall of Shame narrative based on this data.`;
 
-      const shameResponse = await geminiClient.invoke([
-        new HumanMessage({ content: shameContext }),
-      ]);
+      const shameResponse = await geminiClient.invoke([new HumanMessage({ content: shameContext })]);
 
       // Parse response
       let shameText = '';
@@ -263,15 +244,13 @@ Now write the Hall of Shame narrative based on this data.`;
         shameText = shameResponse.content;
       } else if (Array.isArray(shameResponse.content)) {
         shameText = shameResponse.content
-          .map(item => (typeof item === 'string' ? item : 'text' in item ? item.text : ''))
+          .map((item) => (typeof item === 'string' ? item : 'text' in item ? item.text : ''))
           .join('');
       }
 
       // Extract JSON or use raw text
       try {
-        const jsonMatch =
-          shameText.match(/```json\s*([\s\S]*?)\s*```/) ||
-          shameText.match(/```\s*([\s\S]*?)\s*```/);
+        const jsonMatch = shameText.match(/```json\s*([\s\S]*?)\s*```/) || shameText.match(/```\s*([\s\S]*?)\s*```/);
         const jsonString = jsonMatch ? jsonMatch[1] : shameText;
         const shameData = JSON.parse(jsonString);
         hallOfShameNarrative = shameData.narrative || shameText;

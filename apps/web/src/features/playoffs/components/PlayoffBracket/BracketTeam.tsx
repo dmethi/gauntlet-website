@@ -13,22 +13,14 @@ interface BracketTeamProps {
   statusBadge?: { variant: 'default' | 'outline' | 'secondary' | 'destructive'; label: string };
 }
 
-const baseClasses =
-  'flex items-center justify-between p-3 rounded-md border transition-colors bg-background';
+const baseClasses = 'flex items-center justify-between p-3 rounded-md border transition-colors bg-background';
 
 const winnerClasses = 'bg-green-50 border-green-200 dark:bg-green-900/20 dark:border-green-800';
 const loserClasses = 'bg-muted/50 border-muted';
 const toiletAdvanceClasses = 'bg-red-50 border-red-200 dark:bg-red-900/20 dark:border-red-800';
 
 export const BracketTeam = memo(
-  ({
-    team,
-    score,
-    isWinner = false,
-    isEliminated = false,
-    isToiletBowl = false,
-    statusBadge,
-  }: BracketTeamProps) => {
+  ({ team, score, isWinner = false, isEliminated = false, isToiletBowl = false, statusBadge }: BracketTeamProps) => {
     const backgroundClass = isWinner
       ? isToiletBowl
         ? toiletAdvanceClasses
@@ -51,12 +43,8 @@ export const BracketTeam = memo(
           )}
         </div>
         <div className="flex items-center space-x-2">
-          {score !== undefined && (
-            <span className="font-mono text-sm font-medium">{score.toFixed(1)}</span>
-          )}
-          {team.record && (
-            <span className="text-xs text-muted-foreground font-mono">{team.record}</span>
-          )}
+          {score !== undefined && <span className="font-mono text-sm font-medium">{score.toFixed(1)}</span>}
+          {team.record && <span className="text-xs text-muted-foreground font-mono">{team.record}</span>}
         </div>
       </div>
     );

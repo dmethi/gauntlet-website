@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { act, renderHook } from '@testing-library/react';
+import { renderHook } from '@testing-library/react';
 import { useTeamViewModel } from './useTeamViewModel';
 import type { TeamViewProps } from '@/features/stats/types';
 
@@ -147,9 +147,7 @@ describe('useTeamViewModel', () => {
   });
 
   it('honors a valid team from a deep link', () => {
-    const { result } = renderHook(() =>
-      useTeamViewModel({ ...mockProps, initialTeamKey: 'league1-team2' }),
-    );
+    const { result } = renderHook(() => useTeamViewModel({ ...mockProps, initialTeamKey: 'league1-team2' }));
 
     expect(result.current.selectedTeamKey).toBe('league1-team2');
   });

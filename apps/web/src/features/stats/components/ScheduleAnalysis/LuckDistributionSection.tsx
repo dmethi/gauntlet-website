@@ -1,24 +1,10 @@
 'use client';
 
-import { memo, type ReactNode } from 'react';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
+import { memo } from 'react';
+import type { ReactNode } from 'react';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import {
-  Bar,
-  BarChart,
-  Cell,
-  ReferenceLine,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from 'recharts';
+import { Bar, BarChart, Cell, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { colors } from '@/lib/colors';
 import { deltaTextClass } from '@/lib/stat-colors';
 import type { TeamLuckDistribution } from './utils';
@@ -43,8 +29,7 @@ export const LuckDistributionSection = memo<LuckDistributionSectionProps>(
           <div>
             <h3 className="text-lg font-semibold text-primary">Team Distribution Analysis</h3>
             <p className="text-sm text-muted-foreground">
-              Compare how a team performs with different schedules and how other teams would fare
-              with theirs.
+              Compare how a team performs with different schedules and how other teams would fare with theirs.
             </p>
           </div>
           <div className="flex flex-col gap-2">
@@ -56,7 +41,7 @@ export const LuckDistributionSection = memo<LuckDistributionSectionProps>(
                 <SelectValue placeholder="Choose team" />
               </SelectTrigger>
               <SelectContent>
-                {teamOptions.map(option => (
+                {teamOptions.map((option) => (
                   <SelectItem key={option.key} value={option.key}>
                     {option.label}
                   </SelectItem>
@@ -112,9 +97,8 @@ export const LuckDistributionSection = memo<LuckDistributionSectionProps>(
         <div className="text-xs text-muted-foreground bg-muted/20 rounded-md p-4">
           <h4 className="font-semibold mb-2">How to interpret</h4>
           <p>
-            Positive luck rating means a team won more games than expected based on scoring;
-            negative values indicate underperformance. Distribution charts show how schedules impact
-            win totals.
+            Positive luck rating means a team won more games than expected based on scoring; negative values indicate
+            underperformance. Distribution charts show how schedules impact win totals.
           </p>
         </div>
       </div>
@@ -158,15 +142,9 @@ const DistributionChart = memo<DistributionChartProps>(
         <div className="h-64">
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={data}>
-              <XAxis
-                dataKey="wins"
-                label={{ value: xLabel, position: 'insideBottom', offset: -4 }}
-              />
+              <XAxis dataKey="wins" label={{ value: xLabel, position: 'insideBottom', offset: -4 }} />
               <YAxis label={{ value: tooltipLabel, angle: -90, position: 'insideLeft' }} />
-              <Tooltip
-                formatter={value => [`${value}`, tooltipLabel]}
-                labelFormatter={label => `${label} Wins`}
-              />
+              <Tooltip formatter={(value) => [`${value}`, tooltipLabel]} labelFormatter={(label) => `${label} Wins`} />
               <ReferenceLine x={highlight} stroke={colors.core.crimsonRed} strokeWidth={2} />
               <Bar dataKey="count">
                 {data.map((entry, index) => (

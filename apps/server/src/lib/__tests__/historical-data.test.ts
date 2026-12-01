@@ -7,38 +7,31 @@ import {
   saveLeagueOddsHistory,
   getLeagueOddsHistory,
   disconnect,
-} from '@/lib';
+} from '../index.js';
 
 // Mock the Prisma client
-vi.mock('../../../generated/prisma-historical', () => {
-  const mockPrismaClient = {
-    liveWinProbSample: {
-      create: vi.fn(),
-      findFirst: vi.fn(),
-      findMany: vi.fn(),
-    },
-    matchupOddsHistory: {
-      create: vi.fn(),
-    },
-    leagueOddsHistory: {
-      create: vi.fn(),
-    },
-    $disconnect: vi.fn(),
-  };
+const mockPrisma = vi.hoisted(() => ({
+  liveWinProbSample: {
+    create: vi.fn(),
+    findFirst: vi.fn(),
+    findMany: vi.fn(),
+  },
+  matchupOddsHistory: {
+    create: vi.fn(),
+  },
+  leagueOddsHistory: {
+    create: vi.fn(),
+    findMany: vi.fn(),
+  },
+  $disconnect: vi.fn(),
+}));
 
-  return {
-    PrismaClient: vi.fn(() => mockPrismaClient),
-  };
-});
-
-// Import after mocking to get mocked instance
-import { PrismaClient } from '../../../generated/prisma-historical';
+vi.mock('../../../generated/prisma-historical', () => ({
+  PrismaClient: vi.fn(() => mockPrisma),
+}));
 
 describe('historical-data', () => {
-  let mockPrisma: any;
-
   beforeEach(() => {
-    mockPrisma = new PrismaClient();
     vi.clearAllMocks();
   });
 
@@ -117,8 +110,9 @@ describe('historical-data', () => {
 
       await saveLiveWinProbSample(sampleData);
 
-      const createCall = mockPrisma.liveWinProbSample.create.mock.calls[0][0];
-      expect(createCall.data.timestamp).toBe(customTimestamp);
+      expect(mockPrisma.liveWinProbSample.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({ timestamp: customTimestamp }),
+      });
     });
 
     it('should generate timestamp if not provided', async () => {
@@ -143,8 +137,9 @@ describe('historical-data', () => {
 
       await saveLiveWinProbSample(sampleData);
 
-      const createCall = mockPrisma.liveWinProbSample.create.mock.calls[0][0];
-      expect(createCall.data.timestamp).toBeInstanceOf(Date);
+      expect(mockPrisma.liveWinProbSample.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({ timestamp: expect.any(Date) }),
+      });
     });
   });
 
@@ -200,12 +195,11 @@ describe('historical-data', () => {
 
       await getLastWinProbSample('1263740549504962561', 4, 3);
 
-      const findFirstCall = mockPrisma.liveWinProbSample.findFirst.mock.calls[0][0];
-      expect(findFirstCall.where).toEqual({
-        leagueId: '1263740549504962561',
-        week: 4,
-        matchupId: 3,
-      });
+      expect(mockPrisma.liveWinProbSample.findFirst).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { leagueId: '1263740549504962561', week: 4, matchupId: 3 },
+        }),
+      );
     });
   });
 
@@ -231,7 +225,7 @@ describe('historical-data', () => {
     });
 
     it('queries race history by season and week', async () => {
-      mockPrisma.leagueOddsHistory.findMany = vi.fn().mockResolvedValueOnce([]);
+      mockPrisma.leagueOddsHistory.findMany.mockResolvedValueOnce([]);
 
       await getLeagueOddsHistory(2026, 1);
 
@@ -329,8 +323,9 @@ describe('historical-data', () => {
 
       await getMatchupWinProbTimeSeries('1263744209295245312', 5, 1);
 
-      const findManyCall = mockPrisma.liveWinProbSample.findMany.mock.calls[0][0];
-      expect(findManyCall.orderBy).toEqual({ timestamp: 'asc' });
+      expect(mockPrisma.liveWinProbSample.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({ orderBy: { timestamp: 'asc' } }),
+      );
     });
   });
 

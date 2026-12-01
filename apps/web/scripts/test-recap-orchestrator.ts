@@ -1,4 +1,5 @@
 import { generateRecapReport } from '../src/lib/reports/recap/orchestrator';
+import { runScript } from '../src/scripts/run-script';
 
 /**
  * Test script for the recap report orchestrator.
@@ -29,4 +30,4 @@ const testOrchestrator = async () => {
   }
 };
 
-testOrchestrator();
+runScript(testOrchestrator);

@@ -198,8 +198,7 @@ export const WEEK_THREE_RECAP = {
             'Jaxon Smith-Njigba scored 30.36, Lamar Jackson 21.94, Michael Wilson 20.40, and Javonte Williams 19.30. Harry reached 145.75 even with no defensive eruption. Sean’s 106.39 was respectable; a 0–3 record backed by 333.00 points for and 406.54 against is mostly a schedule filing.',
           decisiveLabel: 'Harry’s top four: 92.00',
           probabilityQuality: 'directional',
-          probabilityNote:
-            'The recorded tail finished two points below Sleeper’s corrected final for HarrytheHitman9.',
+          probabilityNote: 'The recorded tail finished two points below Sleeper’s corrected final for HarrytheHitman9.',
         },
         {
           key: `${KEEP}:3:4`,
@@ -211,7 +210,7 @@ export const WEEK_THREE_RECAP = {
           ],
           winnerRosterId: 10,
           openingFavoriteRosterId: 10,
-          openingWinProbability: 0.6931,
+          openingWinProbability: 6931 / 10_000,
           headline: 'Rithik Followed 166 With the Boring Kind of Win',
           deck: 'The Keep’s scoring leader no longer needed a historic number.',
           recap:
@@ -370,8 +369,7 @@ export const WEEK_THREE_RECAP = {
             'Lisan Al-Caleb opened at 39.9 percent, fell near ten, and won 94.39–88.86 behind Garrett Wilson and Chris Olave. Socialized L-Care can reverse the 5.53-point loss by replacing Terrance Ferguson’s 1.40 with Malik Washington’s 8.60 in a flex spot.',
           decisiveLabel: '3–0 · Malik Washington held the reversal',
           probabilityQuality: 'directional',
-          probabilityNote:
-            'The recorded tail finished two points below Sleeper’s corrected final for Lisan Al-Caleb.',
+          probabilityNote: 'The recorded tail finished two points below Sleeper’s corrected final for Lisan Al-Caleb.',
         },
       ],
     },
@@ -381,14 +379,7 @@ export const WEEK_THREE_RECAP = {
       id: 'upper-tail',
       title: 'The Upper Tail Broke Away',
       deck: 'Six teams reached 134; four cleared 140 while the median score kept falling.',
-      matchupKeys: [
-        `${FORGE}:3:2`,
-        `${FORGE}:3:1`,
-        `${THRONE}:3:3`,
-        `${KEEP}:3:3`,
-        `${KEEP}:3:2`,
-        `${KEEP}:3:5`,
-      ],
+      matchupKeys: [`${FORGE}:3:2`, `${FORGE}:3:1`, `${THRONE}:3:3`, `${KEEP}:3:3`, `${KEEP}:3:2`, `${KEEP}:3:5`],
     },
     {
       id: 'perfect-five',
@@ -423,8 +414,7 @@ export const WEEK_THREE_RECAP = {
       classification: 'Hall of Fame',
       rank: 15,
       rankLabel: 'No. 15 · Highest team score',
-      summary:
-        'Nikhil reached 151.78 without a 30-point starter. Every slot contributed at least 9.50.',
+      summary: 'Nikhil reached 151.78 without a 30-point starter. Every slot contributed at least 9.50.',
     },
     {
       title: 'Ninety Points and Perfect',
@@ -592,6 +582,3 @@ export const WEEK_THREE_RECAP = {
     },
   ],
 } as const satisfies WeeklyRecap;
-
-export const getWeekThreeMatchups = () =>
-  (WEEK_THREE_RECAP as WeeklyRecap).leagues.flatMap(league => league.matchups);

@@ -14,7 +14,7 @@ export interface LoadingStateProps {
  * <LoadingState className="p-4" />
  * ```
  */
-export const LoadingState = memo<LoadingStateProps>(props => {
+export const LoadingState = memo<LoadingStateProps>((props) => {
   const { className = '' } = props;
 
   return (

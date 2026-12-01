@@ -1,13 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { LeagueData, PlayoffBracket } from '@/features/playoffs/types';
 import type { TeamStats } from '@/features/playoffs/types';
-import {
-  buildBracketTeams,
-  getAdvancingTeam,
-  getMatchupResult,
-  parseBracketStructure,
-  roundToWeek,
-} from './utils';
+import { buildBracketTeams, getAdvancingTeam, getMatchupResult, parseBracketStructure, roundToWeek } from './utils';
 
 const buildTeam = (overrides: Partial<TeamStats>): TeamStats => ({
   id: overrides.id ?? '1',
@@ -86,9 +80,7 @@ describe('PlayoffBracket utils', () => {
         { r: 1, m: 1, t1: 1, t2: 2 },
         { r: 2, m: 2, t1: 1, t2: 3, t1_from: { w: 1, m: 1 }, t2_from: { w: 1, m: 2 } },
       ],
-      losers_bracket: [
-        { r: 1, m: 3, t1: 3, t2: 4, t1_from: { l: 1, m: 1 }, t2_from: { l: 1, m: 2 } },
-      ],
+      losers_bracket: [{ r: 1, m: 3, t1: 3, t2: 4, t1_from: { l: 1, m: 1 }, t2_from: { l: 1, m: 2 } }],
     };
 
     const structure = parseBracketStructure(bracket);

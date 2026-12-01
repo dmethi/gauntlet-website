@@ -19,12 +19,12 @@ vi.mock('@/features/draft-analysis/hooks', () => ({
   }),
 }));
 
+const expectTextPresent = (value: string) => {
+  expect(screen.getAllByText((content: string) => content.includes(value))).not.toHaveLength(0);
+};
+
 describe('ManagerAnalysis', () => {
   const mockAnalytics = ManagerFactory.generateAnalytics();
-
-  const expectTextPresent = (value: string) => {
-    expect(screen.getAllByText((content: string) => content.includes(value))).not.toHaveLength(0);
-  };
 
   beforeEach(() => {
     vi.clearAllMocks();
@@ -44,7 +44,7 @@ describe('ManagerAnalysis', () => {
     it('renders ConcentrationMetricsTable component', () => {
       render(<ManagerAnalysis analytics={mockAnalytics} />);
       // ConcentrationMetricsTable should render managers
-      mockAnalytics.profiles.forEach(profile => {
+      mockAnalytics.profiles.forEach((profile) => {
         expectTextPresent(profile.manager);
       });
     });
@@ -67,7 +67,7 @@ describe('ManagerAnalysis', () => {
       render(<ManagerAnalysis analytics={mockAnalytics} />);
 
       // Verify all manager names are present
-      mockAnalytics.profiles.forEach(profile => {
+      mockAnalytics.profiles.forEach((profile) => {
         expectTextPresent(profile.manager);
       });
     });
@@ -107,11 +107,8 @@ describe('ManagerAnalysis', () => {
       render(<ManagerAnalysis analytics={mockAnalytics} />);
 
       // Check that league names appear (AFC/NFC)
-      mockAnalytics.profiles.forEach(profile => {
-        if (profile.league === 'AFC' || profile.league === 'NFC') {
-          // League badges should be present
-          expect(profile.league).toBeTruthy();
-        }
+      mockAnalytics.profiles.forEach((profile) => {
+        expect(['AFC', 'NFC']).toContain(profile.league);
       });
     });
   });
@@ -129,7 +126,7 @@ describe('ManagerAnalysis', () => {
       render(<ManagerAnalysis analytics={mockAnalytics} />);
 
       // All managers should appear in the main table
-      mockAnalytics.profiles.forEach(profile => {
+      mockAnalytics.profiles.forEach((profile) => {
         expectTextPresent(profile.manager);
       });
     });

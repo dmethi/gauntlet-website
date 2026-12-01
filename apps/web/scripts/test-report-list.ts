@@ -6,11 +6,8 @@
  * This script demonstrates how reports are discovered from the file system.
  */
 
-import {
-  getAvailableReports,
-  getLatestReports,
-  reportExists,
-} from '../src/lib/reports/recap/utils/report-list';
+import { getAvailableReports, getLatestReports, reportExists } from '../src/lib/reports/recap/utils/report-list';
+import { runScript } from '../src/scripts/run-script';
 
 const main = async (): Promise<void> => {
   console.log('🔍 Testing Report List Integration\n');
@@ -30,7 +27,7 @@ const main = async (): Promise<void> => {
         console.log(`      URL: ${report.href}`);
         console.log(`      Tags: ${report.tags.join(', ')}`);
         if (report.description) {
-          console.log(`      Description: ${report.description.substring(0, 80)}...`);
+          console.log(`      Description: ${report.description.slice(0, 80)}...`);
         }
         console.log();
       });
@@ -57,7 +54,7 @@ const main = async (): Promise<void> => {
       console.log('4️⃣  Verifying data structure of first report...');
       const report = allReports[0];
       const requiredFields = ['title', 'href', 'date', 'week', 'season', 'tags', 'status'];
-      const missingFields = requiredFields.filter(field => !(field in report));
+      const missingFields = requiredFields.filter((field) => !(field in report));
 
       if (missingFields.length === 0) {
         console.log('   ✅ All required fields present');
@@ -66,7 +63,7 @@ const main = async (): Promise<void> => {
       }
 
       // Validate date format
-      const dateValid = !isNaN(new Date(report.date).getTime());
+      const dateValid = !Number.isNaN(new Date(report.date).getTime());
       console.log(`   ${dateValid ? '✅' : '❌'} Date is valid ISO timestamp`);
 
       // Validate URL format
@@ -89,4 +86,4 @@ const main = async (): Promise<void> => {
   }
 };
 
-main();
+runScript(main);

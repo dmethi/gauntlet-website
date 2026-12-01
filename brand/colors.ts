@@ -33,16 +33,7 @@ export const colors = {
   // 📊 Data Visualization Palettes
 
   // Sequential palette (neutral to brand accent)
-  sequentialWarm: [
-    '#fff7ed',
-    '#ffedd5',
-    '#fed7aa',
-    '#fdba74',
-    '#fb923c',
-    '#f97316',
-    '#ea580c',
-    '#c2410c',
-  ],
+  sequentialWarm: ['#fff7ed', '#ffedd5', '#fed7aa', '#fdba74', '#fb923c', '#f97316', '#ea580c', '#c2410c'],
 
   // Red→Yellow→Green scale for performance (ColorBrewer-inspired RdYlGn 11-step)
   rdylgn: [
@@ -68,68 +59,13 @@ export const colors = {
 
   // Sequential palettes for data ranges
   sequential: {
-    reds: [
-      '#FFF5F0',
-      '#FEE0D2',
-      '#FCBBA1',
-      '#FC9272',
-      '#FB6A4A',
-      '#EF3B2C',
-      '#CB181D',
-      '#A31621',
-      '#8B1538',
-    ],
-    golds: [
-      '#FFFBF0',
-      '#FEF0D9',
-      '#FDD49E',
-      '#FDBB84',
-      '#FC8D59',
-      '#EF6548',
-      '#D7301F',
-      '#B30000',
-      '#7F0000',
-    ],
-    neutrals: [
-      '#FFFFFF',
-      '#F8F8F8',
-      '#E8E8E8',
-      '#D3D3D3',
-      '#BEBEBE',
-      '#969696',
-      '#737373',
-      '#525252',
-      '#252525',
-    ],
+    reds: ['#FFF5F0', '#FEE0D2', '#FCBBA1', '#FC9272', '#FB6A4A', '#EF3B2C', '#CB181D', '#A31621', '#8B1538'],
+    golds: ['#FFFBF0', '#FEF0D9', '#FDD49E', '#FDBB84', '#FC8D59', '#EF6548', '#D7301F', '#B30000', '#7F0000'],
+    neutrals: ['#FFFFFF', '#F8F8F8', '#E8E8E8', '#D3D3D3', '#BEBEBE', '#969696', '#737373', '#525252', '#252525'],
   },
 };
 
 // 🎯 Semantic Color Mapping (Linear-style dark mode intensity)
-export const semanticColors = {
-  // Primary actions and focus states
-  primary: colors.core.crimsonRed,
-  primaryHover: colors.core.battleRed,
-  primaryActive: colors.core.emberRed,
-
-  // Secondary actions and accents
-  secondary: colors.core.regalGold,
-  secondaryHover: colors.core.warmGold,
-
-  // Status and feedback colors
-  success: '#10B981', // Emerald green
-  warning: colors.core.burntOrange,
-  error: colors.core.battleRed,
-  info: '#3B82F6', // Blue
-
-  // Neutral colors - Linear-inspired dark mode
-  background: '#0D0D0D', // Near black background (Linear style)
-  surface: '#141414', // Slightly lighter surface
-  surfaceHover: '#1A1A1A', // Hover state for surfaces
-  border: '#2A2A2A', // Subtle borders
-  text: colors.core.offWhite,
-  textMuted: '#8A8A8A', // Muted text (not too light)
-  textInverse: '#0D0D0D', // Inverse text
-};
 
 // 📈 Data Visualization Color Helper
 export const dataVizColors = {
@@ -153,8 +89,3 @@ export const dataVizColors = {
     colors.core.charcoalSteel, // Base tier
   ],
 };
-
-export default colors;
-
-export type Color = keyof typeof colors;
-export type ColorShade = 50 | 100 | 200 | 300 | 400 | 500 | 600 | 700 | 800 | 900 | 950;

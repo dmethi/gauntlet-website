@@ -1,4 +1,5 @@
-import { NextRequest, NextResponse } from 'next/server';
+import type { NextRequest } from 'next/server';
+import { NextResponse } from 'next/server';
 import { getPlayerById } from '@/data/players-loader';
 
 export const GET = async (_request: NextRequest, props: { params: Promise<{ id: string }> }) => {

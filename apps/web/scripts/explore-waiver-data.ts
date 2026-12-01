@@ -11,6 +11,7 @@
  */
 
 import { CURRENT_LEAGUES } from '../src/config/leagues';
+import { runScript } from '../src/scripts/run-script';
 
 interface SleeperTransaction {
   transaction_id: string;
@@ -34,7 +35,7 @@ interface SleeperTransaction {
     receiver: number;
     amount: number;
   }>;
-  metadata?: Record<string, unknown>;
+  metadata?: Record<string, string>;
 }
 
 interface TransactionStats {
@@ -52,10 +53,7 @@ interface TransactionStats {
 /**
  * Fetch transactions for a specific week from Sleeper API
  */
-const fetchTransactionsByWeek = async (
-  leagueId: string,
-  week: number,
-): Promise<SleeperTransaction[]> => {
+const fetchTransactionsByWeek = async (leagueId: string, week: number): Promise<SleeperTransaction[]> => {
   const url = `https://api.sleeper.app/v1/league/${leagueId}/transactions/${week}`;
   console.log(`  Fetching: ${url}`);
 
@@ -121,7 +119,7 @@ const analyzeLeagueTransactions = async (
 
           // Track per-player bids
           if (txn.adds) {
-            Object.keys(txn.adds).forEach(playerId => {
+            Object.keys(txn.adds).forEach((playerId) => {
               stats.faabBids.push({
                 amount: txn.settings!.waiver_bid!,
                 playerId,
@@ -141,12 +139,14 @@ const analyzeLeagueTransactions = async (
 
       // Track unique players
       if (txn.adds) {
-        Object.keys(txn.adds).forEach(playerId => stats.uniquePlayers.add(playerId));
+        Object.keys(txn.adds).forEach((playerId) => stats.uniquePlayers.add(playerId));
       }
     }
 
     // Small delay to be nice to Sleeper API
-    await new Promise(resolve => setTimeout(resolve, 100));
+    await new Promise<void>((resolve) => {
+      setTimeout(resolve, 100);
+    });
   }
 
   return stats;
@@ -164,14 +164,14 @@ const comparePlayerPrices = (afcStats: TransactionStats, nfcStats: TransactionSt
   const afcPlayerBids = new Map<string, number[]>();
   const nfcPlayerBids = new Map<string, number[]>();
 
-  afcStats.faabBids.forEach(bid => {
+  afcStats.faabBids.forEach((bid) => {
     if (!afcPlayerBids.has(bid.playerId)) {
       afcPlayerBids.set(bid.playerId, []);
     }
     afcPlayerBids.get(bid.playerId)!.push(bid.amount);
   });
 
-  nfcStats.faabBids.forEach(bid => {
+  nfcStats.faabBids.forEach((bid) => {
     if (!nfcPlayerBids.has(bid.playerId)) {
       nfcPlayerBids.set(bid.playerId, []);
     }
@@ -179,9 +179,7 @@ const comparePlayerPrices = (afcStats: TransactionStats, nfcStats: TransactionSt
   });
 
   // Find players picked up in both leagues
-  const commonPlayers = new Set(
-    [...afcPlayerBids.keys()].filter(playerId => nfcPlayerBids.has(playerId)),
-  );
+  const commonPlayers = new Set([...afcPlayerBids.keys()].filter((playerId) => nfcPlayerBids.has(playerId)));
 
   console.log(`\n📊 Players acquired in BOTH leagues: ${commonPlayers.size}`);
 
@@ -195,7 +193,7 @@ const comparePlayerPrices = (afcStats: TransactionStats, nfcStats: TransactionSt
       difference: number;
     }> = [];
 
-    commonPlayers.forEach(playerId => {
+    commonPlayers.forEach((playerId) => {
       const afcBids = afcPlayerBids.get(playerId) || [];
       const nfcBids = nfcPlayerBids.get(playerId) || [];
 
@@ -264,9 +262,7 @@ const printSummary = (leagueName: string, stats: TransactionStats): void => {
   console.log(`  Pending Transactions: ${stats.pendingTransactions.length}`);
   console.log(`  Unique Players: ${stats.uniquePlayers.size}`);
   console.log(`  Total FAAB Spent: $${stats.totalFAABSpent}`);
-  console.log(
-    `  Avg FAAB per Waiver: $${(stats.totalFAABSpent / stats.faabBids.length).toFixed(1)}`,
-  );
+  console.log(`  Avg FAAB per Waiver: $${(stats.totalFAABSpent / stats.faabBids.length).toFixed(1)}`);
 
   if (stats.failedTransactions.length > 0) {
     console.log(`\n  ⭐ FOUND FAILED TRANSACTIONS! These may contain competing bids.`);
@@ -297,12 +293,7 @@ const main = async (): Promise<void> => {
     printSummary(CURRENT_LEAGUES[0].name, afcStats);
 
     // Analyze NFC
-    const nfcStats = await analyzeLeagueTransactions(
-      CURRENT_LEAGUES[1].id,
-      CURRENT_LEAGUES[1].name,
-      1,
-      8,
-    );
+    const nfcStats = await analyzeLeagueTransactions(CURRENT_LEAGUES[1].id, CURRENT_LEAGUES[1].name, 1, 8);
 
     printSummary(CURRENT_LEAGUES[1].name, nfcStats);
 
@@ -354,7 +345,9 @@ const main = async (): Promise<void> => {
 };
 
 // Run the script
-main().catch(error => {
-  console.error('Script failed:', error);
-  process.exit(1);
+runScript(main, {
+  onError: (error: unknown) => {
+    console.error('Script failed:', error);
+    process.exit(1);
+  },
 });

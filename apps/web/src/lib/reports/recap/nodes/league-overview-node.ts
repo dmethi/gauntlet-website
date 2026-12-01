@@ -6,11 +6,7 @@
 import { HumanMessage } from '@langchain/core/messages';
 import { createGeminiClient } from '../gemini-client';
 import { buildLeagueOverviewPrompt } from '../prompts/sections/league-overview';
-import {
-  calculateWeekSummaryStatsTool,
-  fetchLeagueDataTool,
-  fetchWeekHighlightsTool,
-} from '../tools/league-overview';
+import { calculateWeekSummaryStatsTool, fetchLeagueDataTool, fetchWeekHighlightsTool } from '../tools/league-overview';
 import type { RecapReportState } from '../state';
 import { debugLog } from '@/lib/debug-log';
 
@@ -33,9 +29,7 @@ import { debugLog } from '@/lib/debug-log';
  * @param state - Current state (must include week)
  * @returns Updated state with league overview added
  */
-export const leagueOverviewNode = async (
-  state: RecapReportState,
-): Promise<Partial<RecapReportState>> => {
+export const leagueOverviewNode = async (state: RecapReportState): Promise<Partial<RecapReportState>> => {
   const { week } = state;
 
   if (!week) {
@@ -86,7 +80,7 @@ export const leagueOverviewNode = async (
       responseText = response.content;
     } else if (Array.isArray(response.content)) {
       responseText = response.content
-        .map(item => {
+        .map((item) => {
           if (typeof item === 'string') return item;
           if (typeof item === 'object' && 'text' in item) return item.text;
           return '';
@@ -99,13 +93,11 @@ export const leagueOverviewNode = async (
     try {
       // Remove markdown code blocks if present
       const jsonMatch =
-        responseText.match(/```json\s*([\s\S]*?)\s*```/) ||
-        responseText.match(/```\s*([\s\S]*?)\s*```/);
+        responseText.match(/```json\s*([\s\S]*?)\s*```/) || responseText.match(/```\s*([\s\S]*?)\s*```/);
       const jsonString = jsonMatch ? jsonMatch[1] : responseText;
 
       overviewData = JSON.parse(jsonString);
     } catch {
-      // eslint-disable-next-line no-console
       console.warn('⚠️  Failed to parse JSON response, using raw text');
       // Fallback: treat entire response as narrative
       overviewData = {
@@ -140,10 +132,7 @@ export const leagueOverviewNode = async (
 
     return {
       leagueOverview: `Week ${week} is in the books with another exciting round of matchups.`,
-      errors: [
-        ...(state.errors || []),
-        `League overview: ${error instanceof Error ? error.message : 'Unknown error'}`,
-      ],
+      errors: [...(state.errors || []), `League overview: ${error instanceof Error ? error.message : 'Unknown error'}`],
     };
   }
 };

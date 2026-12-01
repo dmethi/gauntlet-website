@@ -1,4 +1,5 @@
-import { NextRequest, NextResponse } from 'next/server';
+import type { NextRequest } from 'next/server';
+import { NextResponse } from 'next/server';
 import { computeWeeklyRollups } from '@/lib/api-replacements';
 
 export const dynamic = 'force-dynamic';
@@ -10,7 +11,7 @@ export const GET = async (
   const params = await props.params;
   try {
     const { leagueId, season, week } = params;
-    const weekNumber = parseInt(week, 10);
+    const weekNumber = Number.parseInt(week, 10);
 
     if (!leagueId || !season) {
       return NextResponse.json({ error: 'League ID and season are required' }, { status: 400 });

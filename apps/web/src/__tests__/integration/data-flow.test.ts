@@ -1,6 +1,108 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { QueryClient } from '@tanstack/react-query';
+import { z } from 'zod';
 import type { SleeperLeague, SleeperMatchup, SleeperRoster } from '@gauntlet/types';
+
+const fetchParsed = async <T>(url: string, schema: z.ZodType<T>): Promise<T> => {
+  const response = await fetch(url);
+  return schema.parse(await response.json());
+};
+
+const looseLeagueSchema = z.looseObject({ league_id: z.string() });
+
+const leagueWithRostersSchema = z.object({
+  league_id: z.string(),
+  name: z.string(),
+  rosters: z.array(z.object({ roster_id: z.number(), league_id: z.string() })),
+});
+
+const fetchLeagueOrNull = async (url: string) => {
+  try {
+    return await fetchParsed(url, looseLeagueSchema);
+  } catch {
+    return null;
+  }
+};
+
+const fetchWithRetry = async <T>(url: string, schema: z.ZodType<T>, maxRetries = 3): Promise<T> => {
+  let lastError: unknown;
+  for (let i = 0; i < maxRetries; i++) {
+    try {
+      return await fetchParsed(url, schema);
+    } catch (error) {
+      lastError = error;
+      // Wait before retry
+      await new Promise<void>((resolve) => {
+        setTimeout(resolve, 10);
+      });
+    }
+  }
+  throw lastError;
+};
+
+const createMatchups = (_leagueId: string) => {
+  return Array.from({ length: 12 }, (_, i) => ({
+    matchup_id: Math.floor(i / 2) + 1,
+    roster_id: i + 1,
+    points: 100 + i * 10,
+  }));
+};
+
+// Simulate data flow: fetch → process → enrich
+const enrichMatchups = (matchups: SleeperMatchup[], leagueId: string, week: number) => {
+  return matchups.map((m) => ({
+    ...m,
+    leagueId,
+    week,
+    compositeId: `${leagueId}-${week}-${m.matchup_id}-${m.roster_id}`,
+  }));
+};
+
+const createLeagueMatchups = (leagueId: string) =>
+  Array.from({ length: 12 }, (_, idx) => ({
+    leagueId,
+    matchup_id: Math.floor(idx / 2) + 1,
+    roster_id: idx + 1,
+  }));
+
+const createRoster = (leagueId: string, rosterId: number): SleeperRoster => ({
+  roster_id: rosterId,
+  league_id: leagueId,
+  owner_id: `${leagueId}-owner-${rosterId}`,
+  players: [],
+  starters: [],
+  settings: {
+    wins: 0,
+    losses: 0,
+    ties: 0,
+    fpts: 0,
+  },
+});
+
+// Enrich with composite IDs
+const enrichRoster = (roster: SleeperRoster, conference: string) => ({
+  ...roster,
+  compositeId: `${roster.league_id}-${roster.roster_id}`,
+  conference,
+});
+
+const mockRosters = (leagueId: string) =>
+  Array.from({ length: 12 }, (_, i) => ({
+    roster_id: i + 1,
+    league_id: leagueId,
+    settings: { fpts: 1000 + i * 50 },
+  }));
+
+// Mock matchup fetch - creates 12 teams (6 matchups of 2 teams each)
+const createWeekMatchups = (leagueId: string, week: number) => {
+  return Array.from({ length: 12 }, (_, i) => ({
+    matchup_id: Math.floor(i / 2) + 1,
+    roster_id: i + 1,
+    points: 100 + Math.random() * 50,
+    week,
+    leagueId,
+  }));
+};
 
 /**
  * Integration Tests: Data Flow
@@ -51,10 +153,7 @@ describe('Data Flow Integration', () => {
       const useLeagueData = (leagueId: string) => {
         return queryClient.fetchQuery({
           queryKey: ['league', leagueId],
-          queryFn: async () => {
-            const response = await fetch(`https://api.sleeper.app/v1/league/${leagueId}`);
-            return response.json();
-          },
+          queryFn: () => fetchParsed(`https://api.sleeper.app/v1/league/${leagueId}`, looseLeagueSchema),
         });
       };
 
@@ -75,16 +174,7 @@ describe('Data Flow Integration', () => {
       // Mock API failure
       global.fetch = vi.fn().mockRejectedValue(new Error('Network error'));
 
-      const fetchData = async (leagueId: string) => {
-        try {
-          const response = await fetch(`https://api.sleeper.app/v1/league/${leagueId}`);
-          return response.json();
-        } catch (error) {
-          return null;
-        }
-      };
-
-      const result = await fetchData('afc-123');
+      const result = await fetchLeagueOrNull('https://api.sleeper.app/v1/league/afc-123');
 
       // Should handle error gracefully
       expect(result).toBeNull();
@@ -105,20 +195,14 @@ describe('Data Flow Integration', () => {
       // First call
       await queryClient.fetchQuery({
         queryKey: ['test', 'afc-123'],
-        queryFn: async () => {
-          const response = await fetch('/api/test');
-          return response.json();
-        },
+        queryFn: () => fetchParsed('/api/test', looseLeagueSchema),
         staleTime: Infinity, // Ensure caching
       });
 
       // Second call (should use cache)
       const cached = await queryClient.fetchQuery({
         queryKey: ['test', 'afc-123'],
-        queryFn: async () => {
-          const response = await fetch('/api/test');
-          return response.json();
-        },
+        queryFn: () => fetchParsed('/api/test', looseLeagueSchema),
         staleTime: Infinity,
       });
 
@@ -160,22 +244,20 @@ describe('Data Flow Integration', () => {
         });
 
       // Fetch both leagues
-      const fetchLeague = async (leagueId: string) => {
-        const response = await fetch(`/api/league/${leagueId}`);
-        return response.json();
-      };
-
-      const [afc, nfc] = await Promise.all([fetchLeague('afc-123'), fetchLeague('nfc-456')]);
+      const [afc, nfc] = await Promise.all([
+        fetchParsed('/api/league/afc-123', leagueWithRostersSchema),
+        fetchParsed('/api/league/nfc-456', leagueWithRostersSchema),
+      ]);
 
       // Combine rosters with composite keys
       const combineRosters = (afcData: typeof mockAfcData, nfcData: typeof mockNfcData) => {
         return [
-          ...afcData.rosters.map(r => ({
+          ...afcData.rosters.map((r) => ({
             ...r,
             compositeId: `${afcData.league_id}-${r.roster_id}`,
             conference: 'AFC',
           })),
-          ...nfcData.rosters.map(r => ({
+          ...nfcData.rosters.map((r) => ({
             ...r,
             compositeId: `${nfcData.league_id}-${r.roster_id}`,
             conference: 'NFC',
@@ -187,11 +269,11 @@ describe('Data Flow Integration', () => {
 
       // Verify combination
       expect(combined).toHaveLength(24);
-      expect(combined.filter(r => r.conference === 'AFC')).toHaveLength(12);
-      expect(combined.filter(r => r.conference === 'NFC')).toHaveLength(12);
+      expect(combined.filter((r) => r.conference === 'AFC')).toHaveLength(12);
+      expect(combined.filter((r) => r.conference === 'NFC')).toHaveLength(12);
 
       // Verify composite IDs are unique
-      const compositeIds = combined.map(r => r.compositeId);
+      const compositeIds = combined.map((r) => r.compositeId);
       expect(new Set(compositeIds).size).toBe(24);
     });
 
@@ -206,16 +288,10 @@ describe('Data Flow Integration', () => {
         })
         .mockRejectedValueOnce(new Error('NFC fetch failed'));
 
-      const fetchLeague = async (leagueId: string) => {
-        try {
-          const response = await fetch(`/api/league/${leagueId}`);
-          return response.json();
-        } catch {
-          return null;
-        }
-      };
-
-      const [afc, nfc] = await Promise.all([fetchLeague('afc-123'), fetchLeague('nfc-456')]);
+      const [afc, nfc] = await Promise.all([
+        fetchLeagueOrNull('/api/league/afc-123'),
+        fetchLeagueOrNull('/api/league/nfc-456'),
+      ]);
 
       // AFC should succeed, NFC should fail gracefully
       expect(afc).toBeDefined();
@@ -226,14 +302,6 @@ describe('Data Flow Integration', () => {
 
   describe('Matchup Data Flow', () => {
     it('processes matchups with composite keys', async () => {
-      const createMatchups = (leagueId: string) => {
-        return Array.from({ length: 12 }, (_, i) => ({
-          matchup_id: Math.floor(i / 2) + 1,
-          roster_id: i + 1,
-          points: 100 + i * 10,
-        }));
-      };
-
       const afcMatchups = createMatchups('afc-123');
       const nfcMatchups = createMatchups('nfc-456');
 
@@ -252,7 +320,7 @@ describe('Data Flow Integration', () => {
         return Object.entries(grouped).map(([compositeId, teams]) => ({
           compositeId,
           leagueId,
-          matchupId: teams[0]!.matchup_id,
+          matchupId: teams[0].matchup_id,
           teams,
         }));
       };
@@ -263,7 +331,7 @@ describe('Data Flow Integration', () => {
 
       // Verify correct processing
       expect(allMatchups).toHaveLength(12); // 6 per league
-      allMatchups.forEach(m => {
+      allMatchups.forEach((m) => {
         expect(m.teams).toHaveLength(2);
         expect(m.compositeId).toContain(m.leagueId);
       });
@@ -293,20 +361,10 @@ describe('Data Flow Integration', () => {
         },
       ];
 
-      // Simulate data flow: fetch → process → enrich
-      const enrichMatchups = (matchups: SleeperMatchup[], leagueId: string, week: number) => {
-        return matchups.map(m => ({
-          ...m,
-          leagueId,
-          week,
-          compositeId: `${leagueId}-${week}-${m.matchup_id}-${m.roster_id}`,
-        }));
-      };
-
       const enriched = enrichMatchups(mockMatchups, 'afc-123', 5);
 
       // Verify enrichment
-      enriched.forEach(m => {
+      enriched.forEach((m) => {
         expect(m.leagueId).toBe('afc-123');
         expect(m.week).toBe(5);
         expect(m.compositeId).toContain('afc-123');
@@ -315,13 +373,6 @@ describe('Data Flow Integration', () => {
     });
 
     it('prevents cross-league collisions when matchup_id overlaps', () => {
-      const createLeagueMatchups = (leagueId: string) =>
-        Array.from({ length: 12 }, (_, idx) => ({
-          leagueId,
-          matchup_id: Math.floor(idx / 2) + 1,
-          roster_id: idx + 1,
-        }));
-
       const afc = createLeagueMatchups('afc-123');
       const nfc = createLeagueMatchups('nfc-456');
       const merged = [...afc, ...nfc];
@@ -337,7 +388,7 @@ describe('Data Flow Integration', () => {
       );
 
       expect(Object.keys(wrongGrouping)).toHaveLength(6);
-      Object.values(wrongGrouping).forEach(group => {
+      Object.values(wrongGrouping).forEach((group) => {
         expect(group).toHaveLength(4);
       });
 
@@ -352,7 +403,7 @@ describe('Data Flow Integration', () => {
       );
 
       expect(Object.keys(safeGrouping)).toHaveLength(12);
-      Object.values(safeGrouping).forEach(group => {
+      Object.values(safeGrouping).forEach((group) => {
         expect(group).toHaveLength(2);
       });
     });
@@ -377,10 +428,7 @@ describe('Data Flow Integration', () => {
           acc[key].push(matchup);
           return acc;
         },
-        {} as Record<
-          string,
-          Array<{ week: number; leagueId: string; matchup_id: number; roster_id: number }>
-        >,
+        {} as Record<string, Array<{ week: number; leagueId: string; matchup_id: number; roster_id: number }>>,
       );
 
       expect(Object.keys(noWeekKey)).toHaveLength(1);
@@ -393,14 +441,11 @@ describe('Data Flow Integration', () => {
           acc[key].push(matchup);
           return acc;
         },
-        {} as Record<
-          string,
-          Array<{ week: number; leagueId: string; matchup_id: number; roster_id: number }>
-        >,
+        {} as Record<string, Array<{ week: number; leagueId: string; matchup_id: number; roster_id: number }>>,
       );
 
       expect(Object.keys(withWeekKey)).toHaveLength(2);
-      Object.values(withWeekKey).forEach(group => {
+      Object.values(withWeekKey).forEach((group) => {
         expect(group).toHaveLength(2);
       });
     });
@@ -408,44 +453,23 @@ describe('Data Flow Integration', () => {
 
   describe('Roster Data Flow', () => {
     it('combines rosters from multiple leagues with proper identification', async () => {
-      const createRoster = (leagueId: string, rosterId: number): SleeperRoster => ({
-        roster_id: rosterId,
-        league_id: leagueId,
-        owner_id: `${leagueId}-owner-${rosterId}`,
-        players: [],
-        starters: [],
-        settings: {
-          wins: 0,
-          losses: 0,
-          ties: 0,
-          fpts: 0,
-        },
-      });
-
       const afcRosters = Array.from({ length: 12 }, (_, i) => createRoster('afc-123', i + 1));
       const nfcRosters = Array.from({ length: 12 }, (_, i) => createRoster('nfc-456', i + 1));
 
-      // Enrich with composite IDs
-      const enrichRoster = (roster: SleeperRoster, conference: string) => ({
-        ...roster,
-        compositeId: `${roster.league_id}-${roster.roster_id}`,
-        conference,
-      });
-
-      const afcEnriched = afcRosters.map(r => enrichRoster(r, 'AFC'));
-      const nfcEnriched = nfcRosters.map(r => enrichRoster(r, 'NFC'));
+      const afcEnriched = afcRosters.map((r) => enrichRoster(r, 'AFC'));
+      const nfcEnriched = nfcRosters.map((r) => enrichRoster(r, 'NFC'));
       const allRosters = [...afcEnriched, ...nfcEnriched];
 
       // Verify enrichment
       expect(allRosters).toHaveLength(24);
 
       // All composite IDs should be unique
-      const ids = allRosters.map(r => r.compositeId);
+      const ids = allRosters.map((r) => r.compositeId);
       expect(new Set(ids).size).toBe(24);
 
       // Conference tags should be correct
-      expect(allRosters.filter(r => r.conference === 'AFC')).toHaveLength(12);
-      expect(allRosters.filter(r => r.conference === 'NFC')).toHaveLength(12);
+      expect(allRosters.filter((r) => r.conference === 'AFC')).toHaveLength(12);
+      expect(allRosters.filter((r) => r.conference === 'NFC')).toHaveLength(12);
     });
   });
 
@@ -465,22 +489,7 @@ describe('Data Flow Integration', () => {
         });
       });
 
-      const fetchWithRetry = async (url: string, maxRetries = 3) => {
-        let lastError;
-        for (let i = 0; i < maxRetries; i++) {
-          try {
-            const response = await fetch(url);
-            return await response.json();
-          } catch (error) {
-            lastError = error;
-            // Wait before retry
-            await new Promise(resolve => setTimeout(resolve, 10));
-          }
-        }
-        throw lastError;
-      };
-
-      const result = await fetchWithRetry('/api/test');
+      const result = await fetchWithRetry('/api/test', z.looseObject({ success: z.boolean() }));
 
       expect(result).toEqual(mockData);
       expect(attemptCount).toBe(2);
@@ -491,16 +500,7 @@ describe('Data Flow Integration', () => {
 
       const fallbackData = { league_id: 'afc-123', name: 'Fallback', total_rosters: 12 };
 
-      const fetchWithFallback = async (leagueId: string) => {
-        try {
-          const response = await fetch(`/api/league/${leagueId}`);
-          return await response.json();
-        } catch {
-          return fallbackData;
-        }
-      };
-
-      const result = await fetchWithFallback('afc-123');
+      const result = (await fetchLeagueOrNull('/api/league/afc-123')) ?? fallbackData;
 
       expect(result).toEqual(fallbackData);
     });
@@ -514,19 +514,12 @@ describe('Data Flow Integration', () => {
         { id: 'nfc-456', name: 'NFC', conference: 'NFC' },
       ];
 
-      const mockRosters = (leagueId: string) =>
-        Array.from({ length: 12 }, (_, i) => ({
-          roster_id: i + 1,
-          league_id: leagueId,
-          settings: { fpts: 1000 + i * 50 },
-        }));
-
       // Step 1: Fetch leagues
       const leagues = mockLeagues;
 
       // Step 2: Fetch rosters for each league
       const rostersData = await Promise.all(
-        leagues.map(async league => ({
+        leagues.map(async (league) => ({
           leagueId: league.id,
           rosters: mockRosters(league.id),
         })),
@@ -534,7 +527,7 @@ describe('Data Flow Integration', () => {
 
       // Step 3: Combine and process
       const allRosters = rostersData.flatMap(({ leagueId, rosters }) =>
-        rosters.map(r => ({
+        rosters.map((r) => ({
           ...r,
           compositeId: `${leagueId}-${r.roster_id}`,
         })),
@@ -557,22 +550,11 @@ describe('Data Flow Integration', () => {
       const week = 5;
       const leagueIds = ['afc-123', 'nfc-456'];
 
-      // Mock matchup fetch - creates 12 teams (6 matchups of 2 teams each)
-      const fetchMatchups = (leagueId: string, week: number) => {
-        return Array.from({ length: 12 }, (_, i) => ({
-          matchup_id: Math.floor(i / 2) + 1,
-          roster_id: i + 1,
-          points: 100 + Math.random() * 50,
-          week,
-          leagueId,
-        }));
-      };
-
       // Fetch matchups for both leagues
       const allMatchups = await Promise.all(
-        leagueIds.map(async leagueId => {
-          const matchups = fetchMatchups(leagueId, week);
-          return matchups.map(m => ({
+        leagueIds.map(async (leagueId) => {
+          const matchups = createWeekMatchups(leagueId, week);
+          return matchups.map((m) => ({
             ...m,
             compositeId: `${leagueId}-${week}-${m.matchup_id}-${m.roster_id}`,
           }));
@@ -583,10 +565,10 @@ describe('Data Flow Integration', () => {
 
       // Verify
       expect(combined).toHaveLength(24); // 12 per league
-      expect(combined.every(m => m.week === week)).toBe(true);
+      expect(combined.every((m) => m.week === week)).toBe(true);
 
       // All composite IDs should be unique (includes roster_id now)
-      const ids = combined.map(m => m.compositeId);
+      const ids = combined.map((m) => m.compositeId);
       expect(new Set(ids).size).toBe(24);
     });
   });

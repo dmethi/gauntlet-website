@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { PositionData, TeamData, TeamInfo } from '@/features/stats/types';
-import type { TrackedPosition } from '@/shared/utils/stats/types';
+import type { TrackedPosition } from '@/shared/utils/stats/positions';
 import { buildPositionRidgePlot, buildTeamRidgePlot } from './utils';
 
 const createTeamInfo = (teamName: string, leagueName = 'Premier League'): TeamInfo => ({

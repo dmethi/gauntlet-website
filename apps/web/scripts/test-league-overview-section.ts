@@ -3,10 +3,8 @@
  * Validates data fetching and formatting for the opening recap section.
  */
 
-import {
-  fetchLeagueDataTool,
-  calculateWeekSummaryStatsTool,
-} from '../src/lib/reports/recap/tools/league-overview';
+import { fetchLeagueDataTool, calculateWeekSummaryStatsTool } from '../src/lib/reports/recap/tools/league-overview';
+import { runScript } from '../src/scripts/run-script';
 
 const testLeagueOverview = async (): Promise<void> => {
   console.log('🧪 Testing League Overview Section\n');
@@ -46,12 +44,8 @@ const testLeagueOverview = async (): Promise<void> => {
       `\nGame Distribution: ${summaryStats.closeGames} close games (≤10 pts), ` +
         `${summaryStats.blowouts} blowouts (≥30 pts)`,
     );
-    const competitiveRatio = Math.round(
-      (summaryStats.closeGames / summaryStats.totalMatchups) * 100,
-    );
-    console.log(
-      `Competitive ratio: ${competitiveRatio}% of games were decided by 10 points or less`,
-    );
+    const competitiveRatio = Math.round((summaryStats.closeGames / summaryStats.totalMatchups) * 100);
+    console.log(`Competitive ratio: ${competitiveRatio}% of games were decided by 10 points or less`);
 
     console.log('\n' + '='.repeat(60));
     console.log('🎉 Test completed successfully!\n');
@@ -66,4 +60,4 @@ const testLeagueOverview = async (): Promise<void> => {
 };
 
 // Run the test
-testLeagueOverview();
+runScript(testLeagueOverview);

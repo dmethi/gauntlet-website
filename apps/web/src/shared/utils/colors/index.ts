@@ -4,26 +4,14 @@
  */
 
 // Chart colors and theming
-export {
-  useChartColors,
-  staticChartColors,
-  getChartColor,
-  getPerformanceColor,
-  getPositionColor,
-  assignTeamColor,
-  getTeamColor,
-  getTeamComparisonPalette,
-  chartColorGuidelines,
-} from './chart-colors';
+export { useChartColors, getTeamColor } from './chart-colors';
 
 // Diverging color scales
 export { getDivergingBg } from './diverging';
 
 // Color helpers (hex/RGB conversion, mixing)
-export { hexToRgb, mixHex } from './helpers';
 
 // Performance colors
-export { getPerformanceColor as getPerformanceColorSimple } from './performance';
 
 // Rank-based colors
 export { getRankColor } from './rank-colors';

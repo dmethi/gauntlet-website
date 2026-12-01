@@ -1,4 +1,5 @@
-import { NextRequest, NextResponse } from 'next/server';
+import type { NextRequest } from 'next/server';
+import { NextResponse } from 'next/server';
 import { sleeperClient } from '@/lib/sleeper/unified-client';
 
 export const dynamic = 'force-dynamic';
@@ -7,10 +8,7 @@ export const dynamic = 'force-dynamic';
  * Example API route that bypasses database entirely
  * This replaces the expensive DB queries with direct Sleeper API calls
  */
-export const GET = async (
-  request: NextRequest,
-  props: { params: Promise<{ leagueId: string }> },
-) => {
+export const GET = async (request: NextRequest, props: { params: Promise<{ leagueId: string }> }) => {
   const params = await props.params;
   console.log(`[API] Fetching league data for ${params.leagueId} WITHOUT database`);
 
@@ -52,7 +50,7 @@ export const GET = async (
         players: r.players,
         settings: r.settings,
       })),
-      matchups: Array.from(matchupPairs.values()).map(pair => ({
+      matchups: Array.from(matchupPairs.values()).map((pair) => ({
         matchupId: pair[0]?.matchup_id,
         team1: {
           rosterId: pair[0]?.roster_id,

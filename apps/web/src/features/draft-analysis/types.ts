@@ -56,7 +56,7 @@ export interface ManagerPacing {
 /**
  * Similar manager pairing based on draft behavior
  */
-export interface ManagerTwin {
+interface ManagerTwin {
   manager: string;
   league: string;
   similarity: number; // cosine similarity score [0,1]
@@ -182,7 +182,7 @@ export interface PlayerLevelAnalytics {
 /**
  * Manager behavioral cluster identification
  */
-export interface ManagerCluster {
+interface ManagerCluster {
   cluster_label: string; // "Stars & Scrubs", "Balanced", "Patience Snipers", etc.
   cluster_id: number;
   tags?: string[]; // explanatory tags for UI badges
@@ -192,7 +192,7 @@ export interface ManagerCluster {
 /**
  * Manager behavioral outlier flags
  */
-export interface ManagerOutlierFlags {
+interface ManagerOutlierFlags {
   extreme_top1: boolean; // top1_share > 3 std devs
   ultra_patient: boolean; // patienceQ4 > 3 std devs
   speed_drafter: boolean; // patienceQ1 > 3 std devs
@@ -296,7 +296,7 @@ export interface PositionInflation {
 /**
  * Quartile breakdown for position spending analysis
  */
-export interface PositionQuartile {
+interface PositionQuartile {
   label: string;
   range: string;
   avgPrice: number;
@@ -308,7 +308,7 @@ export interface PositionQuartile {
 /**
  * Position quartile comparison across leagues
  */
-export interface PositionQuartileBreakdown {
+interface PositionQuartileBreakdown {
   position: string;
   league_A: PositionQuartile[];
   league_B: PositionQuartile[];
@@ -364,7 +364,7 @@ export interface TierAssignment {
 /**
  * Tier generation method configuration
  */
-export interface TierMethod {
+interface TierMethod {
   type: 'quantile' | 'kmeans';
   breaks?: number[];
   centroids?: number[];
@@ -384,7 +384,7 @@ export interface TierShiftCount {
 /**
  * Nomination timing effect on player prices
  */
-export interface NominationEffect {
+interface NominationEffect {
   method: string;
   beta_per_10_picks: number;
   r_naive: number;

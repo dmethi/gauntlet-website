@@ -30,11 +30,11 @@ describe('formatPercentage', () => {
 
 describe('formatDecimal', () => {
   it('formats with default 2 decimals', () => {
-    expect(formatDecimal(3.14159)).toBe('3.14');
+    expect(formatDecimal(1.23456)).toBe('1.23');
   });
 
   it('formats with custom decimals', () => {
-    expect(formatDecimal(3.14159, 3)).toBe('3.142');
+    expect(formatDecimal(1.23456, 3)).toBe('1.235');
   });
 
   it('handles zero', () => {

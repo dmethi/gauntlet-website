@@ -66,53 +66,6 @@ export const SCATTER_THRESHOLDS = {
   },
 };
 
-export const TRANSACTION_THRESHOLDS = {
-  grades: {
-    'A+': { minScore: 15, narrative: 'elite' },
-    A: { minScore: 10, narrative: 'excellent' },
-    B: { minScore: 5, narrative: 'good' },
-    C: { minScore: -5, maxScore: 5, narrative: 'average' },
-    D: { maxScore: -5, narrative: 'poor' },
-    F: { maxScore: -10, narrative: 'disastrous' },
-  },
-
-  notable: {
-    minScoreForHighlight: 10, // Only show transactions with |score| > 10
-    minOpponentHarm: 25, // Dropped player thriving = 25+ pts
-    highFaabThreshold: 50, // $50+ = significant investment
-    bargainFaabThreshold: 10, // <$10 = bargain
-  },
-};
-
-export const START_SIT_THRESHOLDS = {
-  badStart: {
-    catastrophic: 20, // Left 20+ pts on bench
-    significant: 15,
-    minor: 10,
-  },
-
-  goodStart: {
-    excellent: 15, // Started player 15+ pts better than alternatives
-    good: 10,
-  },
-
-  badBench: {
-    catastrophic: 20, // Benched player 20+ pts better than starter
-    significant: 15,
-    minor: 10,
-  },
-
-  positionWeights: {
-    QB: 1.5, // QB mistakes matter most
-    RB: 1.2,
-    WR: 1.2,
-    TE: 1.0,
-    FLEX: 1.1,
-    K: 0.5, // K mistakes matter least
-    DEF: 0.8,
-  },
-};
-
 export type NarrativeSeverity = 'minor' | 'moderate' | 'critical';
 
 export const NARRATIVE_CONFIG = {

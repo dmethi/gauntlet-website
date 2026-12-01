@@ -41,11 +41,7 @@ export interface SuperlativesOptions {
  * return <SuperlativesList superlatives={data.data} />;
  * ```
  */
-export const useSuperlatives = <T = unknown>(
-  leagueId: string,
-  season: string,
-  options?: SuperlativesOptions,
-) => {
+export const useSuperlatives = <T = unknown>(leagueId: string, season: string, options?: SuperlativesOptions) => {
   const { category, limit, offset, enabled = true } = options || {};
 
   return useQuery<SuperlativesResponse<T>>({

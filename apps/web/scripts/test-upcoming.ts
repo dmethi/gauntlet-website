@@ -1,6 +1,7 @@
 #!/usr/bin/env tsx
 
 import { fetchNextWeekMatchupsTool } from '../src/lib/reports/recap/tools/upcoming';
+import { runScript } from '../src/scripts/run-script';
 
 /**
  * Test script for upcoming matchups tool.
@@ -61,4 +62,4 @@ const testUpcoming = async (): Promise<void> => {
   }
 };
 
-testUpcoming();
+runScript(testUpcoming);

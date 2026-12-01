@@ -10,7 +10,8 @@
  */
 
 import { createMetrics, logger } from '@/lib';
-import type { VarianceData } from '@gauntlet/types';
+import { parseExistingVarianceData, parseSleeperStatsMap } from './variance-guards.js';
+import type { SleeperStats } from './variance-guards.js';
 import {
   capVarianceChanges,
   getPlayerMetadata,
@@ -19,17 +20,9 @@ import {
   updateProjectionErrors,
   validateVarianceChanges,
 } from '@gauntlet/sim-engine/data';
-import fs from 'fs/promises';
-import path from 'path';
-import { fileURLToPath } from 'url';
+import fs from 'node:fs/promises';
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const metrics = createMetrics();
-
-interface SleeperStats {
-  pts_half_ppr: number;
-  [key: string]: number | string | null | undefined;
-}
 
 /**
  * Fetch week's stats from Sleeper API with batching.
@@ -41,7 +34,7 @@ interface SleeperStats {
  */
 const fetchWeeklyStats = async (
   season: number,
-  week: number
+  week: number,
 ): Promise<{ stats: Record<string, SleeperStats>; projections: Record<string, SleeperStats> }> => {
   const startTime = Date.now();
 
@@ -54,8 +47,8 @@ const fetchWeeklyStats = async (
     throw new Error('Failed to fetch weekly data from Sleeper API');
   }
 
-  const stats = (await statsRes.json()) as Record<string, SleeperStats>;
-  const projections = (await projectionsRes.json()) as Record<string, SleeperStats>;
+  const stats = parseSleeperStatsMap(await statsRes.json());
+  const projections = parseSleeperStatsMap(await projectionsRes.json());
 
   metrics.recordDuration('sleeper_api.fetch_weekly_data', Date.now() - startTime);
   metrics.increment('sleeper_api.players_fetched', Object.keys(stats).length);
@@ -81,12 +74,9 @@ const updateVarianceModels = async (): Promise<void> => {
     logger.info({ season: currentSeason, week: currentWeek }, 'Fetching data for week');
 
     // 2. Load existing variance data
-    const varianceDataPath = path.resolve(
-      __dirname,
-      '../../../../sim-engine/src/data/variance-data.json'
-    );
-    const varianceDataContent = await fs.readFile(varianceDataPath, 'utf-8');
-    const varianceData = JSON.parse(varianceDataContent) as VarianceData;
+    const varianceDataPath = new URL('../../../../sim-engine/src/data/variance-data.json', import.meta.url);
+    const varianceDataContent = await fs.readFile(varianceDataPath, 'utf8');
+    const varianceData = parseExistingVarianceData(varianceDataContent);
 
     // 3. Fetch player metadata (cached yearly)
     const playerMetadata = await getPlayerMetadata();
@@ -100,7 +90,7 @@ const updateVarianceModels = async (): Promise<void> => {
       updated: newProjectionErrors,
       newCount,
       outlierCount,
-    } = updateProjectionErrors(varianceData.projectionErrors || [], {
+    } = updateProjectionErrors(varianceData.projectionErrors, {
       season: currentSeason,
       week: currentWeek,
       stats,
@@ -114,7 +104,7 @@ const updateVarianceModels = async (): Promise<void> => {
         outlierCount,
         totalErrors: newProjectionErrors.length,
       },
-      `Updated projection errors: ${newCount} new, ${outlierCount} outliers removed`
+      `Updated projection errors: ${newCount} new, ${outlierCount} outliers removed`,
     );
 
     metrics.increment('variance_update.new_errors', newCount);
@@ -125,34 +115,28 @@ const updateVarianceModels = async (): Promise<void> => {
 
     logger.info(
       { positionCount: newPositionVariance.length },
-      `Updated variance for ${newPositionVariance.length} positions`
+      `Updated variance for ${newPositionVariance.length} positions`,
     );
 
     // 7. Validate variance changes
-    const validation = validateVarianceChanges(
-      varianceData.positionVariance || [],
-      newPositionVariance
-    );
+    const validation = validateVarianceChanges(varianceData.positionVariance, newPositionVariance);
 
     if (!validation.valid) {
       logger.warn(
         { warningCount: validation.warnings.length, warnings: validation.warnings },
-        'Variance validation warnings detected'
+        'Variance validation warnings detected',
       );
     }
 
     // 8. Cap variance changes to 20%
-    const cappedPositionVariance = capVarianceChanges(
-      varianceData.positionVariance || [],
-      newPositionVariance
-    );
+    const cappedPositionVariance = capVarianceChanges(varianceData.positionVariance, newPositionVariance);
 
     // 9. Update player variance
     const newPlayerVariance = updatePlayerVariance(newProjectionErrors);
 
     logger.info(
       { playerCount: newPlayerVariance.length },
-      `Updated variance for ${newPlayerVariance.length} players (≥4 games)`
+      `Updated variance for ${newPlayerVariance.length} players (≥4 games)`,
     );
 
     // 10. Build updated variance data
@@ -164,13 +148,9 @@ const updateVarianceModels = async (): Promise<void> => {
       weeksCovered: [currentWeek],
       dataQuality: {
         totalPlayers: newPlayerVariance.length,
-        playersWithVariance: newPlayerVariance.filter(
-          (p: { sampleSize: number }) => p.sampleSize >= 4
-        ).length,
+        playersWithVariance: newPlayerVariance.filter((p: { sampleSize: number }) => p.sampleSize >= 4).length,
         outlierRemovalCount: outlierCount,
-        positionsWithVariance: Array.from(
-          new Set(cappedPositionVariance.map((p: { position: string }) => p.position))
-        ),
+        positionsWithVariance: Array.from(new Set(cappedPositionVariance.map((p: { position: string }) => p.position))),
       },
       positionVariance: cappedPositionVariance,
       playerVariance: newPlayerVariance,
@@ -183,18 +163,15 @@ const updateVarianceModels = async (): Promise<void> => {
     logger.info(
       {
         event: 'variance_data_updated',
-        path: varianceDataPath,
+        path: varianceDataPath.pathname,
         fileSize: JSON.stringify(updatedVarianceData).length,
       },
-      'Variance data file updated successfully'
+      'Variance data file updated successfully',
     );
 
     // 12. Log metrics summary
     const metricsSummary = metrics.getSummary();
-    logger.info(
-      { event: 'variance_update_job_completed', metrics: metricsSummary },
-      'Job completed successfully'
-    );
+    logger.info({ event: 'variance_update_job_completed', metrics: metricsSummary }, 'Job completed successfully');
 
     console.log('\n✅ Variance models updated successfully!');
     console.log(`   - ${newCount} new projection errors added`);
@@ -205,7 +182,7 @@ const updateVarianceModels = async (): Promise<void> => {
     console.log(`\n📊 Next steps:`);
     console.log(`   1. Review changes: git diff apps/sim-engine/src/data/variance-data.json`);
     console.log(
-      `   2. Commit changes: git add . && git commit -m "chore: update variance models (week ${currentWeek})"`
+      `   2. Commit changes: git add . && git commit -m "chore: update variance models (week ${currentWeek})"`,
     );
 
     metrics.recordDuration('variance_update_job.duration', Date.now() - jobStart);
@@ -216,7 +193,7 @@ const updateVarianceModels = async (): Promise<void> => {
         error: error instanceof Error ? error.message : String(error),
         stack: error instanceof Error ? error.stack : undefined,
       },
-      'Variance update job failed'
+      'Variance update job failed',
     );
 
     throw error;
@@ -224,12 +201,11 @@ const updateVarianceModels = async (): Promise<void> => {
 };
 
 // Run job
-updateVarianceModels()
-  .then(() => {
-    // Explicitly exit to prevent hanging (logger/connections may keep event loop alive)
-    process.exit(0);
-  })
-  .catch(error => {
-    console.error('Fatal error:', error);
-    process.exit(1);
-  });
+try {
+  await updateVarianceModels();
+  // Explicitly exit to prevent hanging (logger/connections may keep event loop alive)
+  process.exit(0);
+} catch (error: unknown) {
+  console.error('Fatal error:', error);
+  process.exit(1);
+}

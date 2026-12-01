@@ -1,10 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import {
-  type ComprehensiveHallOfFameData,
-  findManagerHallOfFameBadges,
-  type ManagerRosterKey,
-} from './useHallOfFameEnhanced';
-import { formatRecord, type HallOfFameRecord } from '@/features/hall-of-fame/utils';
+import { findManagerHallOfFameBadges } from './useHallOfFameEnhanced';
+import type { ComprehensiveHallOfFameData, ManagerRosterKey } from './useHallOfFameEnhanced';
+import { formatRecord } from '../features/hall-of-fame/utils';
+import type { HallOfFameRecord } from '../features/hall-of-fame/utils';
 
 const MANAGER: ManagerRosterKey[] = [
   { leagueId: 'league_afc', rosterId: 5 },
@@ -54,9 +52,7 @@ describe('findManagerHallOfFameBadges', () => {
   it('returns no badges when the manager holds no #1 record', () => {
     const data: ComprehensiveHallOfFameData = {
       ...EMPTY_DATA,
-      weeklyRecords: new Map([
-        ['highest_team_points', [weeklyRecord({ teamId: 99, leagueId: 'league_other' })]],
-      ]),
+      weeklyRecords: new Map([['highest_team_points', [weeklyRecord({ teamId: 99, leagueId: 'league_other' })]]]),
     };
 
     expect(findManagerHallOfFameBadges(data, MANAGER)).toEqual([]);
@@ -254,6 +250,6 @@ describe('findManagerHallOfFameBadges', () => {
 
     const badges = findManagerHallOfFameBadges(data, MANAGER);
 
-    expect(badges.map(b => b.rank)).toEqual([1, 2]);
+    expect(badges.map((b) => b.rank)).toEqual([1, 2]);
   });
 });

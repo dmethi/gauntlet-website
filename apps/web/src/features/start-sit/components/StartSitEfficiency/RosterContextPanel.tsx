@@ -1,32 +1,27 @@
 import { memo, useMemo, useState } from 'react';
 import { Card } from '@/components/ui/card';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import type { RosterContext } from '@/features/start-sit/types';
 import { getLeagueLabel, getPlayerDisplayName } from './utils';
+import type { PlayerNameLookup } from './utils';
 import { ChevronDown } from 'lucide-react';
 
 interface RosterContextPanelProps {
   rosterContext: RosterContext[];
-  players: Record<string, any>;
+  players: PlayerNameLookup;
 }
 
 export const RosterContextPanel = memo(({ rosterContext, players }: RosterContextPanelProps) => {
   const [selectedManager, setSelectedManager] = useState<string>('all');
 
   const managerOptions = useMemo(
-    () => ['all', ...Array.from(new Set(rosterContext.map(context => context.managerName))).sort()],
+    () => ['all', ...Array.from(new Set(rosterContext.map((context) => context.managerName))).sort()],
     [rosterContext],
   );
 
   const filteredContext = useMemo(() => {
     if (selectedManager === 'all') return rosterContext;
-    return rosterContext.filter(context => context.managerName === selectedManager);
+    return rosterContext.filter((context) => context.managerName === selectedManager);
   }, [rosterContext, selectedManager]);
 
   if (rosterContext.length === 0) {
@@ -42,7 +37,7 @@ export const RosterContextPanel = memo(({ rosterContext, players }: RosterContex
             <SelectValue placeholder="All managers" />
           </SelectTrigger>
           <SelectContent>
-            {managerOptions.map(option => (
+            {managerOptions.map((option) => (
               <SelectItem key={option} value={option}>
                 {option === 'all' ? 'All Managers' : option}
               </SelectItem>
@@ -52,7 +47,7 @@ export const RosterContextPanel = memo(({ rosterContext, players }: RosterContex
       </div>
 
       <div className="space-y-3">
-        {filteredContext.map(context => {
+        {filteredContext.map((context) => {
           const league = getLeagueLabel(context.leagueId);
           const toggleKey = `${context.managerId}-${context.week}`;
 
@@ -68,9 +63,7 @@ export const RosterContextPanel = memo(({ rosterContext, players }: RosterContex
                   </div>
                   <div className="text-xs text-muted-foreground">Week {context.week}</div>
                 </div>
-                <div className="text-xs text-muted-foreground">
-                  {context.decisions?.length || 0} tracked decisions
-                </div>
+                <div className="text-xs text-muted-foreground">{context.decisions?.length || 0} tracked decisions</div>
               </div>
 
               <div
@@ -91,19 +84,14 @@ export const RosterContextPanel = memo(({ rosterContext, players }: RosterContex
                     </tr>
                   </thead>
                   <tbody>
-                    {context.decisions?.map(decision => {
-                      const bestAlternative =
-                        decision.optimalPlayer || decision.alternatives?.[0] || null;
-                      const starterName = getPlayerDisplayName(
-                        decision.selectedPlayer.playerId,
-                        players,
-                      );
+                    {context.decisions?.map((decision) => {
+                      const bestAlternative = decision.optimalPlayer || decision.alternatives?.[0] || null;
+                      const starterName = getPlayerDisplayName(decision.selectedPlayer.playerId, players);
                       const optimalName = bestAlternative?.playerId
                         ? getPlayerDisplayName(bestAlternative.playerId, players)
                         : null;
                       const diff =
-                        (bestAlternative?.adjustedActualPoints ??
-                          decision.selectedPlayer.actualPoints) -
+                        (bestAlternative?.adjustedActualPoints ?? decision.selectedPlayer.actualPoints) -
                         decision.selectedPlayer.actualPoints;
 
                       return (
@@ -120,12 +108,8 @@ export const RosterContextPanel = memo(({ rosterContext, players }: RosterContex
                               </span>
                             </div>
                           </td>
-                          <td className="py-1 text-center">
-                            {decision.selectedPlayer.projectedPoints.toFixed(1)}
-                          </td>
-                          <td className="py-1 text-center">
-                            {decision.selectedPlayer.actualPoints.toFixed(1)}
-                          </td>
+                          <td className="py-1 text-center">{decision.selectedPlayer.projectedPoints.toFixed(1)}</td>
+                          <td className="py-1 text-center">{decision.selectedPlayer.actualPoints.toFixed(1)}</td>
                           <td className="py-1 text-center">
                             {optimalName ? (
                               <div className="flex flex-col">
@@ -140,9 +124,7 @@ export const RosterContextPanel = memo(({ rosterContext, players }: RosterContex
                           </td>
                           <td className="py-1 text-center">
                             {diff > 0 ? (
-                              <span className="font-semibold text-destructive">
-                                +{diff.toFixed(1)}
-                              </span>
+                              <span className="font-semibold text-destructive">+{diff.toFixed(1)}</span>
                             ) : (
                               <span className="text-muted-foreground">0</span>
                             )}
@@ -162,36 +144,24 @@ export const RosterContextPanel = memo(({ rosterContext, players }: RosterContex
 
                 <div className="grid gap-3 pt-2 text-sm md:grid-cols-2">
                   <div>
-                    <div className="font-medium text-primary">
-                      Bench ({context.benchPlayers.length})
-                    </div>
+                    <div className="font-medium text-primary">Bench ({context.benchPlayers.length})</div>
                     <div className="space-y-1 text-muted-foreground">
                       {context.benchPlayers.map((bench, index) => (
                         <div key={index} className="flex justify-between">
-                          <span className="truncate pr-2">
-                            {getPlayerDisplayName(bench.player.playerId, players)}
-                          </span>
-                          <span className="font-medium text-foreground">
-                            {bench.pointsScored.toFixed(1)}
-                          </span>
+                          <span className="truncate pr-2">{getPlayerDisplayName(bench.player.playerId, players)}</span>
+                          <span className="font-medium text-foreground">{bench.pointsScored.toFixed(1)}</span>
                         </div>
                       ))}
                     </div>
                   </div>
 
                   <div>
-                    <div className="font-medium text-secondary">
-                      Waiver Wire ({context.waiverAlternatives.length})
-                    </div>
+                    <div className="font-medium text-secondary">Waiver Wire ({context.waiverAlternatives.length})</div>
                     <div className="space-y-1 text-muted-foreground">
                       {context.waiverAlternatives.map((waiver, index) => (
                         <div key={index} className="flex justify-between">
-                          <span className="truncate pr-2">
-                            {getPlayerDisplayName(waiver.player.playerId, players)}
-                          </span>
-                          <span className="font-medium text-foreground">
-                            {waiver.adjustedPoints.toFixed(1)}*
-                          </span>
+                          <span className="truncate pr-2">{getPlayerDisplayName(waiver.player.playerId, players)}</span>
+                          <span className="font-medium text-foreground">{waiver.adjustedPoints.toFixed(1)}*</span>
                         </div>
                       ))}
                     </div>

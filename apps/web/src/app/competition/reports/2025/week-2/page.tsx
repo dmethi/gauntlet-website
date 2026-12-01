@@ -1,7 +1,7 @@
 'use client';
 
 import { PageHeader } from '@gauntlet/ui';
-import { useMemo } from 'react';
+
 import { Badge } from '@/components/ui/badge';
 import { Callout } from '@/components/Callout';
 import { colors as brandColors } from '@/lib/colors';
@@ -121,17 +121,19 @@ Also wanted to highlight some fun superlatives from the hall of fame and shame:
 Obviously there's a lot more game to be played. I'm sure everyone is ready for the final week of the early-season divisional action! Should be a ton of fun as always.`;
 
 // Editor callouts for specific matchups
-const EDITOR_CALLOUTS: Record<string, string> = {
-  'lol jerry jones vs The Golden Age':
-    'Jonathan Taylor probably feels right at home, going crazy while the rest of the roster eats shit. Meanwhile Hunter gets some comedic relief from the Jets ineptitude. Fantasy win > real life win?',
-  'NielGetsCarried vs vchak':
-    'Lol GPT misread my notes about Justin Jefferson and interpreted as Jets. But yes Justin Jefferson was chained down. Fuck.',
-  'Nacua Matata vs Dr Patel Parikh MD MBA':
-    "I think what this dumbass GPT was trying to say is that it's an open question of whether Week 1 or Week 2 is the reality for Darshan/Kyle. Only time will tell!",
-  'Mach 10 vs Dont go Chasing Saquon': 'WE BACK BABY',
-  'RithikP vs Saint Brown Does Mahomes':
-    'Can confirm that that indeed is a brutal cocktail. Actively advised not to mix those ingredients in bartending school. Would not recommend.',
-};
+const EDITOR_CALLOUTS = new Map(
+  Object.entries({
+    'lol jerry jones vs The Golden Age':
+      'Jonathan Taylor probably feels right at home, going crazy while the rest of the roster eats shit. Meanwhile Hunter gets some comedic relief from the Jets ineptitude. Fantasy win > real life win?',
+    'NielGetsCarried vs vchak':
+      'Lol GPT misread my notes about Justin Jefferson and interpreted as Jets. But yes Justin Jefferson was chained down. Fuck.',
+    'Nacua Matata vs Dr Patel Parikh MD MBA':
+      "I think what this dumbass GPT was trying to say is that it's an open question of whether Week 1 or Week 2 is the reality for Darshan/Kyle. Only time will tell!",
+    'Mach 10 vs Dont go Chasing Saquon': 'WE BACK BABY',
+    'RithikP vs Saint Brown Does Mahomes':
+      'Can confirm that that indeed is a brutal cocktail. Actively advised not to mix those ingredients in bartending school. Would not recommend.',
+  }),
+);
 
 import type { BoxRow } from '@/shared/types/reports';
 
@@ -142,7 +144,7 @@ const MiniBoxscore = ({ rows }: { rows: BoxRow[] | undefined }): JSX.Element => 
   if (!items.length) return <div className="text-xs text-muted-foreground">No starters</div>;
   return (
     <div className="space-y-1">
-      {items.map(p => (
+      {items.map((p) => (
         <div key={p.playerId} className="flex items-center justify-between text-xs">
           <div className="truncate">
             <span className="text-muted-foreground mr-1">{p.position}</span>
@@ -155,41 +157,51 @@ const MiniBoxscore = ({ rows }: { rows: BoxRow[] | undefined }): JSX.Element => 
   );
 };
 
+function hexToRgb(hex: string | undefined) {
+  if (!hex) return { r: 128, g: 128, b: 128 };
+  const m = hex.replace('#', '');
+  const r = Number.parseInt(m.slice(0, 2), 16);
+  const g = Number.parseInt(m.slice(2, 4), 16);
+  const b = Number.parseInt(m.slice(4, 6), 16);
+  return { r, g, b };
+}
+
+const buildAugmentedLeagues = () =>
+  (reportData.leagues || []).map((l) => {
+    const isAFC = (l.leagueName || '').toLowerCase().includes('afc');
+    const section = isAFC ? WEEK2_NARRATIVE.afc : WEEK2_NARRATIVE.nfc;
+
+    // Augment matchups with narrative recaps
+    const matchups = l.matchups.map((m) => {
+      // Find matching narrative recap by team names
+      const narrativeMatchup = section.matchups.find((nm) => {
+        const narrativeTeams = new Set(nm.teams.map((t) => t.toLowerCase().trim()));
+        const teamAName = (m.teamAName || '').toLowerCase().trim();
+        const teamBName = (m.teamBName || '').toLowerCase().trim();
+
+        return (
+          (narrativeTeams.has(teamAName) && narrativeTeams.has(teamBName)) ||
+          narrativeTeams.has(teamAName) ||
+          narrativeTeams.has(teamBName)
+        );
+      });
+
+      return {
+        ...m,
+        narrativeRecap: narrativeMatchup?.recap,
+      };
+    });
+
+    return { ...l, overview: section.league_overview, matchups };
+  });
+
+const augmentedLeagues = buildAugmentedLeagues();
+
 export default function Week2Report2025(): JSX.Element {
   // Use hardcoded data instead of API fetch
   const data = { ok: true, data: reportData } as const;
 
   // Overlay helpers for narrative matching (simplified for week 2 framework)
-
-  const augmentedLeagues = useMemo(() => {
-    return (data.data.leagues || []).map(l => {
-      const isAFC = (l.leagueName || '').toLowerCase().includes('afc');
-      const section = isAFC ? WEEK2_NARRATIVE.afc : WEEK2_NARRATIVE.nfc;
-
-      // Augment matchups with narrative recaps
-      const matchups = l.matchups.map(m => {
-        // Find matching narrative recap by team names
-        const narrativeMatchup = section.matchups.find(nm => {
-          const narrativeTeams = nm.teams.map(t => t.toLowerCase().trim());
-          const teamAName = (m.teamAName || '').toLowerCase().trim();
-          const teamBName = (m.teamBName || '').toLowerCase().trim();
-
-          return (
-            (narrativeTeams.includes(teamAName) && narrativeTeams.includes(teamBName)) ||
-            narrativeTeams.includes(teamAName) ||
-            narrativeTeams.includes(teamBName)
-          );
-        });
-
-        return {
-          ...m,
-          narrativeRecap: narrativeMatchup?.recap,
-        };
-      });
-
-      return { ...l, overview: section.league_overview, matchups };
-    });
-  }, []);
 
   return (
     <div className="px-2 md:px-4 py-6 space-y-6 overflow-x-hidden">
@@ -217,28 +229,24 @@ export default function Week2Report2025(): JSX.Element {
       <h2 className="text-lg font-semibold">Matchup Recaps</h2>
       {data?.ok && data.data ? (
         <div className="space-y-8">
-          {augmentedLeagues.map(l => (
+          {augmentedLeagues.map((l) => (
             <div key={l.leagueId} className="space-y-4">
               <div className="flex items-center gap-2">
                 <Badge variant="outline">{getConference(l.leagueName)}</Badge>
               </div>
 
               <div className="space-y-6">
-                {l.matchups.map(m => (
+                {l.matchups.map((m) => (
                   <div key={`${l.leagueId}-${m.matchupId}`} className="p-3 space-y-3">
                     <div className="rounded-md bg-gauntlet-crimson/10 px-3 py-2">
                       {/* Mobile-first stacked layout */}
                       <div className="sm:hidden">
                         <div className="flex items-center justify-between text-base font-semibold mb-1">
-                          <span className="truncate flex-1 mr-2">
-                            {m.teamAName || `Team ${m.rosterAId}`}
-                          </span>
+                          <span className="truncate flex-1 mr-2">{m.teamAName || `Team ${m.rosterAId}`}</span>
                           <span className="text-right font-mono">{m.pointsA.toFixed(2)}</span>
                         </div>
                         <div className="flex items-center justify-between text-base font-semibold">
-                          <span className="truncate flex-1 mr-2">
-                            {m.teamBName || `Team ${m.rosterBId}`}
-                          </span>
+                          <span className="truncate flex-1 mr-2">{m.teamBName || `Team ${m.rosterBId}`}</span>
                           <span className="text-right font-mono">{m.pointsB.toFixed(2)}</span>
                         </div>
                       </div>
@@ -284,13 +292,13 @@ export default function Week2Report2025(): JSX.Element {
                     {/* Commissioner callouts */}
                     {(() => {
                       const callouts = EDITOR_CALLOUTS;
-                      const keys = Object.keys(callouts);
+                      const keys = Array.from(callouts.keys());
                       if (!keys.length) return null;
                       const teamA = (m.teamAName || '').toLowerCase().trim();
                       const teamB = (m.teamBName || '').toLowerCase().trim();
 
                       // Find a callout key that contains both team names
-                      const hit = keys.find(key => {
+                      const hit = keys.find((key) => {
                         const keyLower = key.toLowerCase();
                         return (
                           (keyLower.includes(teamA) && keyLower.includes(teamB)) ||
@@ -300,7 +308,7 @@ export default function Week2Report2025(): JSX.Element {
 
                       return hit ? (
                         <Callout by="Commissioner" tone="spice" title="Commissioner Note">
-                          {callouts[hit]}
+                          {callouts.get(hit)}
                         </Callout>
                       ) : null;
                     })()}
@@ -309,15 +317,11 @@ export default function Week2Report2025(): JSX.Element {
                     <hr className="border-border" />
                     <div className="grid grid-cols-2 gap-4">
                       <div>
-                        <div className="text-xs font-semibold mb-1">
-                          {m.teamAName || `Team ${m.rosterAId}`}
-                        </div>
+                        <div className="text-xs font-semibold mb-1">{m.teamAName || `Team ${m.rosterAId}`}</div>
                         <MiniBoxscore rows={m.boxscoreA} />
                       </div>
                       <div>
-                        <div className="text-xs font-semibold mb-1">
-                          {m.teamBName || `Team ${m.rosterBId}`}
-                        </div>
+                        <div className="text-xs font-semibold mb-1">{m.teamBName || `Team ${m.rosterBId}`}</div>
                         <MiniBoxscore rows={m.boxscoreB} />
                       </div>
                     </div>
@@ -342,16 +346,8 @@ export default function Week2Report2025(): JSX.Element {
               const i0 = Math.floor(pos);
               const i1 = Math.min(rdylgn.length - 1, i0 + 1);
               const f = pos - i0;
-              const hexToRgb = (hex: string | undefined) => {
-                if (!hex) return { r: 128, g: 128, b: 128 };
-                const m = hex.replace('#', '');
-                const r = parseInt(m.slice(0, 2), 16);
-                const g = parseInt(m.slice(2, 4), 16);
-                const b = parseInt(m.slice(4, 6), 16);
-                return { r, g, b };
-              };
               const c0 = hexToRgb(rdylgn[i0] || rdylgn[0]);
-              const c1 = hexToRgb(rdylgn[i1] || rdylgn[rdylgn.length - 1]);
+              const c1 = hexToRgb(rdylgn[i1] || rdylgn.at(-1));
               const r = Math.round(c0.r + (c1.r - c0.r) * f);
               const g = Math.round(c0.g + (c1.g - c0.g) * f);
               const b = Math.round(c0.b + (c1.b - c0.b) * f);
@@ -379,7 +375,7 @@ export default function Week2Report2025(): JSX.Element {
                       </span>
                     )}
                     <Badge variant="outline" className="ml-2 text-xs">
-                      {data?.data?.leagues?.find(l => l.leagueId === p.leagueId)?.leagueName}
+                      {data?.data?.leagues?.find((l) => l.leagueId === p.leagueId)?.leagueName}
                     </Badge>
                     {Number.isFinite(p.wins) && Number.isFinite(p.losses) ? (
                       <span className="text-muted-foreground ml-2 text-xs">
@@ -397,7 +393,7 @@ export default function Week2Report2025(): JSX.Element {
           {/* League-by-League Power Rankings */}
           <h2 className="text-lg font-semibold">League Power Rankings</h2>
           <div className="space-y-4">
-            {data?.data?.leagues?.map(l => {
+            {data?.data?.leagues?.map((l) => {
               const leagueRanks = ((data?.data?.powerRankings || []) as any[]).filter(
                 (p: any) => p.leagueId === l.leagueId,
               );
@@ -405,11 +401,8 @@ export default function Week2Report2025(): JSX.Element {
                 <div key={l.leagueId} className="mb-4">
                   <h3 className="text-md font-semibold">{getConference(l.leagueName)}</h3>
                   <div className="space-y-1 text-sm">
-                    {leagueRanks.map(p => (
-                      <div
-                        key={p.rosterId}
-                        className="flex items-center justify-between rounded px-2 py-1"
-                      >
+                    {leagueRanks.map((p) => (
+                      <div key={p.rosterId} className="flex items-center justify-between rounded px-2 py-1">
                         <div className="truncate">
                           #{p.rank} {p.name}
                         </div>
@@ -426,7 +419,7 @@ export default function Week2Report2025(): JSX.Element {
           {/* Divisional Standings */}
           <h2 className="text-lg font-semibold">Divisional Standings</h2>
           <div className="space-y-6">
-            {data?.data?.standings?.map(s => (
+            {data?.data?.standings?.map((s) => (
               <div key={s.leagueId} className="space-y-2">
                 <div className="flex items-center gap-2">
                   <Badge variant="outline">{getConference(s.leagueName)}</Badge>
@@ -436,16 +429,14 @@ export default function Week2Report2025(): JSX.Element {
                     <div key={divName} className="space-y-2">
                       <div className="text-sm font-semibold">{divName}</div>
                       <div className="space-y-1 text-xs">
-                        {(teams as any[]).map(t => (
+                        {(teams as any[]).map((t) => (
                           <div key={t.rosterId} className="flex items-center justify-between">
                             <div className="truncate">
                               {t.teamName || t.name}
                               <span className="text-xs text-muted-foreground ml-2">
                                 PR #
                                 {((data?.data?.powerRankings || []) as any[]).find(
-                                  (p: any) =>
-                                    p.leagueId === s.leagueId &&
-                                    String(p.rosterId) === String(t.rosterId),
+                                  (p: any) => p.leagueId === s.leagueId && String(p.rosterId) === String(t.rosterId),
                                 )?.rank ?? '-'}
                               </span>
                             </div>
@@ -464,26 +455,20 @@ export default function Week2Report2025(): JSX.Element {
           </div>
 
           {/* Upcoming Matchups */}
-          <h2 className="text-lg font-semibold">
-            Upcoming Matchups (Week {Number((data.data as any).week) + 1})
-          </h2>
+          <h2 className="text-lg font-semibold">Upcoming Matchups (Week {Number((data.data as any).week) + 1})</h2>
           <div className="space-y-4">
             {Object.entries((data.data as any).upcoming || {}).map(([leagueId, pairs]: any) => (
               <div key={leagueId} className="space-y-2">
                 <div className="flex items-center gap-2">
                   <Badge variant="outline">
                     {getConference(
-                      (data.data?.leagues || []).find(l => l.leagueId === leagueId)?.leagueName ||
-                        leagueId,
+                      (data.data?.leagues || []).find((l) => l.leagueId === leagueId)?.leagueName || leagueId,
                     )}
                   </Badge>
                 </div>
                 <div className="grid md:grid-cols-2 gap-2 text-sm">
-                  {(pairs as any[]).map(p => (
-                    <div
-                      key={`${leagueId}-${p.matchupId}`}
-                      className="flex items-center justify-start gap-2"
-                    >
+                  {(pairs as any[]).map((p) => (
+                    <div key={`${leagueId}-${p.matchupId}`} className="flex items-center justify-start gap-2">
                       <div className="truncate">{p.teamAName}</div>
                       <div className="text-muted-foreground">vs</div>
                       <div className="truncate">{p.teamBName}</div>

@@ -4,7 +4,7 @@ import type { TrackedPosition } from '@/shared/utils/stats';
 /**
  * Team information including name and league
  */
-export interface TeamInfo {
+interface TeamInfo {
   teamName: string;
   leagueName: string;
 }
@@ -12,7 +12,7 @@ export interface TeamInfo {
 /**
  * Weekly score data point
  */
-export interface TeamScore {
+interface TeamScore {
   week: number;
   value: number;
 }
@@ -77,56 +77,55 @@ export const calculateLeagueRankings = (
   weekNum: number | null,
   isSeasonView: boolean,
 ): LeagueRanking[] => {
-  const teams = allTeamEntries
-    .map(([key, t]) => {
-      const teamTotal = isSeasonView
-        ? t.teamScores
-            .filter((d: TeamScore) => d.value > 0)
-            .reduce((a: number, d: TeamScore) => a + d.value, 0)
-        : t.teamScores.find((d: TeamScore) => d.week === weekNum)?.value || 0;
+  const teams = allTeamEntries.flatMap(([key, t]) => {
+    const teamTotal = isSeasonView
+      ? t.teamScores.filter((d: TeamScore) => d.value > 0).reduce((a: number, d: TeamScore) => a + d.value, 0)
+      : t.teamScores.find((d: TeamScore) => d.week === weekNum)?.value || 0;
 
-      // Get positional data
-      const posScores: Record<TrackedPosition, number> = {
-        QB: 0,
-        RB: 0,
-        WR: 0,
-        TE: 0,
-        DEF: 0,
-      };
+    // Get positional data
+    const posScores: Record<TrackedPosition, number> = {
+      QB: 0,
+      RB: 0,
+      WR: 0,
+      TE: 0,
+      DEF: 0,
+    };
 
-      for (const position of ['QB', 'RB', 'WR', 'TE', 'DEF'] as TrackedPosition[]) {
-        const posData = positionsMap.get(position);
-        const posTeamsMap = new Map(posData?.teams || []);
-        const teamPosData = posTeamsMap.get(key);
+    for (const position of ['QB', 'RB', 'WR', 'TE', 'DEF'] as TrackedPosition[]) {
+      const posData = positionsMap.get(position);
+      const posTeamsMap = new Map(posData?.teams || []);
+      const teamPosData = posTeamsMap.get(key);
 
-        if (teamPosData) {
-          posScores[position] = isSeasonView
-            ? teamPosData.scores
-                .filter((d: any) => d.value > 0)
-                .reduce((a: number, d: any) => a + d.value, 0)
-            : teamPosData.scores.find((d: any) => d.week === weekNum)?.value || 0;
-        }
+      if (teamPosData) {
+        posScores[position] = isSeasonView
+          ? teamPosData.scores.filter((d: any) => d.value > 0).reduce((a: number, d: any) => a + d.value, 0)
+          : teamPosData.scores.find((d: any) => d.week === weekNum)?.value || 0;
       }
+    }
 
-      return {
+    // Only include teams with data
+    if (teamTotal <= 0) return [];
+
+    return [
+      {
         key,
         teamInfo: t.teamInfo,
         teamTotal,
         positions: posScores,
-      };
-    })
-    .filter(team => team.teamTotal > 0); // Only include teams with data
+      },
+    ];
+  });
 
   // Calculate ranks
-  const teamTotals = teams.map(t => t.teamTotal);
+  const teamTotals = teams.map((t) => t.teamTotal);
   const teamRanks = rank(teamTotals);
 
   const positionRanks: Record<TrackedPosition, number[]> = {
-    QB: rank(teams.map(t => t.positions.QB)),
-    RB: rank(teams.map(t => t.positions.RB)),
-    WR: rank(teams.map(t => t.positions.WR)),
-    TE: rank(teams.map(t => t.positions.TE)),
-    DEF: rank(teams.map(t => t.positions.DEF)),
+    QB: rank(teams.map((t) => t.positions.QB)),
+    RB: rank(teams.map((t) => t.positions.RB)),
+    WR: rank(teams.map((t) => t.positions.WR)),
+    TE: rank(teams.map((t) => t.positions.TE)),
+    DEF: rank(teams.map((t) => t.positions.DEF)),
   };
 
   return teams
@@ -170,35 +169,30 @@ export const calculatePositionRankings = (
   weekNum: number | null,
   isSeasonView: boolean,
 ): PositionRanking[] => {
-  const teams = allTeamEntries
-    .map(([key, t]) => {
-      const posData = positionsMap.get(position);
-      const posTeamsMap = new Map(posData?.teams || []);
-      const teamPosData = posTeamsMap.get(key);
+  const teams = allTeamEntries.flatMap(([key, t]) => {
+    const posData = positionsMap.get(position);
+    const posTeamsMap = new Map(posData?.teams || []);
+    const teamPosData = posTeamsMap.get(key);
 
-      if (!teamPosData) return null;
+    if (!teamPosData) return [];
 
-      const posScore = isSeasonView
-        ? teamPosData.scores
-            .filter((d: any) => d.value > 0)
-            .reduce((a: number, d: any) => a + d.value, 0)
-        : teamPosData.scores.find((d: any) => d.week === weekNum)?.value || 0;
+    const posScore = isSeasonView
+      ? teamPosData.scores.filter((d: any) => d.value > 0).reduce((a: number, d: any) => a + d.value, 0)
+      : teamPosData.scores.find((d: any) => d.week === weekNum)?.value || 0;
 
-      return {
+    if (posScore <= 0) return [];
+
+    return [
+      {
         key,
         teamInfo: t.teamInfo,
         posScore,
-      };
-    })
-    .filter(Boolean)
-    .filter(team => team!.posScore > 0) as Array<{
-    key: string;
-    teamInfo: TeamInfo;
-    posScore: number;
-  }>;
+      },
+    ];
+  });
 
   // Calculate ranks
-  const posScores = teams.map(t => t.posScore);
+  const posScores = teams.map((t) => t.posScore);
   const posRanks = rank(posScores);
 
   return teams
@@ -218,9 +212,7 @@ export const calculatePositionRankings = (
  * @example
  * const sparklineData = getSparklineData(teamData);
  */
-export const getSparklineData = (
-  teamData: TeamData | undefined,
-): Array<{ week: number; score: number }> => {
+export const getSparklineData = (teamData: TeamData | undefined): Array<{ week: number; score: number }> => {
   if (!teamData) return [];
 
   return teamData.teamScores

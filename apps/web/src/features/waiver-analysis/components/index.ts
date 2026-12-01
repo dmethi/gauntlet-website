@@ -8,4 +8,3 @@ export * from './WaiverAnalysisHub';
 export * from './CrossLeagueView';
 export * from './ManagerView';
 export * from './PlayerMovementView';
-export * from './WeeklyTrendsView';

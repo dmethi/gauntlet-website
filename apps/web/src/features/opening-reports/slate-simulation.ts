@@ -1,13 +1,18 @@
-export interface SlatePlayer {
+interface SlatePlayer {
   id: string;
   position: string;
   projection: number;
 }
 
-export interface SlateLineupModeling {
+interface SlateLineupModeling {
   openStarterSlots: number;
   unresolvedPlayerIds: string[];
   zeroProjectionPlayerIds: string[];
+}
+
+export interface PreparedSlatePlayers {
+  players: SlatePlayer[];
+  modeling: SlateLineupModeling;
 }
 
 export const prepareSlatePlayers = ({
@@ -18,11 +23,11 @@ export const prepareSlatePlayers = ({
   starterIds: string[];
   expectedStarters: number;
   lookup: (playerId: string) => { position: string | null; projection: number | null } | null;
-}): { players: SlatePlayer[]; modeling: SlateLineupModeling } => {
-  const selectedIds = starterIds.filter(playerId => playerId !== '0');
+}): PreparedSlatePlayers => {
+  const selectedIds = starterIds.filter((playerId) => playerId !== '0');
   const unresolvedPlayerIds: string[] = [];
   const zeroProjectionPlayerIds: string[] = [];
-  const players = selectedIds.flatMap(playerId => {
+  const players = selectedIds.flatMap((playerId) => {
     const source = lookup(playerId);
     if (!source?.position) {
       unresolvedPlayerIds.push(playerId);
@@ -125,11 +130,7 @@ const toMoneyline = (probability: number): string => {
     : `+${Math.round((100 * (1 - probability)) / probability)}`;
 };
 
-const rankedRace = (
-  counts: Map<string, number>,
-  labels: Map<string, string>,
-  iterations: number,
-): RaceCandidate[] =>
+const rankedRace = (counts: Map<string, number>, labels: Map<string, string>, iterations: number): RaceCandidate[] =>
   Array.from(counts.entries())
     .map(([id, wins]) => ({ id, label: labels.get(id) ?? id, probability: wins / iterations }))
     .sort((a, b) => b.probability - a.probability || a.label.localeCompare(b.label));
@@ -149,14 +150,14 @@ export const simulateOpeningSlate = ({
   if (!Number.isInteger(iterations) || iterations < 100) {
     throw new Error('Slate simulation requires at least 100 iterations');
   }
-  const leagueIds = new Set(teams.map(team => team.leagueId));
+  const leagueIds = new Set(teams.map((team) => team.leagueId));
   if (leagueIds.size !== 1) throw new Error('Simulate one league at a time');
-  if (new Set(teams.map(team => team.teamId)).size !== teams.length) {
+  if (new Set(teams.map((team) => team.teamId)).size !== teams.length) {
     throw new Error('Team IDs must be unique composite identifiers');
   }
 
   const matchupGroups = new Map<number, SlateTeam[]>();
-  teams.forEach(team => {
+  teams.forEach((team) => {
     const group = matchupGroups.get(team.matchupId) ?? [];
     group.push(team);
     matchupGroups.set(team.matchupId, group);
@@ -167,10 +168,10 @@ export const simulateOpeningSlate = ({
   }
 
   const random = createRandom(seed);
-  const teamScores = new Map(teams.map(team => [team.teamId, [] as number[]]));
-  const teamWins = new Map(teams.map(team => [team.teamId, 0]));
-  const highCounts = new Map(teams.map(team => [team.teamId, 0]));
-  const lowCounts = new Map(teams.map(team => [team.teamId, 0]));
+  const teamScores = new Map(teams.map((team) => [team.teamId, [] as number[]]));
+  const teamWins = new Map(teams.map((team) => [team.teamId, 0]));
+  const highCounts = new Map(teams.map((team) => [team.teamId, 0]));
+  const lowCounts = new Map(teams.map((team) => [team.teamId, 0]));
   const matchupLabels = new Map<string, string>();
   const closestCounts = new Map<string, number>();
   const blowoutCounts = new Map<string, number>();
@@ -187,7 +188,7 @@ export const simulateOpeningSlate = ({
   });
 
   for (let iteration = 0; iteration < iterations; iteration += 1) {
-    teams.forEach(team => {
+    teams.forEach((team) => {
       const score = team.players.reduce((sum, player) => {
         const outcomes = positionOutcomes.get(player.position);
         const multiplier = outcomes?.length ? outcomes[Math.floor(random() * outcomes.length)] : 1;
@@ -197,7 +198,7 @@ export const simulateOpeningSlate = ({
     });
   }
 
-  teams.forEach(team => {
+  teams.forEach((team) => {
     const scores = teamScores.get(team.teamId) ?? [];
     const projectionAnchor = team.players.reduce((sum, player) => sum + player.projection, 0);
     const rawMedian = quantile(
@@ -208,21 +209,17 @@ export const simulateOpeningSlate = ({
       projectionAnchor === 0
         ? scores.map(() => 0)
         : rawMedian > 0
-          ? scores.map(score => score * (projectionAnchor / rawMedian))
+          ? scores.map((score) => score * (projectionAnchor / rawMedian))
           : scores.map(() => projectionAnchor);
     teamScores.set(team.teamId, anchoredScores);
   });
 
   for (let iteration = 0; iteration < iterations; iteration += 1) {
-    const world = new Map(
-      teams.map(team => [team.teamId, teamScores.get(team.teamId)?.[iteration] ?? 0]),
-    );
+    const world = new Map(teams.map((team) => [team.teamId, teamScores.get(team.teamId)?.[iteration] ?? 0]));
 
-    const rankedTeams = [...teams].sort(
-      (a, b) => (world.get(b.teamId) ?? 0) - (world.get(a.teamId) ?? 0),
-    );
+    const rankedTeams = [...teams].sort((a, b) => (world.get(b.teamId) ?? 0) - (world.get(a.teamId) ?? 0));
     const highId = rankedTeams[0].teamId;
-    const lowId = rankedTeams[rankedTeams.length - 1].teamId;
+    const lowId = (rankedTeams.at(-1) ?? rankedTeams[0]).teamId;
     highCounts.set(highId, (highCounts.get(highId) ?? 0) + 1);
     lowCounts.set(lowId, (lowCounts.get(lowId) ?? 0) + 1);
 
@@ -247,8 +244,8 @@ export const simulateOpeningSlate = ({
     lowTotalCounts.set(lowTotal.key, (lowTotalCounts.get(lowTotal.key) ?? 0) + 1);
   }
 
-  const teamLabels = new Map(teams.map(team => [team.teamId, team.teamName]));
-  const simulatedTeams = teams.map(team => {
+  const teamLabels = new Map(teams.map((team) => [team.teamId, team.teamName]));
+  const simulatedTeams = teams.map((team) => {
     const scores = [...(teamScores.get(team.teamId) ?? [])].sort((a, b) => a - b);
     const projectionAnchor = team.players.reduce((sum, player) => sum + player.projection, 0);
     return {
@@ -262,10 +259,9 @@ export const simulateOpeningSlate = ({
   });
 
   const matchups = matchupPairs.map(([matchupId, pair]) => {
-    const teamAResult = simulatedTeams.find(team => team.teamId === pair[0].teamId);
-    const teamBResult = simulatedTeams.find(team => team.teamId === pair[1].teamId);
-    if (!teamAResult || !teamBResult)
-      throw new Error(`Missing simulation result for matchup ${matchupId}`);
+    const teamAResult = simulatedTeams.find((team) => team.teamId === pair[0].teamId);
+    const teamBResult = simulatedTeams.find((team) => team.teamId === pair[1].teamId);
+    if (!teamAResult || !teamBResult) throw new Error(`Missing simulation result for matchup ${matchupId}`);
     const teamAProbability = (teamWins.get(pair[0].teamId) ?? 0) / iterations;
     const teamBProbability = 1 - teamAProbability;
     return {
@@ -307,31 +303,27 @@ export const simulateOpeningSlate = ({
 
 export type OpeningSlateRaces = OpeningSlateSimulation['races'];
 
-export const combineLeagueSlateSimulations = (
-  simulations: OpeningSlateSimulation[],
-): OpeningSlateRaces => {
+const createCounts = (ids: string[]) => new Map(ids.map((id) => [id, 0]));
+
+export const combineLeagueSlateSimulations = (simulations: OpeningSlateSimulation[]): OpeningSlateRaces => {
   if (simulations.length === 0) throw new Error('At least one league simulation is required');
   const iterations = simulations[0].iterations;
-  if (simulations.some(simulation => simulation.iterations !== iterations)) {
+  if (simulations.some((simulation) => simulation.iterations !== iterations)) {
     throw new Error('League simulations must use the same iteration count');
   }
 
-  const teams = simulations.flatMap(simulation => simulation.teams);
-  const matchups = simulations.flatMap(simulation => simulation.matchups);
-  const teamLabels = new Map(teams.map(team => [team.teamId, team.teamName]));
+  const teams = simulations.flatMap((simulation) => simulation.teams);
+  const matchups = simulations.flatMap((simulation) => simulation.matchups);
+  const teamLabels = new Map(teams.map((team) => [team.teamId, team.teamName]));
   const matchupLabels = new Map(
-    matchups.map(matchup => [
-      matchup.matchupKey,
-      `${matchup.teamA.teamName} vs. ${matchup.teamB.teamName}`,
-    ]),
+    matchups.map((matchup) => [matchup.matchupKey, `${matchup.teamA.teamName} vs. ${matchup.teamB.teamName}`]),
   );
-  const createCounts = (ids: string[]) => new Map(ids.map(id => [id, 0]));
-  const highCounts = createCounts(teams.map(team => team.teamId));
-  const lowCounts = createCounts(teams.map(team => team.teamId));
-  const closestCounts = createCounts(matchups.map(matchup => matchup.matchupKey));
-  const blowoutCounts = createCounts(matchups.map(matchup => matchup.matchupKey));
-  const highTotalCounts = createCounts(matchups.map(matchup => matchup.matchupKey));
-  const lowTotalCounts = createCounts(matchups.map(matchup => matchup.matchupKey));
+  const highCounts = createCounts(teams.map((team) => team.teamId));
+  const lowCounts = createCounts(teams.map((team) => team.teamId));
+  const closestCounts = createCounts(matchups.map((matchup) => matchup.matchupKey));
+  const blowoutCounts = createCounts(matchups.map((matchup) => matchup.matchupKey));
+  const highTotalCounts = createCounts(matchups.map((matchup) => matchup.matchupKey));
+  const lowTotalCounts = createCounts(matchups.map((matchup) => matchup.matchupKey));
 
   const scoreAt = (teamId: string, iteration: number): number => {
     for (const simulation of simulations) {
@@ -342,14 +334,12 @@ export const combineLeagueSlateSimulations = (
   };
 
   for (let iteration = 0; iteration < iterations; iteration += 1) {
-    const rankedTeams = [...teams].sort(
-      (a, b) => scoreAt(b.teamId, iteration) - scoreAt(a.teamId, iteration),
-    );
+    const rankedTeams = [...teams].sort((a, b) => scoreAt(b.teamId, iteration) - scoreAt(a.teamId, iteration));
     highCounts.set(rankedTeams[0].teamId, (highCounts.get(rankedTeams[0].teamId) ?? 0) + 1);
-    const lowest = rankedTeams[rankedTeams.length - 1];
+    const lowest = rankedTeams.at(-1) ?? rankedTeams[0];
     lowCounts.set(lowest.teamId, (lowCounts.get(lowest.teamId) ?? 0) + 1);
 
-    const matchupWorlds = matchups.map(matchup => {
+    const matchupWorlds = matchups.map((matchup) => {
       const scoreA = scoreAt(matchup.teamA.teamId, iteration);
       const scoreB = scoreAt(matchup.teamB.teamId, iteration);
       return {

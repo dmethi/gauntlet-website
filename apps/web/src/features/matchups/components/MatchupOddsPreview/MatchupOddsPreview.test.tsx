@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { MatchupOddsPreview } from './MatchupOddsPreview';
-import * as useMatchupOddsModule from '../../hooks/useMatchupOdds';
+import { useMatchupOdds } from '../../hooks/useMatchupOdds';
 import type { MatchupOddsData } from '../../types';
 
 // Mock the hook
@@ -38,81 +38,49 @@ const mockOddsData: MatchupOddsData = {
 
 describe('MatchupOddsPreview', () => {
   it('renders loading state', () => {
-    vi.spyOn(useMatchupOddsModule, 'useMatchupOdds').mockReturnValue({
+    vi.mocked(useMatchupOdds).mockReturnValue({
       oddsData: null,
       loading: true,
       error: null,
     });
 
-    render(
-      <MatchupOddsPreview
-        leagueId="12345"
-        week={5}
-        matchupId={1}
-        teamAName="Chiefs"
-        teamBName="Bills"
-      />,
-    );
+    render(<MatchupOddsPreview leagueId="12345" week={5} matchupId={1} teamAName="Chiefs" teamBName="Bills" />);
 
     expect(screen.getByText('Loading odds...')).toBeInTheDocument();
   });
 
   it('renders error state when error occurs', () => {
-    vi.spyOn(useMatchupOddsModule, 'useMatchupOdds').mockReturnValue({
+    vi.mocked(useMatchupOdds).mockReturnValue({
       oddsData: null,
       loading: false,
       error: 'Failed to load odds',
     });
 
-    render(
-      <MatchupOddsPreview
-        leagueId="12345"
-        week={5}
-        matchupId={1}
-        teamAName="Chiefs"
-        teamBName="Bills"
-      />,
-    );
+    render(<MatchupOddsPreview leagueId="12345" week={5} matchupId={1} teamAName="Chiefs" teamBName="Bills" />);
 
     expect(screen.getByText('Odds unavailable')).toBeInTheDocument();
   });
 
   it('renders error state when no odds data', () => {
-    vi.spyOn(useMatchupOddsModule, 'useMatchupOdds').mockReturnValue({
+    vi.mocked(useMatchupOdds).mockReturnValue({
       oddsData: null,
       loading: false,
       error: null,
     });
 
-    render(
-      <MatchupOddsPreview
-        leagueId="12345"
-        week={5}
-        matchupId={1}
-        teamAName="Chiefs"
-        teamBName="Bills"
-      />,
-    );
+    render(<MatchupOddsPreview leagueId="12345" week={5} matchupId={1} teamAName="Chiefs" teamBName="Bills" />);
 
     expect(screen.getByText('Odds unavailable')).toBeInTheDocument();
   });
 
   it('renders odds data successfully', () => {
-    vi.spyOn(useMatchupOddsModule, 'useMatchupOdds').mockReturnValue({
+    vi.mocked(useMatchupOdds).mockReturnValue({
       oddsData: mockOddsData,
       loading: false,
       error: null,
     });
 
-    render(
-      <MatchupOddsPreview
-        leagueId="12345"
-        week={5}
-        matchupId={1}
-        teamAName="Chiefs"
-        teamBName="Bills"
-      />,
-    );
+    render(<MatchupOddsPreview leagueId="12345" week={5} matchupId={1} teamAName="Chiefs" teamBName="Bills" />);
 
     // Check header
     expect(screen.getByText('Live Odds')).toBeInTheDocument();
@@ -138,7 +106,7 @@ describe('MatchupOddsPreview', () => {
   });
 
   it('applies custom className', () => {
-    vi.spyOn(useMatchupOddsModule, 'useMatchupOdds').mockReturnValue({
+    vi.mocked(useMatchupOdds).mockReturnValue({
       oddsData: mockOddsData,
       loading: false,
       error: null,
@@ -159,21 +127,13 @@ describe('MatchupOddsPreview', () => {
   });
 
   it('passes correct props to useMatchupOdds hook', () => {
-    const mockUseMatchupOdds = vi.spyOn(useMatchupOddsModule, 'useMatchupOdds').mockReturnValue({
+    const mockUseMatchupOdds = vi.mocked(useMatchupOdds).mockReturnValue({
       oddsData: null,
       loading: true,
       error: null,
     });
 
-    render(
-      <MatchupOddsPreview
-        leagueId="abc123"
-        week={10}
-        matchupId={5}
-        teamAName="Chiefs"
-        teamBName="Bills"
-      />,
-    );
+    render(<MatchupOddsPreview leagueId="abc123" week={10} matchupId={5} teamAName="Chiefs" teamBName="Bills" />);
 
     expect(mockUseMatchupOdds).toHaveBeenCalledWith({
       leagueId: 'abc123',

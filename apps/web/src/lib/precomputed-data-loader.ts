@@ -5,11 +5,9 @@
  * Falls back to real-time computation if precomputed data is not available.
  */
 
-/* eslint-disable @typescript-eslint/no-explicit-any */
-
-import { DraftAnalytics } from '@/features/draft-analysis/utils';
-import { ManagerAnalytics } from './manager-analytics';
-import { MockDraft } from './draft-generator';
+import type { DraftAnalytics } from '@/features/draft-analysis/utils';
+import type { ManagerAnalytics } from './manager-analytics';
+import type { MockDraft } from './draft-generator';
 import { debugLog } from '@/lib/debug-log';
 
 // Cache for precomputed data
@@ -54,7 +52,7 @@ const loadPrecomputedData = async (): Promise<void> => {
   isLoaded = true;
 };
 
-export interface PrecomputedDataStatus {
+interface PrecomputedDataStatus {
   available: boolean;
   timestamp?: string;
   generationTime?: number;
@@ -92,7 +90,7 @@ export const getPrecomputedManagerAnalytics = async (): Promise<ManagerAnalytics
 /**
  * Get precomputed data status and metadata
  */
-export const getPrecomputedDataStatus = (): PrecomputedDataStatus => {
+const getPrecomputedDataStatus = (): PrecomputedDataStatus => {
   return {
     available: !!(precomputedDrafts && precomputedAnalytics && precomputedManagerAnalytics),
     timestamp: precomputedMetadata?.timestamp,
@@ -105,7 +103,7 @@ export const getPrecomputedDataStatus = (): PrecomputedDataStatus => {
 /**
  * Check if precomputed data is fresh (less than 1 hour old)
  */
-export const isPrecomputedDataFresh = (): boolean => {
+const isPrecomputedDataFresh = (): boolean => {
   if (!precomputedMetadata?.timestamp) return false;
 
   const generated = new Date(precomputedMetadata.timestamp);
@@ -118,7 +116,7 @@ export const isPrecomputedDataFresh = (): boolean => {
 /**
  * Get a summary of what data is available
  */
-export const getDataSummary = () => {
+const getDataSummary = () => {
   const status = getPrecomputedDataStatus();
 
   if (!status.available) {

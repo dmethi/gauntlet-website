@@ -7,15 +7,15 @@
 
 import { logger } from './logger.js';
 import { fetchWithRetry } from './retry.js';
-import type {
-  GauntletAPIOptions,
-  LeagueOddsResponse,
-  MatchupSimulationResponse,
-  Metrics,
-  NFLState,
-  SleeperRoster,
-  SleeperUser,
-} from '@gauntlet/types';
+import {
+  isLeagueOddsResponse,
+  isMatchupSimulationResponse,
+  reportsSuccess,
+  readNflStateWeek,
+  readRosterOwners,
+  readTeamNameUsers,
+} from './response-guards.js';
+import type { GauntletAPIOptions, LeagueOddsResponse, MatchupSimulationResponse, Metrics } from '@gauntlet/types';
 
 /**
  * Create a Gauntlet API client for interacting with web app API endpoints
@@ -33,19 +33,7 @@ import type {
  * const simulation = await client.fetchMatchupSimulation('1263744209295245312', week, 1);
  * ```
  */
-export const createGauntletAPIClient = (
-  options: GauntletAPIOptions = {},
-  metrics?: Metrics
-): {
-  getCurrentWeek: () => Promise<number>;
-  fetchLeagueOdds: (_week: number) => Promise<LeagueOddsResponse>;
-  fetchMatchupSimulation: (
-    _leagueId: string,
-    _week: number,
-    _matchupId: number
-  ) => Promise<MatchupSimulationResponse>;
-  getTeamNames: (_leagueId: string) => Promise<Map<number, string>>;
-} => {
+export const createGauntletAPIClient = (options: GauntletAPIOptions = {}, metrics?: Metrics) => {
   const baseUrl = options.baseUrl || 'https://gauntlet-website.vercel.app';
   const timeout = options.timeout || 30000;
 
@@ -71,7 +59,7 @@ export const createGauntletAPIClient = (
             initialDelayMs: 500,
             timeout,
           },
-          metrics
+          metrics,
         );
 
         const duration = Date.now() - start;
@@ -86,8 +74,8 @@ export const createGauntletAPIClient = (
           });
           return 4; // Default fallback
         }
-        const data: NFLState = await response.json();
-        return data?.week || 4;
+        const data: unknown = await response.json();
+        return readNflStateWeek(data) || 4;
       } catch (error) {
         const duration = Date.now() - start;
         metrics?.recordDuration('api.sleeper.current_week', duration);
@@ -131,7 +119,7 @@ export const createGauntletAPIClient = (
             maxRetries: 3,
             timeout,
           },
-          metrics
+          metrics,
         );
 
         const duration = Date.now() - start;
@@ -142,14 +130,17 @@ export const createGauntletAPIClient = (
           throw new Error(`League odds API failed: ${response.status} ${response.statusText}`);
         }
 
-        const data = await response.json();
+        const data: unknown = await response.json();
+        if (!isLeagueOddsResponse(data)) {
+          throw new Error('League odds API returned an unexpected response shape');
+        }
         return data;
       } catch (error) {
         const duration = Date.now() - start;
         metrics?.recordDuration('api.gauntlet.league_odds', duration);
         metrics?.increment('api.gauntlet.league_odds.error');
         if (error instanceof Error) {
-          throw new Error(`Failed to fetch league odds for week ${week}: ${error.message}`);
+          throw new Error(`Failed to fetch league odds for week ${week}: ${error.message}`, { cause: error });
         }
         throw error;
       }
@@ -175,7 +166,7 @@ export const createGauntletAPIClient = (
     fetchMatchupSimulation: async (
       leagueId: string,
       week: number,
-      matchupId: number
+      matchupId: number,
     ): Promise<MatchupSimulationResponse> => {
       const start = Date.now();
       const url = `${baseUrl}/api/matchups/${leagueId}/${week}/${matchupId}/simulate`;
@@ -187,7 +178,7 @@ export const createGauntletAPIClient = (
             maxRetries: 3,
             timeout,
           },
-          metrics
+          metrics,
         );
 
         const duration = Date.now() - start;
@@ -195,16 +186,19 @@ export const createGauntletAPIClient = (
 
         if (!response.ok) {
           metrics?.increment('api.gauntlet.matchup_simulation.error');
-          throw new Error(
-            `Matchup simulation API failed: ${response.status} ${response.statusText}`
-          );
+          throw new Error(`Matchup simulation API failed: ${response.status} ${response.statusText}`);
         }
 
-        const data: MatchupSimulationResponse = await response.json();
+        const data: unknown = await response.json();
 
-        if (!data.success) {
+        if (!reportsSuccess(data)) {
           metrics?.increment('api.gauntlet.matchup_simulation.error');
           throw new Error('Matchup simulation returned unsuccessful response');
+        }
+
+        if (!isMatchupSimulationResponse(data)) {
+          metrics?.increment('api.gauntlet.matchup_simulation.error');
+          throw new Error('Matchup simulation API returned an unexpected response shape');
         }
 
         return data;
@@ -214,7 +208,8 @@ export const createGauntletAPIClient = (
         metrics?.increment('api.gauntlet.matchup_simulation.error');
         if (error instanceof Error) {
           throw new Error(
-            `Failed to fetch matchup simulation for league ${leagueId}, week ${week}, matchup ${matchupId}: ${error.message}`
+            `Failed to fetch matchup simulation for league ${leagueId}, week ${week}, matchup ${matchupId}: ${error.message}`,
+            { cause: error },
           );
         }
         throw error;
@@ -237,16 +232,8 @@ export const createGauntletAPIClient = (
       const start = Date.now();
       try {
         const [usersResponse, rostersResponse] = await Promise.all([
-          fetchWithRetry(
-            `https://api.sleeper.app/v1/league/${leagueId}/users`,
-            { maxRetries: 2, timeout },
-            metrics
-          ),
-          fetchWithRetry(
-            `https://api.sleeper.app/v1/league/${leagueId}/rosters`,
-            { maxRetries: 2, timeout },
-            metrics
-          ),
+          fetchWithRetry(`https://api.sleeper.app/v1/league/${leagueId}/users`, { maxRetries: 2, timeout }, metrics),
+          fetchWithRetry(`https://api.sleeper.app/v1/league/${leagueId}/rosters`, { maxRetries: 2, timeout }, metrics),
         ]);
 
         const duration = Date.now() - start;
@@ -255,20 +242,19 @@ export const createGauntletAPIClient = (
         if (!usersResponse.ok || !rostersResponse.ok) {
           metrics?.increment('api.sleeper.team_names.error');
           throw new Error(
-            `Failed to fetch team data: users ${usersResponse.status}, rosters ${rostersResponse.status}`
+            `Failed to fetch team data: users ${usersResponse.status}, rosters ${rostersResponse.status}`,
           );
         }
 
-        const users: SleeperUser[] = await usersResponse.json();
-        const rosters: SleeperRoster[] = await rostersResponse.json();
+        const users = readTeamNameUsers(await usersResponse.json());
+        const rosters = readRosterOwners(await rostersResponse.json());
 
         const teamNames = new Map<number, string>();
 
         for (const roster of rosters) {
-          const owner = users.find(u => u.user_id === roster.owner_id);
-          const teamName =
-            owner?.metadata?.team_name || owner?.display_name || `Team ${roster.roster_id}`;
-          teamNames.set(roster.roster_id, teamName);
+          const owner = users.find((u) => u.userId === roster.ownerId);
+          const teamName = owner?.teamName || owner?.displayName || `Team ${roster.rosterId}`;
+          teamNames.set(roster.rosterId, teamName);
         }
 
         return teamNames;

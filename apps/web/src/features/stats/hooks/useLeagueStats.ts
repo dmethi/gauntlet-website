@@ -6,13 +6,7 @@
 
 import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import type {
-  LeagueData,
-  Matchup,
-  Roster,
-  RosterWeekAggregate,
-  TeamStats,
-} from '@/shared/types/api';
+import type { LeagueData, Matchup, Roster, RosterWeekAggregate, TeamStats } from '@/shared/types/api';
 import { useSeasonAggregates } from './useSeasonAggregates';
 
 /**
@@ -77,7 +71,7 @@ export const useLeagueStats = (leagueId?: string): LeagueStatsResult => {
 
     // Create a map of roster aggregates for easier lookup
     const rosterAggregates = new Map<number, RosterWeekAggregate[]>();
-    seasonal.data.rosterWeekAggregates.forEach(agg => {
+    seasonal.data.rosterWeekAggregates.forEach((agg) => {
       if (!rosterAggregates.has(agg.rosterId)) {
         rosterAggregates.set(agg.rosterId, []);
       }
@@ -88,17 +82,12 @@ export const useLeagueStats = (leagueId?: string): LeagueStatsResult => {
       const aggregates = rosterAggregates.get(Number(roster.id)) || [];
 
       // Calculate total points from matchups
-      const totalPoints = (roster.matchups || []).reduce(
-        (sum: number, matchup: Matchup) => sum + matchup.points,
-        0,
-      );
+      const totalPoints = (roster.matchups || []).reduce((sum: number, matchup: Matchup) => sum + matchup.points, 0);
 
       // Use authoritative record data from RosterWeekAggregate
       // Filter to regular season weeks
       const playoffStart = Number(league?.playoff_week_start ?? 15);
-      const regularSeasonAggregates = (aggregates || []).filter(
-        agg => agg.week >= 1 && agg.week < playoffStart,
-      );
+      const regularSeasonAggregates = (aggregates || []).filter((agg) => agg.week >= 1 && agg.week < playoffStart);
 
       const wins = (regularSeasonAggregates || []).reduce(
         (count: number, agg: RosterWeekAggregate) => count + (agg.won ? 1 : 0),
@@ -138,7 +127,7 @@ export const useLeagueStats = (leagueId?: string): LeagueStatsResult => {
     });
 
     return teams
-      .map(team => {
+      .map((team) => {
         // Calculate win percentage for ranking
         const totalGames = team.wins + team.losses;
         const winPercentage = totalGames > 0 ? team.wins / totalGames : 0;
@@ -158,7 +147,7 @@ export const useLeagueStats = (leagueId?: string): LeagueStatsResult => {
         ...team,
         canonicalRank: index + 1, // Stable rank based on record + points tiebreaker
       }))
-      .sort((a, b) => b.totalPoints - a.totalPoints) as TeamStats[]; // Default sort by points for display
+      .sort((a, b) => b.totalPoints - a.totalPoints); // Default sort by points for display
   }, [league, seasonal]);
 
   const weeklyAverages = useMemo(() => {
@@ -174,7 +163,7 @@ export const useLeagueStats = (leagueId?: string): LeagueStatsResult => {
         week: weekNumber,
         averagePoints,
       };
-    }).filter(w => w.averagePoints > 0);
+    }).filter((w) => w.averagePoints > 0);
   }, [league]);
 
   return {

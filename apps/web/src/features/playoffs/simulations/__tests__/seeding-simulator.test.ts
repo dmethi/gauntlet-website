@@ -31,12 +31,12 @@ const applyOutcome = (
   matchups: Week14Matchup[],
   outcome: Map<number, 'team1' | 'team2'>,
 ): TeamStanding[] => {
-  const updated = standings.map(t => ({ ...t }));
+  const updated = standings.map((t) => ({ ...t }));
 
-  matchups.forEach(matchup => {
+  matchups.forEach((matchup) => {
     const winner = outcome.get(matchup.matchupId);
-    const team1 = updated.find(t => t.rosterId === matchup.team1RosterId);
-    const team2 = updated.find(t => t.rosterId === matchup.team2RosterId);
+    const team1 = updated.find((t) => t.rosterId === matchup.team1RosterId);
+    const team2 = updated.find((t) => t.rosterId === matchup.team2RosterId);
 
     if (!team1 || !team2) return;
 
@@ -68,7 +68,7 @@ const calculateSeeds = (standings: TeamStanding[]): Map<number, number> => {
   // Division winners get seeds 1-3
   const divisionWinners: TeamStanding[] = [];
   for (const div of [1, 2, 3]) {
-    const divTeams = sorted.filter(t => t.division === div);
+    const divTeams = sorted.filter((t) => t.division === div);
     if (divTeams.length > 0) {
       divisionWinners.push(divTeams[0]);
     }
@@ -84,16 +84,14 @@ const calculateSeeds = (standings: TeamStanding[]): Map<number, number> => {
   });
 
   // Wild cards get seeds 4-6
-  const wildCards = sorted
-    .filter(t => !divisionWinners.some(dw => dw.rosterId === t.rosterId))
-    .slice(0, 3);
+  const wildCards = sorted.filter((t) => !divisionWinners.some((dw) => dw.rosterId === t.rosterId)).slice(0, 3);
 
   wildCards.forEach((team, idx) => {
     seeds.set(team.rosterId, idx + 4);
   });
 
   // Remaining get 7-12
-  const remaining = sorted.filter(t => !seeds.has(t.rosterId));
+  const remaining = sorted.filter((t) => !seeds.has(t.rosterId));
   remaining.forEach((team, idx) => {
     seeds.set(team.rosterId, idx + 7);
   });
@@ -264,6 +262,51 @@ const createMockMatchups = (): Week14Matchup[] => [
   },
 ];
 
+// Re-implement calculateExactMarginNeeded for testing
+const calculateExactMarginNeeded = (
+  teamACurrentPoints: number,
+  teamBCurrentPoints: number,
+  teamAMustWin: boolean,
+  teamBMustWin: boolean,
+): { margin: number; achievable: boolean; description: string } | null => {
+  const currentDiff = teamACurrentPoints - teamBCurrentPoints;
+  const marginNeeded = Math.ceil(-currentDiff + 0.1);
+
+  const minAScore = teamAMustWin ? 51 : POINTS_CONSTRAINTS.MIN_SCORE;
+  const maxAScore = POINTS_CONSTRAINTS.MAX_SCORE;
+  const minBScore = teamBMustWin ? 51 : POINTS_CONSTRAINTS.MIN_SCORE;
+  const maxBScore = POINTS_CONSTRAINTS.MAX_SCORE;
+
+  const maxPossibleMargin = maxAScore - minBScore;
+  const minPossibleMargin = minAScore - maxBScore;
+
+  if (marginNeeded > maxPossibleMargin) {
+    return null;
+  }
+
+  if (marginNeeded <= minPossibleMargin) {
+    return {
+      margin: 0,
+      achievable: true,
+      description: 'Tiebreaker guaranteed (already ahead enough)',
+    };
+  }
+
+  if (marginNeeded <= 0) {
+    return {
+      margin: marginNeeded,
+      achievable: true,
+      description: `Can be outscored by up to ${Math.abs(marginNeeded)} pts`,
+    };
+  }
+
+  return {
+    margin: marginNeeded,
+    achievable: true,
+    description: `Must outscore by ${marginNeeded}+ pts`,
+  };
+};
+
 describe('Seeding Simulator', () => {
   describe('generateAllOutcomes', () => {
     it('should generate 2^n outcomes for n matchups', () => {
@@ -276,7 +319,7 @@ describe('Seeding Simulator', () => {
       const matchups = createMockMatchups();
       const outcomes = generateAllOutcomes(matchups);
       const unique = new Set(
-        outcomes.map(o =>
+        outcomes.map((o) =>
           Array.from(o.entries())
             .sort((a, b) => a[0] - b[0])
             .map(([k, v]) => `${k}:${v}`)
@@ -294,7 +337,7 @@ describe('Seeding Simulator', () => {
 
       // Division leaders should be seeds 1-3
       const seedsFor1to3 = [seeds.get(1), seeds.get(2), seeds.get(3)];
-      const divisionWinnerSeeds = seedsFor1to3.filter(s => s !== undefined && s <= 3);
+      const divisionWinnerSeeds = seedsFor1to3.filter((s) => s !== undefined && s <= 3);
       expect(divisionWinnerSeeds.length).toBeGreaterThan(0);
     });
 
@@ -318,11 +361,11 @@ describe('Seeding Simulator', () => {
 
       // Outcome where MACH 18 wins
       const winOutcome = new Map<number, 'team1' | 'team2'>();
-      matchups.forEach(m => winOutcome.set(m.matchupId, 'team1'));
+      matchups.forEach((m) => winOutcome.set(m.matchupId, 'team1'));
 
       // Outcome where MACH 18 loses
       const loseOutcome = new Map<number, 'team1' | 'team2'>();
-      matchups.forEach(m => loseOutcome.set(m.matchupId, 'team1'));
+      matchups.forEach((m) => loseOutcome.set(m.matchupId, 'team1'));
       loseOutcome.set(3, 'team2'); // MACH 18 loses to The zoo
 
       const winStandings = applyOutcome(standings, matchups, winOutcome);
@@ -346,7 +389,7 @@ describe('Seeding Simulator', () => {
       const targetRosterId = 3; // MACH 18
 
       const achievableSeeds = new Set<number>();
-      outcomes.forEach(outcome => {
+      outcomes.forEach((outcome) => {
         const finalStandings = applyOutcome(standings, matchups, outcome);
         const seeds = calculateSeeds(finalStandings);
         achievableSeeds.add(seeds.get(targetRosterId)!);
@@ -369,7 +412,7 @@ describe('Seeding Simulator', () => {
 
       // Group outcomes by resulting seed
       const seedOutcomes = new Map<number, Map<number, 'team1' | 'team2'>[]>();
-      outcomes.forEach(outcome => {
+      outcomes.forEach((outcome) => {
         const finalStandings = applyOutcome(standings, matchups, outcome);
         const seeds = calculateSeeds(finalStandings);
         const seed = seeds.get(targetRosterId)!;
@@ -381,74 +424,29 @@ describe('Seeding Simulator', () => {
       });
 
       // For each seed that isn't 100%, there should be specific conditions
-      seedOutcomes.forEach((outcomeList, seed) => {
-        if (outcomeList.length < 64) {
-          // Not 100%
-          // Pick one outcome and verify target team's result is included
-          const sampleOutcome = outcomeList[0];
-          const targetMatchup = matchups.find(
-            m => m.team1RosterId === targetRosterId || m.team2RosterId === targetRosterId,
-          );
+      const partialSeeds = [...seedOutcomes].filter(([, outcomeList]) => outcomeList.length < 64);
+      expect(partialSeeds.length).toBeGreaterThan(0);
+      partialSeeds.forEach(([seed, outcomeList]) => {
+        // Not 100%
+        // Pick one outcome and verify target team's result is included
+        const sampleOutcome = outcomeList[0];
+        const targetMatchup = matchups.find(
+          (m) => m.team1RosterId === targetRosterId || m.team2RosterId === targetRosterId,
+        );
 
-          expect(targetMatchup).toBeDefined();
-          expect(sampleOutcome.get(targetMatchup!.matchupId)).toBeDefined();
+        expect(targetMatchup).toBeDefined();
+        expect(sampleOutcome.get(targetMatchup!.matchupId)).toBeDefined();
 
-          console.log(
-            `Seed #${seed} (${outcomeList.length}/64): Own game result = ${
-              sampleOutcome.get(targetMatchup!.matchupId) === 'team1' ? 'WIN' : 'LOSE'
-            }`,
-          );
-        }
+        console.log(
+          `Seed #${seed} (${outcomeList.length}/64): Own game result = ${
+            sampleOutcome.get(targetMatchup!.matchupId) === 'team1' ? 'WIN' : 'LOSE'
+          }`,
+        );
       });
     });
   });
 
   describe('deterministic path logic', () => {
-    // Re-implement calculateExactMarginNeeded for testing
-    const calculateExactMarginNeeded = (
-      teamACurrentPoints: number,
-      teamBCurrentPoints: number,
-      teamAMustWin: boolean,
-      teamBMustWin: boolean,
-    ): { margin: number; achievable: boolean; description: string } | null => {
-      const currentDiff = teamACurrentPoints - teamBCurrentPoints;
-      const marginNeeded = Math.ceil(-currentDiff + 0.1);
-
-      const minAScore = teamAMustWin ? 51 : POINTS_CONSTRAINTS.MIN_SCORE;
-      const maxAScore = POINTS_CONSTRAINTS.MAX_SCORE;
-      const minBScore = teamBMustWin ? 51 : POINTS_CONSTRAINTS.MIN_SCORE;
-      const maxBScore = POINTS_CONSTRAINTS.MAX_SCORE;
-
-      const maxPossibleMargin = maxAScore - minBScore;
-      const minPossibleMargin = minAScore - maxBScore;
-
-      if (marginNeeded > maxPossibleMargin) {
-        return null;
-      }
-
-      if (marginNeeded <= minPossibleMargin) {
-        return {
-          margin: 0,
-          achievable: true,
-          description: 'Tiebreaker guaranteed (already ahead enough)',
-        };
-      }
-
-      if (marginNeeded <= 0) {
-        return {
-          margin: marginNeeded,
-          achievable: true,
-          description: `Can be outscored by up to ${Math.abs(marginNeeded)} pts`,
-        };
-      }
-
-      return {
-        margin: marginNeeded,
-        achievable: true,
-        description: `Must outscore by ${marginNeeded}+ pts`,
-      };
-    };
-
     it('should calculate correct margin when team A is behind', () => {
       // Team A has 1000 pts, Team B has 1050 pts
       // A needs to outscore B by 51+ pts to win tiebreaker
@@ -494,17 +492,13 @@ describe('Seeding Simulator', () => {
 
   describe('path formatting', () => {
     it('should format win condition correctly', () => {
-      const conditions: PathCondition[] = [
-        { type: 'win', teamName: 'MACH 18', rosterId: 3, opponentName: 'The Zoo' },
-      ];
+      const conditions: PathCondition[] = [{ type: 'win', teamName: 'MACH 18', rosterId: 3, opponentName: 'The Zoo' }];
       const result = formatPathConditions(conditions);
       expect(result).toBe('WIN vs The Zoo');
     });
 
     it('should format lose condition correctly', () => {
-      const conditions: PathCondition[] = [
-        { type: 'lose', teamName: 'MACH 18', rosterId: 3, opponentName: 'The Zoo' },
-      ];
+      const conditions: PathCondition[] = [{ type: 'lose', teamName: 'MACH 18', rosterId: 3, opponentName: 'The Zoo' }];
       const result = formatPathConditions(conditions);
       expect(result).toBe('LOSE vs The Zoo');
     });
@@ -585,7 +579,7 @@ describe('Seeding Simulator', () => {
 
       // Group outcomes by resulting seed
       const seedOutcomes = new Map<number, number>();
-      outcomes.forEach(outcome => {
+      outcomes.forEach((outcome) => {
         const finalStandings = applyOutcome(standings, matchups, outcome);
         const seeds = calculateSeeds(finalStandings);
         const seed = seeds.get(targetRosterId)!;
@@ -595,20 +589,19 @@ describe('Seeding Simulator', () => {
 
       // Total paths should equal 64
       let total = 0;
-      seedOutcomes.forEach(count => {
+      seedOutcomes.forEach((count) => {
         total += count;
       });
       expect(total).toBe(64);
     });
 
     it('should group outcomes correctly by win/loss', () => {
-      const standings = createMockStandings();
       const matchups = createMockMatchups();
       const outcomes = generateAllOutcomes(matchups);
       const targetRosterId = 3;
 
       const targetMatchup = matchups.find(
-        m => m.team1RosterId === targetRosterId || m.team2RosterId === targetRosterId,
+        (m) => m.team1RosterId === targetRosterId || m.team2RosterId === targetRosterId,
       )!;
       const targetIsTeam1 = targetMatchup.team1RosterId === targetRosterId;
 
@@ -616,7 +609,7 @@ describe('Seeding Simulator', () => {
       let winOutcomes = 0;
       let loseOutcomes = 0;
 
-      outcomes.forEach(outcome => {
+      outcomes.forEach((outcome) => {
         const winner = outcome.get(targetMatchup.matchupId);
         if ((targetIsTeam1 && winner === 'team1') || (!targetIsTeam1 && winner === 'team2')) {
           winOutcomes++;
@@ -637,7 +630,7 @@ describe('Seeding Simulator', () => {
 
       // Create a base outcome where everyone wins team1
       const baseOutcome = new Map<number, 'team1' | 'team2'>();
-      matchups.forEach(m => baseOutcome.set(m.matchupId, 'team1'));
+      matchups.forEach((m) => baseOutcome.set(m.matchupId, 'team1'));
 
       // Calculate base seed
       const baseStandings = applyOutcome(standings, matchups, baseOutcome);
@@ -647,7 +640,7 @@ describe('Seeding Simulator', () => {
       // Flip target team's matchup result
       const flippedOutcome = new Map(baseOutcome);
       const targetMatchup = matchups.find(
-        m => m.team1RosterId === targetRosterId || m.team2RosterId === targetRosterId,
+        (m) => m.team1RosterId === targetRosterId || m.team2RosterId === targetRosterId,
       )!;
       flippedOutcome.set(targetMatchup.matchupId, 'team2');
 
@@ -686,21 +679,17 @@ describe('Seeding Simulator', () => {
       // Verify: for each seed, every associated outcome should produce that seed
       let validationErrors = 0;
       pathsBySeed.forEach((outcomeIds, expectedSeed) => {
-        outcomeIds.forEach(outcomeId => {
+        outcomeIds.forEach((outcomeId) => {
           const actualSeed = outcomeToSeed.get(outcomeId)!;
           if (actualSeed !== expectedSeed) {
             validationErrors++;
-            console.error(
-              `VALIDATION ERROR: Outcome ${outcomeId} expected seed ${expectedSeed} but got ${actualSeed}`,
-            );
+            console.error(`VALIDATION ERROR: Outcome ${outcomeId} expected seed ${expectedSeed} but got ${actualSeed}`);
           }
         });
       });
 
       expect(validationErrors).toBe(0);
-      console.log(
-        `Validated ${outcomes.length} outcomes across ${pathsBySeed.size} possible seeds`,
-      );
+      console.log(`Validated ${outcomes.length} outcomes across ${pathsBySeed.size} possible seeds`);
     });
 
     it('should verify path conditions match the outcome they represent', () => {
@@ -710,15 +699,14 @@ describe('Seeding Simulator', () => {
       const targetRosterId = 3;
 
       const targetMatchup = matchups.find(
-        m => m.team1RosterId === targetRosterId || m.team2RosterId === targetRosterId,
+        (m) => m.team1RosterId === targetRosterId || m.team2RosterId === targetRosterId,
       )!;
       const targetIsTeam1 = targetMatchup.team1RosterId === targetRosterId;
 
       // For each outcome, verify win/loss matches the expected result
       outcomes.forEach((outcome, outcomeId) => {
         const winner = outcome.get(targetMatchup.matchupId);
-        const targetWins =
-          (targetIsTeam1 && winner === 'team1') || (!targetIsTeam1 && winner === 'team2');
+        const targetWins = (targetIsTeam1 && winner === 'team1') || (!targetIsTeam1 && winner === 'team2');
 
         // The path should have a win condition if targetWins is true
         // and a lose condition if targetWins is false
@@ -728,9 +716,7 @@ describe('Seeding Simulator', () => {
 
         // Log a sample for verification
         if (outcomeId === 0 || outcomeId === 32) {
-          console.log(
-            `Outcome ${outcomeId}: Target ${targetWins ? 'WINS' : 'LOSES'} -> Seed #${seed}`,
-          );
+          console.log(`Outcome ${outcomeId}: Target ${targetWins ? 'WINS' : 'LOSES'} -> Seed #${seed}`);
         }
       });
 

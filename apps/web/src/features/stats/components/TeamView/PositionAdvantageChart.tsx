@@ -11,12 +11,8 @@ export const PositionAdvantageChart = memo(({ data }: PositionAdvantageChartProp
   if (!data) {
     return (
       <section>
-        <h3 className="text-lg font-semibold text-primary">
-          Positional Advantages vs League Median
-        </h3>
-        <p className="text-sm text-muted-foreground">
-          No positional advantage data available for this team.
-        </p>
+        <h3 className="text-lg font-semibold text-primary">Positional Advantages vs League Median</h3>
+        <p className="text-sm text-muted-foreground">No positional advantage data available for this team.</p>
       </section>
     );
   }
@@ -26,9 +22,7 @@ export const PositionAdvantageChart = memo(({ data }: PositionAdvantageChartProp
   return (
     <section>
       <div className="mb-3">
-        <h3 className="text-lg font-semibold text-primary">
-          Positional Advantages vs League Median
-        </h3>
+        <h3 className="text-lg font-semibold text-primary">Positional Advantages vs League Median</h3>
         <p className="text-sm text-muted-foreground">
           Positive values indicate the team is outperforming league medians at that position.
         </p>
@@ -106,9 +100,7 @@ export const PositionAdvantageChart = memo(({ data }: PositionAdvantageChartProp
                     {info.weeklyAverage.toFixed(1)}
                   </td>
                   <td className="px-4 py-3 text-right font-mono">{info.leagueMedian.toFixed(1)}</td>
-                  <td
-                    className={`px-4 py-3 text-right font-mono font-bold ${deltaTextClass(info.advantage)}`}
-                  >
+                  <td className={`px-4 py-3 text-right font-mono font-bold ${deltaTextClass(info.advantage)}`}>
                     {info.advantage > 0 ? '+' : ''}
                     {info.advantage.toFixed(1)}
                   </td>
@@ -125,15 +117,11 @@ export const PositionAdvantageChart = memo(({ data }: PositionAdvantageChartProp
               <td className="px-4 py-3">Total Advantage</td>
               <td className="px-4 py-3" />
               <td className="px-4 py-3" />
-              <td
-                className={`px-4 py-3 text-right font-mono ${deltaTextClass(data.totalAdvantage)}`}
-              >
+              <td className={`px-4 py-3 text-right font-mono ${deltaTextClass(data.totalAdvantage)}`}>
                 {data.totalAdvantage > 0 ? '+' : ''}
                 {data.totalAdvantage.toFixed(1)}
               </td>
-              <td
-                className={`px-4 py-3 text-right font-mono ${deltaTextClass(data.averageAdvantage)}`}
-              >
+              <td className={`px-4 py-3 text-right font-mono ${deltaTextClass(data.averageAdvantage)}`}>
                 Avg {data.averageAdvantage > 0 ? '+' : ''}
                 {data.averageAdvantage.toFixed(1)}
               </td>

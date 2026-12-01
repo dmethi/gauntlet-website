@@ -22,8 +22,8 @@ export const BracketLegend = memo(() => {
       <div className="space-y-2">
         <h4 className="font-semibold text-foreground">Reading Scores</h4>
         <p>
-          Scores are displayed when available. Pending matchups show <strong>TBD</strong>; missing
-          data displays <strong>--</strong>.
+          Scores are displayed when available. Pending matchups show <strong>TBD</strong>; missing data displays{' '}
+          <strong>--</strong>.
         </p>
       </div>
     </div>

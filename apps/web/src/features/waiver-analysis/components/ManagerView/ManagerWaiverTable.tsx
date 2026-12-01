@@ -7,31 +7,11 @@
 'use client';
 
 import React, { memo, useMemo, useState } from 'react';
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
-import {
-  ArrowUpDown,
-  ChevronDown,
-  ChevronRight,
-  Search,
-  TrendingDown,
-  TrendingUp,
-} from 'lucide-react';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { ArrowUpDown, ChevronDown, ChevronRight, Search, TrendingDown, TrendingUp } from 'lucide-react';
 import { deltaTextClass, leagueBadgeClass, tieredBadgeClass } from '@/lib/stat-colors';
 import {
   DataList,
@@ -61,7 +41,7 @@ type SortField =
   | 'netExcessSpend'
   | 'waiverSuccessRate';
 
-export const ManagerWaiverTable = memo<ManagerWaiverTableProps>(props => {
+export const ManagerWaiverTable = memo<ManagerWaiverTableProps>((props) => {
   const { managers, allTransactions } = props;
   const [searchTerm, setSearchTerm] = useState('');
   const [leagueFilter, setLeagueFilter] = useState<string>('all');
@@ -71,7 +51,7 @@ export const ManagerWaiverTable = memo<ManagerWaiverTableProps>(props => {
 
   // Get unique leagues for filter
   const leagues = useMemo(() => {
-    const leagueSet = new Set(managers.map(m => m.leagueName));
+    const leagueSet = new Set(managers.map((m) => m.leagueName));
     return Array.from(leagueSet).sort();
   }, [managers]);
 
@@ -81,13 +61,13 @@ export const ManagerWaiverTable = memo<ManagerWaiverTableProps>(props => {
 
     // League filter
     if (leagueFilter !== 'all') {
-      filtered = filtered.filter(m => m.leagueName === leagueFilter);
+      filtered = filtered.filter((m) => m.leagueName === leagueFilter);
     }
 
     // Search filter
     if (searchTerm) {
       filtered = filtered.filter(
-        m =>
+        (m) =>
           m.teamName.toLowerCase().includes(searchTerm.toLowerCase()) ||
           m.managerName.toLowerCase().includes(searchTerm.toLowerCase()),
       );
@@ -102,9 +82,7 @@ export const ManagerWaiverTable = memo<ManagerWaiverTableProps>(props => {
         case 'teamName':
           aVal = a.teamName;
           bVal = b.teamName;
-          return sortAsc
-            ? String(aVal).localeCompare(String(bVal))
-            : String(bVal).localeCompare(String(aVal));
+          return sortAsc ? String(aVal).localeCompare(String(bVal)) : String(bVal).localeCompare(String(aVal));
         case 'totalSpent':
           aVal = a.totalFAABSpent;
           bVal = b.totalFAABSpent;
@@ -154,11 +132,7 @@ export const ManagerWaiverTable = memo<ManagerWaiverTableProps>(props => {
 
   const getSortIcon = (field: SortField) => {
     if (sortField !== field) return <ArrowUpDown className="inline h-3 w-3 opacity-30 ml-1" />;
-    return sortAsc ? (
-      <TrendingUp className="inline h-3 w-3 ml-1" />
-    ) : (
-      <TrendingDown className="inline h-3 w-3 ml-1" />
-    );
+    return sortAsc ? <TrendingUp className="inline h-3 w-3 ml-1" /> : <TrendingDown className="inline h-3 w-3 ml-1" />;
   };
 
   const toggleRow = (key: string) => {
@@ -175,10 +149,7 @@ export const ManagerWaiverTable = memo<ManagerWaiverTableProps>(props => {
   const getManagerTransactions = (manager: ManagerWaiverStats): WaiverTransaction[] => {
     return allTransactions
       .filter(
-        txn =>
-          txn.rosterId === manager.rosterId &&
-          txn.leagueId === manager.leagueId &&
-          txn.isWinningBid, // Only show successful acquisitions
+        (txn) => txn.rosterId === manager.rosterId && txn.leagueId === manager.leagueId && txn.isWinningBid, // Only show successful acquisitions
       )
       .sort((a, b) => b.faabBid - a.faabBid); // Sort by cost descending
   };
@@ -202,7 +173,7 @@ export const ManagerWaiverTable = memo<ManagerWaiverTableProps>(props => {
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="all">All Leagues</SelectItem>
-              {leagues.map(league => (
+              {leagues.map((league) => (
                 <SelectItem key={league} value={league}>
                   {league}
                 </SelectItem>
@@ -215,7 +186,7 @@ export const ManagerWaiverTable = memo<ManagerWaiverTableProps>(props => {
             <Input
               placeholder="Search manager or team..."
               value={searchTerm}
-              onChange={e => setSearchTerm(e.target.value)}
+              onChange={(e) => setSearchTerm(e.target.value)}
               aria-label="Search waiver managers"
               className="h-11 pl-9"
             />
@@ -223,7 +194,7 @@ export const ManagerWaiverTable = memo<ManagerWaiverTableProps>(props => {
         </div>
 
         <div className="grid grid-cols-[1fr_44px] gap-2 pt-3 sm:hidden">
-          <Select value={sortField} onValueChange={value => setSortField(value as SortField)}>
+          <Select value={sortField} onValueChange={(value) => setSortField(value as SortField)}>
             <SelectTrigger className="h-11" aria-label="Sort manager waiver performance">
               <SelectValue />
             </SelectTrigger>
@@ -239,7 +210,7 @@ export const ManagerWaiverTable = memo<ManagerWaiverTableProps>(props => {
           </Select>
           <button
             type="button"
-            onClick={() => setSortAsc(current => !current)}
+            onClick={() => setSortAsc((current) => !current)}
             aria-label={sortAsc ? 'Sort descending' : 'Sort ascending'}
             className="inline-flex h-11 w-11 items-center justify-center rounded-md border border-input hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
@@ -255,7 +226,7 @@ export const ManagerWaiverTable = memo<ManagerWaiverTableProps>(props => {
               No managers match your filters
             </DataListItem>
           ) : (
-            filteredManagers.map(manager => {
+            filteredManagers.map((manager) => {
               const rowKey = `${manager.leagueId}-${manager.rosterId}`;
               const transactions = getManagerTransactions(manager);
 
@@ -269,9 +240,7 @@ export const ManagerWaiverTable = memo<ManagerWaiverTableProps>(props => {
                       </DataListDescription>
                     </div>
                     <div className="shrink-0 text-right">
-                      <div className="font-mono text-base font-semibold">
-                        ${manager.totalFAABSpent}
-                      </div>
+                      <div className="font-mono text-base font-semibold">${manager.totalFAABSpent}</div>
                       <div className="text-xs text-muted-foreground">spent</div>
                     </div>
                   </DataListHeader>
@@ -288,9 +257,7 @@ export const ManagerWaiverTable = memo<ManagerWaiverTableProps>(props => {
                       </DataListMetric>
                       <DataListMetric className="text-right">
                         <DataListMetricLabel className="text-xs">Budget used</DataListMetricLabel>
-                        <DataListMetricValue>
-                          {manager.percentSpent.toFixed(0)}%
-                        </DataListMetricValue>
+                        <DataListMetricValue>{manager.percentSpent.toFixed(0)}%</DataListMetricValue>
                       </DataListMetric>
                       <DataListMetric>
                         <DataListMetricLabel className="text-xs">Transactions</DataListMetricLabel>
@@ -300,15 +267,12 @@ export const ManagerWaiverTable = memo<ManagerWaiverTableProps>(props => {
                       </DataListMetric>
                       <DataListMetric className="text-right">
                         <DataListMetricLabel className="text-xs">Success rate</DataListMetricLabel>
-                        <DataListMetricValue>
-                          {(manager.waiverSuccessRate * 100).toFixed(0)}%
-                        </DataListMetricValue>
+                        <DataListMetricValue>{(manager.waiverSuccessRate * 100).toFixed(0)}%</DataListMetricValue>
                       </DataListMetric>
                       <DataListMetric className="col-span-2">
                         <DataListMetricLabel className="text-xs">Net excess</DataListMetricLabel>
                         <DataListMetricValue>
-                          {manager.netExcessSpend > 0 ? '+' : ''}$
-                          {manager.netExcessSpend.toFixed(0)}
+                          {manager.netExcessSpend > 0 ? '+' : ''}${manager.netExcessSpend.toFixed(0)}
                         </DataListMetricValue>
                       </DataListMetric>
                     </DataListMetrics>
@@ -316,9 +280,7 @@ export const ManagerWaiverTable = memo<ManagerWaiverTableProps>(props => {
                     <div className="mt-3 border-t border-border/70 pt-3">
                       <div className="text-sm font-semibold">Transactions by cost</div>
                       {transactions.length === 0 ? (
-                        <div className="mt-2 text-sm text-muted-foreground">
-                          No transactions recorded
-                        </div>
+                        <div className="mt-2 text-sm text-muted-foreground">No transactions recorded</div>
                       ) : (
                         <div className="mt-2 divide-y divide-border/70">
                           {transactions.map((txn, index) => (
@@ -359,10 +321,7 @@ export const ManagerWaiverTable = memo<ManagerWaiverTableProps>(props => {
             <TableHeader>
               <TableRow>
                 <TableHead className="w-8"></TableHead>
-                <TableHead
-                  className="cursor-pointer hover:bg-muted/50"
-                  onClick={() => handleSort('teamName')}
-                >
+                <TableHead className="cursor-pointer hover:bg-muted/50" onClick={() => handleSort('teamName')}>
                   Manager {getSortIcon('teamName')}
                 </TableHead>
                 <TableHead className="text-center">League</TableHead>
@@ -412,7 +371,7 @@ export const ManagerWaiverTable = memo<ManagerWaiverTableProps>(props => {
                   </TableCell>
                 </TableRow>
               ) : (
-                filteredManagers.map(manager => {
+                filteredManagers.map((manager) => {
                   const rowKey = `${manager.leagueId}-${manager.rosterId}`;
                   const isExpanded = expandedRows.has(rowKey);
                   const transactions = getManagerTransactions(manager);
@@ -433,11 +392,7 @@ export const ManagerWaiverTable = memo<ManagerWaiverTableProps>(props => {
                             }
                             className="inline-flex h-11 w-11 items-center justify-center text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                           >
-                            {isExpanded ? (
-                              <ChevronDown className="h-4 w-4" />
-                            ) : (
-                              <ChevronRight className="h-4 w-4" />
-                            )}
+                            {isExpanded ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
                           </button>
                         </TableCell>
 
@@ -445,9 +400,7 @@ export const ManagerWaiverTable = memo<ManagerWaiverTableProps>(props => {
                         <TableCell onClick={() => toggleRow(rowKey)}>
                           <div>
                             <div className="font-medium">{manager.teamName}</div>
-                            <div className="text-xs text-muted-foreground">
-                              {manager.managerName}
-                            </div>
+                            <div className="text-xs text-muted-foreground">{manager.managerName}</div>
                           </div>
                         </TableCell>
 
@@ -463,18 +416,12 @@ export const ManagerWaiverTable = memo<ManagerWaiverTableProps>(props => {
                         </TableCell>
 
                         {/* Total Spent */}
-                        <TableCell
-                          className="text-right font-mono"
-                          onClick={() => toggleRow(rowKey)}
-                        >
+                        <TableCell className="text-right font-mono" onClick={() => toggleRow(rowKey)}>
                           <span className="font-semibold">${manager.totalFAABSpent}</span>
                         </TableCell>
 
                         {/* Remaining */}
-                        <TableCell
-                          className="text-right font-mono"
-                          onClick={() => toggleRow(rowKey)}
-                        >
+                        <TableCell className="text-right font-mono" onClick={() => toggleRow(rowKey)}>
                           ${manager.remainingFAAB}
                         </TableCell>
 
@@ -493,23 +440,17 @@ export const ManagerWaiverTable = memo<ManagerWaiverTableProps>(props => {
                         {/* Total Transactions */}
                         <TableCell className="text-center" onClick={() => toggleRow(rowKey)}>
                           <span className="font-medium">{manager.totalTransactions}</span>
-                          <span className="text-xs text-muted-foreground ml-1">
-                            ({manager.totalWaivers}W)
-                          </span>
+                          <span className="text-xs text-muted-foreground ml-1">({manager.totalWaivers}W)</span>
                         </TableCell>
 
                         {/* Net Excess Spend */}
                         <TableCell className="text-right" onClick={() => toggleRow(rowKey)}>
                           {manager.netExcessSpend > 5 ? (
-                            <span
-                              className={`font-mono font-semibold ${deltaTextClass(-manager.netExcessSpend)}`}
-                            >
+                            <span className={`font-mono font-semibold ${deltaTextClass(-manager.netExcessSpend)}`}>
                               +${manager.netExcessSpend.toFixed(0)}
                             </span>
                           ) : manager.netExcessSpend < -5 ? (
-                            <span
-                              className={`font-mono font-semibold ${deltaTextClass(-manager.netExcessSpend)}`}
-                            >
+                            <span className={`font-mono font-semibold ${deltaTextClass(-manager.netExcessSpend)}`}>
                               ${manager.netExcessSpend.toFixed(0)}
                             </span>
                           ) : (
@@ -521,9 +462,7 @@ export const ManagerWaiverTable = memo<ManagerWaiverTableProps>(props => {
 
                         {/* Success Rate */}
                         <TableCell className="text-center" onClick={() => toggleRow(rowKey)}>
-                          <span className="text-sm">
-                            {(manager.waiverSuccessRate * 100).toFixed(0)}%
-                          </span>
+                          <span className="text-sm">{(manager.waiverSuccessRate * 100).toFixed(0)}%</span>
                           <span className="text-xs text-muted-foreground ml-1">
                             ({manager.totalWaivers}/{manager.totalWaivers + manager.failedWaivers})
                           </span>
@@ -535,13 +474,9 @@ export const ManagerWaiverTable = memo<ManagerWaiverTableProps>(props => {
                         <TableRow>
                           <TableCell colSpan={9} className="bg-muted/20 p-0">
                             <div className="p-4">
-                              <div className="font-semibold mb-3 text-sm">
-                                Transactions (ordered by cost):
-                              </div>
+                              <div className="font-semibold mb-3 text-sm">Transactions (ordered by cost):</div>
                               {transactions.length === 0 ? (
-                                <div className="text-sm text-muted-foreground italic">
-                                  No transactions recorded
-                                </div>
+                                <div className="text-sm text-muted-foreground italic">No transactions recorded</div>
                               ) : (
                                 <div className="space-y-2">
                                   {transactions.map((txn, idx) => (
@@ -550,16 +485,10 @@ export const ManagerWaiverTable = memo<ManagerWaiverTableProps>(props => {
                                       className="flex items-center justify-between border-b pb-2 last:border-0"
                                     >
                                       <div className="flex items-center gap-3">
-                                        <span className="text-xs text-muted-foreground w-6">
-                                          #{idx + 1}
-                                        </span>
+                                        <span className="text-xs text-muted-foreground w-6">#{idx + 1}</span>
                                         <span className="font-medium">{txn.playerName}</span>
-                                        <span className="text-xs text-muted-foreground">
-                                          ({txn.position})
-                                        </span>
-                                        <span className="text-xs text-muted-foreground">
-                                          Week {txn.week}
-                                        </span>
+                                        <span className="text-xs text-muted-foreground">({txn.position})</span>
+                                        <span className="text-xs text-muted-foreground">Week {txn.week}</span>
                                       </div>
                                       <div className="flex items-center gap-4">
                                         <div className="text-right">
@@ -572,12 +501,9 @@ export const ManagerWaiverTable = memo<ManagerWaiverTableProps>(props => {
                                           </div>
                                         </div>
                                         <div className="text-right w-20">
-                                          {txn.excessSpend !== undefined &&
-                                          txn.transactionType === 'waiver' ? (
+                                          {txn.excessSpend !== undefined && txn.transactionType === 'waiver' ? (
                                             <div>
-                                              <div className="text-xs text-muted-foreground mb-0.5">
-                                                Excess
-                                              </div>
+                                              <div className="text-xs text-muted-foreground mb-0.5">Excess</div>
                                               {txn.excessSpend > 5 ? (
                                                 <span
                                                   className={`font-mono text-sm font-semibold ${deltaTextClass(-txn.excessSpend)}`}

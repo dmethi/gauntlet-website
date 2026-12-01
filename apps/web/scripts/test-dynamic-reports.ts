@@ -14,6 +14,7 @@ import {
   getAvailableReports,
   getStaticReportParams,
 } from '../src/lib/reports/recap/utils/report-loader';
+import { runScript } from '../src/scripts/run-script';
 
 const testDynamicReports = async () => {
   console.log('🧪 Testing Dynamic Report Pages\n');
@@ -26,7 +27,7 @@ const testDynamicReports = async () => {
 
     if (reports.length > 0) {
       console.log('\nAvailable reports:');
-      reports.forEach(r => {
+      reports.forEach((r) => {
         console.log(`  - ${r.title} (${r.status})`);
         console.log(`    URL: ${r.href}`);
         console.log(`    Generated: ${new Date(r.date).toLocaleString()}`);
@@ -47,7 +48,7 @@ const testDynamicReports = async () => {
 
     if (params.length > 0) {
       console.log('\nStatic params:');
-      params.forEach(p => {
+      params.forEach((p) => {
         console.log(`  - { season: "${p.season}", week: "${p.week}" }`);
       });
     }
@@ -64,10 +65,7 @@ const testDynamicReports = async () => {
       const firstReport = reports[0];
       console.log(`Attempting to load: ${firstReport.season}/week-${firstReport.week}`);
 
-      const report = await loadRecapReport(
-        firstReport.season.toString(),
-        firstReport.week.toString(),
-      );
+      const report = await loadRecapReport(firstReport.season.toString(), firstReport.week.toString());
 
       if (report) {
         console.log('✅ Report loaded successfully');
@@ -85,15 +83,13 @@ const testDynamicReports = async () => {
         console.log(`  Hall of Shame: ${report.sections.hallOfShame ? '✅' : '❌'}`);
         console.log(`  Power Rankings: ${report.sections.powerRankings ? '✅' : '❌'}`);
         console.log(`  Standings: ${report.sections.standings ? '✅' : '❌'}`);
-        console.log(
-          `  Matchup Narratives: ${report.sections.matchupNarratives?.length || 0} matchups`,
-        );
+        console.log(`  Matchup Narratives: ${report.sections.matchupNarratives?.length || 0} matchups`);
         console.log(`  Upcoming: ${report.sections.upcoming ? '✅' : '❌'}`);
         console.log(`  Closing: ${report.sections.closing ? '✅' : '❌'}`);
 
         if (report.metadata.errors && report.metadata.errors.length > 0) {
           console.log('\n⚠️  Errors:');
-          report.metadata.errors.forEach(error => console.log(`  - ${error}`));
+          report.metadata.errors.forEach((error) => console.log(`  - ${error}`));
         }
       } else {
         console.error('❌ Report returned null');
@@ -126,4 +122,8 @@ const testDynamicReports = async () => {
   console.log('4. Check: http://localhost:3000/competition/reports (reports feed)');
 };
 
-testDynamicReports().catch(console.error);
+runScript(testDynamicReports, {
+  onError: (error: unknown) => {
+    console.error(error);
+  },
+});

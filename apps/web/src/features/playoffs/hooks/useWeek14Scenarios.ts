@@ -11,7 +11,7 @@ import type { LockedOutcome, ScenarioBuilderState, Week14Matchup } from '../type
 /**
  * Hook for managing scenario builder state
  */
-export const useWeek14Scenarios = (matchups: readonly Week14Matchup[]) => {
+export const useWeek14Scenarios = (_matchups: readonly Week14Matchup[]) => {
   const [lockedOutcomes, setLockedOutcomes] = useState<Record<number, LockedOutcome>>({});
   const [isSimulating, setIsSimulating] = useState(false);
 
@@ -19,7 +19,7 @@ export const useWeek14Scenarios = (matchups: readonly Week14Matchup[]) => {
    * Lock a matchup outcome to a specific winner
    */
   const lockOutcome = useCallback((matchupId: number, winner: 'team1' | 'team2' | null) => {
-    setLockedOutcomes(prev => ({
+    setLockedOutcomes((prev) => ({
       ...prev,
       [matchupId]: { matchupId, winner },
     }));
@@ -29,7 +29,7 @@ export const useWeek14Scenarios = (matchups: readonly Week14Matchup[]) => {
    * Toggle a matchup outcome (cycles through team1 -> team2 -> null)
    */
   const toggleOutcome = useCallback((matchupId: number) => {
-    setLockedOutcomes(prev => {
+    setLockedOutcomes((prev) => {
       const current = prev[matchupId]?.winner;
       let nextWinner: 'team1' | 'team2' | null;
 
@@ -69,14 +69,14 @@ export const useWeek14Scenarios = (matchups: readonly Week14Matchup[]) => {
    * Check if any outcomes are locked
    */
   const hasLockedOutcomes = useMemo(() => {
-    return Object.values(lockedOutcomes).some(outcome => outcome.winner !== null);
+    return Object.values(lockedOutcomes).some((outcome) => outcome.winner !== null);
   }, [lockedOutcomes]);
 
   /**
    * Get count of locked outcomes
    */
   const lockedCount = useMemo(() => {
-    return Object.values(lockedOutcomes).filter(outcome => outcome.winner !== null).length;
+    return Object.values(lockedOutcomes).filter((outcome) => outcome.winner !== null).length;
   }, [lockedOutcomes]);
 
   /**
@@ -88,7 +88,7 @@ export const useWeek14Scenarios = (matchups: readonly Week14Matchup[]) => {
 
     Object.entries(lockedOutcomes).forEach(([matchupId, outcome]) => {
       if (outcome.winner !== null) {
-        locked[parseInt(matchupId)] = outcome.winner;
+        locked[Number.parseInt(matchupId)] = outcome.winner;
         hasAny = true;
       }
     });
@@ -143,25 +143,4 @@ export const useWeek14Scenarios = (matchups: readonly Week14Matchup[]) => {
     getSimulationLockedOutcomes,
     getMatchupDisplay,
   };
-};
-
-/**
- * Get label for locked outcome
- */
-export const getOutcomeLabel = (
-  matchup: Week14Matchup,
-  locked: 'team1' | 'team2' | null,
-): string => {
-  if (locked === null) return 'Simulate';
-  if (locked === 'team1') return `${matchup.team1Name} wins`;
-  return `${matchup.team2Name} wins`;
-};
-
-/**
- * Get button variant for outcome selector
- */
-export const getOutcomeButtonVariant = (
-  isSelected: boolean,
-): 'default' | 'outline' | 'secondary' => {
-  return isSelected ? 'default' : 'outline';
 };

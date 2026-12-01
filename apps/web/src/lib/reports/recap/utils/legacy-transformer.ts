@@ -21,10 +21,8 @@ interface LegacyReport {
       teamBName: string;
       pointsA: number;
       pointsB: number;
-      [key: string]: unknown;
     }>;
   }>;
-  [key: string]: unknown;
 }
 
 /**
@@ -36,8 +34,8 @@ export const transformLegacyReport = (legacy: LegacyReport): WeeklyRecapReport =
   const now = new Date().toISOString();
 
   // Extract all matchups
-  const allMatchups = leagues.flatMap(league =>
-    league.matchups.map(m => ({
+  const allMatchups = leagues.flatMap((league) =>
+    league.matchups.map((m) => ({
       league: league.leagueName,
       leagueId: league.leagueId,
       matchup: m,
@@ -45,56 +43,54 @@ export const transformLegacyReport = (legacy: LegacyReport): WeeklyRecapReport =
   );
 
   // Calculate basic stats
-  const allScores = allMatchups.flatMap(m => [m.matchup.pointsA, m.matchup.pointsB]);
+  const allScores = allMatchups.flatMap((m) => [m.matchup.pointsA, m.matchup.pointsB]);
   const totalPoints = allScores.reduce((sum, score) => sum + score, 0);
   const averageScore = allScores.length > 0 ? totalPoints / allScores.length : 0;
   const highestScore = allScores.length > 0 ? Math.max(...allScores) : 0;
   const lowestScore = allScores.length > 0 ? Math.min(...allScores) : 0;
 
   // Build matchup narratives from raw data
-  const matchupNarratives: MatchupNarrativeSection[] = allMatchups.map(
-    ({ league, leagueId, matchup }) => {
-      const team1Score = matchup.pointsA;
-      const team2Score = matchup.pointsB;
-      const winner = team1Score > team2Score ? 'team1' : 'team2';
-      const margin = Math.abs(team1Score - team2Score);
+  const matchupNarratives: MatchupNarrativeSection[] = allMatchups.map(({ league, leagueId, matchup }) => {
+    const team1Score = matchup.pointsA;
+    const team2Score = matchup.pointsB;
+    const winner = team1Score > team2Score ? 'team1' : 'team2';
+    const margin = Math.abs(team1Score - team2Score);
 
-      return {
-        matchupId: `${league.toLowerCase()}-${week}-${matchup.matchupId}`,
-        narrative: `${matchup.teamAName} faced off against ${matchup.teamBName}, with ${winner === 'team1' ? matchup.teamAName : matchup.teamBName} winning ${Math.max(team1Score, team2Score).toFixed(1)} - ${Math.min(team1Score, team2Score).toFixed(1)}. This legacy report has limited narrative details.`,
-        boxScore: {
-          team1: {
-            teamName: matchup.teamAName,
-            rosterId: 0,
-            leagueId,
-            score: team1Score,
-            record: '0-0', // Legacy reports don't have record data
-            topPerformers: [],
-          },
-          team2: {
-            teamName: matchup.teamBName,
-            rosterId: 0,
-            leagueId,
-            score: team2Score,
-            record: '0-0', // Legacy reports don't have record data
-            topPerformers: [],
-          },
-          finalScore: {
-            team1: team1Score,
-            team2: team2Score,
-          },
-          winner,
-          margin,
+    return {
+      matchupId: `${league.toLowerCase()}-${week}-${matchup.matchupId}`,
+      narrative: `${matchup.teamAName} faced off against ${matchup.teamBName}, with ${winner === 'team1' ? matchup.teamAName : matchup.teamBName} winning ${Math.max(team1Score, team2Score).toFixed(1)} - ${Math.min(team1Score, team2Score).toFixed(1)}. This legacy report has limited narrative details.`,
+      boxScore: {
+        team1: {
+          teamName: matchup.teamAName,
+          rosterId: 0,
+          leagueId,
+          score: team1Score,
+          record: '0-0', // Legacy reports don't have record data
+          topPerformers: [],
         },
-        generatedAt: now,
-      };
-    },
-  );
+        team2: {
+          teamName: matchup.teamBName,
+          rosterId: 0,
+          leagueId,
+          score: team2Score,
+          record: '0-0', // Legacy reports don't have record data
+          topPerformers: [],
+        },
+        finalScore: {
+          team1: team1Score,
+          team2: team2Score,
+        },
+        winner,
+        margin,
+      },
+      generatedAt: now,
+    };
+  });
 
   // Create transformed report
   const report: WeeklyRecapReport = {
     metadata: {
-      season: parseInt(season, 10),
+      season: Number.parseInt(season, 10),
       week,
       generatedAt: lastUpdated,
       generationTime: 0,
@@ -200,13 +196,13 @@ export const transformLegacyReport = (legacy: LegacyReport): WeeklyRecapReport =
  */
 export const isLegacyReport = (data: unknown): data is LegacyReport => {
   if (!data || typeof data !== 'object') return false;
-  const report = data as Record<string, unknown>;
+  const report = new Map(Object.entries(data));
   // Legacy reports have 'leagues' array and no 'metadata' or 'sections'
   return (
-    typeof report.season === 'string' &&
-    typeof report.week === 'number' &&
-    Array.isArray(report.leagues) &&
-    !report.metadata &&
-    !report.sections
+    typeof report.get('season') === 'string' &&
+    typeof report.get('week') === 'number' &&
+    Array.isArray(report.get('leagues')) &&
+    !report.get('metadata') &&
+    !report.get('sections')
   );
 };

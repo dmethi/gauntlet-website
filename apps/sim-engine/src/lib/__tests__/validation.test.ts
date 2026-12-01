@@ -10,6 +10,15 @@ import {
 } from '../validation';
 import type { LineupPlayer } from '@gauntlet/types';
 
+// Method-shorthand parameters are bivariant, so these wrappers let tests feed
+// deliberately wrong runtime types to validators without type assertions.
+interface UntypedValidator {
+  check(value: unknown): void;
+}
+const untypedGameProgress: UntypedValidator = { check: validateGameProgress };
+const untypedLineupPlayers: UntypedValidator = { check: validateLineupPlayers };
+const untypedProjection: UntypedValidator = { check: validateProjection };
+
 describe('validateLineupPlayer', () => {
   it('should pass for valid player', () => {
     const player: LineupPlayer = {
@@ -25,7 +34,7 @@ describe('validateLineupPlayer', () => {
   it('should fail for invalid position', () => {
     const player: LineupPlayer = {
       id: '4866',
-      position: 'INVALID' as any,
+      position: 'INVALID',
       projection: 24.5,
     };
 
@@ -60,7 +69,7 @@ describe('validateLineupPlayer', () => {
 
   it('should fail for missing id', () => {
     const player: LineupPlayer = {
-      id: '' as any,
+      id: '',
       position: 'QB',
       projection: 24.5,
     };
@@ -137,7 +146,7 @@ describe('validateGameProgress', () => {
   });
 
   it('should fail for non-number', () => {
-    expect(() => validateGameProgress('0.5' as any)).toThrow(ValidationError);
+    expect(() => untypedGameProgress.check('0.5')).toThrow(ValidationError);
   });
 });
 
@@ -152,7 +161,7 @@ describe('validateLineupPlayers', () => {
   });
 
   it('should fail for non-array', () => {
-    expect(() => validateLineupPlayers({} as any)).toThrow(ValidationError);
+    expect(() => untypedLineupPlayers.check({})).toThrow(ValidationError);
   });
 
   it('should fail for empty array', () => {
@@ -173,7 +182,7 @@ describe('validateLineupPlayers', () => {
   it('should fail for invalid players in array', () => {
     const invalidPlayers: LineupPlayer[] = [
       { id: '1', position: 'QB', projection: 24 },
-      { id: '2', position: 'INVALID' as any, projection: 15 },
+      { id: '2', position: 'INVALID', projection: 15 },
     ];
 
     expect(() => validateLineupPlayers(invalidPlayers)).toThrow(ValidationError);
@@ -197,7 +206,7 @@ describe('validateProjection', () => {
   });
 
   it('should fail for non-number', () => {
-    expect(() => validateProjection('24' as any)).toThrow(ValidationError);
+    expect(() => untypedProjection.check('24')).toThrow(ValidationError);
   });
 
   it('should warn for high projection', () => {
@@ -206,13 +215,8 @@ describe('validateProjection', () => {
   });
 
   it('should include player ID in error message when provided', () => {
-    try {
-      validateProjection(-10, '4866');
-      expect.fail('Should have thrown');
-    } catch (error) {
-      expect(error).toBeInstanceOf(ValidationError);
-      expect((error as ValidationError).message).toContain('Player 4866');
-    }
+    expect(() => validateProjection(-10, '4866')).toThrow(ValidationError);
+    expect(() => validateProjection(-10, '4866')).toThrow('Player 4866');
   });
 });
 

@@ -1,4 +1,3 @@
-import { Prisma } from '@prisma/client';
 import type { GauntletProfile } from '@gauntlet/types';
 import { webDb } from '@/lib/db';
 
@@ -22,10 +21,10 @@ export interface ProfileRepository {
 }
 
 export const profileRepository: ProfileRepository = {
-  findByClerkUserId: clerkUserId => webDb.profile.findUnique({ where: { clerkUserId } }),
-  findBySleeperUserId: sleeperUserId => webDb.profile.findUnique({ where: { sleeperUserId } }),
+  findByClerkUserId: (clerkUserId) => webDb.profile.findUnique({ where: { clerkUserId } }),
+  findBySleeperUserId: (sleeperUserId) => webDb.profile.findUnique({ where: { sleeperUserId } }),
   list: () => webDb.profile.findMany({ orderBy: { fullName: 'asc' } }),
-  upsert: profile =>
+  upsert: (profile) =>
     webDb.profile.upsert({
       where: { clerkUserId: profile.clerkUserId },
       create: profile,
@@ -33,5 +32,11 @@ export const profileRepository: ProfileRepository = {
     }),
 };
 
+// Prisma's unique-constraint violation: a PrismaClientKnownRequestError with code P2002.
 export const isProfileIdentityConflict = (error: unknown): boolean =>
-  error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002';
+  typeof error === 'object' &&
+  error !== null &&
+  'name' in error &&
+  error.name === 'PrismaClientKnownRequestError' &&
+  'code' in error &&
+  error.code === 'P2002';

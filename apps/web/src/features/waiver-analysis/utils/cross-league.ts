@@ -13,7 +13,6 @@
 
 import type {
   CrossLeaguePlayerComparison,
-  LeagueWaiverTrends,
   PositionalSpendComparison,
   WaiverTransaction,
   WeeklySpendComparison,
@@ -37,14 +36,14 @@ export const buildCrossLeaguePlayerComparisons = (
   const afcPlayerMap = new Map<string, WaiverTransaction[]>();
   const nfcPlayerMap = new Map<string, WaiverTransaction[]>();
 
-  afcWaivers.forEach(txn => {
+  afcWaivers.forEach((txn) => {
     if (!afcPlayerMap.has(txn.playerId)) {
       afcPlayerMap.set(txn.playerId, []);
     }
     afcPlayerMap.get(txn.playerId)!.push(txn);
   });
 
-  nfcWaivers.forEach(txn => {
+  nfcWaivers.forEach((txn) => {
     if (!nfcPlayerMap.has(txn.playerId)) {
       nfcPlayerMap.set(txn.playerId, []);
     }
@@ -56,7 +55,7 @@ export const buildCrossLeaguePlayerComparisons = (
 
   const comparisons: CrossLeaguePlayerComparison[] = [];
 
-  allPlayerIds.forEach(playerId => {
+  allPlayerIds.forEach((playerId) => {
     const afcTxns = afcPlayerMap.get(playerId);
     const nfcTxns = nfcPlayerMap.get(playerId);
 
@@ -70,11 +69,11 @@ export const buildCrossLeaguePlayerComparisons = (
           acquisitions: afcTxns.length,
           totalSpent: afcTxns.reduce((sum, t) => sum + t.faabBid, 0),
           avgCost: afcTxns.reduce((sum, t) => sum + t.faabBid, 0) / afcTxns.length,
-          highestBid: Math.max(...afcTxns.map(t => t.faabBid)),
-          lowestBid: Math.min(...afcTxns.map(t => t.faabBid)),
-          totalAttempts: afcTransactions.filter(t => t.playerId === playerId).length,
-          managers: [...new Set(afcTxns.map(t => t.teamName))],
-          weeklyPrices: afcTxns.map(t => ({ week: t.week, cost: t.faabBid })),
+          highestBid: Math.max(...afcTxns.map((t) => t.faabBid)),
+          lowestBid: Math.min(...afcTxns.map((t) => t.faabBid)),
+          totalAttempts: afcTransactions.filter((t) => t.playerId === playerId).length,
+          managers: [...new Set(afcTxns.map((t) => t.teamName))],
+          weeklyPrices: afcTxns.map((t) => ({ week: t.week, cost: t.faabBid })),
         }
       : null;
 
@@ -84,11 +83,11 @@ export const buildCrossLeaguePlayerComparisons = (
           acquisitions: nfcTxns.length,
           totalSpent: nfcTxns.reduce((sum, t) => sum + t.faabBid, 0),
           avgCost: nfcTxns.reduce((sum, t) => sum + t.faabBid, 0) / nfcTxns.length,
-          highestBid: Math.max(...nfcTxns.map(t => t.faabBid)),
-          lowestBid: Math.min(...nfcTxns.map(t => t.faabBid)),
-          totalAttempts: nfcTransactions.filter(t => t.playerId === playerId).length,
-          managers: [...new Set(nfcTxns.map(t => t.teamName))],
-          weeklyPrices: nfcTxns.map(t => ({ week: t.week, cost: t.faabBid })),
+          highestBid: Math.max(...nfcTxns.map((t) => t.faabBid)),
+          lowestBid: Math.min(...nfcTxns.map((t) => t.faabBid)),
+          totalAttempts: nfcTransactions.filter((t) => t.playerId === playerId).length,
+          managers: [...new Set(nfcTxns.map((t) => t.teamName))],
+          weeklyPrices: nfcTxns.map((t) => ({ week: t.week, cost: t.faabBid })),
         }
       : null;
 
@@ -149,7 +148,7 @@ export const buildPositionalSpendComparison = (
 
   const comparisons: PositionalSpendComparison[] = [];
 
-  allPositions.forEach(position => {
+  allPositions.forEach((position) => {
     const afcTxns = afcPositionMap.get(position) || [];
     const nfcTxns = nfcPositionMap.get(position) || [];
 
@@ -158,22 +157,18 @@ export const buildPositionalSpendComparison = (
     const afcAvg = afcTxns.length > 0 ? afcTotal / afcTxns.length : 0;
     const afcCount = afcTxns.length;
     const afcPercent = afcTotalSpend > 0 ? (afcTotal / afcTotalSpend) * 100 : 0;
-    const afcTopBid = afcTxns.length > 0 ? Math.max(...afcTxns.map(t => t.faabBid)) : 0;
+    const afcTopBid = afcTxns.length > 0 ? Math.max(...afcTxns.map((t) => t.faabBid)) : 0;
     const afcTopPlayer =
-      afcTxns.length > 0
-        ? afcTxns.reduce((max, t) => (t.faabBid > max.faabBid ? t : max)).playerName
-        : '';
+      afcTxns.length > 0 ? afcTxns.reduce((max, t) => (t.faabBid > max.faabBid ? t : max)).playerName : '';
 
     // NFC stats
     const nfcTotal = nfcTxns.reduce((sum, t) => sum + t.faabBid, 0);
     const nfcAvg = nfcTxns.length > 0 ? nfcTotal / nfcTxns.length : 0;
     const nfcCount = nfcTxns.length;
     const nfcPercent = nfcTotalSpend > 0 ? (nfcTotal / nfcTotalSpend) * 100 : 0;
-    const nfcTopBid = nfcTxns.length > 0 ? Math.max(...nfcTxns.map(t => t.faabBid)) : 0;
+    const nfcTopBid = nfcTxns.length > 0 ? Math.max(...nfcTxns.map((t) => t.faabBid)) : 0;
     const nfcTopPlayer =
-      nfcTxns.length > 0
-        ? nfcTxns.reduce((max, t) => (t.faabBid > max.faabBid ? t : max)).playerName
-        : '';
+      nfcTxns.length > 0 ? nfcTxns.reduce((max, t) => (t.faabBid > max.faabBid ? t : max)).playerName : '';
 
     // Comparison
     const totalDifference = afcTotal - nfcTotal;
@@ -216,8 +211,7 @@ export const buildPositionalSpendComparison = (
 
   // Sort by total difference (biggest spenders first)
   return comparisons.sort(
-    (a, b) =>
-      Math.max(b.afcSpend.total, b.nfcSpend.total) - Math.max(a.afcSpend.total, a.nfcSpend.total),
+    (a, b) => Math.max(b.afcSpend.total, b.nfcSpend.total) - Math.max(a.afcSpend.total, a.nfcSpend.total),
   );
 };
 
@@ -232,29 +226,25 @@ export const buildWeeklySpendComparison = (
   const afcWaivers = filterSuccessfulWaivers(afcTransactions);
   const nfcWaivers = filterSuccessfulWaivers(nfcTransactions);
 
-  return weeks.map(week => {
-    const afcWeekTxns = afcWaivers.filter(t => t.week === week);
-    const nfcWeekTxns = nfcWaivers.filter(t => t.week === week);
+  return weeks.map((week) => {
+    const afcWeekTxns = afcWaivers.filter((t) => t.week === week);
+    const nfcWeekTxns = nfcWaivers.filter((t) => t.week === week);
 
     // AFC data
     const afcTotalSpent = afcWeekTxns.reduce((sum, t) => sum + t.faabBid, 0);
     const afcWaiverCount = afcWeekTxns.length;
     const afcAvgBid = afcWaiverCount > 0 ? afcTotalSpent / afcWaiverCount : 0;
-    const afcTopBid = afcWeekTxns.length > 0 ? Math.max(...afcWeekTxns.map(t => t.faabBid)) : 0;
+    const afcTopBid = afcWeekTxns.length > 0 ? Math.max(...afcWeekTxns.map((t) => t.faabBid)) : 0;
     const afcTopPlayer =
-      afcWeekTxns.length > 0
-        ? afcWeekTxns.reduce((max, t) => (t.faabBid > max.faabBid ? t : max)).playerName
-        : '';
+      afcWeekTxns.length > 0 ? afcWeekTxns.reduce((max, t) => (t.faabBid > max.faabBid ? t : max)).playerName : '';
 
     // NFC data
     const nfcTotalSpent = nfcWeekTxns.reduce((sum, t) => sum + t.faabBid, 0);
     const nfcWaiverCount = nfcWeekTxns.length;
     const nfcAvgBid = nfcWaiverCount > 0 ? nfcTotalSpent / nfcWaiverCount : 0;
-    const nfcTopBid = nfcWeekTxns.length > 0 ? Math.max(...nfcWeekTxns.map(t => t.faabBid)) : 0;
+    const nfcTopBid = nfcWeekTxns.length > 0 ? Math.max(...nfcWeekTxns.map((t) => t.faabBid)) : 0;
     const nfcTopPlayer =
-      nfcWeekTxns.length > 0
-        ? nfcWeekTxns.reduce((max, t) => (t.faabBid > max.faabBid ? t : max)).playerName
-        : '';
+      nfcWeekTxns.length > 0 ? nfcWeekTxns.reduce((max, t) => (t.faabBid > max.faabBid ? t : max)).playerName : '';
 
     return {
       week,
@@ -277,20 +267,4 @@ export const buildWeeklySpendComparison = (
       activityDifference: afcWaiverCount - nfcWaiverCount,
     };
   });
-};
-
-/**
- * Get summary stats for league comparison card
- */
-export const getLeagueComparisonSummary = (
-  afcTrends: LeagueWaiverTrends,
-  nfcTrends: LeagueWaiverTrends,
-) => {
-  return {
-    totalSpendDifference: afcTrends.totalFAABSpent - nfcTrends.totalFAABSpent,
-    avgSpendDifference: afcTrends.avgFAABPerManager - nfcTrends.avgFAABPerManager,
-    activityDifference: afcTrends.totalWaivers - nfcTrends.totalWaivers,
-    moreAggressiveLeague: afcTrends.totalFAABSpent > nfcTrends.totalFAABSpent ? 'AFC' : 'NFC',
-    moreActiveLeague: afcTrends.totalWaivers > nfcTrends.totalWaivers ? 'AFC' : 'NFC',
-  };
 };

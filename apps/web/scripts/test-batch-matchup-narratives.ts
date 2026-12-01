@@ -6,14 +6,11 @@
  */
 
 import { config } from 'dotenv';
-import { join } from 'path';
+import { join } from 'node:path';
 import { Annotation, END, START, StateGraph } from '@langchain/langgraph';
 import { batchMatchupNarrativesNode } from '../src/lib/reports/recap/nodes/batch-matchup-narratives-node';
-import type {
-  BatchProgress,
-  MatchupNarrative,
-  RecapReportState,
-} from '../src/lib/reports/recap/state';
+import type { BatchProgress, MatchupNarrative, RecapReportState } from '../src/lib/reports/recap/state';
+import { runScript } from '../src/scripts/run-script';
 
 // Clear any existing GEMINI_API_KEY to avoid shell environment conflicts
 delete process.env.GEMINI_API_KEY;
@@ -40,18 +37,11 @@ const testBatchProcessing = async (): Promise<void> => {
   console.log('⚠️  This will take ~2-3 minutes to process 12 matchups\n');
 
   // Create a simple graph with just the batch node
-  const graph = new StateGraph(TestStateAnnotation);
-
-  graph.addNode('batch_narratives', batchMatchupNarrativesNode);
-
-  // eslint-disable-next-line @typescript-eslint/ban-ts-comment
-  // @ts-expect-error - LangGraph type inference limitation
-  graph.addEdge(START, 'batch_narratives');
-  // eslint-disable-next-line @typescript-eslint/ban-ts-comment
-  // @ts-expect-error - LangGraph type inference limitation
-  graph.addEdge('batch_narratives', END);
-
-  const app = graph.compile();
+  const app = new StateGraph(TestStateAnnotation)
+    .addNode('batch_narratives', batchMatchupNarrativesNode)
+    .addEdge(START, 'batch_narratives')
+    .addEdge('batch_narratives', END)
+    .compile();
 
   const initialState: RecapReportState = {
     week: 5,
@@ -75,8 +65,8 @@ const testBatchProcessing = async (): Promise<void> => {
     console.log(`\n⏱️  Total Time: ${elapsedSec} seconds`);
     console.log(`📊 Narratives Generated: ${result.matchupNarratives?.length || 0}`);
 
-    const successful = result.matchupNarratives?.filter(n => !n.metadata.error).length || 0;
-    const failed = result.matchupNarratives?.filter(n => n.metadata.error).length || 0;
+    const successful = result.matchupNarratives?.filter((n) => !n.metadata.error).length || 0;
+    const failed = result.matchupNarratives?.filter((n) => n.metadata.error).length || 0;
 
     console.log(`✅ Successful: ${successful}`);
     console.log(`❌ Failed: ${failed}`);
@@ -85,7 +75,7 @@ const testBatchProcessing = async (): Promise<void> => {
     console.log('\n📖 Sample Narrative (AFC-1):');
     console.log('='.repeat(70));
     const sample = result.matchupNarratives?.find(
-      n => n.leagueId.includes('1263744209295245312') && n.matchupId === 1,
+      (n) => n.leagueId.includes('1263744209295245312') && n.matchupId === 1,
     );
     if (sample) {
       console.log(sample.narrative);
@@ -93,7 +83,7 @@ const testBatchProcessing = async (): Promise<void> => {
     }
 
     // Calculate avg word count
-    const validNarratives = result.matchupNarratives?.filter(n => !n.metadata.error) || [];
+    const validNarratives = result.matchupNarratives?.filter((n) => !n.metadata.error) || [];
     if (validNarratives.length > 0) {
       const avgWords = Math.round(
         validNarratives.reduce((sum, n) => sum + n.metadata.wordCount, 0) / validNarratives.length,
@@ -114,7 +104,7 @@ const testBatchProcessing = async (): Promise<void> => {
     // Show all failed matchups if any
     if (result.progress?.failedMatchups && result.progress.failedMatchups.length > 0) {
       console.log('\n⚠️  Failed Matchups:');
-      result.progress.failedMatchups.forEach(key => {
+      result.progress.failedMatchups.forEach((key) => {
         console.log(`   - ${key}`);
       });
     }
@@ -125,4 +115,4 @@ const testBatchProcessing = async (): Promise<void> => {
 };
 
 // Run the test
-testBatchProcessing();
+runScript(testBatchProcessing);

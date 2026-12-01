@@ -1,12 +1,12 @@
 import type { Metadata } from 'next';
 import { PageHeaderHero } from '@gauntlet/ui';
 import draftReportJson from '@/data/reports/opening-2026/draft-report.json';
-import { type DraftReport, DraftReportView } from '@/features/opening-reports';
+import { DraftReportView } from '@/features/opening-reports';
+import type { DraftReport } from '@/features/opening-reports';
 
 export const metadata: Metadata = {
   title: '2026 Draft Report — The Gauntlet',
-  description:
-    'Grades, superlatives, shared rosters and price differences from all three 2026 Gauntlet auctions.',
+  description: 'Grades, superlatives, shared rosters and price differences from all three 2026 Gauntlet auctions.',
 };
 
 export default function DraftAnalysisPage() {

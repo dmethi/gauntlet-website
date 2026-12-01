@@ -1,9 +1,4 @@
-import type {
-  ManagerAnalytics,
-  ManagerProfile,
-  PlayerLevelAnalytics,
-  PlayerOverlapAnalytics,
-} from '@/features/draft-analysis/types';
+import type { ManagerAnalytics, ManagerProfile } from '@/features/draft-analysis/types';
 
 /**
  * Factory for generating test manager analytics data

@@ -2,21 +2,8 @@
 
 import React, { memo, useMemo } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { InfoTooltip } from '@/components/ui/info-tooltip';
 import {
   DataList,
@@ -43,13 +30,13 @@ export const PositionalAllocationHeatmap = memo<PositionalAllocationHeatmapProps
   ({ profiles, sortBy, onSortChange }) => {
     const { allQB, allRB, allWR, allTE, allDEF, allStarters, allPatience } = useMemo(() => {
       return {
-        allQB: profiles.map(p => p.spend_shares.pctQB || 0),
-        allRB: profiles.map(p => p.spend_shares.pctRB || 0),
-        allWR: profiles.map(p => p.spend_shares.pctWR || 0),
-        allTE: profiles.map(p => p.spend_shares.pctTE || 0),
-        allDEF: profiles.map(p => p.spend_shares.pctDEF || 0),
-        allStarters: profiles.map(p => p.spend_shares.pctStarters),
-        allPatience: profiles.map(p => p.pacing.patience_score),
+        allQB: profiles.map((p) => p.spend_shares.pctQB || 0),
+        allRB: profiles.map((p) => p.spend_shares.pctRB || 0),
+        allWR: profiles.map((p) => p.spend_shares.pctWR || 0),
+        allTE: profiles.map((p) => p.spend_shares.pctTE || 0),
+        allDEF: profiles.map((p) => p.spend_shares.pctDEF || 0),
+        allStarters: profiles.map((p) => p.spend_shares.pctStarters),
+        allPatience: profiles.map((p) => p.pacing.patience_score),
       };
     }, [profiles]);
 
@@ -73,21 +60,15 @@ export const PositionalAllocationHeatmap = memo<PositionalAllocationHeatmapProps
               </SelectContent>
             </Select>
           </CardTitle>
-          <CardDescription>
-            Budget allocation by position, compared to league averages
-          </CardDescription>
+          <CardDescription>Budget allocation by position, compared to league averages</CardDescription>
         </CardHeader>
         <CardContent>
           <DataList className="sm:hidden">
             {profiles.slice(0, 100).map((profile, index) => (
-              <DataListItem
-                key={`alloc-mobile-${profile.manager || 'mgr'}-${profile.league || 'lg'}-${index}`}
-              >
+              <DataListItem key={`alloc-mobile-${profile.manager || 'mgr'}-${profile.league || 'lg'}-${index}`}>
                 <DataListHeader>
                   <div className="min-w-0">
-                    <DataListTitle className="truncate">
-                      {profile.manager || 'Unknown Manager'}
-                    </DataListTitle>
+                    <DataListTitle className="truncate">{profile.manager || 'Unknown Manager'}</DataListTitle>
                     <DataListDescription>{profile.league}</DataListDescription>
                   </div>
                   <div className="shrink-0 text-right">
@@ -100,21 +81,15 @@ export const PositionalAllocationHeatmap = memo<PositionalAllocationHeatmapProps
                 <DataListMetrics>
                   <DataListMetric>
                     <DataListMetricLabel className="text-xs">QB</DataListMetricLabel>
-                    <DataListMetricValue>
-                      {((profile.spend_shares.pctQB || 0) * 100).toFixed(1)}%
-                    </DataListMetricValue>
+                    <DataListMetricValue>{((profile.spend_shares.pctQB || 0) * 100).toFixed(1)}%</DataListMetricValue>
                   </DataListMetric>
                   <DataListMetric>
                     <DataListMetricLabel className="text-xs">RB</DataListMetricLabel>
-                    <DataListMetricValue>
-                      {((profile.spend_shares.pctRB || 0) * 100).toFixed(1)}%
-                    </DataListMetricValue>
+                    <DataListMetricValue>{((profile.spend_shares.pctRB || 0) * 100).toFixed(1)}%</DataListMetricValue>
                   </DataListMetric>
                   <DataListMetric className="text-right">
                     <DataListMetricLabel className="text-xs">WR</DataListMetricLabel>
-                    <DataListMetricValue>
-                      {((profile.spend_shares.pctWR || 0) * 100).toFixed(1)}%
-                    </DataListMetricValue>
+                    <DataListMetricValue>{((profile.spend_shares.pctWR || 0) * 100).toFixed(1)}%</DataListMetricValue>
                   </DataListMetric>
                 </DataListMetrics>
                 <details className="group mt-2">
@@ -125,9 +100,7 @@ export const PositionalAllocationHeatmap = memo<PositionalAllocationHeatmapProps
                   <DataListMetrics className="mt-1 grid-cols-3">
                     <DataListMetric>
                       <DataListMetricLabel className="text-xs">TE</DataListMetricLabel>
-                      <DataListMetricValue>
-                        {((profile.spend_shares.pctTE || 0) * 100).toFixed(1)}%
-                      </DataListMetricValue>
+                      <DataListMetricValue>{((profile.spend_shares.pctTE || 0) * 100).toFixed(1)}%</DataListMetricValue>
                     </DataListMetric>
                     <DataListMetric>
                       <DataListMetricLabel className="text-xs">DEF</DataListMetricLabel>
@@ -137,9 +110,7 @@ export const PositionalAllocationHeatmap = memo<PositionalAllocationHeatmapProps
                     </DataListMetric>
                     <DataListMetric className="text-right">
                       <DataListMetricLabel className="text-xs">Patience</DataListMetricLabel>
-                      <DataListMetricValue>
-                        {profile.pacing.patience_score.toFixed(3)}
-                      </DataListMetricValue>
+                      <DataListMetricValue>{profile.pacing.patience_score.toFixed(3)}</DataListMetricValue>
                     </DataListMetric>
                   </DataListMetrics>
                 </details>
@@ -216,22 +187,14 @@ export const PositionalAllocationHeatmap = memo<PositionalAllocationHeatmapProps
             </TableHeader>
             <TableBody>
               {profiles.slice(0, 100).map((profile, index) => (
-                <TableRow
-                  key={`alloc-${profile.manager || 'mgr'}-${profile.league || 'lg'}-${index}`}
-                >
-                  <TableCell className="font-medium">
-                    {profile.manager || 'Unknown Manager'}
-                  </TableCell>
+                <TableRow key={`alloc-${profile.manager || 'mgr'}-${profile.league || 'lg'}-${index}`}>
+                  <TableCell className="font-medium">{profile.manager || 'Unknown Manager'}</TableCell>
                   <TableCell>{profile.league}</TableCell>
 
                   {/* QB allocation */}
                   <TableCell
                     className={`text-center ${getContrastingTextColor(
-                      getHeatmapColor(
-                        profile.spend_shares.pctQB || 0,
-                        Math.max(...allQB),
-                        Math.min(...allQB),
-                      ),
+                      getHeatmapColor(profile.spend_shares.pctQB || 0, Math.max(...allQB), Math.min(...allQB)),
                     )}`}
                     style={{
                       backgroundColor: getHeatmapColor(
@@ -247,11 +210,7 @@ export const PositionalAllocationHeatmap = memo<PositionalAllocationHeatmapProps
                   {/* RB allocation */}
                   <TableCell
                     className={`text-center ${getContrastingTextColor(
-                      getHeatmapColor(
-                        profile.spend_shares.pctRB || 0,
-                        Math.max(...allRB),
-                        Math.min(...allRB),
-                      ),
+                      getHeatmapColor(profile.spend_shares.pctRB || 0, Math.max(...allRB), Math.min(...allRB)),
                     )}`}
                     style={{
                       backgroundColor: getHeatmapColor(
@@ -267,11 +226,7 @@ export const PositionalAllocationHeatmap = memo<PositionalAllocationHeatmapProps
                   {/* WR allocation */}
                   <TableCell
                     className={`text-center ${getContrastingTextColor(
-                      getHeatmapColor(
-                        profile.spend_shares.pctWR || 0,
-                        Math.max(...allWR),
-                        Math.min(...allWR),
-                      ),
+                      getHeatmapColor(profile.spend_shares.pctWR || 0, Math.max(...allWR), Math.min(...allWR)),
                     )}`}
                     style={{
                       backgroundColor: getHeatmapColor(
@@ -287,11 +242,7 @@ export const PositionalAllocationHeatmap = memo<PositionalAllocationHeatmapProps
                   {/* TE allocation */}
                   <TableCell
                     className={`text-center ${getContrastingTextColor(
-                      getHeatmapColor(
-                        profile.spend_shares.pctTE || 0,
-                        Math.max(...allTE),
-                        Math.min(...allTE),
-                      ),
+                      getHeatmapColor(profile.spend_shares.pctTE || 0, Math.max(...allTE), Math.min(...allTE)),
                     )}`}
                     style={{
                       backgroundColor: getHeatmapColor(
@@ -307,11 +258,7 @@ export const PositionalAllocationHeatmap = memo<PositionalAllocationHeatmapProps
                   {/* DEF allocation */}
                   <TableCell
                     className={`text-center ${getContrastingTextColor(
-                      getHeatmapColor(
-                        profile.spend_shares.pctDEF || 0,
-                        Math.max(...allDEF),
-                        Math.min(...allDEF),
-                      ),
+                      getHeatmapColor(profile.spend_shares.pctDEF || 0, Math.max(...allDEF), Math.min(...allDEF)),
                     )}`}
                     style={{
                       backgroundColor: getHeatmapColor(

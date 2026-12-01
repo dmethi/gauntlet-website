@@ -1,12 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import type {
-  PositionalTeamData,
-  PositionData,
-  TeamData,
-  TeamInfo,
-  TeamViewProps,
-} from '@/features/stats/types';
+import type { PositionalTeamData, PositionData, TeamData, TeamInfo, TeamViewProps } from '@/features/stats/types';
 import type { PlainStatsDataset, TrackedPosition } from '@/shared/utils/stats';
 import { TeamView } from './TeamView';
 
@@ -69,10 +63,7 @@ const buildDataset = (
       },
     },
   ]),
-  positions: Array.from(positionMap.entries()).map(([position, value]) => [
-    position,
-    { position, teams: value.teams },
-  ]),
+  positions: Array.from(positionMap.entries()).map(([position, value]) => [position, { position, teams: value.teams }]),
   weeklyPlayerData,
   weeklyMedians: {},
   weeklyAverages: {},
@@ -122,7 +113,7 @@ const buildProps = (): TeamViewProps => {
     ],
   ]);
 
-  trackedPositions.forEach(position => {
+  trackedPositions.forEach((position) => {
     if (!positionMap.has(position)) {
       positionMap.set(position, { teams: [] });
     }
@@ -237,7 +228,7 @@ describe('TeamView component', () => {
       });
 
       const positionMap = new Map<TrackedPosition, PositionData>();
-      trackedPositions.forEach(position => {
+      trackedPositions.forEach((position) => {
         positionMap.set(position, { teams: [] });
       });
 
@@ -273,12 +264,8 @@ describe('TeamView component', () => {
       const { container } = render(<TeamView {...props} />);
 
       expect(container.querySelector('[data-mobile-ledger="team-comparison"]')).toBeInTheDocument();
-      expect(
-        screen.getByRole('group', { name: 'Total Points complete comparison' }),
-      ).toBeInTheDocument();
-      expect(
-        screen.getByRole('group', { name: 'Weekly Average complete comparison' }),
-      ).toBeInTheDocument();
+      expect(screen.getByRole('group', { name: 'Total Points complete comparison' })).toBeInTheDocument();
+      expect(screen.getByRole('group', { name: 'Weekly Average complete comparison' })).toBeInTheDocument();
     });
 
     it('retains weekly score signals and exposes secondary detail on demand', () => {
@@ -342,7 +329,7 @@ describe('TeamView component', () => {
       });
 
       const positionMap = new Map<TrackedPosition, PositionData>();
-      trackedPositions.forEach(position => {
+      trackedPositions.forEach((position) => {
         positionMap.set(position, { teams: [] });
       });
 
@@ -399,7 +386,7 @@ describe('TeamView component', () => {
       });
 
       const positionMap = new Map<TrackedPosition, PositionData>();
-      trackedPositions.forEach(position => {
+      trackedPositions.forEach((position) => {
         positionMap.set(position, { teams: [] });
       });
 
@@ -431,7 +418,7 @@ describe('TeamView component', () => {
   describe('Edge Cases', () => {
     it('shows empty state when no teams provided', () => {
       const positionMap = new Map<TrackedPosition, PositionData>();
-      trackedPositions.forEach(position => {
+      trackedPositions.forEach((position) => {
         positionMap.set(position, { teams: [] });
       });
 
@@ -467,7 +454,7 @@ describe('TeamView component', () => {
       });
 
       const positionMap = new Map<TrackedPosition, PositionData>();
-      trackedPositions.forEach(position => {
+      trackedPositions.forEach((position) => {
         positionMap.set(position, { teams: [] });
       });
 

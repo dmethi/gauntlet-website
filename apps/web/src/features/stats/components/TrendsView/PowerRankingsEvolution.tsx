@@ -1,10 +1,10 @@
 import { useMemo } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { getRankColor, getTextColor } from '@/shared/utils/colors';
-import { colors } from '@/lib/colors';
 import type { PlainStatsDataset } from '@/shared/utils/stats';
 import type { TeamData, TeamInfo, TrendsViewProps } from '@/features/stats';
-import { MobileTrendLedger, type TrendDirection, TrendSignal } from './MobileTrendLedger';
+import { MobileTrendLedger, TrendSignal } from './MobileTrendLedger';
+import type { TrendDirection } from './MobileTrendLedger';
 
 interface PowerRankingsEvolutionProps extends Pick<TrendsViewProps, 'allTeamEntries'> {
   dataset: PlainStatsDataset;
@@ -23,15 +23,13 @@ interface PowerRankingData {
 const calculateZScore = (values: number[]): number[] => {
   if (values.length === 0) return [];
   const avg = values.reduce((sum, value) => sum + value, 0) / values.length;
-  const stdDev = Math.sqrt(
-    values.reduce((sum, value) => sum + Math.pow(value - avg, 2), 0) / values.length,
-  );
+  const stdDev = Math.sqrt(values.reduce((sum, value) => sum + Math.pow(value - avg, 2), 0) / values.length);
 
   if (stdDev === 0) {
     return values.map(() => 0);
   }
 
-  return values.map(value => (value - avg) / stdDev);
+  return values.map((value) => (value - avg) / stdDev);
 };
 
 const buildRecordText = (teamData: TeamData | undefined) => {
@@ -56,10 +54,7 @@ const buildRecordText = (teamData: TeamData | undefined) => {
   return { record, totalPoints };
 };
 
-const usePowerRankingRows = (
-  allTeamEntries: [string, TeamData][],
-  dataset: PlainStatsDataset,
-): PowerRankingData[] => {
+const usePowerRankingRows = (allTeamEntries: [string, TeamData][], dataset: PlainStatsDataset): PowerRankingData[] => {
   return useMemo(() => {
     if (!dataset.currentWeek || dataset.currentWeek <= 1) {
       return [];
@@ -76,70 +71,60 @@ const usePowerRankingRows = (
     >();
 
     for (let week = 1; week <= dataset.currentWeek - 1; week++) {
-      const weekTeams = allTeamEntries
-        .map(([key, team]) => {
-          const weeklyScores = team.teamScores
-            .filter(score => score.week <= week && score.value > 0)
-            .map(score => score.value);
+      const weekTeams = allTeamEntries.flatMap(([key, team]) => {
+        const weeklyScores = team.teamScores
+          .filter((score) => score.week <= week && score.value > 0)
+          .map((score) => score.value);
 
-          if (weeklyScores.length === 0) {
-            return null;
-          }
+        if (weeklyScores.length === 0) {
+          return [];
+        }
 
-          const avgPoints =
-            weeklyScores.reduce((sum, score) => sum + score, 0) / weeklyScores.length;
+        const avgPoints = weeklyScores.reduce((sum, score) => sum + score, 0) / weeklyScores.length;
 
-          let expectedWins = 0;
-          for (let checkWeek = 1; checkWeek <= week; checkWeek++) {
-            const myScore = team.teamScores.find(score => score.week === checkWeek)?.value || 0;
-            if (myScore > 0) {
-              let winsThisWeek = 0;
-              let gamesThisWeek = 0;
-              for (const [, otherTeam] of allTeamEntries) {
-                const opponentScore =
-                  otherTeam.teamScores.find(score => score.week === checkWeek)?.value || 0;
-                if (opponentScore > 0) {
-                  gamesThisWeek++;
-                  if (myScore > opponentScore) winsThisWeek++;
-                }
+        let expectedWins = 0;
+        for (let checkWeek = 1; checkWeek <= week; checkWeek++) {
+          const myScore = team.teamScores.find((score) => score.week === checkWeek)?.value || 0;
+          if (myScore > 0) {
+            let winsThisWeek = 0;
+            let gamesThisWeek = 0;
+            for (const [, otherTeam] of allTeamEntries) {
+              const opponentScore = otherTeam.teamScores.find((score) => score.week === checkWeek)?.value || 0;
+              if (opponentScore > 0) {
+                gamesThisWeek++;
+                if (myScore > opponentScore) winsThisWeek++;
               }
-              expectedWins += gamesThisWeek > 0 ? winsThisWeek / gamesThisWeek : 0;
             }
+            expectedWins += gamesThisWeek > 0 ? winsThisWeek / gamesThisWeek : 0;
           }
+        }
 
-          const rollingScores = weeklyScores.slice(-3);
-          const rolling3Avg =
-            rollingScores.reduce((sum, score) => sum + score, 0) / rollingScores.length;
+        const rollingScores = weeklyScores.slice(-3);
+        const rolling3Avg = rollingScores.reduce((sum, score) => sum + score, 0) / rollingScores.length;
 
-          return {
+        return [
+          {
             key,
             teamInfo: team.teamInfo,
             avgPoints,
             expectedWins,
             rolling3Avg,
-          };
-        })
-        .filter(Boolean) as Array<{
-        key: string;
-        teamInfo: TeamInfo;
-        avgPoints: number;
-        expectedWins: number;
-        rolling3Avg: number;
-      }>;
+          },
+        ];
+      });
 
       if (weekTeams.length === 0) continue;
 
-      const avgPointsValues = weekTeams.map(team => team.avgPoints);
-      const expectedWinsValues = weekTeams.map(team => team.expectedWins);
-      const rollingValues = weekTeams.map(team => team.rolling3Avg);
+      const avgPointsValues = weekTeams.map((team) => team.avgPoints);
+      const expectedWinsValues = weekTeams.map((team) => team.expectedWins);
+      const rollingValues = weekTeams.map((team) => team.rolling3Avg);
 
       const zAvgPoints = calculateZScore(avgPointsValues);
       const zExpectedWins = calculateZScore(expectedWinsValues);
       const zRolling = calculateZScore(rollingValues);
 
       const powerData = weekTeams.map((team, index) => {
-        const powerScore =
-          0.5 * zAvgPoints[index] + 0.3 * zExpectedWins[index] + 0.2 * zRolling[index];
+        const powerScore = 0.5 * zAvgPoints[index] + 0.3 * zExpectedWins[index] + 0.2 * zRolling[index];
 
         return {
           ...team,
@@ -164,7 +149,7 @@ const usePowerRankingRows = (
       });
     }
 
-    weeklyPowerRankings.forEach(data => {
+    weeklyPowerRankings.forEach((data) => {
       const { weeklyRanks } = data;
       if (weeklyRanks.length < 2) {
         data.trend = 'steady';
@@ -180,8 +165,8 @@ const usePowerRankingRows = (
 
     return Array.from(weeklyPowerRankings.entries())
       .sort((a, b) => {
-        const aRank = a[1].weeklyRanks[a[1].weeklyRanks.length - 1] ?? 999;
-        const bRank = b[1].weeklyRanks[b[1].weeklyRanks.length - 1] ?? 999;
+        const aRank = a[1].weeklyRanks.at(-1) ?? 999;
+        const bRank = b[1].weeklyRanks.at(-1) ?? 999;
         return aRank - bRank;
       })
       .map(([teamKey, data]) => {
@@ -203,10 +188,7 @@ const usePowerRankingRows = (
   }, [allTeamEntries, dataset.currentWeek]);
 };
 
-export const PowerRankingsEvolution = ({
-  allTeamEntries,
-  dataset,
-}: PowerRankingsEvolutionProps) => {
+export const PowerRankingsEvolution = ({ allTeamEntries, dataset }: PowerRankingsEvolutionProps) => {
   const powerRankingRows = usePowerRankingRows(allTeamEntries, dataset);
 
   return (
@@ -214,15 +196,15 @@ export const PowerRankingsEvolution = ({
       <CardHeader>
         <CardTitle>Power Rankings Evolution</CardTitle>
         <CardDescription>
-          Advanced power rankings using 50% avg points, 30% expected wins, 20% rolling average.
-          Higher scores = stronger teams.
+          Advanced power rankings using 50% avg points, 30% expected wins, 20% rolling average. Higher scores = stronger
+          teams.
         </CardDescription>
       </CardHeader>
       <CardContent>
         <MobileTrendLedger
           kind="power-rankings"
           scoreDigits={2}
-          rows={powerRankingRows.map(row => ({
+          rows={powerRankingRows.map((row) => ({
             key: row.teamKey,
             teamName: row.teamInfo.teamName,
             leagueName: row.teamInfo.leagueName,
@@ -245,13 +227,8 @@ export const PowerRankingsEvolution = ({
           <table className="w-full text-xs">
             <thead className="bg-muted/50">
               <tr>
-                <th className="sticky left-0 z-10 bg-muted px-3 py-3 text-left font-semibold min-w-[140px]">
-                  Team
-                </th>
-                {Array.from(
-                  { length: Math.max(0, dataset.currentWeek - 1) },
-                  (_, index) => index + 1,
-                ).map(week => (
+                <th className="sticky left-0 z-10 bg-muted px-3 py-3 text-left font-semibold min-w-[140px]">Team</th>
+                {Array.from({ length: Math.max(0, dataset.currentWeek - 1) }, (_, index) => index + 1).map((week) => (
                   <th
                     key={week}
                     className="min-w-[50px] bg-foreground px-3 py-3 text-center font-semibold text-background"
@@ -265,7 +242,7 @@ export const PowerRankingsEvolution = ({
               </tr>
             </thead>
             <tbody>
-              {powerRankingRows.map(row => (
+              {powerRankingRows.map((row) => (
                 <tr key={row.teamKey} className="border-t hover:bg-muted/10">
                   <td className="sticky left-0 z-10 bg-background border-r px-3 py-2">
                     <div className="font-medium">{row.teamInfo.teamName}</div>
@@ -276,56 +253,51 @@ export const PowerRankingsEvolution = ({
                       <span className="font-mono">{row.totalPoints.toFixed(1)} pts</span>
                     </div>
                   </td>
-                  {Array.from(
-                    { length: Math.max(0, dataset.currentWeek - 1) },
-                    (_, index) => index,
-                  ).map(weekIndex => {
-                    const weekRank = row.weeklyRanks[weekIndex];
-                    const weekScore = row.weeklyScores[weekIndex];
-                    if (!weekRank) {
+                  {Array.from({ length: Math.max(0, dataset.currentWeek - 1) }, (_, index) => index).map(
+                    (weekIndex) => {
+                      const weekRank = row.weeklyRanks[weekIndex];
+                      const weekScore = row.weeklyScores[weekIndex];
+                      if (!weekRank) {
+                        return (
+                          <td key={weekIndex} className="px-1 py-2 text-center border-r">
+                            <div className="text-xs text-muted-foreground">—</div>
+                          </td>
+                        );
+                      }
+
+                      const rankColor = getRankColor(weekRank, 24);
                       return (
                         <td key={weekIndex} className="px-1 py-2 text-center border-r">
-                          <div className="text-xs text-muted-foreground">—</div>
+                          <div
+                            className="rounded-md p-2 transition-colors"
+                            style={{
+                              backgroundColor: rankColor,
+                            }}
+                          >
+                            <div
+                              className="font-mono font-bold text-xs"
+                              style={{
+                                color: getTextColor(rankColor),
+                              }}
+                            >
+                              #{weekRank}
+                            </div>
+                            <div
+                              className="font-mono text-xs mt-1"
+                              style={{
+                                color: getTextColor(rankColor),
+                              }}
+                            >
+                              {weekScore?.toFixed(2)}
+                            </div>
+                          </div>
                         </td>
                       );
-                    }
-
-                    const rankColor = getRankColor(weekRank, 24);
-                    return (
-                      <td key={weekIndex} className="px-1 py-2 text-center border-r">
-                        <div
-                          className="rounded-md p-2 transition-colors"
-                          style={{
-                            backgroundColor: rankColor,
-                          }}
-                        >
-                          <div
-                            className="font-mono font-bold text-xs"
-                            style={{
-                              color: getTextColor(rankColor),
-                            }}
-                          >
-                            #{weekRank}
-                          </div>
-                          <div
-                            className="font-mono text-xs mt-1"
-                            style={{
-                              color: getTextColor(rankColor),
-                            }}
-                          >
-                            {weekScore?.toFixed(2)}
-                          </div>
-                        </div>
-                      </td>
-                    );
-                  })}
+                    },
+                  )}
                   <td className="px-3 py-2 text-center">
                     <div className="flex items-center justify-center">
-                      <TrendSignal
-                        teamName={row.teamInfo.teamName}
-                        trend={row.trend}
-                        scores={row.weeklyScores}
-                      />
+                      <TrendSignal teamName={row.teamInfo.teamName} trend={row.trend} scores={row.weeklyScores} />
                     </div>
                   </td>
                 </tr>
@@ -339,21 +311,19 @@ export const PowerRankingsEvolution = ({
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-muted-foreground">
             <div>
               <p>
-                <strong>Components:</strong> 50% Avg Points + 30% Expected Wins + 20% Rolling 3-Week
-                Avg
+                <strong>Components:</strong> 50% Avg Points + 30% Expected Wins + 20% Rolling 3-Week Avg
               </p>
             </div>
             <div>
               <p>
-                <strong>Trends:</strong> Rising power (rank up 3+), stable, declining power (rank
-                down 3+)
+                <strong>Trends:</strong> Rising power (rank up 3+), stable, declining power (rank down 3+)
               </p>
             </div>
           </div>
           <div className="mt-2">
             <p>
-              <strong>Score Range:</strong> ~70-130, where higher = stronger team. Accounts for
-              consistency, recent form, and opponent strength.
+              <strong>Score Range:</strong> ~70-130, where higher = stronger team. Accounts for consistency, recent
+              form, and opponent strength.
             </p>
           </div>
         </div>

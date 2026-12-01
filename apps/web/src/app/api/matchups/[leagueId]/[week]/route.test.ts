@@ -25,6 +25,8 @@ vi.mock('@/lib/sleeper/unified-client', () => ({
   },
 }));
 
+const { GET } = await import('./route');
+
 describe('league matchups API', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -102,7 +104,6 @@ describe('league matchups API', () => {
   });
 
   it('uses driveFF live projected finals on matchup cards', async () => {
-    const { GET } = await import('./route');
     const response = await GET(new NextRequest('https://gauntlet.test/api/matchups/league-1/1'), {
       params: Promise.resolve({ leagueId: 'league-1', week: '1' }),
     });
@@ -122,7 +123,6 @@ describe('league matchups API', () => {
   });
 
   it('keeps the current week live until the driveFF matchup is fully progressed', async () => {
-    const { GET } = await import('./route');
     const response = await GET(new NextRequest('https://gauntlet.test/api/matchups/league-1/2'), {
       params: Promise.resolve({ leagueId: 'league-1', week: '2' }),
     });
@@ -146,7 +146,6 @@ describe('league matchups API', () => {
       },
     });
 
-    const { GET } = await import('./route');
     const response = await GET(new NextRequest('https://gauntlet.test/api/matchups/league-1/2'), {
       params: Promise.resolve({ leagueId: 'league-1', week: '2' }),
     });
@@ -162,7 +161,6 @@ describe('league matchups API', () => {
 
   it('labels Sleeper projections when the driveFF feed is unavailable', async () => {
     getDriveFFLiveOdds.mockRejectedValueOnce(new Error('offline'));
-    const { GET } = await import('./route');
     const response = await GET(new NextRequest('https://gauntlet.test/api/matchups/league-1/1'), {
       params: Promise.resolve({ leagueId: 'league-1', week: '1' }),
     });

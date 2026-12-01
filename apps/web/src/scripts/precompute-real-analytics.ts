@@ -7,13 +7,12 @@
  * for instant page loading.
  */
 
-/* eslint-disable no-console */
-
-import { mkdirSync, writeFileSync } from 'fs';
-import { join } from 'path';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { getRealDrafts } from '../lib/draft-data-fetcher';
 import { generateMockAnalytics } from '../features/draft-analysis/utils/analytics';
 import { generateManagerAnalytics } from '../lib/manager-analytics';
+import { runScript } from './run-script';
 
 const OUTPUT_DIR = join(process.cwd(), 'src', 'data', 'precomputed');
 
@@ -30,12 +29,8 @@ async function main() {
     const { draft1, draft2 } = await getRealDrafts();
 
     console.log('✅ Real drafts loaded successfully');
-    console.log(
-      `   - Draft 1: ${draft1.name} (${draft1.teams.length} teams, ${draft1.totalPicks} picks)`,
-    );
-    console.log(
-      `   - Draft 2: ${draft2.name} (${draft2.teams.length} teams, ${draft2.totalPicks} picks)`,
-    );
+    console.log(`   - Draft 1: ${draft1.name} (${draft1.teams.length} teams, ${draft1.totalPicks} picks)`);
+    console.log(`   - Draft 2: ${draft2.name} (${draft2.teams.length} teams, ${draft2.totalPicks} picks)`);
 
     // 📈 Step 2: Generate league analytics
     console.log('\n📈 Computing league analytics...');
@@ -50,9 +45,7 @@ async function main() {
     console.log('✅ Manager analytics computed');
     console.log(`   - Manager profiles: ${managerAnalytics.profiles.length}`);
     console.log(`   - Build type clusters: ${managerAnalytics.cluster_summary.length}`);
-    console.log(
-      `   - High similarity pairs: ${managerAnalytics.player_overlap_analytics.copycat_pairs.length}`,
-    );
+    console.log(`   - High similarity pairs: ${managerAnalytics.player_overlap_analytics.copycat_pairs.length}`);
 
     // 💾 Step 4: Save all precomputed data
     console.log('\n💾 Saving precomputed data...');
@@ -78,18 +71,9 @@ async function main() {
 
     // Individual files for easier partial loading
     writeFileSync(join(OUTPUT_DIR, 'drafts.json'), JSON.stringify({ draft1, draft2 }, null, 2));
-    writeFileSync(
-      join(OUTPUT_DIR, 'league-analytics.json'),
-      JSON.stringify(leagueAnalytics, null, 2),
-    );
-    writeFileSync(
-      join(OUTPUT_DIR, 'manager-analytics.json'),
-      JSON.stringify(managerAnalytics, null, 2),
-    );
-    writeFileSync(
-      join(OUTPUT_DIR, 'metadata.json'),
-      JSON.stringify(completeData.metadata, null, 2),
-    );
+    writeFileSync(join(OUTPUT_DIR, 'league-analytics.json'), JSON.stringify(leagueAnalytics, null, 2));
+    writeFileSync(join(OUTPUT_DIR, 'manager-analytics.json'), JSON.stringify(managerAnalytics, null, 2));
+    writeFileSync(join(OUTPUT_DIR, 'metadata.json'), JSON.stringify(completeData.metadata, null, 2));
 
     // 🎉 Success summary
     const endTime = Date.now();
@@ -140,7 +124,11 @@ async function main() {
 
 // Run the script
 if (import.meta.url === `file://${process.argv[1]}`) {
-  main().catch(console.error);
+  runScript(main, {
+    onError: (error: unknown) => {
+      console.error(error);
+    },
+  });
 }
 
 export { main as precomputeRealAnalytics };

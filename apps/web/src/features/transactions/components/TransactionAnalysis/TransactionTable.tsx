@@ -5,14 +5,7 @@
  */
 
 import { memo } from 'react';
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { ChevronRight } from 'lucide-react';
@@ -53,14 +46,14 @@ export interface TransactionTableProps {
  *   onTransactionClick={setSelectedTxn}
  * />
  */
-export const TransactionTable = memo<TransactionTableProps>(props => {
+export const TransactionTable = memo<TransactionTableProps>((props) => {
   const { transactions, allTransactions, onTransactionClick } = props;
   const scoreRange = calculateScoreRange(allTransactions);
 
   return (
     <>
       <DataList className="sm:hidden">
-        {transactions.map(txn => {
+        {transactions.map((txn) => {
           const bg = getDivergingBg(txn.score / scoreRange);
           const fg = getTextColorForBg(bg);
 
@@ -74,7 +67,7 @@ export const TransactionTable = memo<TransactionTableProps>(props => {
               aria-haspopup="dialog"
               className="min-h-11 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
               onClick={() => onTransactionClick(txn)}
-              onKeyDown={event => {
+              onKeyDown={(event) => {
                 if (event.key === 'Enter' || event.key === ' ') {
                   event.preventDefault();
                   onTransactionClick(txn);
@@ -86,8 +79,7 @@ export const TransactionTable = memo<TransactionTableProps>(props => {
                   <DataListTitle>{txn.teamName}</DataListTitle>
                   <DataListDescription>
                     {new Date(txn.createdAt).toLocaleDateString()} ·{' '}
-                    <span className="capitalize">{txn.type.replace('_', ' ')}</span> ·{' '}
-                    {txn.leagueName}
+                    <span className="capitalize">{txn.type.replace('_', ' ')}</span> · {txn.leagueName}
                   </DataListDescription>
                 </div>
                 <div className="flex items-center gap-2">
@@ -97,7 +89,7 @@ export const TransactionTable = memo<TransactionTableProps>(props => {
               </DataListHeader>
 
               <div className="mt-3 space-y-1">
-                {txn.players.map(player => (
+                {txn.players.map((player) => (
                   <div key={player.playerId} className="text-sm leading-snug">
                     <span className={player.role === 'add' ? 'text-success' : 'text-destructive'}>
                       {player.role === 'add' ? '+' : '−'}
@@ -118,13 +110,9 @@ export const TransactionTable = memo<TransactionTableProps>(props => {
                 <DataListMetric>
                   <DataListMetricLabel className="text-xs">Raw VORP</DataListMetricLabel>
                   <DataListMetricValue
-                    className={
-                      txn.rawScore === undefined ? undefined : deltaTextClass(txn.rawScore)
-                    }
+                    className={txn.rawScore === undefined ? undefined : deltaTextClass(txn.rawScore)}
                   >
-                    {txn.rawScore === undefined
-                      ? 'N/A'
-                      : `${txn.rawScore >= 0 ? '+' : ''}${txn.rawScore.toFixed(1)}`}
+                    {txn.rawScore === undefined ? 'N/A' : `${txn.rawScore >= 0 ? '+' : ''}${txn.rawScore.toFixed(1)}`}
                   </DataListMetricValue>
                 </DataListMetric>
                 <DataListMetric className="text-right">
@@ -144,11 +132,7 @@ export const TransactionTable = memo<TransactionTableProps>(props => {
         })}
       </DataList>
 
-      <Table
-        surface="responsive"
-        scrollLabel="Transactions table"
-        containerClassName="hidden sm:block"
-      >
+      <Table surface="responsive" scrollLabel="Transactions table" containerClassName="hidden sm:block">
         <TableHeader>
           <TableRow>
             <TableHead>Date</TableHead>
@@ -162,7 +146,7 @@ export const TransactionTable = memo<TransactionTableProps>(props => {
           </TableRow>
         </TableHeader>
         <TableBody>
-          {transactions.map(txn => {
+          {transactions.map((txn) => {
             const bg = getDivergingBg(txn.score / scoreRange);
             const fg = getTextColorForBg(bg);
 
@@ -175,7 +159,7 @@ export const TransactionTable = memo<TransactionTableProps>(props => {
                 aria-haspopup="dialog"
                 aria-label={`View ${txn.teamName} transaction details`}
                 onClick={() => onTransactionClick(txn)}
-                onKeyDown={event => {
+                onKeyDown={(event) => {
                   if (event.key === 'Enter' || event.key === ' ') {
                     event.preventDefault();
                     onTransactionClick(txn);
@@ -194,7 +178,7 @@ export const TransactionTable = memo<TransactionTableProps>(props => {
                 </TableCell>
                 <TableCell>
                   <div className="flex flex-col gap-1">
-                    {txn.players.map(p => (
+                    {txn.players.map((p) => (
                       <div key={p.playerId} className="text-sm text-muted-foreground">
                         {p.name} ({p.position}) • {p.role === 'add' ? 'Added' : 'Dropped'}
                       </div>
@@ -205,9 +189,7 @@ export const TransactionTable = memo<TransactionTableProps>(props => {
                   {txn.faabCost && txn.faabCost > 0 ? (
                     <div className="flex flex-col items-end">
                       <div className="font-mono font-medium">${txn.faabCost}</div>
-                      <div className="text-xs text-muted-foreground">
-                        {((txn.faabCost / 200) * 100).toFixed(0)}%
-                      </div>
+                      <div className="text-xs text-muted-foreground">{((txn.faabCost / 200) * 100).toFixed(0)}%</div>
                     </div>
                   ) : (
                     <div className="text-xs text-success font-medium">FREE</div>
@@ -220,9 +202,7 @@ export const TransactionTable = memo<TransactionTableProps>(props => {
                         {txn.rawScore >= 0 ? '+' : ''}
                         {txn.rawScore.toFixed(1)}
                       </div>
-                      {txn.faabCost === 0 && (
-                        <div className="text-xs text-muted-foreground">No Cost</div>
-                      )}
+                      {txn.faabCost === 0 && <div className="text-xs text-muted-foreground">No Cost</div>}
                     </div>
                   ) : (
                     <span className="text-muted-foreground text-sm">N/A</span>
@@ -237,9 +217,7 @@ export const TransactionTable = memo<TransactionTableProps>(props => {
                       {txn.score.toFixed(1)}
                     </span>
                     {txn.faabCost && txn.faabCost > 0 && (
-                      <div className="text-xs text-destructive font-mono">
-                        -{txn.costPenalty?.toFixed(1) || '0.0'}
-                      </div>
+                      <div className="text-xs text-destructive font-mono">-{txn.costPenalty?.toFixed(1) || '0.0'}</div>
                     )}
                   </div>
                 </TableCell>
@@ -249,7 +227,7 @@ export const TransactionTable = memo<TransactionTableProps>(props => {
                     size="sm"
                     className="min-h-11 px-3"
                     aria-label={`View ${txn.teamName} transaction details`}
-                    onClick={e => {
+                    onClick={(e) => {
                       e.stopPropagation();
                       onTransactionClick(txn);
                     }}

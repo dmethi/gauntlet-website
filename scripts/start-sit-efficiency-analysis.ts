@@ -18,10 +18,8 @@
  */
 
 import { CURRENT_LEAGUES } from '../apps/web/src/config/leagues';
-import {
-  calculateLeagueProjection,
-  type ScoringSettings,
-} from '../apps/web/src/lib/calculate-league-projections';
+import { calculateLeagueProjection } from '../apps/web/src/lib/calculate-league-projections';
+import type { ScoringSettings } from '../apps/web/src/lib/calculate-league-projections';
 
 // Configuration - CALIBRATED PARAMETERS
 const PROJECTION_THRESHOLD = 0.15; // 15% threshold for "reasonable alternatives"
@@ -80,11 +78,10 @@ const POSITION_ELIGIBILITY = {
 // Roster structure: ["QB", "RB", "RB", "WR", "WR", "TE", "FLEX", "K", "DEF", "BN"...]
 const ROSTER_POSITIONS = ['QB', 'RB1', 'RB2', 'WR1', 'WR2', 'TE', 'FLEX', 'K', 'DEF'];
 
-interface PlayerData {
-  id: string;
-  name: string;
-  position: string;
-  team?: string;
+type SleeperStatLine = Record<string, number | undefined>;
+
+interface SleeperPlayerEntry {
+  position?: string;
 }
 
 interface PlayerProjection {
@@ -182,21 +179,21 @@ async function getWeekMatchups(leagueId: string, week: number) {
  * Get player projections for a week
  */
 async function getWeekProjections(season: string, week: number) {
-  return fetchFromSleeper<Record<string, any>>(`/projections/nfl/regular/${season}/${week}`);
+  return fetchFromSleeper<Record<string, SleeperStatLine>>(`/projections/nfl/regular/${season}/${week}`);
 }
 
 /**
  * Get actual player stats for a week
  */
 async function getWeekStats(season: string, week: number) {
-  return fetchFromSleeper<Record<string, any>>(`/stats/nfl/regular/${season}/${week}`);
+  return fetchFromSleeper<Record<string, SleeperStatLine>>(`/stats/nfl/regular/${season}/${week}`);
 }
 
 /**
  * Get all NFL players data
  */
 async function getAllPlayers() {
-  return fetchFromSleeper<Record<string, any>>('/players/nfl');
+  return fetchFromSleeper<Record<string, SleeperPlayerEntry>>('/players/nfl');
 }
 
 /**
@@ -204,37 +201,6 @@ async function getAllPlayers() {
  */
 function calculateFantasyPoints(stats: any, scoring: ScoringSettings): number {
   return calculateLeagueProjection(stats, scoring).points;
-}
-
-/**
- * Determine which position slot a player was started in
- */
-function determineStarterPosition(
-  playerId: string,
-  starters: string[],
-  playerPositions: Map<string, string>
-): string | null {
-  const starterIndex = starters.indexOf(playerId);
-  if (starterIndex === -1) return null;
-
-  const playerPos = playerPositions.get(playerId);
-  if (!playerPos) return null;
-
-  // Map starter index to roster position based on standard lineup
-  // ["QB", "RB", "RB", "WR", "WR", "TE", "FLEX", "K", "DEF"]
-  const positionMap: Record<number, string> = {
-    0: 'QB',
-    1: 'RB1',
-    2: 'RB2',
-    3: 'WR1',
-    4: 'WR2',
-    5: 'TE',
-    6: 'FLEX',
-    7: 'K',
-    8: 'DEF',
-  };
-
-  return positionMap[starterIndex] || null;
 }
 
 /**
@@ -271,7 +237,7 @@ function buildAlternativesPool(
   rosterSlot: string,
   selectedPlayer: PlayerProjection,
   allProjections: Map<string, PlayerProjection>,
-  playerPositions: Map<string, string>
+  playerPositions: Map<string, string>,
 ): AlternativePlayer[] {
   const alternatives: AlternativePlayer[] = [];
 
@@ -303,9 +269,7 @@ function buildAlternativesPool(
     if (!playerPos || !isPlayerEligible(playerPos, rosterSlot)) continue;
 
     // Only include players within projection threshold
-    if (
-      Math.abs(projection.projectedPoints - selectedPlayer.projectedPoints) > projectionThreshold
-    ) {
+    if (Math.abs(projection.projectedPoints - selectedPlayer.projectedPoints) > projectionThreshold) {
       continue;
     }
 
@@ -329,7 +293,7 @@ function analyzePositionDecision(
   week: number,
   rosterSlot: string,
   selectedPlayer: PlayerProjection,
-  alternatives: AlternativePlayer[]
+  alternatives: AlternativePlayer[],
 ): PositionDecision {
   // Find optimal alternative (highest adjusted actual points)
   const allOptions = [
@@ -342,7 +306,7 @@ function analyzePositionDecision(
   ];
 
   const optimalPlayer = allOptions.reduce((best, current) =>
-    current.adjustedActualPoints > best.adjustedActualPoints ? current : best
+    current.adjustedActualPoints > best.adjustedActualPoints ? current : best,
   );
 
   const decisionCorrect = optimalPlayer.playerId === selectedPlayer.playerId;
@@ -355,9 +319,7 @@ function analyzePositionDecision(
         : 0; // Handle division by zero
 
   // Risk analysis - did they pick someone with lower projection?
-  const riskyAlternatives = alternatives.filter(
-    alt => alt.projectedPoints > selectedPlayer.projectedPoints
-  );
+  const riskyAlternatives = alternatives.filter((alt) => alt.projectedPoints > selectedPlayer.projectedPoints);
   const isRiskyDecision = riskyAlternatives.length > 0;
 
   let projectionDifferential = 0;
@@ -365,10 +327,9 @@ function analyzePositionDecision(
 
   if (isRiskyDecision) {
     const bestProjectedAlternative = riskyAlternatives.reduce((best, current) =>
-      current.projectedPoints > best.projectedPoints ? current : best
+      current.projectedPoints > best.projectedPoints ? current : best,
     );
-    projectionDifferential =
-      bestProjectedAlternative.projectedPoints - selectedPlayer.projectedPoints;
+    projectionDifferential = bestProjectedAlternative.projectedPoints - selectedPlayer.projectedPoints;
     actualOutcome = selectedPlayer.actualPoints - bestProjectedAlternative.actualPoints;
   }
 
@@ -419,7 +380,6 @@ function deduplicateManagerDecisions(managerDecisions: PositionDecision[]): Posi
 
     // Sort by points benefit (descending) and keep player in the position with highest benefit
     decisionsWithPlayer.sort((a, b) => b.pointsLeft - a.pointsLeft);
-    const bestPosition = decisionsWithPlayer[0];
 
     // For other positions, find the next best alternative (excluding this player)
     for (let i = 1; i < decisionsWithPlayer.length; i++) {
@@ -427,7 +387,7 @@ function deduplicateManagerDecisions(managerDecisions: PositionDecision[]): Posi
       const decisionIndex = adjustedDecisions.indexOf(decision);
 
       // Find next best alternative excluding the duplicated player
-      const otherAlternatives = decision.alternatives.filter(alt => alt.playerId !== playerId);
+      const otherAlternatives = decision.alternatives.filter((alt) => alt.playerId !== playerId);
 
       if (otherAlternatives.length === 0) {
         // No other alternatives, mark as correct decision (no better option available)
@@ -445,13 +405,11 @@ function deduplicateManagerDecisions(managerDecisions: PositionDecision[]): Posi
       } else {
         // Use next best alternative
         const nextBestAlternative = otherAlternatives.reduce((best, current) =>
-          current.adjustedActualPoints > best.adjustedActualPoints ? current : best
+          current.adjustedActualPoints > best.adjustedActualPoints ? current : best,
         );
 
-        const newPointsLeft =
-          nextBestAlternative.adjustedActualPoints - decision.selectedPlayer.actualPoints;
-        const newDecisionCorrect =
-          nextBestAlternative.playerId === decision.selectedPlayer.playerId;
+        const newPointsLeft = nextBestAlternative.adjustedActualPoints - decision.selectedPlayer.actualPoints;
+        const newDecisionCorrect = nextBestAlternative.playerId === decision.selectedPlayer.playerId;
         const newEfficiencyRate =
           nextBestAlternative.adjustedActualPoints > 0
             ? decision.selectedPlayer.actualPoints / nextBestAlternative.adjustedActualPoints
@@ -495,8 +453,8 @@ async function analyzeWeek(leagueId: string, week: number): Promise<PositionDeci
   const playerPositions = new Map<string, string>();
 
   for (const [playerId, playerData] of Object.entries(allPlayers)) {
-    if (playerData && typeof playerData === 'object' && 'position' in playerData) {
-      playerPositions.set(playerId, (playerData as any).position);
+    if (playerData?.position) {
+      playerPositions.set(playerId, playerData.position);
     }
   }
 
@@ -557,7 +515,7 @@ async function analyzeWeek(leagueId: string, week: number): Promise<PositionDeci
         rosterSlot,
         selectedProjection,
         allProjections,
-        playerPositions
+        playerPositions,
       );
 
       if (alternatives.length === 0) continue; // No alternatives available
@@ -570,7 +528,7 @@ async function analyzeWeek(leagueId: string, week: number): Promise<PositionDeci
         week,
         rosterSlot,
         selectedProjection,
-        alternatives
+        alternatives,
       );
 
       managerDecisions.push(decision);
@@ -617,7 +575,7 @@ function calculateManagerEfficiency(decisions: PositionDecision[]): ManagerEffic
   const positionMedians = new Map<string, number>();
   const positionManagerTotals = new Map<string, number[]>();
 
-  for (const [managerKey, positions] of managerPositionTotals) {
+  for (const [_managerKey, positions] of managerPositionTotals) {
     for (const [position, total] of positions) {
       if (!positionManagerTotals.has(position)) {
         positionManagerTotals.set(position, []);
@@ -634,9 +592,9 @@ function calculateManagerEfficiency(decisions: PositionDecision[]): ManagerEffic
 
   const results: ManagerEfficiency[] = [];
 
-  for (const [key, managerDecisionList] of managerDecisions) {
+  for (const [_key, managerDecisionList] of managerDecisions) {
     const firstDecision = managerDecisionList[0];
-    const correctDecisions = managerDecisionList.filter(d => d.decisionCorrect).length;
+    const correctDecisions = managerDecisionList.filter((d) => d.decisionCorrect).length;
     const totalEfficiency = managerDecisionList.reduce((sum, d) => sum + d.efficiencyRate, 0);
 
     // Calculate weighted decision score
@@ -666,7 +624,7 @@ function calculateManagerEfficiency(decisions: PositionDecision[]): ManagerEffic
     }
 
     for (const [position, posDecisions] of positionGroups) {
-      const correct = posDecisions.filter(d => d.decisionCorrect).length;
+      const correct = posDecisions.filter((d) => d.decisionCorrect).length;
       const efficiency = posDecisions.reduce((sum, d) => sum + d.efficiencyRate, 0);
       const pointsLost = posDecisions.reduce((sum, d) => sum + Math.max(0, d.pointsLeft), 0);
       const positionMedian = positionMedians.get(position) || 0;
@@ -747,19 +705,17 @@ function getManagerRosterContext(decisions: PositionDecision[]): any[] {
     // Add alternatives
     for (const alt of decision.alternatives) {
       if (alt.source === 'bench') {
-        if (!weekData.benchPlayers.find((p: any) => p.playerId === alt.playerId)) {
+        if (!weekData.benchPlayers.some((p: any) => p.playerId === alt.playerId)) {
           weekData.benchPlayers.push({
             player: alt,
             pointsScored: alt.actualPoints,
             wasAlternativeFor: [decision.position],
           });
         } else {
-          weekData.benchPlayers
-            .find((p: any) => p.playerId === alt.playerId)
-            .wasAlternativeFor.push(decision.position);
+          weekData.benchPlayers.find((p: any) => p.playerId === alt.playerId).wasAlternativeFor.push(decision.position);
         }
       } else if (alt.source === 'waiver') {
-        if (!weekData.waiverAlternatives.find((p: any) => p.playerId === alt.playerId)) {
+        if (!weekData.waiverAlternatives.some((p: any) => p.playerId === alt.playerId)) {
           weekData.waiverAlternatives.push({
             player: alt,
             pointsScored: alt.actualPoints,
@@ -777,8 +733,8 @@ function getManagerRosterContext(decisions: PositionDecision[]): any[] {
 
   // Flatten into array
   const result = [];
-  for (const [managerKey, weeks] of managerWeeks) {
-    for (const [week, weekData] of weeks) {
+  for (const [_managerKey, weeks] of managerWeeks) {
+    for (const [_week, weekData] of weeks) {
       result.push(weekData);
     }
   }
@@ -794,10 +750,10 @@ function getManagerRosterContext(decisions: PositionDecision[]): any[] {
  */
 function getWorstDecisions(decisions: PositionDecision[], count: number = 10) {
   return decisions
-    .filter(d => d.pointsLeft > 0)
+    .filter((d) => d.pointsLeft > 0)
     .sort((a, b) => b.pointsLeft - a.pointsLeft)
     .slice(0, count)
-    .map(decision => ({
+    .map((decision) => ({
       ...decision,
       weight: POSITION_WEIGHTS[decision.position as keyof typeof POSITION_WEIGHTS] || 0.5,
     }));
@@ -808,10 +764,10 @@ function getWorstDecisions(decisions: PositionDecision[], count: number = 10) {
  */
 function getBestRiskyDecisions(decisions: PositionDecision[], count: number = 10) {
   return decisions
-    .filter(d => d.isRiskyDecision && d.actualOutcome > 0)
+    .filter((d) => d.isRiskyDecision && d.actualOutcome > 0)
     .sort((a, b) => b.actualOutcome - a.actualOutcome)
     .slice(0, count)
-    .map(decision => ({
+    .map((decision) => ({
       ...decision,
       weight: POSITION_WEIGHTS[decision.position as keyof typeof POSITION_WEIGHTS] || 0.5,
     }));
@@ -827,7 +783,7 @@ async function analyzeStartSitEfficiency() {
   console.log(`- Waiver discount: ${WAIVER_DISCOUNT * 100}% (realistic pickup cost)`);
   console.log(`- Position weights: FLEX(1.0), QB(0.8), RB/WR(0.7), TE(0.6), K(0.4), DEF(0.3)`);
   console.log(`- Weeks: ${WEEKS_TO_ANALYZE.join(', ')}`);
-  console.log(`- Leagues: ${CURRENT_LEAGUES.map(l => l.name).join(', ')}`);
+  console.log(`- Leagues: ${CURRENT_LEAGUES.map((l) => l.name).join(', ')}`);
 
   const allDecisions: PositionDecision[] = [];
 
@@ -850,9 +806,7 @@ async function analyzeStartSitEfficiency() {
 
   // Display results
   console.log('📊 MANAGER START/SIT EFFICIENCY RANKINGS (Weighted by Position Skill)\n');
-  console.log(
-    'Rank | Manager                 | League | Weighted Score | Points vs Median | Raw Rate | Decisions'
-  );
+  console.log('Rank | Manager                 | League | Weighted Score | Points vs Median | Raw Rate | Decisions');
   console.log('-'.repeat(95));
 
   managerEfficiencies.forEach((manager, index) => {
@@ -868,7 +822,7 @@ async function analyzeStartSitEfficiency() {
     const decisions = manager.decisions.length.toString();
 
     console.log(
-      `${rank} | ${name} | ${league.padEnd(6)} | ${weightedScore.padStart(12)} | ${pointsImpact.padStart(14)} | ${rawRate.padStart(6)} | ${decisions.padStart(9)}`
+      `${rank} | ${name} | ${league.padEnd(6)} | ${weightedScore.padStart(12)} | ${pointsImpact.padStart(14)} | ${rawRate.padStart(6)} | ${decisions.padStart(9)}`,
     );
   });
 
@@ -883,29 +837,29 @@ async function analyzeStartSitEfficiency() {
           ? '+' + metrics.pointsLostVsMedian.toFixed(1)
           : metrics.pointsLostVsMedian.toFixed(1);
       console.log(
-        `${position.padEnd(6)}: ${(metrics.decisionRate * 100).toFixed(1)}% correct (wt: ${metrics.weight}), ${impact} pts vs median (${metrics.decisionsCount} decisions)`
+        `${position.padEnd(6)}: ${(metrics.decisionRate * 100).toFixed(1)}% correct (wt: ${metrics.weight}), ${impact} pts vs median (${metrics.decisionsCount} decisions)`,
       );
     }
   }
 
   // League averages
-  const afcDecisions = allDecisions.filter(d => d.leagueId.includes('44209'));
-  const nfcDecisions = allDecisions.filter(d => d.leagueId.includes('40549'));
+  const afcDecisions = allDecisions.filter((d) => d.leagueId.includes('44209'));
+  const nfcDecisions = allDecisions.filter((d) => d.leagueId.includes('40549'));
 
   console.log('\n📊 LEAGUE AVERAGES:\n');
   if (afcDecisions.length > 0) {
-    const afcCorrect = afcDecisions.filter(d => d.decisionCorrect).length;
+    const afcCorrect = afcDecisions.filter((d) => d.decisionCorrect).length;
     const afcEfficiency = afcDecisions.reduce((sum, d) => sum + d.efficiencyRate, 0);
     console.log(
-      `AFC: ${((afcCorrect / afcDecisions.length) * 100).toFixed(1)}% correct, ${((afcEfficiency / afcDecisions.length) * 100).toFixed(1)}% efficient`
+      `AFC: ${((afcCorrect / afcDecisions.length) * 100).toFixed(1)}% correct, ${((afcEfficiency / afcDecisions.length) * 100).toFixed(1)}% efficient`,
     );
   }
 
   if (nfcDecisions.length > 0) {
-    const nfcCorrect = nfcDecisions.filter(d => d.decisionCorrect).length;
+    const nfcCorrect = nfcDecisions.filter((d) => d.decisionCorrect).length;
     const nfcEfficiency = nfcDecisions.reduce((sum, d) => sum + d.efficiencyRate, 0);
     console.log(
-      `NFC: ${((nfcCorrect / nfcDecisions.length) * 100).toFixed(1)}% correct, ${((nfcEfficiency / nfcDecisions.length) * 100).toFixed(1)}% efficient`
+      `NFC: ${((nfcCorrect / nfcDecisions.length) * 100).toFixed(1)}% correct, ${((nfcEfficiency / nfcDecisions.length) * 100).toFixed(1)}% efficient`,
     );
   }
 
@@ -917,9 +871,7 @@ async function analyzeStartSitEfficiency() {
 
   console.log(`\n💡 INSIGHTS FOR UI:`);
   console.log(`- ${worstDecisions.length} worst decisions identified (most points left on table)`);
-  console.log(
-    `- ${bestRiskyDecisions.length} best risky decisions identified (bold moves that paid off)`
-  );
+  console.log(`- ${bestRiskyDecisions.length} best risky decisions identified (bold moves that paid off)`);
   console.log(`- ${managerEfficiencies.length} managers with full breakdowns`);
   console.log(`- ${rosterContext.length} manager-week roster contexts generated`);
 
@@ -942,23 +894,27 @@ async function analyzeStartSitEfficiency() {
     leagueStats: {
       totalDecisions: allDecisions.length,
       avgWeightedScore:
-        managerEfficiencies.reduce((sum, m) => sum + m.weightedDecisionScore, 0) /
-        managerEfficiencies.length,
+        managerEfficiencies.reduce((sum, m) => sum + m.weightedDecisionScore, 0) / managerEfficiencies.length,
       avgPointsImpact:
-        managerEfficiencies.reduce((sum, m) => sum + m.pointsImpactScore, 0) /
-        managerEfficiencies.length,
+        managerEfficiencies.reduce((sum, m) => sum + m.pointsImpactScore, 0) / managerEfficiencies.length,
     },
     timestamp: new Date().toISOString(),
   };
 
   // Optional: Write to file for analysis
-  const fs = await import('fs');
+  const fs = await import('node:fs');
   const outputPath = `start-sit-analysis-${Date.now()}.json`;
   fs.writeFileSync(outputPath, JSON.stringify(exportData, null, 2));
   console.log(`💾 Detailed results exported to: ${outputPath}`);
 }
 
 // Run analysis
+const runAnalysis = (): void => {
+  analyzeStartSitEfficiency().catch((error: unknown) => {
+    console.error(error);
+  });
+};
+
 if (require.main === module) {
-  analyzeStartSitEfficiency().catch(console.error);
+  runAnalysis();
 }

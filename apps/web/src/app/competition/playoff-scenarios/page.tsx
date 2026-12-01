@@ -69,9 +69,7 @@ export default function PlayoffScenariosPage() {
     refetch: refetchSeeding,
   } = usePlayoffSeedingWithScenarios(
     currentWeek,
-    activeLeague === 'afc'
-      ? afcScenarios.getSimulationLockedOutcomes
-      : nfcScenarios.getSimulationLockedOutcomes,
+    activeLeague === 'afc' ? afcScenarios.getSimulationLockedOutcomes : nfcScenarios.getSimulationLockedOutcomes,
   );
 
   // Get current league data and scenarios
@@ -121,9 +119,7 @@ export default function PlayoffScenariosPage() {
                 matchups={currentMatchups}
                 leagueName={activeLeague === 'afc' ? 'AFC' : 'NFC'}
                 lockedOutcomes={currentScenarios.lockedOutcomes as any}
-                onLockOutcome={(matchupId, winner) =>
-                  currentScenarios.lockOutcome(matchupId, winner)
-                }
+                onLockOutcome={(matchupId, winner) => currentScenarios.lockOutcome(matchupId, winner)}
                 onResetAll={currentScenarios.resetAllOutcomes}
                 isLoading={seedingLoading}
               />
@@ -135,10 +131,7 @@ export default function PlayoffScenariosPage() {
             {seedingLoading ? (
               <SeedingLoadingSkeleton />
             ) : seedingError ? (
-              <ErrorDisplay
-                message="Failed to load seeding data"
-                onRetry={() => refetchSeeding()}
-              />
+              <ErrorDisplay message="Failed to load seeding data" onRetry={() => void refetchSeeding()} />
             ) : currentSeedingData ? (
               <SeedingTable results={currentSeedingData} />
             ) : null}
@@ -149,13 +142,11 @@ export default function PlayoffScenariosPage() {
       {/* Footer note */}
       <div className="mt-8 text-center text-xs text-muted-foreground">
         <p>
-          Probabilities calculated using Monte Carlo simulations based on historical scoring
-          distributions and current projections.
+          Probabilities calculated using Monte Carlo simulations based on historical scoring distributions and current
+          projections.
         </p>
         {currentSeedingData?.generatedAt && (
-          <p className="mt-1">
-            Last updated: {lastUpdatedFormatter.format(new Date(currentSeedingData.generatedAt))}
-          </p>
+          <p className="mt-1">Last updated: {lastUpdatedFormatter.format(new Date(currentSeedingData.generatedAt))}</p>
         )}
       </div>
     </Container>

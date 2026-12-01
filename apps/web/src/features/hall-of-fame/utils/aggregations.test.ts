@@ -3,15 +3,42 @@ import {
   calculateRollingWindows,
   calculateSeasonalData,
   calculateStreaks,
-  type EnhancedMatchup,
   findBestRollingWindows,
   findLongestStreaks,
   findSeasonalRecords,
-  type RollingWindowData,
-  type SeasonalData,
-  type StreakData,
 } from './aggregations';
+import type { RollingWindowData, SeasonalData, StreakData } from './aggregations';
 import type { ProcessedMatchup } from '@/features/hall-of-fame/types';
+
+const makeWindow = (totalPoints: number): RollingWindowData => ({
+  rosterId: 1,
+  managerName: 'Manager Alpha',
+  teamName: 'Team Alpha',
+  leagueId: 'league1',
+  leagueName: 'League 1',
+  season: '2024',
+  startWeek: 1,
+  endWeek: 3,
+  windowSize: 3,
+  totalPoints,
+  averagePoints: totalPoints / 3,
+  wins: 0,
+  losses: 0,
+  aboveMedianCount: 0,
+  belowMedianCount: 0,
+});
+
+const makeStreak = (type: StreakData['type'], length: number): StreakData => ({
+  rosterId: 1,
+  managerName: 'Manager Alpha',
+  teamName: 'Team Alpha',
+  type,
+  length,
+  startWeek: 1,
+  endWeek: length,
+  season: '2024',
+  leagueId: 'league1',
+});
 
 describe('aggregations', () => {
   const mockMatchups: ProcessedMatchup[] = [
@@ -100,29 +127,27 @@ describe('aggregations', () => {
 
     it('should calculate correct window statistics', () => {
       const windows = calculateRollingWindows(mockMatchups, 3);
-      const alphaWindow = windows.find(w => w.rosterId === 1);
-      if (alphaWindow) {
-        expect(alphaWindow.managerName).toBe('Manager Alpha');
-        expect(alphaWindow.windowSize).toBe(3);
-        expect(alphaWindow.totalPoints).toBe(450); // 150 + 140 + 160
-        expect(alphaWindow.averagePoints).toBe(150); // 450 / 3
-        expect(alphaWindow.wins).toBe(3);
-        expect(alphaWindow.losses).toBe(0);
-      }
+      const alphaWindow = windows.find((w) => w.rosterId === 1);
+      expect(alphaWindow).toBeDefined();
+      expect(alphaWindow?.managerName).toBe('Manager Alpha');
+      expect(alphaWindow?.windowSize).toBe(3);
+      expect(alphaWindow?.totalPoints).toBe(450); // 150 + 140 + 160
+      expect(alphaWindow?.averagePoints).toBe(150); // 450 / 3
+      expect(alphaWindow?.wins).toBe(3);
+      expect(alphaWindow?.losses).toBe(0);
     });
 
     it('should set correct start and end weeks', () => {
       const windows = calculateRollingWindows(mockMatchups, 3);
-      const alphaWindow = windows.find(w => w.rosterId === 1);
-      if (alphaWindow) {
-        expect(alphaWindow.startWeek).toBe(1);
-        expect(alphaWindow.endWeek).toBe(3);
-      }
+      const alphaWindow = windows.find((w) => w.rosterId === 1);
+      expect(alphaWindow).toBeDefined();
+      expect(alphaWindow?.startWeek).toBe(1);
+      expect(alphaWindow?.endWeek).toBe(3);
     });
 
     it('should group by team and league', () => {
       const windows = calculateRollingWindows(mockMatchups, 3);
-      const uniqueTeams = new Set(windows.map(w => `${w.leagueId}-${w.rosterId}`));
+      const uniqueTeams = new Set(windows.map((w) => `${w.leagueId}-${w.rosterId}`));
       expect(uniqueTeams.size).toBeGreaterThan(0);
     });
   });
@@ -136,28 +161,25 @@ describe('aggregations', () => {
 
     it('should calculate wins and losses correctly', () => {
       const seasonal = calculateSeasonalData(mockMatchups);
-      const alphaData = seasonal.find(s => s.rosterId === 1);
-      if (alphaData) {
-        expect(alphaData.managerName).toBe('Manager Alpha');
-        expect(alphaData.wins).toBe(3);
-        expect(alphaData.losses).toBe(0);
-      }
+      const alphaData = seasonal.find((s) => s.rosterId === 1);
+      expect(alphaData).toBeDefined();
+      expect(alphaData?.managerName).toBe('Manager Alpha');
+      expect(alphaData?.wins).toBe(3);
+      expect(alphaData?.losses).toBe(0);
     });
 
     it('should calculate total points correctly', () => {
       const seasonal = calculateSeasonalData(mockMatchups);
-      const alphaData = seasonal.find(s => s.rosterId === 1);
-      if (alphaData) {
-        expect(alphaData.totalPoints).toBe(450); // 150 + 140 + 160
-      }
+      const alphaData = seasonal.find((s) => s.rosterId === 1);
+      expect(alphaData).toBeDefined();
+      expect(alphaData?.totalPoints).toBe(450); // 150 + 140 + 160
     });
 
     it('should calculate average points correctly', () => {
       const seasonal = calculateSeasonalData(mockMatchups);
-      const alphaData = seasonal.find(s => s.rosterId === 1);
-      if (alphaData) {
-        expect(alphaData.averagePoints).toBe(150); // 450 / 3
-      }
+      const alphaData = seasonal.find((s) => s.rosterId === 1);
+      expect(alphaData).toBeDefined();
+      expect(alphaData?.averagePoints).toBe(150); // 450 / 3
     });
 
     it('should handle teams with no matchups', () => {
@@ -167,7 +189,7 @@ describe('aggregations', () => {
 
     it('should group by team, league, and season', () => {
       const seasonal = calculateSeasonalData(mockMatchups);
-      const uniqueTeams = new Set(seasonal.map(s => `${s.leagueId}-${s.rosterId}-${s.season}`));
+      const uniqueTeams = new Set(seasonal.map((s) => `${s.leagueId}-${s.rosterId}-${s.season}`));
       expect(uniqueTeams.size).toBeGreaterThan(0);
     });
   });
@@ -181,20 +203,18 @@ describe('aggregations', () => {
 
     it('should calculate correct streak length for Team Alpha', () => {
       const streaks = calculateStreaks(mockMatchups, 1);
-      const alphaWinStreak = streaks.find(s => s.rosterId === 1 && s.type === 'win');
-      if (alphaWinStreak) {
-        expect(alphaWinStreak.managerName).toBe('Manager Alpha');
-        expect(alphaWinStreak.length).toBe(3); // 3 consecutive wins
-      }
+      const alphaWinStreak = streaks.find((s) => s.rosterId === 1 && s.type === 'win');
+      expect(alphaWinStreak).toBeDefined();
+      expect(alphaWinStreak?.managerName).toBe('Manager Alpha');
+      expect(alphaWinStreak?.length).toBe(3); // 3 consecutive wins
     });
 
     it('should set correct start and end weeks for streaks', () => {
       const streaks = calculateStreaks(mockMatchups, 1);
-      const alphaWinStreak = streaks.find(s => s.rosterId === 1 && s.type === 'win');
-      if (alphaWinStreak) {
-        expect(alphaWinStreak.startWeek).toBe(1);
-        expect(alphaWinStreak.endWeek).toBe(3);
-      }
+      const alphaWinStreak = streaks.find((s) => s.rosterId === 1 && s.type === 'win');
+      expect(alphaWinStreak).toBeDefined();
+      expect(alphaWinStreak?.startWeek).toBe(1);
+      expect(alphaWinStreak?.endWeek).toBe(3);
     });
 
     it('should handle empty matchups', () => {
@@ -206,30 +226,32 @@ describe('aggregations', () => {
   describe('findBestRollingWindows', () => {
     it('should find top rolling window performances', () => {
       const windows = calculateRollingWindows(mockMatchups, 3);
-      const best = findBestRollingWindows(windows, 3);
+      const best = findBestRollingWindows(windows, 'highest', 3);
       expect(best).toBeDefined();
       expect(Array.isArray(best)).toBe(true);
       expect(best.length).toBeLessThanOrEqual(3);
     });
 
-    it('should sort by average points descending', () => {
-      const windows = calculateRollingWindows(mockMatchups, 3);
-      const best = findBestRollingWindows(windows, 5);
-      if (best.length > 1) {
-        for (let i = 1; i < best.length; i++) {
-          expect(best[i - 1].averagePoints).toBeGreaterThanOrEqual(best[i].averagePoints);
-        }
-      }
+    it('should sort highest windows by total points descending', () => {
+      const windows = [100, 300, 200].map((totalPoints) => makeWindow(totalPoints));
+      const best = findBestRollingWindows(windows, 'highest', 5);
+      expect(best.map((w) => w.totalPoints)).toEqual([300, 200, 100]);
+    });
+
+    it('should sort lowest windows by total points ascending', () => {
+      const windows = [100, 300, 200].map((totalPoints) => makeWindow(totalPoints));
+      const best = findBestRollingWindows(windows, 'lowest', 5);
+      expect(best.map((w) => w.totalPoints)).toEqual([100, 200, 300]);
     });
 
     it('should handle empty windows array', () => {
-      const best = findBestRollingWindows([], 3);
+      const best = findBestRollingWindows([], 'highest', 3);
       expect(best).toHaveLength(0);
     });
 
     it('should limit results to specified count', () => {
       const windows = calculateRollingWindows(mockMatchups, 3);
-      const best = findBestRollingWindows(windows, 2);
+      const best = findBestRollingWindows(windows, 'highest', 2);
       expect(best.length).toBeLessThanOrEqual(2);
     });
   });
@@ -237,30 +259,26 @@ describe('aggregations', () => {
   describe('findLongestStreaks', () => {
     it('should find longest streaks', () => {
       const streaks = calculateStreaks(mockMatchups, 1);
-      const longest = findLongestStreaks(streaks, 3);
+      const longest = findLongestStreaks(streaks, 'win', 3);
       expect(longest).toBeDefined();
       expect(Array.isArray(longest)).toBe(true);
       expect(longest.length).toBeLessThanOrEqual(3);
     });
 
-    it('should sort by length descending', () => {
-      const streaks = calculateStreaks(mockMatchups, 1);
-      const longest = findLongestStreaks(streaks, 5);
-      if (longest.length > 1) {
-        for (let i = 1; i < longest.length; i++) {
-          expect(longest[i - 1].length).toBeGreaterThanOrEqual(longest[i].length);
-        }
-      }
+    it('should sort by length descending and keep only the requested type', () => {
+      const streaks = [makeStreak('win', 2), makeStreak('loss', 9), makeStreak('win', 4), makeStreak('win', 3)];
+      const longest = findLongestStreaks(streaks, 'win', 5);
+      expect(longest.map((s) => s.length)).toEqual([4, 3, 2]);
     });
 
     it('should handle empty streaks array', () => {
-      const longest = findLongestStreaks([], 3);
+      const longest = findLongestStreaks([], 'win', 3);
       expect(longest).toHaveLength(0);
     });
 
     it('should limit results to specified count', () => {
       const streaks = calculateStreaks(mockMatchups, 1);
-      const longest = findLongestStreaks(streaks, 2);
+      const longest = findLongestStreaks(streaks, 'win', 2);
       expect(longest.length).toBeLessThanOrEqual(2);
     });
   });
@@ -268,7 +286,7 @@ describe('aggregations', () => {
   describe('findSeasonalRecords', () => {
     it('should find seasonal records', () => {
       const seasonal = calculateSeasonalData(mockMatchups);
-      const records = findSeasonalRecords(seasonal, 'totalPoints', 3);
+      const records = findSeasonalRecords(seasonal, 'totalPoints', 'highest', 3);
       expect(records).toBeDefined();
       expect(Array.isArray(records)).toBe(true);
       expect(records.length).toBeLessThanOrEqual(3);
@@ -279,7 +297,7 @@ describe('aggregations', () => {
       const records = findSeasonalRecords(seasonal, 'totalPoints', 'highest', 5);
       expect(records.length).toBeGreaterThan(0);
       // Verify all records have the field
-      records.forEach(record => {
+      records.forEach((record) => {
         expect(record.totalPoints).toBeGreaterThan(0);
       });
     });
@@ -290,19 +308,19 @@ describe('aggregations', () => {
       expect(records).toBeDefined();
       expect(records.length).toBeGreaterThan(0);
       // Verify all records have wins
-      records.forEach(record => {
+      records.forEach((record) => {
         expect(record.wins).toBeGreaterThanOrEqual(0);
       });
     });
 
     it('should handle empty seasonal data', () => {
-      const records = findSeasonalRecords([], 'totalPoints', 3);
+      const records = findSeasonalRecords([], 'totalPoints', 'highest', 3);
       expect(records).toHaveLength(0);
     });
 
     it('should limit results to specified count', () => {
       const seasonal = calculateSeasonalData(mockMatchups);
-      const records = findSeasonalRecords(seasonal, 'totalPoints', 2);
+      const records = findSeasonalRecords(seasonal, 'totalPoints', 'highest', 2);
       expect(records.length).toBeLessThanOrEqual(2);
     });
   });

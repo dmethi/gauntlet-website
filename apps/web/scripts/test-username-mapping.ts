@@ -4,13 +4,11 @@
  */
 
 import {
-  getRealNameByUserId,
   getRealNameByDisplayName,
   getRealNameByRoster,
   getRealNameByTeamName,
   getUserMapping,
   getUsersByLeague,
-  getAllUserMappings,
   getMappingMetadata,
 } from '../src/lib/username-mapping';
 import { LEAGUE_IDS } from '../src/lib/constants';
@@ -61,18 +59,14 @@ const testUsernameMapping = (): void => {
   // AFC Users
   console.log('AFC League:');
   const afcUsers = getUsersByLeague(LEAGUE_IDS.AFC);
-  afcUsers.forEach(u => {
-    console.log(
-      `   ${String(u.rosterId).padStart(2)} | ${u.realName.padEnd(20)} | ${u.record || 'N/A'}`,
-    );
+  afcUsers.forEach((u) => {
+    console.log(`   ${String(u.rosterId).padStart(2)} | ${u.realName.padEnd(20)} | ${u.record || 'N/A'}`);
   });
 
   console.log('\nNFC League:');
   const nfcUsers = getUsersByLeague(LEAGUE_IDS.NFC);
-  nfcUsers.forEach(u => {
-    console.log(
-      `   ${String(u.rosterId).padStart(2)} | ${u.realName.padEnd(20)} | ${u.record || 'N/A'}`,
-    );
+  nfcUsers.forEach((u) => {
+    console.log(`   ${String(u.rosterId).padStart(2)} | ${u.realName.padEnd(20)} | ${u.record || 'N/A'}`);
   });
 
   console.log('\n' + '='.repeat(80));

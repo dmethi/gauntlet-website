@@ -22,19 +22,14 @@ const createTeam = (overrides: Partial<TeamData> & { key: string }): [string, Te
         leagueId: undefined,
         rosterId: undefined,
       },
-      teamScores:
-        rest.teamScores ??
-        Array.from({ length: 3 }, (_, index) => ({ week: index + 1, value: 120 + index })),
+      teamScores: rest.teamScores ?? Array.from({ length: 3 }, (_, index) => ({ week: index + 1, value: 120 + index })),
       opponentScores:
-        rest.opponentScores ??
-        Array.from({ length: 3 }, (_, index) => ({ week: index + 1, value: 110 + index })),
+        rest.opponentScores ?? Array.from({ length: 3 }, (_, index) => ({ week: index + 1, value: 110 + index })),
     },
   ];
 };
 
-const createDataset = (
-  entries: ScheduleAnalysisProps['allTeamEntries'],
-): ScheduleAnalysisProps => ({
+const createDataset = (entries: ScheduleAnalysisProps['allTeamEntries']): ScheduleAnalysisProps => ({
   allTeamEntries: entries,
   dataset: {
     currentWeek: 4,

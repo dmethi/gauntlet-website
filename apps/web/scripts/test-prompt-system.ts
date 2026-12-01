@@ -6,6 +6,7 @@ import {
   compressTimeSeries,
   createTokenMonitor,
 } from '../src/lib/reports/recap/prompts/utils';
+import { runScript } from '../src/scripts/run-script';
 
 /**
  * Tests the prompt system.
@@ -71,4 +72,4 @@ const testPromptSystem = async () => {
   }
 };
 
-testPromptSystem();
+runScript(testPromptSystem);

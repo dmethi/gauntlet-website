@@ -112,24 +112,21 @@ const generateHallOfFame = async (week: number): Promise<string> => {
   ]);
 
   // Separate team vs matchup records
-  const newRecords = records.recordBreakdowns.filter(r => r.isRecord);
-  const top10 = records.recordBreakdowns.filter(r => r.isTopTen && !r.isRecord);
+  const newRecords = records.recordBreakdowns.filter((r) => r.isRecord);
+  const top10 = records.recordBreakdowns.filter((r) => r.isTopTen && !r.isRecord);
 
   // Team/manager records (individual achievements)
-  const teamRecords = newRecords.filter(r => r.group === 'weekly_team');
-  const teamTop10 = top10.filter(r => r.group === 'weekly_team');
+  const teamRecords = newRecords.filter((r) => r.group === 'weekly_team');
+  const teamTop10 = top10.filter((r) => r.group === 'weekly_team');
 
   // Matchup records (combined scores from both teams)
-  const matchupRecords = newRecords.filter(r => r.group === 'weekly_matchup');
-  const matchupTop10 = top10.filter(r => r.group === 'weekly_matchup');
+  const matchupRecords = newRecords.filter((r) => r.group === 'weekly_matchup');
+  const matchupTop10 = top10.filter((r) => r.group === 'weekly_matchup');
 
   const teamRecordsText =
     teamRecords.length > 0
       ? teamRecords
-          .map(
-            r =>
-              `- **${r.categoryName}** (#${r.weekRank}): ${r.weekValue} (${r.manager}, ${r.league})`,
-          )
+          .map((r) => `- **${r.categoryName}** (#${r.weekRank}): ${r.weekValue} (${r.manager}, ${r.league})`)
           .join('\n')
       : 'No new individual/team records this week.';
 
@@ -137,10 +134,7 @@ const generateHallOfFame = async (week: number): Promise<string> => {
     teamTop10.length > 0
       ? teamTop10
           .slice(0, 5)
-          .map(
-            r =>
-              `- **${r.categoryName}** (#${r.weekRank}): ${r.weekValue} (${r.manager}, ${r.league})`,
-          )
+          .map((r) => `- **${r.categoryName}** (#${r.weekRank}): ${r.weekValue} (${r.manager}, ${r.league})`)
           .join('\n')
       : '';
 
@@ -148,7 +142,7 @@ const generateHallOfFame = async (week: number): Promise<string> => {
     matchupRecords.length > 0
       ? matchupRecords
           .map(
-            r =>
+            (r) =>
               `- **${r.categoryName}** (#${r.weekRank}): ${r.weekValue} (Matchup featuring ${r.manager}, ${r.league})`,
           )
           .join('\n')
@@ -159,7 +153,7 @@ const generateHallOfFame = async (week: number): Promise<string> => {
       ? matchupTop10
           .slice(0, 3)
           .map(
-            r =>
+            (r) =>
               `- **${r.categoryName}** (#${r.weekRank}): ${r.weekValue} (Matchup featuring ${r.manager}, ${r.league})`,
           )
           .join('\n')
@@ -174,7 +168,7 @@ const generateHallOfFame = async (week: number): Promise<string> => {
       .slice(0, 5)
       .map((p, i) => {
         const ownershipText = p.ownership
-          .map(o => `\n   ${o.league}: ${o.manager} (${o.teamName}) - ${o.status}`)
+          .map((o) => `\n   ${o.league}: ${o.manager} (${o.teamName}) - ${o.status}`)
           .join('');
         return `${i + 1}. ${p.playerName} - ${p.points.toFixed(1)} pts${ownershipText}`;
       })
@@ -235,16 +229,14 @@ Week ${week} Hall of Shame Data:
 
 ## Worst Scoring Teams (Bottom ${data.worstTeams.length})
 ${data.worstTeams
-  .map(
-    t => `${t.rank}. ${t.manager} (${t.teamName}) - ${t.totalScore.toFixed(2)} pts [${t.league}]`,
-  )
+  .map((t) => `${t.rank}. ${t.manager} (${t.teamName}) - ${t.totalScore.toFixed(2)} pts [${t.league}]`)
   .join('\n')}
 
 ## Biggest Busts League-Wide (Top ${data.biggestBusts.length} Projection Misses)
 ${data.biggestBusts
-  .map(p => {
+  .map((p) => {
     const ownersText = p.ownedBy
-      .map(o => `${o.manager} [${o.league}]${o.started ? ' - STARTED' : ' - benched'}`)
+      .map((o) => `${o.manager} [${o.league}]${o.started ? ' - STARTED' : ' - benched'}`)
       .join(', ');
     return `- ${p.playerName} (${p.position}): Projected ${p.projected.toFixed(1)}, delivered ${p.actual.toFixed(1)} (missed by ${Math.abs(p.diff).toFixed(1)} pts)
   Affected: ${ownersText}`;
@@ -273,15 +265,11 @@ const generatePowerRankings = async (week: number): Promise<string> => {
   }
 
   const tiersText = data.changes.tiers
-    .map(tier => {
+    .map((tier) => {
       const teamsText = tier.teams
-        .map(team => {
+        .map((team) => {
           const movement =
-            team.movement > 0
-              ? `↑${team.movement}`
-              : team.movement < 0
-                ? `↓${Math.abs(team.movement)}`
-                : '—';
+            team.movement > 0 ? `↑${team.movement}` : team.movement < 0 ? `↓${Math.abs(team.movement)}` : '—';
           return `#${team.rank} ${movement} ${team.ownerName} (${team.teamName}) - ${team.record} - ${team.pointsFor.toFixed(1)} PF - ${team.league}`;
         })
         .join('\n');
@@ -301,7 +289,7 @@ ${teamsText}`;
 
   const notableText = data.changes.notableChanges
     .map(
-      team =>
+      (team) =>
         `- ${team.ownerName} (${team.teamName}): #${team.previousRank} → #${team.rank} (${team.movement > 0 ? `↑${team.movement}` : `↓${Math.abs(team.movement)}`})`,
     )
     .join('\n');
@@ -341,19 +329,19 @@ const generateStandings = async (week: number): Promise<string> => {
 
   const buildStandingsText = (standings: typeof data.afc) => {
     const teams = standings.allTeams;
-    const playoffTeams = teams.filter(t => t.playoffSeed);
-    const otherTeams = teams.filter(t => !t.playoffSeed);
+    const playoffTeams = teams.filter((t) => t.playoffSeed);
+    const otherTeams = teams.filter((t) => !t.playoffSeed);
 
     const playoffText = playoffTeams
       .map(
-        t =>
+        (t) =>
           `[${t.playoffSeed}] ${t.ownerName} (${t.teamName}) - ${t.wins}-${t.losses}${t.ties > 0 ? `-${t.ties}` : ''} - ${t.pointsFor.toFixed(2)} PF`,
       )
       .join('\n');
 
     const otherText = otherTeams
       .map(
-        t =>
+        (t) =>
           `${t.ownerName} (${t.teamName}) - ${t.wins}-${t.losses}${t.ties > 0 ? `-${t.ties}` : ''} - ${t.pointsFor.toFixed(2)} PF`,
       )
       .join('\n');
@@ -378,9 +366,7 @@ ${STANDINGS_PROMPT}`;
 /**
  * Generate all matchup narratives
  */
-const generateMatchupNarratives = async (
-  week: number,
-): Promise<WeeklyRecapReport['matchupNarratives']> => {
+const generateMatchupNarratives = async (week: number): Promise<WeeklyRecapReport['matchupNarratives']> => {
   debugLog('🎬 Generating matchup narratives...');
 
   const data = await fetchMatchupDataTool.execute({ week });
@@ -393,7 +379,7 @@ const generateMatchupNarratives = async (
         matchup.team1.topPerformers.length > 0
           ? matchup.team1.topPerformers
               .map(
-                p =>
+                (p) =>
                   `- ${p.playerName} (${p.position}): ${p.points.toFixed(2)} pts${p.gameWindow ? ` [${p.gameWindow}]` : ''}`,
               )
               .join('\n')
@@ -403,7 +389,7 @@ const generateMatchupNarratives = async (
         matchup.team2.topPerformers.length > 0
           ? matchup.team2.topPerformers
               .map(
-                p =>
+                (p) =>
                   `- ${p.playerName} (${p.position}): ${p.points.toFixed(2)} pts${p.gameWindow ? ` [${p.gameWindow}]` : ''}`,
               )
               .join('\n')
@@ -412,11 +398,7 @@ const generateMatchupNarratives = async (
       // Calculate total points to help with tone
       const totalPoints = matchup.team1.score + matchup.team2.score;
       const scoreContext =
-        totalPoints > 220
-          ? 'High-scoring affair'
-          : totalPoints < 160
-            ? 'Low-scoring slugfest'
-            : 'Moderate scoring';
+        totalPoints > 220 ? 'High-scoring affair' : totalPoints < 160 ? 'Low-scoring slugfest' : 'Moderate scoring';
 
       const context = `
 Week ${week} Matchup: ${matchup.league} Matchup ${matchup.matchupId}
@@ -451,10 +433,7 @@ ${MATCHUP_NARRATIVE_PROMPT}
         narrative,
       });
     } catch (error) {
-      console.error(
-        `Failed to generate narrative for ${matchup.league}-${matchup.matchupId}:`,
-        error,
-      );
+      console.error(`Failed to generate narrative for ${matchup.league}-${matchup.matchupId}:`, error);
       narratives.push({
         matchupId: `${matchup.league}-${matchup.matchupId}`,
         league: matchup.league,
@@ -498,13 +477,12 @@ ${CLOSING_COMMENTARY_PROMPT}
   return generateNarrative(context);
 };
 
+const errorMessage = (error: unknown): string => (error instanceof Error ? error.message : String(error));
+
 /**
  * Main function: Generate complete weekly recap report
  */
-export const generateWeeklyRecap = async (
-  week: number,
-  season = 2025,
-): Promise<WeeklyRecapReport> => {
+export const generateWeeklyRecap = async (week: number, season = 2025): Promise<WeeklyRecapReport> => {
   debugLog(`\n🏈 Generating Weekly Recap - Week ${week}, ${season} Season\n`);
 
   const errors: string[] = [];
@@ -513,31 +491,31 @@ export const generateWeeklyRecap = async (
   try {
     // Step 1: Generate all sections in parallel
     const [leagueOverview, hallOfFame, hallOfShame, powerRankings, standings] = await Promise.all([
-      generateLeagueOverview(week).catch(err => {
-        errors.push(`League Overview: ${err.message}`);
+      generateLeagueOverview(week).catch((error: unknown) => {
+        errors.push(`League Overview: ${errorMessage(error)}`);
         return 'Unable to generate league overview.';
       }),
-      generateHallOfFame(week).catch(err => {
-        errors.push(`Hall of Fame: ${err.message}`);
+      generateHallOfFame(week).catch((error: unknown) => {
+        errors.push(`Hall of Fame: ${errorMessage(error)}`);
         return 'Unable to generate Hall of Fame.';
       }),
-      generateHallOfShame(week).catch(err => {
-        errors.push(`Hall of Shame: ${err.message}`);
+      generateHallOfShame(week).catch((error: unknown) => {
+        errors.push(`Hall of Shame: ${errorMessage(error)}`);
         return 'Unable to generate Hall of Shame.';
       }),
-      generatePowerRankings(week).catch(err => {
-        errors.push(`Power Rankings: ${err.message}`);
+      generatePowerRankings(week).catch((error: unknown) => {
+        errors.push(`Power Rankings: ${errorMessage(error)}`);
         return 'Unable to generate power rankings.';
       }),
-      generateStandings(week).catch(err => {
-        errors.push(`Standings: ${err.message}`);
+      generateStandings(week).catch((error: unknown) => {
+        errors.push(`Standings: ${errorMessage(error)}`);
         return 'Unable to generate standings.';
       }),
     ]);
 
     // Step 2: Generate matchup narratives (sequential, dependent on previous sections)
-    const matchupNarratives = await generateMatchupNarratives(week).catch(err => {
-      errors.push(`Matchup Narratives: ${err.message}`);
+    const matchupNarratives = await generateMatchupNarratives(week).catch((error: unknown) => {
+      errors.push(`Matchup Narratives: ${errorMessage(error)}`);
       return [];
     });
 
@@ -546,8 +524,8 @@ export const generateWeeklyRecap = async (
       leagueOverview,
       powerRankings,
       standings,
-    }).catch(err => {
-      errors.push(`Closing: ${err.message}`);
+    }).catch((error: unknown) => {
+      errors.push(`Closing: ${errorMessage(error)}`);
       return 'Unable to generate closing commentary.';
     });
 

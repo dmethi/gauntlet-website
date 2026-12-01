@@ -35,12 +35,10 @@ export interface WaiverAnalysisHubProps {
  * @example
  * <WaiverAnalysisHub currentWeek={dataset.currentWeek} />
  */
-export const WaiverAnalysisHub = memo<WaiverAnalysisHubProps>(props => {
+export const WaiverAnalysisHub = memo<WaiverAnalysisHubProps>((props) => {
   const { currentWeek, season } = props;
   const { data, isLoading, isError, error } = useWaiverAnalytics(currentWeek, season);
-  const [currentView, setCurrentView] = useState<'managers' | 'cross-league' | 'players'>(
-    'cross-league',
-  );
+  const [currentView, setCurrentView] = useState<'managers' | 'cross-league' | 'players'>('cross-league');
 
   // Loading state
   if (isLoading) {
@@ -59,9 +57,7 @@ export const WaiverAnalysisHub = memo<WaiverAnalysisHubProps>(props => {
         </CardHeader>
         <CardContent>
           <div className="rounded-lg border border-destructive/50 bg-destructive/10 p-6">
-            <div className="text-destructive font-semibold mb-2">
-              Failed to load waiver analysis
-            </div>
+            <div className="text-destructive font-semibold mb-2">Failed to load waiver analysis</div>
             <p className="text-destructive/80 text-sm">
               {error?.message || 'An unknown error occurred while loading waiver data'}
             </p>
@@ -81,13 +77,12 @@ export const WaiverAnalysisHub = memo<WaiverAnalysisHubProps>(props => {
             Waiver & FAAB Analysis
           </CardTitle>
           <CardDescription>
-            Waiver wire analysis across every {season} league, including competing bids and player
-            movement tracking
+            Waiver wire analysis across every {season} league, including competing bids and player movement tracking
           </CardDescription>
 
           {/* Quick stats summary */}
           <div className="mt-4 grid grid-cols-2 gap-px overflow-hidden rounded-md bg-border md:grid-cols-4">
-            {data.leagueTrends.map(league => (
+            {data.leagueTrends.map((league) => (
               <div key={league.leagueId} className="bg-background p-3">
                 <div className="text-sm font-medium text-muted-foreground">{league.leagueName}</div>
                 <div className="text-2xl font-bold">${league.totalFAABSpent}</div>
@@ -106,9 +101,7 @@ export const WaiverAnalysisHub = memo<WaiverAnalysisHubProps>(props => {
         <CardContent>
           <Tabs
             value={currentView}
-            onValueChange={value =>
-              setCurrentView(value as 'managers' | 'cross-league' | 'players')
-            }
+            onValueChange={(value) => setCurrentView(value as 'managers' | 'cross-league' | 'players')}
           >
             <TabsList className="grid h-auto w-full grid-cols-3">
               <TabsTrigger value="cross-league" className="min-h-11 gap-1.5 px-2 sm:gap-2">

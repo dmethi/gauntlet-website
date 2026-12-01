@@ -9,13 +9,12 @@
  * Run with: npx tsx src/scripts/precompute-analytics.ts
  */
 
-/* eslint-disable no-console, @typescript-eslint/no-explicit-any */
-
-import { existsSync, mkdirSync, writeFileSync } from 'fs';
-import { join } from 'path';
+import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { getPreGeneratedDrafts } from '../lib/draft-generator';
 import { generateMockAnalytics } from '../features/draft-analysis/utils/analytics';
 import { generateManagerAnalytics } from '../lib/manager-analytics';
+import { runScript } from './run-script';
 
 interface PrecomputedData {
   timestamp: string;
@@ -59,9 +58,7 @@ async function precomputeAnalytics() {
     const analytics = generateMockAnalytics(draft1, draft2);
     console.log('✅ League analytics computed');
     console.log(`   - Position metrics: ${analytics.position_inflation.length}`);
-    console.log(
-      `   - Player comparisons: ${analytics.consensus_players.length + analytics.divergent_players.length}`,
-    );
+    console.log(`   - Player comparisons: ${analytics.consensus_players.length + analytics.divergent_players.length}`);
     console.log(`   - Rank correlation: ${analytics.spearman_rank_correlation.toFixed(3)}`);
 
     // Step 3: Generate manager behavior analytics
@@ -70,12 +67,8 @@ async function precomputeAnalytics() {
     console.log('✅ Manager analytics computed');
     console.log(`   - Manager profiles: ${managerAnalytics.profiles.length}`);
     console.log(`   - Build type clusters: ${managerAnalytics.cluster_summary.length}`);
-    console.log(
-      `   - High similarity pairs: ${managerAnalytics.twins_summary.high_similarity_pairs}`,
-    );
-    console.log(
-      `   - Avg cross-league similarity: ${managerAnalytics.twins_summary.avg_similarity.toFixed(3)}`,
-    );
+    console.log(`   - High similarity pairs: ${managerAnalytics.twins_summary.high_similarity_pairs}`);
+    console.log(`   - Avg cross-league similarity: ${managerAnalytics.twins_summary.avg_similarity.toFixed(3)}`);
 
     // Step 4: Calculate metadata
     const totalSpendDraft1 = draft1.teams.reduce((sum, team) => sum + team.totalSpent, 0);
@@ -124,20 +117,11 @@ async function precomputeAnalytics() {
     // Save individual components for faster loading
     writeFileSync(join(dataDir, 'drafts.json'), JSON.stringify(precomputedData.drafts, null, 2));
 
-    writeFileSync(
-      join(dataDir, 'league-analytics.json'),
-      JSON.stringify(precomputedData.analytics, null, 2),
-    );
+    writeFileSync(join(dataDir, 'league-analytics.json'), JSON.stringify(precomputedData.analytics, null, 2));
 
-    writeFileSync(
-      join(dataDir, 'manager-analytics.json'),
-      JSON.stringify(precomputedData.managerAnalytics, null, 2),
-    );
+    writeFileSync(join(dataDir, 'manager-analytics.json'), JSON.stringify(precomputedData.managerAnalytics, null, 2));
 
-    writeFileSync(
-      join(dataDir, 'metadata.json'),
-      JSON.stringify(precomputedData.metadata, null, 2),
-    );
+    writeFileSync(join(dataDir, 'metadata.json'), JSON.stringify(precomputedData.metadata, null, 2));
 
     // Step 8: Summary
     const fileSizeKB = Math.round(JSON.stringify(precomputedData).length / 1024);
@@ -147,9 +131,7 @@ async function precomputeAnalytics() {
     console.log(`⏱️  Total time: ${generationTime.toLocaleString()}ms`);
     console.log(`📦  Data size: ${fileSizeKB.toLocaleString()}KB`);
     console.log(`🏈  Players analyzed: ${totalPlayers.toLocaleString()}`);
-    console.log(
-      `💰  Total draft value: $${(totalSpendDraft1 + totalSpendDraft2).toLocaleString()}`,
-    );
+    console.log(`💰  Total draft value: $${(totalSpendDraft1 + totalSpendDraft2).toLocaleString()}`);
     console.log(`🏆  Build types identified: ${managerAnalytics.cluster_summary.length}`);
     console.log(
       `🔗  Manager similarities computed: ${(managerAnalytics.profiles.length * (managerAnalytics.profiles.length - 1)) / 2}`,
@@ -170,7 +152,7 @@ async function precomputeAnalytics() {
 
 // Run if this is the main module
 if (require.main === module) {
-  precomputeAnalytics();
+  runScript(precomputeAnalytics);
 }
 
 export { precomputeAnalytics };

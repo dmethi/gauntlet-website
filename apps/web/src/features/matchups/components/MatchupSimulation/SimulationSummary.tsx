@@ -12,7 +12,7 @@ interface SimulationSummaryProps {
 /**
  * SimulationSummary - Displays win probabilities and implied odds for both teams
  */
-export const SimulationSummary = memo<SimulationSummaryProps>(props => {
+export const SimulationSummary = memo<SimulationSummaryProps>((props) => {
   const { simulationData } = props;
 
   return (

@@ -48,8 +48,7 @@ export interface DriveFFLiveOddsFeed {
   };
 }
 
-const isFiniteNumber = (value: unknown): value is number =>
-  typeof value === 'number' && Number.isFinite(value);
+const isFiniteNumber = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value);
 
 const validateFeed = (value: unknown): value is DriveFFLiveOddsFeed => {
   if (!value || typeof value !== 'object') return false;
@@ -59,7 +58,7 @@ const validateFeed = (value: unknown): value is DriveFFLiveOddsFeed => {
   }
 
   return feed.samples.every(
-    sample =>
+    (sample) =>
       typeof sample?.timestamp === 'string' &&
       typeof sample?.rosterAId === 'string' &&
       typeof sample?.rosterBId === 'string' &&
@@ -73,10 +72,7 @@ export const getDriveFFLiveOdds = async (
   week: number,
   matchupId: number,
 ): Promise<DriveFFLiveOddsFeed> => {
-  const baseUrl = (process.env.DRIVEFF_API_BASE_URL || DEFAULT_DRIVEFF_API_BASE_URL).replace(
-    /\/$/,
-    '',
-  );
+  const baseUrl = (process.env.DRIVEFF_API_BASE_URL || DEFAULT_DRIVEFF_API_BASE_URL).replace(/\/$/, '');
   const url = `${baseUrl}/api/v1/live-odds/${encodeURIComponent(leagueId)}/${week}/${matchupId}`;
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 10_000);
@@ -114,9 +110,7 @@ export const getTeamScoreDistribution = (
   players: DriveFFPlayerDistribution[],
   currentScore = 0,
 ) => {
-  const standardDeviation = Math.sqrt(
-    players.reduce((sum, player) => sum + player.standardDeviation ** 2, 0),
-  );
+  const standardDeviation = Math.sqrt(players.reduce((sum, player) => sum + player.standardDeviation ** 2, 0));
   const p10Offset = 1.2815515655446004 * standardDeviation;
 
   return {

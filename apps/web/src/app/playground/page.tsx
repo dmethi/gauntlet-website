@@ -10,12 +10,8 @@ import { colors as brandColors, dataVizColors } from '../../../../../brand/color
 const Swatch = ({ label, hex }: { label?: string; hex: string }) => {
   return (
     <div className="flex flex-col items-center gap-2">
-      {/* eslint-disable */}
       <div className="w-16 h-16 rounded-md border" style={{ background: hex }} />
-      {/* eslint-enable */}
-      <span className="text-[10px] text-muted-foreground text-center break-all">
-        {label ?? hex}
-      </span>
+      <span className="text-[10px] text-muted-foreground text-center break-all">{label ?? hex}</span>
     </div>
   );
 };
@@ -49,12 +45,8 @@ export default function Playground(): JSX.Element {
           <CardContent className="flex flex-col items-center justify-center py-24 bg-slate-900 rounded-b-lg">
             <GauntletLogo size="xl" className="!w-80 !h-80 mb-12" />
             <div className="text-center">
-              <div className="font-bold font-geizer tracking-[0.2em] text-6xl mb-4 text-white">
-                THE GAUNTLET
-              </div>
-              <div className="text-2xl text-slate-300 font-avenir">
-                High-Stakes Fantasy Football
-              </div>
+              <div className="font-bold font-geizer tracking-[0.2em] text-6xl mb-4 text-white">THE GAUNTLET</div>
+              <div className="text-2xl text-slate-300 font-avenir">High-Stakes Fantasy Football</div>
             </div>
           </CardContent>
         </Card>
@@ -84,7 +76,7 @@ export default function Playground(): JSX.Element {
           </CardHeader>
           <CardContent className="grid grid-cols-3 gap-3">
             {Object.entries(brandColors.core).map(([name, hex]) => (
-              <Swatch key={name} label={`${name}`} hex={hex as string} />
+              <Swatch key={name} label={`${name}`} hex={hex} />
             ))}
           </CardContent>
         </Card>
@@ -106,7 +98,7 @@ export default function Playground(): JSX.Element {
             <CardTitle>Team Categorical Palette</CardTitle>
           </CardHeader>
           <CardContent className="grid grid-cols-6 gap-3">
-            {brandColors.teamCategorical.map(hex => (
+            {brandColors.teamCategorical.map((hex) => (
               <Swatch key={hex} hex={hex} />
             ))}
           </CardContent>
@@ -117,7 +109,7 @@ export default function Playground(): JSX.Element {
             <CardTitle>Sequential – Warm</CardTitle>
           </CardHeader>
           <CardContent className="grid grid-cols-8 gap-3">
-            {brandColors.sequentialWarm.map(hex => (
+            {brandColors.sequentialWarm.map((hex) => (
               <Swatch key={hex} hex={hex} />
             ))}
           </CardContent>
@@ -130,7 +122,7 @@ export default function Playground(): JSX.Element {
             <CardTitle>Diverging – RdYlGn</CardTitle>
           </CardHeader>
           <CardContent className="grid grid-cols-11 gap-2">
-            {brandColors.rdylgn.map(hex => (
+            {brandColors.rdylgn.map((hex) => (
               <Swatch key={hex} hex={hex} />
             ))}
           </CardContent>
@@ -142,7 +134,7 @@ export default function Playground(): JSX.Element {
           </CardHeader>
           <CardContent className="grid grid-cols-3 gap-3">
             {Object.entries(brandColors.diverging).map(([name, hex]) => (
-              <Swatch key={name} label={name} hex={hex as string} />
+              <Swatch key={name} label={name} hex={hex} />
             ))}
           </CardContent>
         </Card>
@@ -154,7 +146,7 @@ export default function Playground(): JSX.Element {
             <CardTitle>Sequential – Reds</CardTitle>
           </CardHeader>
           <CardContent className="grid grid-cols-9 gap-2">
-            {brandColors.sequential.reds.map(hex => (
+            {brandColors.sequential.reds.map((hex) => (
               <Swatch key={hex} hex={hex} />
             ))}
           </CardContent>
@@ -164,7 +156,7 @@ export default function Playground(): JSX.Element {
             <CardTitle>Sequential – Golds</CardTitle>
           </CardHeader>
           <CardContent className="grid grid-cols-9 gap-2">
-            {brandColors.sequential.golds.map(hex => (
+            {brandColors.sequential.golds.map((hex) => (
               <Swatch key={hex} hex={hex} />
             ))}
           </CardContent>
@@ -174,7 +166,7 @@ export default function Playground(): JSX.Element {
             <CardTitle>Sequential – Neutrals</CardTitle>
           </CardHeader>
           <CardContent className="grid grid-cols-9 gap-2">
-            {brandColors.sequential.neutrals.map(hex => (
+            {brandColors.sequential.neutrals.map((hex) => (
               <Swatch key={hex} hex={hex} />
             ))}
           </CardContent>
@@ -187,7 +179,7 @@ export default function Playground(): JSX.Element {
             <CardTitle>Ranking Palette</CardTitle>
           </CardHeader>
           <CardContent className="grid grid-cols-4 gap-3">
-            {dataVizColors.ranking.map(hex => (
+            {dataVizColors.ranking.map((hex) => (
               <Swatch key={hex} hex={hex} />
             ))}
           </CardContent>

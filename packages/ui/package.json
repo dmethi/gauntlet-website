@@ -2,21 +2,18 @@
   "name": "@gauntlet/ui",
   "version": "0.1.0",
   "private": true,
-  "type": "module",
-  "main": "dist/index.js",
-  "types": "dist/index.d.ts",
   "files": [
     "dist",
     "src"
   ],
-  "peerDependencies": {
-    "@gauntlet/tokens": "workspace:*",
-    "framer-motion": ">=11",
-    "lucide-react": ">=0.3",
-    "next": ">=14",
-    "react": ">=18",
-    "react-dom": ">=18",
-    "tailwindcss": ">=3"
+  "type": "module",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "scripts": {
+    "build": "tsup",
+    "clean": "rm -rf dist",
+    "storybook": "storybook dev -p 6006",
+    "build-storybook": "storybook build"
   },
   "devDependencies": {
     "@chromatic-com/storybook": "^4.1.0",
@@ -27,8 +24,6 @@
     "@storybook/addon-vitest": "^9.1.21",
     "@storybook/react-vite": "^9.1.1",
     "@vitest/browser": "^3.2.7",
-    "@vitest/coverage-v8": "^3.2.7",
-    "eslint-plugin-storybook": "^9.1.1",
     "next": "15.5.28",
     "playwright": "^1.54.2",
     "storybook": "^9.1.21",
@@ -36,10 +31,13 @@
     "typescript": "^5.0.0",
     "vitest": "^3.2.7"
   },
-  "scripts": {
-    "build": "tsup",
-    "clean": "rimraf dist",
-    "storybook": "storybook dev -p 6006",
-    "build-storybook": "storybook build"
+  "peerDependencies": {
+    "@gauntlet/tokens": "workspace:*",
+    "framer-motion": ">=11",
+    "lucide-react": ">=0.3",
+    "next": ">=14",
+    "react": ">=18",
+    "react-dom": ">=18",
+    "tailwindcss": ">=3"
   }
 }

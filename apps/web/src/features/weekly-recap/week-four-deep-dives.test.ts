@@ -16,9 +16,7 @@ describe('Week 4 deep dives', () => {
 
   it('ranks the two highest-scoring close games first', () => {
     const { thrillers } = rankGames(snapshot.games);
-    expect(
-      thrillers.map(({ game }) => [game.league, game.week, game.matchupId]).slice(0, 2),
-    ).toEqual([
+    expect(thrillers.map(({ game }) => [game.league, game.week, game.matchupId]).slice(0, 2)).toEqual([
       ['Forge', 2, 3],
       ['Forge', 4, 5],
     ]);

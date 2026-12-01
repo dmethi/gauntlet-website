@@ -23,13 +23,9 @@ interface PositionalAdvantagesCardProps {
   readonly toWeek: number;
 }
 
-export const PositionalAdvantagesCard = memo<PositionalAdvantagesCardProps>(props => {
+export const PositionalAdvantagesCard = memo<PositionalAdvantagesCardProps>((props) => {
   const { dataset, fromWeek, toWeek } = props;
-  const { topAdvantages, topDisadvantages } = getTopPositionalAdvantages(
-    dataset,
-    { from: fromWeek, to: toWeek },
-    8,
-  );
+  const { topAdvantages, topDisadvantages } = getTopPositionalAdvantages(dataset, { from: fromWeek, to: toWeek }, 8);
   const positionSummaries = getPositionSummaries(dataset, { from: fromWeek, to: toWeek });
 
   return (
@@ -47,16 +43,14 @@ export const PositionalAdvantagesCard = memo<PositionalAdvantagesCardProps>(prop
               <h4 className="font-semibold text-success">Biggest positional advantages</h4>
             </header>
             <DataList className="border-t-0 md:border-b-0">
-              {topAdvantages.map(advantage => (
+              {topAdvantages.map((advantage) => (
                 <DataListItem key={`${advantage.teamKey}-${advantage.position}`}>
                   <DataListHeader>
                     <div className="min-w-0">
                       <DataListTitle>{advantage.teamName}</DataListTitle>
                       <DataListDescription>{advantage.leagueName}</DataListDescription>
                     </div>
-                    <span className="font-mono text-sm font-bold text-success">
-                      +{advantage.advantage.toFixed(1)}
-                    </span>
+                    <span className="font-mono text-sm font-bold text-success">+{advantage.advantage.toFixed(1)}</span>
                   </DataListHeader>
                   <DataListMetrics className="grid-cols-2">
                     <DataListMetric>
@@ -80,7 +74,7 @@ export const PositionalAdvantagesCard = memo<PositionalAdvantagesCardProps>(prop
               <h4 className="font-semibold text-destructive">Biggest positional disadvantages</h4>
             </header>
             <DataList className="border-t-0 md:border-b-0">
-              {topDisadvantages.map(disadvantage => (
+              {topDisadvantages.map((disadvantage) => (
                 <DataListItem key={`${disadvantage.teamKey}-${disadvantage.position}`}>
                   <DataListHeader>
                     <div className="min-w-0">
@@ -112,7 +106,7 @@ export const PositionalAdvantagesCard = memo<PositionalAdvantagesCardProps>(prop
         <section>
           <h4 className="mb-4 font-semibold text-primary">Position-by-position rankings</h4>
           <div className="grid gap-8 md:grid-cols-2 md:gap-6">
-            {positionSummaries.map(positionSummary => (
+            {positionSummaries.map((positionSummary) => (
               <section key={positionSummary.position} className="md:rounded-md md:border">
                 <header className="border-b bg-muted/45 px-1 py-3 md:px-4">
                   <h5 className="font-semibold">
@@ -123,7 +117,7 @@ export const PositionalAdvantagesCard = memo<PositionalAdvantagesCardProps>(prop
                   </h5>
                 </header>
                 <DataList className="border-t-0 md:border-b-0">
-                  {positionSummary.teams.map(team => (
+                  {positionSummary.teams.map((team) => (
                     <DataListItem key={team.teamKey} className="py-3">
                       <DataListHeader>
                         <div className="min-w-0">
@@ -134,9 +128,7 @@ export const PositionalAdvantagesCard = memo<PositionalAdvantagesCardProps>(prop
                           <div className="font-mono text-sm font-bold text-secondary">
                             {team.weeklyAverage.toFixed(1)}
                           </div>
-                          <div
-                            className={`font-mono text-xs font-semibold ${deltaTextClass(team.advantage)}`}
-                          >
+                          <div className={`font-mono text-xs font-semibold ${deltaTextClass(team.advantage)}`}>
                             {team.advantage > 0 ? '+' : ''}
                             {team.advantage.toFixed(1)} vs median
                           </div>

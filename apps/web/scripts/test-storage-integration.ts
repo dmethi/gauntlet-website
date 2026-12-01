@@ -12,12 +12,8 @@
 
 import chalk from 'chalk';
 import { generateAndSave, generateDryRun } from '../src/lib/reports/recap/integration';
-import {
-  loadReport,
-  deleteReport,
-  reportExists,
-  getWeekMetadata,
-} from '../src/lib/reports/recap/storage';
+import { loadReport, deleteReport, reportExists, getWeekMetadata } from '../src/lib/reports/recap/storage';
+import { runScript } from '../src/scripts/run-script';
 
 const TEST_WEEK = 98; // Use week 98 to avoid conflicts
 const TEST_SEASON = 2025;
@@ -155,4 +151,4 @@ const main = async (): Promise<void> => {
   }
 };
 
-main();
+runScript(main);

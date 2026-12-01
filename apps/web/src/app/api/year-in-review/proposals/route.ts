@@ -27,25 +27,26 @@ export const GET = async () => {
       },
     });
     return NextResponse.json({ ok: true, data: proposals });
-  } catch (e) {
-    console.error('[proposals GET]', e);
+  } catch (error) {
+    console.error('[proposals GET]', error);
     return NextResponse.json({ ok: false, error: 'Internal error' }, { status: 500 });
   }
 };
 
 export const POST = async (request: Request) => {
   try {
-    const body = await request.json();
-    const data = submitSchema.parse(body);
+    const body: unknown = await request.json();
+    const parsed = submitSchema.safeParse(body);
+    if (!parsed.success) {
+      return NextResponse.json({ ok: false, error: parsed.error.issues }, { status: 400 });
+    }
+    const data = parsed.data;
 
     const record = await formDb.proposal.create({ data });
 
     return NextResponse.json({ ok: true, id: record.id });
-  } catch (e) {
-    if (e instanceof z.ZodError) {
-      return NextResponse.json({ ok: false, error: e.issues }, { status: 400 });
-    }
-    console.error('[proposals POST]', e);
+  } catch (error) {
+    console.error('[proposals POST]', error);
     return NextResponse.json({ ok: false, error: 'Internal error' }, { status: 500 });
   }
 };
@@ -63,8 +64,8 @@ export const PATCH = async (request: Request) => {
       data: { approved },
     });
     return NextResponse.json({ ok: true, id: record.id });
-  } catch (e) {
-    console.error('[proposals PATCH]', e);
+  } catch (error) {
+    console.error('[proposals PATCH]', error);
     return NextResponse.json({ ok: false, error: 'Internal error' }, { status: 500 });
   }
 };

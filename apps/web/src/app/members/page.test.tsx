@@ -5,8 +5,8 @@ import MembersPage from './page';
 vi.mock('next/navigation', () => ({ redirect: vi.fn() }));
 
 describe('MembersPage', () => {
-  it('redirects the retired directory route to managers', async () => {
-    await MembersPage();
+  it('redirects the retired directory route to managers', () => {
+    MembersPage();
 
     expect(redirect).toHaveBeenCalledWith('/managers');
   });

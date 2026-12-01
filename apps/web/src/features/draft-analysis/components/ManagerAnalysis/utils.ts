@@ -30,7 +30,7 @@ export const getHeatmapColor = (value: number, max: number, min: number): string
  * @returns Relative luminance (0-1)
  */
 const calculateLuminance = (r: number, g: number, b: number): number => {
-  const [rs, gs, bs] = [r, g, b].map(val => {
+  const [rs, gs, bs] = [r, g, b].map((val) => {
     const sRGB = val / 255;
     return sRGB <= 0.03928 ? sRGB / 12.92 : Math.pow((sRGB + 0.055) / 1.055, 2.4);
   });
@@ -42,14 +42,14 @@ const calculateLuminance = (r: number, g: number, b: number): number => {
  * @param color - CSS color string
  * @returns Object with r, g, b values (0-255)
  */
-const parseRgb = (color: string): { r: number; g: number; b: number } => {
+const parseRgb = (color: string) => {
   // Handle rgba() format
   const rgbaMatch = color.match(/rgba\((\d+),\s*(\d+),\s*(\d+),\s*[\d.]+\)/);
   if (rgbaMatch) {
     return {
-      r: parseInt(rgbaMatch[1]),
-      g: parseInt(rgbaMatch[2]),
-      b: parseInt(rgbaMatch[3]),
+      r: Number.parseInt(rgbaMatch[1]),
+      g: Number.parseInt(rgbaMatch[2]),
+      b: Number.parseInt(rgbaMatch[3]),
     };
   }
 
@@ -57,20 +57,20 @@ const parseRgb = (color: string): { r: number; g: number; b: number } => {
   const rgbMatch = color.match(/rgb\((\d+),\s*(\d+),\s*(\d+)\)/);
   if (rgbMatch) {
     return {
-      r: parseInt(rgbMatch[1]),
-      g: parseInt(rgbMatch[2]),
-      b: parseInt(rgbMatch[3]),
+      r: Number.parseInt(rgbMatch[1]),
+      g: Number.parseInt(rgbMatch[2]),
+      b: Number.parseInt(rgbMatch[3]),
     };
   }
 
   // Handle hex format
   if (color.startsWith('#')) {
     const hex = color.slice(1);
-    const num = parseInt(
+    const num = Number.parseInt(
       hex.length === 3
         ? hex
             .split('')
-            .map(c => c + c)
+            .map((c) => c + c)
             .join('')
         : hex,
       16,
@@ -122,9 +122,7 @@ export const getContrastingTextColor = (backgroundColor: string): string => {
  * @param clusterLabel - Cluster name
  * @returns Badge variant string
  */
-export const getClusterBadgeVariant = (
-  clusterLabel: string,
-): 'destructive' | 'default' | 'secondary' | 'outline' => {
+export const getClusterBadgeVariant = (clusterLabel: string): 'destructive' | 'default' | 'secondary' | 'outline' => {
   switch (clusterLabel) {
     case 'Stars & Scrubs':
       return 'destructive';

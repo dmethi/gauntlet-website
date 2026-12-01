@@ -6,12 +6,12 @@
 import { CACHE_DURATIONS } from '@/lib/constants';
 import { getAllSeasons, getLeaguesForSeason } from '@/config/leagues';
 import { createBrowserServiceClient as createServiceClient } from '@/lib/sleeper/browser-client';
-import { PlayerStats } from '@/lib/sleeper/browser-client';
+import type { PlayerStats } from '@/lib/sleeper/browser-client';
 import { resolveCompletedWeeks } from '@/shared/utils/season-weeks';
 import type { ProcessedMatchup } from '@/features/hall-of-fame/types';
 import type { EnhancedMatchup } from '../utils/aggregations';
 
-export interface LiveWinProbSample {
+interface LiveWinProbSample {
   id: string;
   leagueId: string;
   week: number;
@@ -42,6 +42,110 @@ export interface HallOfFameDataService {
 }
 
 /**
+ * Calculate maximum win probability swing
+ */
+const calculateMaxWinProbSwing = (samples: LiveWinProbSample[]): number => {
+  if (samples.length < 2) return 0;
+
+  let maxSwing = 0;
+  for (let i = 1; i < samples.length; i++) {
+    const swingA = Math.abs(samples[i].winProbA - samples[i - 1].winProbA);
+    const swingB = Math.abs(samples[i].winProbB - samples[i - 1].winProbB);
+    maxSwing = Math.max(maxSwing, swingA, swingB);
+  }
+
+  return maxSwing;
+};
+
+/**
+ * Analyze player performances vs projections
+ */
+const analyzePlayerPerformances = (
+  starters: string[],
+  starterPoints: number[],
+  stats: Record<string, PlayerStats>,
+  projections: Record<string, PlayerStats>,
+) => {
+  const performances: Array<{
+    playerId: string;
+    points: number;
+    projected: number;
+    delta: number;
+  }> = [];
+
+  const booms: string[] = [];
+  const busts: string[] = [];
+
+  starters.forEach((playerId, idx) => {
+    const points = starterPoints[idx] || 0;
+    const projected = projections[playerId]?.pts_half_ppr || 0;
+    const delta = points - projected;
+
+    performances.push({ playerId, points, projected, delta });
+
+    // Boom: exceeded projection by 50% or scored 20+ over projection
+    if (delta > projected * 0.5 || delta > 20) {
+      booms.push(playerId);
+    }
+
+    // Bust: fell short by 50% or scored under 5 points
+    if (points < projected * 0.5 || points < 5) {
+      busts.push(playerId);
+    }
+  });
+
+  // Sort by points to find top/worst
+  performances.sort((a, b) => b.points - a.points);
+
+  const top = performances.at(0);
+  const worst = performances.at(-1);
+
+  return {
+    top: top
+      ? {
+          playerId: top.playerId,
+          points: top.points,
+          position: 'N/A', // Would need player data for position
+        }
+      : undefined,
+    worst: worst
+      ? {
+          playerId: worst.playerId,
+          points: worst.points,
+          position: 'N/A',
+        }
+      : undefined,
+    booms,
+    busts,
+  };
+};
+
+/**
+ * Get win probability data from database
+ */
+const getWinProbabilityData = async (_leagueId: string, _week: number): Promise<LiveWinProbSample[]> => {
+  // Skip for now - would need server-side API or different approach
+  // Win probability data would need to be fetched server-side
+  return [];
+};
+/**
+ * Calculate excitement score based on win probability and score
+ */
+const calculateExcitementScore = (samples: LiveWinProbSample[], finalScoreA: number, finalScoreB: number): number => {
+  const totalPoints = finalScoreA + finalScoreB;
+  const margin = Math.abs(finalScoreA - finalScoreB);
+  const maxSwing = calculateMaxWinProbSwing(samples);
+
+  // Normalize components
+  const pointsScore = Math.min(totalPoints / 300, 1); // Cap at 300 points
+  const marginScore = 1 - Math.min(margin / 50, 1); // Closer is better
+  const swingScore = Math.min(maxSwing / 0.5, 1); // 50% swing is max
+
+  // Weighted average
+  return (pointsScore * 0.3 + marginScore * 0.4 + swingScore * 0.3) * 100;
+};
+
+/**
  * Create Hall of Fame data service
  */
 export const createHallOfFameDataService = (): HallOfFameDataService => {
@@ -67,122 +171,8 @@ export const createHallOfFameDataService = (): HallOfFameDataService => {
   /**
    * Set cache
    */
-  const setCache = (key: string, data: any, maxAge: number = CACHE_DURATIONS.ONE_HOUR): void => {
+  const setCache = (key: string, data: any, _maxAge: number = CACHE_DURATIONS.ONE_HOUR): void => {
     cache.set(key, { data, timestamp: Date.now() });
-  };
-
-  /**
-   * Calculate maximum win probability swing
-   */
-  const calculateMaxWinProbSwing = (samples: LiveWinProbSample[]): number => {
-    if (samples.length < 2) return 0;
-
-    let maxSwing = 0;
-    for (let i = 1; i < samples.length; i++) {
-      const swingA = Math.abs(samples[i].winProbA - samples[i - 1].winProbA);
-      const swingB = Math.abs(samples[i].winProbB - samples[i - 1].winProbB);
-      maxSwing = Math.max(maxSwing, swingA, swingB);
-    }
-
-    return maxSwing;
-  };
-
-  /**
-   * Calculate excitement score based on win probability and score
-   */
-  const calculateExcitementScore = (
-    samples: LiveWinProbSample[],
-    finalScoreA: number,
-    finalScoreB: number,
-  ): number => {
-    const totalPoints = finalScoreA + finalScoreB;
-    const margin = Math.abs(finalScoreA - finalScoreB);
-    const maxSwing = calculateMaxWinProbSwing(samples);
-
-    // Normalize components
-    const pointsScore = Math.min(totalPoints / 300, 1); // Cap at 300 points
-    const marginScore = 1 - Math.min(margin / 50, 1); // Closer is better
-    const swingScore = Math.min(maxSwing / 0.5, 1); // 50% swing is max
-
-    // Weighted average
-    return (pointsScore * 0.3 + marginScore * 0.4 + swingScore * 0.3) * 100;
-  };
-
-  /**
-   * Analyze player performances vs projections
-   */
-  const analyzePlayerPerformances = (
-    starters: string[],
-    starterPoints: number[],
-    stats: Record<string, PlayerStats>,
-    projections: Record<string, PlayerStats>,
-  ): {
-    top?: { playerId: string; points: number; position: string };
-    worst?: { playerId: string; points: number; position: string };
-    booms: string[];
-    busts: string[];
-  } => {
-    const performances: Array<{
-      playerId: string;
-      points: number;
-      projected: number;
-      delta: number;
-    }> = [];
-
-    const booms: string[] = [];
-    const busts: string[] = [];
-
-    starters.forEach((playerId, idx) => {
-      const points = starterPoints[idx] || 0;
-      const projected = projections[playerId]?.pts_half_ppr || 0;
-      const delta = points - projected;
-
-      performances.push({ playerId, points, projected, delta });
-
-      // Boom: exceeded projection by 50% or scored 20+ over projection
-      if (delta > projected * 0.5 || delta > 20) {
-        booms.push(playerId);
-      }
-
-      // Bust: fell short by 50% or scored under 5 points
-      if (points < projected * 0.5 || points < 5) {
-        busts.push(playerId);
-      }
-    });
-
-    // Sort by points to find top/worst
-    performances.sort((a, b) => b.points - a.points);
-
-    return {
-      top: performances[0]
-        ? {
-            playerId: performances[0].playerId,
-            points: performances[0].points,
-            position: 'N/A', // Would need player data for position
-          }
-        : undefined,
-      worst: performances[performances.length - 1]
-        ? {
-            playerId: performances[performances.length - 1].playerId,
-            points: performances[performances.length - 1].points,
-            position: 'N/A',
-          }
-        : undefined,
-      booms,
-      busts,
-    };
-  };
-
-  /**
-   * Get win probability data from database
-   */
-  const getWinProbabilityData = async (
-    leagueId: string,
-    week: number,
-  ): Promise<LiveWinProbSample[]> => {
-    // Skip for now - would need server-side API or different approach
-    // Win probability data would need to be fetched server-side
-    return [];
   };
 
   /**
@@ -201,7 +191,7 @@ export const createHallOfFameDataService = (): HallOfFameDataService => {
 
     // Group matchups by week for efficient stat fetching
     const matchupsByWeek = new Map<number, ProcessedMatchup[]>();
-    matchups.forEach(m => {
+    matchups.forEach((m) => {
       if (!matchupsByWeek.has(m.week)) {
         matchupsByWeek.set(m.week, []);
       }
@@ -231,7 +221,7 @@ export const createHallOfFameDataService = (): HallOfFameDataService => {
         };
 
         // Add win probability data if available
-        const matchupWinProb = winProbData.filter(wp => wp.matchupId === matchup.matchupId);
+        const matchupWinProb = winProbData.filter((wp) => wp.matchupId === matchup.matchupId);
         if (matchupWinProb.length > 0) {
           enhancedMatchup.winProbSamples = matchupWinProb;
           enhancedMatchup.maxWinProbSwing = calculateMaxWinProbSwing(matchupWinProb);
@@ -244,12 +234,7 @@ export const createHallOfFameDataService = (): HallOfFameDataService => {
 
         // Calculate player performances
         if (matchup.starters && matchup.starters_points) {
-          const performances = analyzePlayerPerformances(
-            matchup.starters,
-            matchup.starters_points,
-            stats,
-            projections,
-          );
+          const performances = analyzePlayerPerformances(matchup.starters, matchup.starters_points, stats, projections);
 
           enhancedMatchup.topPerformer = performances.top;
           enhancedMatchup.worstPerformer = performances.worst;
@@ -276,10 +261,10 @@ export const createHallOfFameDataService = (): HallOfFameDataService => {
     const allMatchups: ProcessedMatchup[] = [];
 
     // Fetch all weeks in parallel
-    const weekPromises = Array.from({ length: weeks }, (_, i) => i + 1).map(week =>
+    const weekPromises = Array.from({ length: weeks }, (_, i) => i + 1).map((week) =>
       sleeperClient
         .fetchMatchups(leagueId, week)
-        .then(matchups => ({ week, matchups }))
+        .then((matchups) => ({ week, matchups }))
         .catch(() => ({ week, matchups: [] })),
     );
 
@@ -291,7 +276,7 @@ export const createHallOfFameDataService = (): HallOfFameDataService => {
 
       // Group by matchup_id
       const matchupGroups = new Map<number, any[]>();
-      matchups.forEach(m => {
+      matchups.forEach((m) => {
         if (!matchupGroups.has(m.matchup_id)) {
           matchupGroups.set(m.matchup_id, []);
         }
@@ -299,9 +284,9 @@ export const createHallOfFameDataService = (): HallOfFameDataService => {
       });
 
       // Process each matchup
-      matchups.forEach(matchup => {
+      matchups.forEach((matchup) => {
         const matchupGroup = matchupGroups.get(matchup.matchup_id) || [];
-        const opponent = matchupGroup.find(m => m.roster_id !== matchup.roster_id);
+        const opponent = matchupGroup.find((m) => m.roster_id !== matchup.roster_id);
 
         const teamInfo = rosterToUser.get(matchup.roster_id);
         const opponentInfo = opponent ? rosterToUser.get(opponent.roster_id) : null;
@@ -316,10 +301,8 @@ export const createHallOfFameDataService = (): HallOfFameDataService => {
           season,
           points: matchup.points || 0,
           opponentId: opponent?.roster_id,
-          opponentManagerName:
-            opponentInfo?.userName || (opponent ? `Manager ${opponent.roster_id}` : undefined),
-          opponentName:
-            opponentInfo?.teamName || (opponent ? `Team ${opponent.roster_id}` : undefined),
+          opponentManagerName: opponentInfo?.userName || (opponent ? `Manager ${opponent.roster_id}` : undefined),
+          opponentName: opponentInfo?.teamName || (opponent ? `Team ${opponent.roster_id}` : undefined),
           opponentPoints: opponent?.points,
           won: opponent ? matchup.points > opponent.points : undefined,
           starters: matchup.starters,
@@ -341,10 +324,7 @@ export const createHallOfFameDataService = (): HallOfFameDataService => {
   /**
    * Get enhanced matchups for a specific league/season
    */
-  const getLeagueSeasonMatchups = async (
-    leagueId: string,
-    season: string,
-  ): Promise<EnhancedMatchup[]> => {
+  const getLeagueSeasonMatchups = async (leagueId: string, season: string): Promise<EnhancedMatchup[]> => {
     const cacheKey = `league-matchups-${leagueId}-${season}`;
     const cached = getFromCache(cacheKey);
     if (cached) return cached;
@@ -378,12 +358,7 @@ export const createHallOfFameDataService = (): HallOfFameDataService => {
     const matchups = await fetchAllWeekMatchups(leagueId, weeksToFetch, rosterToUser, season);
 
     // Enhance with player stats and projections
-    const enhancedMatchups = await enhanceMatchupsWithStats(
-      matchups,
-      season,
-      leagueId,
-      league.name,
-    );
+    const enhancedMatchups = await enhanceMatchupsWithStats(matchups, season, leagueId, league.name);
 
     setCache(cacheKey, enhancedMatchups, CACHE_DURATIONS.ONE_DAY);
     return enhancedMatchups;
@@ -392,9 +367,7 @@ export const createHallOfFameDataService = (): HallOfFameDataService => {
   /**
    * Fetch all historical matchups across all leagues
    */
-  const getAllHistoricalMatchups = async (
-    includeCurrent: boolean = true,
-  ): Promise<EnhancedMatchup[]> => {
+  const getAllHistoricalMatchups = async (includeCurrent: boolean = true): Promise<EnhancedMatchup[]> => {
     const cacheKey = `all-historical-matchups-${includeCurrent}`;
     const cached = getFromCache(cacheKey);
     if (cached) return cached;
@@ -409,7 +382,7 @@ export const createHallOfFameDataService = (): HallOfFameDataService => {
     // real league IDs) with no leagues yet, which isn't "current" for the
     // purposes of excluding it from historical stats.
     const mostRecentPlayedSeason = [...allSeasons]
-      .filter(season => getLeaguesForSeason(season).length > 0)
+      .filter((season) => getLeaguesForSeason(season).length > 0)
       .sort()
       .at(-1);
     for (const season of allSeasons) {

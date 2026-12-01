@@ -1,5 +1,6 @@
 'use client';
 
+import Image from 'next/image';
 import { useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -8,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { ArrowLeft, Clock, ExternalLink, TrendingUp, Trophy } from 'lucide-react';
 import { MatchupSimulation } from '@/features/matchups/components/MatchupSimulation';
 import { PlayerBoxPlot } from '@/components/player-box-plot';
+import type { PlayerDistribution } from '@/components/player-box-plot';
 import type { MatchupDetails, PlayerDetails, TeamRoster } from '@/features/matchups/types';
 import { ScoreChart, WinProbChart } from '@/components/matchup-charts';
 import { useMatchupTimeSeries } from '@/features/matchups/hooks';
@@ -37,21 +39,23 @@ const Avatar = ({
     md: 'h-10 w-10 text-sm',
     lg: 'h-12 w-12 text-lg',
   };
+  const avatarPixels = { sm: 32, md: 40, lg: 48 };
 
   if (!src || hasError) {
     return (
-      <div
-        className={`${sizeClasses[size]} rounded-full bg-muted flex items-center justify-center font-medium`}
-      >
+      <div className={`${sizeClasses[size]} rounded-full bg-muted flex items-center justify-center font-medium`}>
         {fallback.charAt(0).toUpperCase()}
       </div>
     );
   }
 
   return (
-    <img
+    <Image
       src={src}
       alt={alt}
+      width={avatarPixels[size]}
+      height={avatarPixels[size]}
+      unoptimized
       className={`${sizeClasses[size]} rounded-full`}
       onError={() => setHasError(true)}
       onLoad={() => setHasError(false)}
@@ -65,8 +69,8 @@ export default function MatchupDetailPage(): JSX.Element {
   const { leagueId, week, matchupId } = params;
 
   const [matchup, setMatchup] = useState<MatchupDetails | null>(null);
-  const [simulationData, setSimulationData] = useState<any>(null);
-  const [playerDistributions, setPlayerDistributions] = useState<Record<string, any>>({});
+  const [, setSimulationData] = useState<any>(null);
+  const [playerDistributions, setPlayerDistributions] = useState<Map<string, PlayerDistribution>>(new Map());
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -77,8 +81,8 @@ export default function MatchupDetailPage(): JSX.Element {
     isError: timeSeriesError,
   } = useMatchupTimeSeries(
     Array.isArray(leagueId) ? leagueId[0] : (leagueId as string),
-    parseInt(Array.isArray(week) ? week[0] : (week as string)),
-    parseInt(Array.isArray(matchupId) ? matchupId[0] : (matchupId as string)),
+    Number.parseInt(Array.isArray(week) ? week[0] : (week as string)),
+    Number.parseInt(Array.isArray(matchupId) ? matchupId[0] : (matchupId as string)),
   );
 
   useEffect(() => {
@@ -103,7 +107,7 @@ export default function MatchupDetailPage(): JSX.Element {
 
         // Handle simulation data
         let simData = null;
-        const distributions: Record<string, any> = {};
+        const distributions = new Map<string, PlayerDistribution>();
 
         if (simulationResponse.ok) {
           simData = await simulationResponse.json();
@@ -111,7 +115,7 @@ export default function MatchupDetailPage(): JSX.Element {
           // Create a lookup map for player distributions
           if (simData.playersDistributions) {
             for (const playerDist of simData.playersDistributions) {
-              distributions[playerDist.playerId] = {
+              distributions.set(playerDist.playerId, {
                 p10: playerDist.p10,
                 p25: playerDist.p25,
                 median: playerDist.median,
@@ -120,7 +124,7 @@ export default function MatchupDetailPage(): JSX.Element {
                 mean: playerDist.mean,
                 sampleSize: 1000, // Default sample size
                 dataSource: playerDist.dataSource || 'projection',
-              };
+              });
             }
           }
         }
@@ -135,8 +139,8 @@ export default function MatchupDetailPage(): JSX.Element {
 
         // Transform the data to match our interface
         const transformedMatchup: MatchupDetails = {
-          matchupId: parseInt(matchupId as string),
-          week: parseInt(week as string),
+          matchupId: Number.parseInt(matchupId as string),
+          week: Number.parseInt(week as string),
           leagueId: leagueId as string,
           leagueName: data.leagueName || 'The Gauntlet',
           teams: matchupData.teams.map((team: any) => ({
@@ -191,21 +195,20 @@ export default function MatchupDetailPage(): JSX.Element {
             : null,
           isComplete:
             data.gameStatus === 'final' ||
-            (matchupData.summary?.winnerRosterId !== null &&
-              matchupData.summary?.winnerRosterId !== undefined),
+            (matchupData.summary?.winnerRosterId !== null && matchupData.summary?.winnerRosterId !== undefined),
           margin: data.margin || 0,
           gameStatus: data.gameStatus || 'pre_game',
         };
 
         setMatchup(transformedMatchup);
-      } catch (err) {
-        setError(err instanceof Error ? err.message : 'Failed to fetch matchup details');
+      } catch (error_) {
+        setError(error_ instanceof Error ? error_.message : 'Failed to fetch matchup details');
       } finally {
         setLoading(false);
       }
     };
 
-    fetchMatchupDetails();
+    void fetchMatchupDetails();
   }, [leagueId, week, matchupId]);
 
   if (loading) {
@@ -232,7 +235,7 @@ export default function MatchupDetailPage(): JSX.Element {
 
   // Calculate max projection across all players for proper scaling
   const allPlayers = [...teamA.starters, ...teamA.bench, ...teamB.starters, ...teamB.bench];
-  const maxProjection = Math.max(...allPlayers.map(player => player.projectedPoints));
+  const maxProjection = Math.max(...allPlayers.map((player) => player.projectedPoints));
 
   return (
     <div className="min-h-screen bg-background py-5 md:p-6">
@@ -244,11 +247,7 @@ export default function MatchupDetailPage(): JSX.Element {
             Back to Matchups
           </Button>
           <Button asChild variant="outline" size="sm">
-            <a
-              href={buildSleeperMatchupUrl(matchup.leagueId, matchup.matchupId)}
-              target="_blank"
-              rel="noreferrer"
-            >
+            <a href={buildSleeperMatchupUrl(matchup.leagueId, matchup.matchupId)} target="_blank" rel="noreferrer">
               Open in Sleeper
               <ExternalLink className="ml-2 h-4 w-4" />
             </a>
@@ -263,9 +262,7 @@ export default function MatchupDetailPage(): JSX.Element {
                 <CardTitle className="text-2xl font-geizer tracking-wide">
                   {matchup.leagueName} • Week {matchup.week}
                 </CardTitle>
-                <CardDescription className="font-avenir">
-                  Matchup {matchup.matchupId}
-                </CardDescription>
+                <CardDescription className="font-avenir">Matchup {matchup.matchupId}</CardDescription>
               </div>
               <Badge variant={matchup.isComplete ? 'secondary' : 'default'}>
                 {matchup.isComplete ? 'Final' : 'Live'}
@@ -305,23 +302,15 @@ export default function MatchupDetailPage(): JSX.Element {
         </Card>
 
         {/* Live Odds & Simulation */}
-        <MatchupSimulation
-          leagueId={matchup.leagueId}
-          week={matchup.week}
-          matchupId={matchup.matchupId}
-        />
+        <MatchupSimulation leagueId={matchup.leagueId} week={matchup.week} matchupId={matchup.matchupId} />
 
         {/* Live Charts - Win Probability & Score Over Time */}
         <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
           {/* Win Probability Chart */}
           <Card mobileFlat>
             <CardHeader>
-              <CardTitle className="text-lg font-geizer tracking-wide">
-                Win Probability Over Time
-              </CardTitle>
-              <CardDescription className="font-avenir">
-                How the odds changed throughout the week
-              </CardDescription>
+              <CardTitle className="text-lg font-geizer tracking-wide">Win Probability Over Time</CardTitle>
+              <CardDescription className="font-avenir">How the odds changed throughout the week</CardDescription>
             </CardHeader>
             <CardContent>
               {timeSeriesLoading ? (
@@ -330,15 +319,10 @@ export default function MatchupDetailPage(): JSX.Element {
                 </div>
               ) : timeSeriesError ? (
                 <div className="flex h-48 items-center justify-center px-4 text-center text-sm text-muted-foreground">
-                  Live tracking is temporarily unavailable. The next scheduled snapshot will retry
-                  automatically.
+                  Live tracking is temporarily unavailable. The next scheduled snapshot will retry automatically.
                 </div>
               ) : timeSeriesData?.series && timeSeriesData.series.length > 0 ? (
-                <WinProbChart
-                  series={timeSeriesData.series}
-                  teamAName={teamA.ownerName}
-                  teamBName={teamB.ownerName}
-                />
+                <WinProbChart series={timeSeriesData.series} teamAName={teamA.ownerName} teamBName={teamB.ownerName} />
               ) : (
                 <div className="h-48 flex items-center justify-center">
                   <div className="text-center text-sm text-muted-foreground px-4">
@@ -356,9 +340,7 @@ export default function MatchupDetailPage(): JSX.Element {
           <Card mobileFlat>
             <CardHeader>
               <CardTitle className="text-lg font-geizer tracking-wide">Score Over Time</CardTitle>
-              <CardDescription className="font-avenir">
-                How points accumulated during the week
-              </CardDescription>
+              <CardDescription className="font-avenir">How points accumulated during the week</CardDescription>
             </CardHeader>
             <CardContent>
               {timeSeriesLoading ? (
@@ -367,22 +349,16 @@ export default function MatchupDetailPage(): JSX.Element {
                 </div>
               ) : timeSeriesError ? (
                 <div className="flex h-48 items-center justify-center px-4 text-center text-sm text-muted-foreground">
-                  Live tracking is temporarily unavailable. The next scheduled snapshot will retry
-                  automatically.
+                  Live tracking is temporarily unavailable. The next scheduled snapshot will retry automatically.
                 </div>
               ) : timeSeriesData?.series && timeSeriesData.series.length > 0 ? (
-                <ScoreChart
-                  series={timeSeriesData.series}
-                  teamAName={teamA.ownerName}
-                  teamBName={teamB.ownerName}
-                />
+                <ScoreChart series={timeSeriesData.series} teamAName={teamA.ownerName} teamBName={teamB.ownerName} />
               ) : (
                 <div className="h-48 flex items-center justify-center">
                   <div className="text-center text-sm text-muted-foreground px-4">
                     <p className="mb-2">Awaiting the first live snapshot</p>
                     <p className="text-xs">
-                      Scores are recorded every two minutes during NFL game windows, beginning Week
-                      1.
+                      Scores are recorded every two minutes during NFL game windows, beginning Week 1.
                     </p>
                   </div>
                 </div>
@@ -429,8 +405,7 @@ const LoadingSkeleton = () => {
 };
 
 const TeamScore = ({ team, isLeading }: { team: TeamRoster; isLeading: boolean }) => {
-  const completionPercentage =
-    team.projectedPoints > 0 ? Math.min((team.points / team.projectedPoints) * 100, 100) : 0;
+  const completionPercentage = team.projectedPoints > 0 ? Math.min((team.points / team.projectedPoints) * 100, 100) : 0;
 
   return (
     <div className="text-center space-y-3">
@@ -442,16 +417,13 @@ const TeamScore = ({ team, isLeading }: { team: TeamRoster; isLeading: boolean }
         </div>
       </div>
 
-      <div
-        className={`text-3xl font-bold ${isLeading ? 'text-green-600 dark:text-green-400' : ''}`}
-      >
+      <div className={`text-3xl font-bold ${isLeading ? 'text-green-600 dark:text-green-400' : ''}`}>
         {team.points.toFixed(1)}
       </div>
 
       <div className="space-y-1">
         <div className="text-sm text-muted-foreground">
-          {team.projectionSource === 'driveff' ? 'Live projected' : 'Projected'}:{' '}
-          {team.projectedPoints.toFixed(1)}
+          {team.projectionSource === 'driveff' ? 'Live projected' : 'Projected'}: {team.projectedPoints.toFixed(1)}
         </div>
         <div className="h-2 bg-muted rounded-full overflow-hidden">
           <div
@@ -473,7 +445,7 @@ const TeamRosterCard = ({
   team: TeamRoster;
   isLeading: boolean;
   maxProjection: number;
-  playerDistributions: Record<string, any>;
+  playerDistributions: Map<string, PlayerDistribution>;
 }) => {
   const sortedStarters = [...team.starters].sort((a, b) => {
     const aIndex = POSITION_ORDER.indexOf(a.position);
@@ -486,12 +458,7 @@ const TeamRosterCard = ({
       <CardHeader>
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <Avatar
-              src={team.owner.avatar}
-              alt={team.ownerName}
-              fallback={team.ownerName}
-              size="md"
-            />
+            <Avatar src={team.owner.avatar} alt={team.ownerName} fallback={team.ownerName} size="md" />
             <div>
               <CardTitle className="text-lg font-geizer tracking-wide">{team.teamName}</CardTitle>
               <CardDescription className="font-avenir">{team.ownerName}</CardDescription>
@@ -508,16 +475,14 @@ const TeamRosterCard = ({
       <CardContent className="space-y-4">
         {/* Starters */}
         <div>
-          <h3 className="font-semibold text-sm text-muted-foreground uppercase tracking-wide mb-3">
-            Starting Lineup
-          </h3>
+          <h3 className="font-semibold text-sm text-muted-foreground uppercase tracking-wide mb-3">Starting Lineup</h3>
           <div className="space-y-2">
-            {sortedStarters.map(player => (
+            {sortedStarters.map((player) => (
               <PlayerRow
                 key={player.id}
                 player={player}
                 maxProjection={maxProjection}
-                distribution={playerDistributions[player.id]}
+                distribution={playerDistributions.get(player.id)}
               />
             ))}
           </div>
@@ -526,16 +491,14 @@ const TeamRosterCard = ({
         {/* Bench */}
         {team.bench.length > 0 && (
           <div className="pt-4 border-t border-muted">
-            <h3 className="font-semibold text-sm text-muted-foreground uppercase tracking-wide mb-3">
-              Bench
-            </h3>
+            <h3 className="font-semibold text-sm text-muted-foreground uppercase tracking-wide mb-3">Bench</h3>
             <div className="space-y-2">
-              {team.bench.map(player => (
+              {team.bench.map((player) => (
                 <PlayerRow
                   key={player.id}
                   player={player}
                   maxProjection={maxProjection}
-                  distribution={playerDistributions[player.id]}
+                  distribution={playerDistributions.get(player.id)}
                 />
               ))}
             </div>
@@ -566,6 +529,18 @@ const TeamRosterCard = ({
   );
 };
 
+const getStatusBadgeColor = (status: string) => {
+  switch (status) {
+    case 'out':
+    case 'ir':
+      return 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-300';
+    case 'questionable':
+      return 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-300';
+    default:
+      return 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-300';
+  }
+};
+
 const PlayerRow = ({
   player,
   maxProjection: _maxProjection,
@@ -573,20 +548,8 @@ const PlayerRow = ({
 }: {
   player: PlayerDetails;
   maxProjection: number;
-  distribution?: any;
+  distribution?: PlayerDistribution;
 }) => {
-  const getStatusBadgeColor = (status: string) => {
-    switch (status) {
-      case 'out':
-      case 'ir':
-        return 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-300';
-      case 'questionable':
-        return 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-300';
-      default:
-        return 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-300';
-    }
-  };
-
   return (
     <div className="grid grid-cols-[1fr_2fr] items-center gap-4 p-3 rounded border border-muted">
       {/* First half: Player info */}
@@ -623,9 +586,7 @@ const PlayerRow = ({
 
         <div className="text-right whitespace-nowrap">
           <div className="font-bold text-sm">{player.points.toFixed(1)}</div>
-          <div className="text-xs text-muted-foreground">
-            Proj: {player.projectedPoints.toFixed(1)}
-          </div>
+          <div className="text-xs text-muted-foreground">Proj: {player.projectedPoints.toFixed(1)}</div>
         </div>
       </div>
 

@@ -5,6 +5,8 @@ const getLeagueOddsHistory = vi.fn();
 
 vi.mock('@gauntlet/server', () => ({ getLeagueOddsHistory }));
 
+const { GET } = await import('./route');
+
 describe('league odds history API', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -20,7 +22,6 @@ describe('league odds history API', () => {
   });
 
   it('returns season-scoped race snapshots in chronological order', async () => {
-    const { GET } = await import('./route');
     const response = await GET(
       new NextRequest('https://gauntlet.test/api/matchups/league-odds/1/history?season=2026'),
       { params: Promise.resolve({ week: '1' }) },

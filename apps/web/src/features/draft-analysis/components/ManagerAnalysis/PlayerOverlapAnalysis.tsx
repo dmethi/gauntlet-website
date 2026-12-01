@@ -18,9 +18,7 @@ export const PlayerOverlapAnalysis = memo<PlayerOverlapAnalysisProps>(({ analyti
           <GitMerge className="h-5 w-5" />
           Player Overlap Analysis
         </CardTitle>
-        <CardDescription>
-          Cross-league player selection patterns and manager similarity
-        </CardDescription>
+        <CardDescription>Cross-league player selection patterns and manager similarity</CardDescription>
       </CardHeader>
       <CardContent>
         <div className="mb-6 grid grid-cols-1 gap-px overflow-hidden rounded-md bg-border md:grid-cols-3">
@@ -29,12 +27,8 @@ export const PlayerOverlapAnalysis = memo<PlayerOverlapAnalysisProps>(({ analyti
               <CardTitle className="text-sm font-medium">Copycat Pairs</CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">
-                {analytics.player_overlap_analytics.copycat_pairs.length}
-              </div>
-              <p className="text-xs text-muted-foreground">
-                Manager pairs with 40%+ shared players
-              </p>
+              <div className="text-2xl font-bold">{analytics.player_overlap_analytics.copycat_pairs.length}</div>
+              <p className="text-xs text-muted-foreground">Manager pairs with 40%+ shared players</p>
             </CardContent>
           </Card>
 
@@ -55,9 +49,7 @@ export const PlayerOverlapAnalysis = memo<PlayerOverlapAnalysisProps>(({ analyti
               <CardTitle className="text-sm font-medium">Maverick Managers</CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">
-                {analytics.player_overlap_analytics.maverick_managers.length}
-              </div>
+              <div className="text-2xl font-bold">{analytics.player_overlap_analytics.maverick_managers.length}</div>
               <p className="text-xs text-muted-foreground">Managers with &lt;20% player overlap</p>
             </CardContent>
           </Card>

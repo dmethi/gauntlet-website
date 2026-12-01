@@ -83,15 +83,13 @@ export const useTransactionAnalysisModel = (
         setTeamsLoaded(true);
 
         const leagues = getLeaguesForSeason(season);
-        setLoadingStep(
-          `Processing ${leagues.map(l => l.name).join(' & ')} transactions and calculating VORP...`,
-        );
+        setLoadingStep(`Processing ${leagues.map((l) => l.name).join(' & ')} transactions and calculating VORP...`);
 
         // Each league's transactions/facts/grades are independent - process them
         // concurrently instead of one after another (this was the other half of
         // the tab's slow load, alongside the per-week fetch loop in buildFacts).
         const perLeagueResults = await Promise.all(
-          leagues.map(async league => {
+          leagues.map(async (league) => {
             try {
               // Fetch transactions
               const txnRes = await fetch(`/api/league/${league.id}/transactions`);
@@ -140,7 +138,7 @@ export const useTransactionAnalysisModel = (
       }
     };
 
-    loadTransactionData();
+    void loadTransactionData();
 
     return () => {
       cancelled = true;

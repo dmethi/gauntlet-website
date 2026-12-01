@@ -1,7 +1,7 @@
 /**
  * Metadata for a generated matchup narrative.
  */
-export interface MatchupNarrativeMetadata {
+interface MatchupNarrativeMetadata {
   finalScore: string;
   winner: string;
   excitementLevel: 'low' | 'medium' | 'high';

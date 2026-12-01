@@ -109,7 +109,7 @@ export const runRecapGeneration = async (): Promise<RecapGenerationResult> => {
     console.error('❌ [RECAP] Report generation failed with exception');
 
     // Try to get week for error reporting
-    let week = 0;
+    let week: number;
     try {
       week = await getCurrentWeek();
     } catch {

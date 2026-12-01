@@ -1,13 +1,7 @@
 'use client';
 
 import { memo } from 'react';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import type { TeamViewProps } from '@/features/stats/types';
 import { TeamSummaryCard } from './TeamSummaryCard';
@@ -18,15 +12,7 @@ import { PositionAdvantageChart } from './PositionAdvantageChart';
 import { useTeamViewModel } from './useTeamViewModel';
 
 export const TeamView = memo(
-  ({
-    allTeamEntries,
-    positionsMap,
-    dataset,
-    fromWeek,
-    toWeek,
-    availableWeeks,
-    initialTeamKey,
-  }: TeamViewProps) => {
+  ({ allTeamEntries, positionsMap, dataset, fromWeek, toWeek, availableWeeks, initialTeamKey }: TeamViewProps) => {
     const teamCount = allTeamEntries.length;
     const {
       teamOptions,
@@ -52,9 +38,7 @@ export const TeamView = memo(
         <Card mobileFlat>
           <CardHeader>
             <CardTitle>Team Analysis</CardTitle>
-            <CardDescription>
-              Season totals and weekly breakdown for individual teams
-            </CardDescription>
+            <CardDescription>Season totals and weekly breakdown for individual teams</CardDescription>
           </CardHeader>
           <CardContent>
             <div className="text-sm text-muted-foreground">Select a team to view analysis</div>
@@ -79,7 +63,7 @@ export const TeamView = memo(
                 <SelectValue placeholder="Select team" />
               </SelectTrigger>
               <SelectContent>
-                {teamOptions.map(option => (
+                {teamOptions.map((option) => (
                   <SelectItem key={option.key} value={option.key}>
                     {option.label}
                   </SelectItem>
@@ -97,18 +81,8 @@ export const TeamView = memo(
             </div>
           ) : (
             <>
-              <TeamSummaryCard
-                fromWeek={fromWeek}
-                toWeek={toWeek}
-                data={teamTotals}
-                teamCount={teamCount}
-              />
-              <TeamComparisonTable
-                fromWeek={fromWeek}
-                toWeek={toWeek}
-                data={teamTotals}
-                teamCount={teamCount}
-              />
+              <TeamSummaryCard fromWeek={fromWeek} toWeek={toWeek} data={teamTotals} teamCount={teamCount} />
+              <TeamComparisonTable fromWeek={fromWeek} toWeek={toWeek} data={teamTotals} teamCount={teamCount} />
               <WeeklyPerformanceChart rows={weeklyPerformance} teamCount={teamCount} />
               <PositionalBreakdown
                 breakdown={positionalBreakdown}

@@ -9,17 +9,11 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/comp
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { useLeagueData, useLeagueDataById } from '@/lib/hooks';
 import { useSearchParams } from 'next/navigation';
-import { buildFacts, Facts, firstOwnedWeek, lastOwnedWeek } from '@/features/transactions/utils';
+import type { Facts } from '@/features/transactions/utils';
+import { buildFacts, firstOwnedWeek, lastOwnedWeek } from '@/features/transactions/utils';
 import { playoffWeight } from '@/shared/utils/calculations';
 import { debugLog } from '@/lib/debug-log';
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import type { GradeTxn, RawTxn } from '@/features/transactions/types';
 import {
   DataList,
@@ -33,6 +27,9 @@ import {
   DataListTitle,
 } from '@/components/ui/data-list';
 import { ChevronRight } from 'lucide-react';
+
+const isHTMLElement = (element: Element | null): element is HTMLElement =>
+  element !== null && 'focus' in element && typeof element.focus === 'function';
 
 const LeagueTransactionsContent = () => {
   const searchParams = useSearchParams();
@@ -67,7 +64,7 @@ const LeagueTransactionsContent = () => {
   // a filter over data that's already in memory.
   useEffect(() => {
     let cancelled = false;
-    (async () => {
+    void (async () => {
       try {
         if (!leagueId || !facts || factsLoading) return;
         setLoading(true);
@@ -98,7 +95,7 @@ const LeagueTransactionsContent = () => {
         const raw = await collectAllRaw();
 
         // Filter out failed transactions
-        const validTransactions = raw.filter(t => t.status !== 'failed');
+        const validTransactions = raw.filter((t) => t.status !== 'failed');
 
         if (!cancelled) {
           setRawTransactions(validTransactions);
@@ -127,25 +124,22 @@ const LeagueTransactionsContent = () => {
 
     // Build quick lookup for positions/names
     const idToPlayer = new Map<string, { name: string; position: string }>();
-    rawTransactions.forEach(t => {
+    rawTransactions.forEach((t) => {
       if (t.adds && Array.isArray(t.adds)) {
-        t.adds.forEach(a =>
-          a.players?.forEach(p => idToPlayer.set(p.id, { name: p.fullName, position: p.position })),
+        t.adds.forEach((a) =>
+          a.players?.forEach((p) => idToPlayer.set(p.id, { name: p.fullName, position: p.position })),
         );
       }
       if (t.drops && Array.isArray(t.drops)) {
-        t.drops.forEach(d =>
-          d.players?.forEach(p => idToPlayer.set(p.id, { name: p.fullName, position: p.position })),
+        t.drops.forEach((d) =>
+          d.players?.forEach((p) => idToPlayer.set(p.id, { name: p.fullName, position: p.position })),
         );
       }
     });
 
-    const filterByTeam = (t: RawTxn) =>
-      team === 'ALL' ? true : (t.rosterIds || []).includes(Number(team));
+    const filterByTeam = (t: RawTxn) => (team === 'ALL' ? true : (t.rosterIds || []).includes(Number(team)));
     const filterByPos = (pid: string) =>
-      pos === 'ALL'
-        ? true
-        : (idToPlayer.get(pid)?.position || '').toUpperCase() === pos.toUpperCase();
+      pos === 'ALL' ? true : (idToPlayer.get(pid)?.position || '').toUpperCase() === pos.toUpperCase();
 
     // Calculate position-specific replacement levels
     const positionReplacementLevels = new Map<string, number>(); // `${week}:${position}`
@@ -206,16 +200,12 @@ const LeagueTransactionsContent = () => {
 
       const addPairs: Array<{ rosterId: number; playerId: string }> = [];
       if (t.adds && Array.isArray(t.adds)) {
-        t.adds.forEach(a =>
-          a.players?.forEach(p => addPairs.push({ rosterId: a.rosterId, playerId: p.id })),
-        );
+        t.adds.forEach((a) => a.players?.forEach((p) => addPairs.push({ rosterId: a.rosterId, playerId: p.id })));
       }
 
       const dropPairs: Array<{ rosterId: number; playerId: string }> = [];
       if (t.drops && Array.isArray(t.drops)) {
-        t.drops.forEach(d =>
-          d.players?.forEach(p => dropPairs.push({ rosterId: d.rosterId, playerId: p.id })),
-        );
+        t.drops.forEach((d) => d.players?.forEach((p) => dropPairs.push({ rosterId: d.rosterId, playerId: p.id })));
       }
 
       debugLog('Transaction pairs - adds:', addPairs.length, 'drops:', dropPairs.length);
@@ -232,9 +222,7 @@ const LeagueTransactionsContent = () => {
         debugLog('Player info:', info);
         const w0 = firstOwnedWeek(f, rosterId, playerId);
         debugLog('First owned week for', playerId, 'on roster', rosterId, ':', w0);
-        const forYou = { starts: 0, points: 0, weightedPoints: 0 } as NonNullable<
-          GradeTxn['players'][number]['forYou']
-        >;
+        const forYou = { starts: 0, points: 0, weightedPoints: 0 };
         if (w0 != null) {
           debugLog('Processing weeks for add, w0:', w0, 'txnWeekHint:', txnWeekHint);
           for (const w of f.weeks) {
@@ -242,15 +230,7 @@ const LeagueTransactionsContent = () => {
             if (w < Math.max(w0, txnWeekHint)) continue;
             debugLog('Processing week', w, 'for player', playerId, 'on roster', rosterId);
             const starters = f.weekRosterStarters.get(`${w}:${rosterId}`);
-            debugLog(
-              'Starters for week',
-              w,
-              'roster',
-              rosterId,
-              ':',
-              starters?.size || 0,
-              'players',
-            );
+            debugLog('Starters for week', w, 'roster', rosterId, ':', starters?.size || 0, 'players');
             if (starters && starters.has(playerId)) {
               const pts = f.playerWeekPoints.get(`${w}:${playerId}`) || 0;
               const playerPos = info?.position?.toUpperCase() || 'FLEX';
@@ -319,7 +299,7 @@ const LeagueTransactionsContent = () => {
           oppHarm: 0,
           selfHarmWeighted: 0,
           oppHarmWeighted: 0,
-        } as NonNullable<GradeTxn['players'][number]['afterDrop']>;
+        };
         const posUp = (info?.position || 'UNK').toUpperCase();
         for (const w of f.weeks) {
           if (lastW != null && w <= lastW) continue;
@@ -414,14 +394,11 @@ const LeagueTransactionsContent = () => {
 
       debugLog('Final transaction processing - playersOut:', playersOut.length);
       const contribution = playersOut
-        .filter(p => p.role === 'add' && p.forYou)
+        .filter((p) => p.role === 'add' && p.forYou)
         .reduce((s, p) => s + (p.forYou?.weightedPoints || 0), 0);
       const penalties = playersOut
-        .filter(p => p.role === 'drop' && p.afterDrop)
-        .reduce(
-          (s, p) => s + (p.afterDrop?.selfHarmWeighted || 0) + (p.afterDrop?.oppHarmWeighted || 0),
-          0,
-        );
+        .filter((p) => p.role === 'drop' && p.afterDrop)
+        .reduce((s, p) => s + (p.afterDrop?.selfHarmWeighted || 0) + (p.afterDrop?.oppHarmWeighted || 0), 0);
       const score = contribution - penalties;
       debugLog('Transaction scoring:', { contribution, penalties, score });
       const gradedTxn = {
@@ -433,49 +410,31 @@ const LeagueTransactionsContent = () => {
         score,
         grade: 'N/A',
       };
-      debugLog(
-        'Created graded transaction:',
-        gradedTxn.id,
-        'players:',
-        playersOut.length,
-        'score:',
-        score,
-      );
+      debugLog('Created graded transaction:', gradedTxn.id, 'players:', playersOut.length, 'score:', score);
       graded.push(gradedTxn);
     }
 
     // Letter grades by z-score
-    const vals = graded.map(g => g.score);
+    const vals = graded.map((g) => g.score);
     const n = vals.length || 1;
     const mean = vals.reduce((a, b) => a + b, 0) / n;
     const variance = vals.reduce((a, b) => a + (b - mean) ** 2, 0) / Math.max(1, n - 1);
     const std = Math.sqrt(variance);
-    graded.forEach(g => {
+    graded.forEach((g) => {
       const z = std > 0 ? (g.score - mean) / std : 0;
       const pct = 50 + 40 * Math.tanh(z);
-      g.grade =
-        pct >= 88
-          ? 'A+'
-          : pct >= 82
-            ? 'A'
-            : pct >= 70
-              ? 'B'
-              : pct >= 55
-                ? 'C'
-                : pct >= 40
-                  ? 'D'
-                  : 'F';
+      g.grade = pct >= 88 ? 'A+' : pct >= 82 ? 'A' : pct >= 70 ? 'B' : pct >= 55 ? 'C' : pct >= 40 ? 'D' : 'F';
     });
     return graded;
   }, [rawTransactions, facts, team, pos]);
 
   const filteredAndSorted = useMemo(() => {
-    const filtered = allData.filter(t => {
+    const filtered = allData.filter((t) => {
       // Team filter
       if (team !== 'ALL' && !(t.rosterIds || []).includes(Number(team))) return false;
       // Position filter
       if (pos !== 'ALL') {
-        const hasMatchingPos = t.players.some(p => p.position.toUpperCase() === pos.toUpperCase());
+        const hasMatchingPos = t.players.some((p) => p.position.toUpperCase() === pos.toUpperCase());
         if (!hasMatchingPos) return false;
       }
       return true;
@@ -484,8 +443,7 @@ const LeagueTransactionsContent = () => {
     // Sort
     if (sort === 'score_desc') filtered.sort((a, b) => b.score - a.score);
     if (sort === 'score_asc') filtered.sort((a, b) => a.score - b.score);
-    if (sort === 'date_desc')
-      filtered.sort((a, b) => +new Date(b.createdAt) - +new Date(a.createdAt));
+    if (sort === 'date_desc') filtered.sort((a, b) => +new Date(b.createdAt) - +new Date(a.createdAt));
 
     return filtered;
   }, [allData, sort, team, pos]);
@@ -494,11 +452,7 @@ const LeagueTransactionsContent = () => {
   const rosterMap = useMemo(() => {
     const map = new Map<number, string>();
     (league?.rosters || []).forEach((r: any) => {
-      const name =
-        r?.owner?.metadata?.team_name ||
-        r?.owner?.displayName ||
-        r?.owner?.username ||
-        `Team ${r.id}`;
+      const name = r?.owner?.metadata?.team_name || r?.owner?.displayName || r?.owner?.username || `Team ${r.id}`;
       // Map unique roster ID
       map.set(Number(r.id), name);
 
@@ -528,8 +482,8 @@ const LeagueTransactionsContent = () => {
   }, [view, currentPage, pageSize, filteredAndSorted]);
 
   const openTransaction = (transaction: GradeTxn): void => {
-    transactionTriggerRef.current =
-      document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const activeElement = document.activeElement;
+    transactionTriggerRef.current = isHTMLElement(activeElement) ? activeElement : null;
     setSelected(transaction);
   };
 
@@ -540,7 +494,7 @@ const LeagueTransactionsContent = () => {
 
   // Build local facts store once per page load for current season weeks
   useEffect(() => {
-    (async () => {
+    void (async () => {
       if (!leagueId) return;
       setFactsLoading(true);
       setFactsError(null);
@@ -569,7 +523,7 @@ const LeagueTransactionsContent = () => {
         <div className="py-5 md:px-6 md:py-8">
           <div className="mb-4 flex flex-wrap items-center gap-2 sm:gap-3">
             <div className="text-sm text-muted-foreground">Position:</div>
-            {['ALL', 'QB', 'RB', 'WR', 'TE', 'K', 'DEF'].map(p => (
+            {['ALL', 'QB', 'RB', 'WR', 'TE', 'K', 'DEF'].map((p) => (
               <Button
                 key={p}
                 size="sm"
@@ -590,24 +544,21 @@ const LeagueTransactionsContent = () => {
               id="team-filter"
               className="h-11 max-w-xs rounded border border-border bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               value={team === 'ALL' ? 'ALL' : String(team)}
-              onChange={e => {
+              onChange={(e) => {
                 const v = e.target.value;
                 setTeam(v === 'ALL' ? 'ALL' : Number(v));
                 setCurrentPage(0);
               }}
             >
               <option value="ALL">ALL</option>
-              {(league?.rosters || []).map(r => (
+              {(league?.rosters || []).map((r) => (
                 <option key={r.id} value={String(r.id)}>
-                  {r.owner?.metadata?.team_name ||
-                    r.owner?.displayName ||
-                    r.owner?.username ||
-                    `Team ${r.id}`}
+                  {r.owner?.metadata?.team_name || r.owner?.displayName || r.owner?.username || `Team ${r.id}`}
                 </option>
               ))}
             </select>
             <div className="ml-0 text-sm text-muted-foreground sm:ml-4">Type:</div>
-            {['ALL', 'free_agent', 'waiver', 'trade'].map(t => (
+            {['ALL', 'free_agent', 'waiver', 'trade'].map((t) => (
               <Button
                 key={t}
                 size="sm"
@@ -628,14 +579,14 @@ const LeagueTransactionsContent = () => {
               id="txn-sort"
               className="h-11 rounded border border-border bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               value={sort}
-              onChange={e => setSort(e.target.value as 'date_desc' | 'score_desc' | 'score_asc')}
+              onChange={(e) => setSort(e.target.value as 'date_desc' | 'score_desc' | 'score_asc')}
             >
               <option value="date_desc">Most Recent</option>
               <option value="score_desc">Score (best)</option>
               <option value="score_asc">Score (worst)</option>
             </select>
             <div className="ml-0 text-sm text-muted-foreground sm:ml-4">View:</div>
-            {(['paged', 'all'] as const).map(v => (
+            {(['paged', 'all'] as const).map((v) => (
               <Button
                 key={v}
                 size="sm"
@@ -662,7 +613,7 @@ const LeagueTransactionsContent = () => {
           ) : (
             <>
               <DataList className="sm:hidden">
-                {rows.map(transaction => (
+                {rows.map((transaction) => (
                   <DataListItem
                     key={`mobile-${transaction.id}`}
                     interactive
@@ -671,7 +622,7 @@ const LeagueTransactionsContent = () => {
                     aria-haspopup="dialog"
                     aria-label={`View ${transaction.type.replace('_', ' ')} transaction details`}
                     onClick={() => openTransaction(transaction)}
-                    onKeyDown={event => {
+                    onKeyDown={(event) => {
                       if (event.key === 'Enter' || event.key === ' ') {
                         event.preventDefault();
                         openTransaction(transaction);
@@ -681,18 +632,14 @@ const LeagueTransactionsContent = () => {
                   >
                     <DataListHeader>
                       <div className="min-w-0">
-                        <DataListTitle className="capitalize">
-                          {transaction.type.replace('_', ' ')}
-                        </DataListTitle>
+                        <DataListTitle className="capitalize">{transaction.type.replace('_', ' ')}</DataListTitle>
                         <DataListDescription>
                           {new Date(transaction.createdAt).toLocaleString()}
                           {!!transaction.rosterIds?.length && (
                             <>
                               {' · '}
                               {transaction.rosterIds
-                                .map(
-                                  rosterId => rosterMap.get(Number(rosterId)) || `Team ${rosterId}`,
-                                )
+                                .map((rosterId) => rosterMap.get(Number(rosterId)) || `Team ${rosterId}`)
                                 .join(' · ')}
                             </>
                           )}
@@ -705,11 +652,9 @@ const LeagueTransactionsContent = () => {
                     </DataListHeader>
 
                     <div className="mt-3 space-y-1">
-                      {transaction.players.map(player => (
+                      {transaction.players.map((player) => (
                         <div key={player.playerId} className="text-sm leading-snug">
-                          <span className="font-medium">
-                            {player.role === 'add' ? 'Added' : 'Dropped'}
-                          </span>{' '}
+                          <span className="font-medium">{player.role === 'add' ? 'Added' : 'Dropped'}</span>{' '}
                           {player.name}
                           <span className="text-muted-foreground"> · {player.position}</span>
                         </div>
@@ -730,11 +675,7 @@ const LeagueTransactionsContent = () => {
                 ))}
               </DataList>
 
-              <Table
-                surface="responsive"
-                scrollLabel="League transactions"
-                containerClassName="hidden sm:block"
-              >
+              <Table surface="responsive" scrollLabel="League transactions" containerClassName="hidden sm:block">
                 <TableHeader>
                   <TableRow>
                     <TableHead>Date</TableHead>
@@ -745,7 +686,7 @@ const LeagueTransactionsContent = () => {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {rows.map(t => (
+                  {rows.map((t) => (
                     <TableRow key={t.id}>
                       <TableCell>{new Date(t.createdAt).toLocaleString()}</TableCell>
                       <TableCell>
@@ -754,7 +695,7 @@ const LeagueTransactionsContent = () => {
                           {!!(t.rosterIds && t.rosterIds.length) && (
                             <div className="text-xs text-muted-foreground">
                               {(t.rosterIds || [])
-                                .map(rid => rosterMap.get(Number(rid)) || `Team ${rid}`)
+                                .map((rid) => rosterMap.get(Number(rid)) || `Team ${rid}`)
                                 .join(' • ')}
                             </div>
                           )}
@@ -766,11 +707,11 @@ const LeagueTransactionsContent = () => {
                             ? // For trades, show which team got which player with unidirectional arrows
                               (() => {
                                 // Find the corresponding raw transaction for trade details
-                                const rawTxn = rawTransactions.find(rt => rt.id === t.id);
+                                const rawTxn = rawTransactions.find((rt) => rt.id === t.id);
                                 if (!rawTxn) {
                                   // Fallback to old logic if raw transaction not found
-                                  const addedPlayers = t.players.filter(p => p.role === 'add');
-                                  return addedPlayers.map(p => (
+                                  const addedPlayers = t.players.filter((p) => p.role === 'add');
+                                  return addedPlayers.map((p) => (
                                     <div key={p.playerId} className="text-sm text-muted-foreground">
                                       {p.name} ({p.position}) • Trade
                                     </div>
@@ -778,16 +719,12 @@ const LeagueTransactionsContent = () => {
                                 }
 
                                 // Use raw transaction data to show specific destinations
-                                return (rawTxn.adds || []).flatMap(addGroup =>
-                                  (addGroup.players || []).map(player => {
+                                return (rawTxn.adds || []).flatMap((addGroup) =>
+                                  (addGroup.players || []).map((player) => {
                                     const teamName =
-                                      rosterMap.get(Number(addGroup.rosterId)) ||
-                                      `Team ${addGroup.rosterId}`;
+                                      rosterMap.get(Number(addGroup.rosterId)) || `Team ${addGroup.rosterId}`;
                                     return (
-                                      <div
-                                        key={player.id}
-                                        className="text-sm text-muted-foreground"
-                                      >
+                                      <div key={player.id} className="text-sm text-muted-foreground">
                                         {player.fullName} ({player.position}) → {teamName}
                                       </div>
                                     );
@@ -795,7 +732,7 @@ const LeagueTransactionsContent = () => {
                                 );
                               })()
                             : // For non-trades, show traditional format with team context
-                              t.players.map(p => (
+                              t.players.map((p) => (
                                 <div key={p.playerId} className="text-sm text-muted-foreground">
                                   {p.name} ({p.position}) • {p.role === 'add' ? 'Added' : 'Dropped'}
                                 </div>
@@ -829,7 +766,7 @@ const LeagueTransactionsContent = () => {
               <Button
                 variant="outline"
                 size="sm"
-                onClick={() => setCurrentPage(p => p + 1)}
+                onClick={() => setCurrentPage((p) => p + 1)}
                 disabled={loading || !leagueId}
                 className="min-h-11"
               >
@@ -840,7 +777,7 @@ const LeagueTransactionsContent = () => {
         </div>
       </div>
 
-      <Dialog open={!!selected} onOpenChange={open => !open && closeTransaction()}>
+      <Dialog open={!!selected} onOpenChange={(open) => !open && closeTransaction()}>
         <DialogContent className="max-h-[90vh] max-w-4xl overflow-y-auto p-4 sm:p-6">
           <DialogHeader>
             <DialogTitle>Transaction Details</DialogTitle>
@@ -849,15 +786,12 @@ const LeagueTransactionsContent = () => {
             <div className="text-sm space-y-4">
               <div className="flex items-center gap-2">
                 <Badge>{selected.grade}</Badge>
-                <span className="rounded bg-muted px-1.5 text-foreground">
-                  Score: {selected.score.toFixed(2)}
-                </span>
+                <span className="rounded bg-muted px-1.5 text-foreground">Score: {selected.score.toFixed(2)}</span>
               </div>
               <div className="text-muted-foreground">
                 <div className="flex flex-col gap-1">
                   <div>
-                    {new Date(selected.createdAt).toLocaleString()} •{' '}
-                    {selected.type.replace('_', ' ')}
+                    {new Date(selected.createdAt).toLocaleString()} • {selected.type.replace('_', ' ')}
                   </div>
                   {(() => {
                     const d = new Date(selected.createdAt);
@@ -878,13 +812,13 @@ const LeagueTransactionsContent = () => {
                 <h3 className="font-semibold text-base">Score Breakdown</h3>
                 {(() => {
                   const contribution = selected.players
-                    .filter(p => p.role === 'add' && p.forYou)
+                    .filter((p) => p.role === 'add' && p.forYou)
                     .reduce((s, p) => s + (p.forYou?.weightedPoints || 0), 0);
                   const selfHarm = selected.players
-                    .filter(p => p.role === 'drop' && p.afterDrop)
+                    .filter((p) => p.role === 'drop' && p.afterDrop)
                     .reduce((s, p) => s + (p.afterDrop?.selfHarmWeighted || 0), 0);
                   const oppHarm = selected.players
-                    .filter(p => p.role === 'drop' && p.afterDrop)
+                    .filter((p) => p.role === 'drop' && p.afterDrop)
                     .reduce((s, p) => s + (p.afterDrop?.oppHarmWeighted || 0), 0);
                   const totalPenalties = selfHarm + oppHarm;
 
@@ -893,23 +827,17 @@ const LeagueTransactionsContent = () => {
                       <div className="bg-background p-3 text-center">
                         <div className="font-medium text-foreground">Contribution</div>
                         <div className="text-lg font-bold">+{contribution.toFixed(1)}</div>
-                        <div className="text-muted-foreground">
-                          Playoff-weighted VORP when started
-                        </div>
+                        <div className="text-muted-foreground">Playoff-weighted VORP when started</div>
                       </div>
                       <div className="bg-background p-3 text-center">
                         <div className="font-medium text-foreground">Self-Harm</div>
                         <div className="text-lg font-bold">-{selfHarm.toFixed(1)}</div>
-                        <div className="text-muted-foreground">
-                          Points lost vs your best starter
-                        </div>
+                        <div className="text-muted-foreground">Points lost vs your best starter</div>
                       </div>
                       <div className="bg-background p-3 text-center">
                         <div className="font-medium text-foreground">Opponent-Harm</div>
                         <div className="text-lg font-bold">-{oppHarm.toFixed(1)}</div>
-                        <div className="text-muted-foreground">
-                          Points above replacement by any opponent
-                        </div>
+                        <div className="text-muted-foreground">Points above replacement by any opponent</div>
                       </div>
                       <div className="bg-background p-3 text-center">
                         <div className="font-medium">Final Score</div>
@@ -926,11 +854,8 @@ const LeagueTransactionsContent = () => {
               {/* Player Details */}
               <div className="space-y-3">
                 <h3 className="font-semibold text-base">Player Details</h3>
-                {selected.players.map(p => (
-                  <div
-                    key={p.playerId}
-                    className="border-y border-border py-3 sm:rounded sm:border sm:p-3"
-                  >
+                {selected.players.map((p) => (
+                  <div key={p.playerId} className="border-y border-border py-3 sm:rounded sm:border sm:p-3">
                     <div className="flex items-center justify-between mb-2">
                       <div className="font-medium">
                         {p.name} ({p.position})
@@ -950,49 +875,35 @@ const LeagueTransactionsContent = () => {
                               <div className="flex justify-between">
                                 <Tooltip>
                                   <TooltipTrigger asChild>
-                                    <span className="cursor-help underline decoration-dotted">
-                                      Starts
-                                    </span>
+                                    <span className="cursor-help underline decoration-dotted">Starts</span>
                                   </TooltipTrigger>
-                                  <TooltipContent>
-                                    No. of starts for you after transaction
-                                  </TooltipContent>
+                                  <TooltipContent>No. of starts for you after transaction</TooltipContent>
                                 </Tooltip>
                                 <span>{p.forYou.starts}</span>
                               </div>
                               <div className="flex justify-between">
                                 <Tooltip>
                                   <TooltipTrigger asChild>
-                                    <span className="cursor-help underline decoration-dotted">
-                                      Raw Points
-                                    </span>
+                                    <span className="cursor-help underline decoration-dotted">Raw Points</span>
                                   </TooltipTrigger>
-                                  <TooltipContent>
-                                    Total unweighted points when started by you
-                                  </TooltipContent>
+                                  <TooltipContent>Total unweighted points when started by you</TooltipContent>
                                 </Tooltip>
                                 <span>{p.forYou.points.toFixed(1)}</span>
                               </div>
                               <div className="flex justify-between font-medium">
                                 <Tooltip>
                                   <TooltipTrigger asChild>
-                                    <span className="cursor-help underline decoration-dotted">
-                                      Weighted Points
-                                    </span>
+                                    <span className="cursor-help underline decoration-dotted">Weighted Points</span>
                                   </TooltipTrigger>
                                   <TooltipContent>
                                     Playoff-weighted VORP (points minus position replacement level)
                                   </TooltipContent>
                                 </Tooltip>
-                                <span className="text-foreground">
-                                  +{p.forYou.weightedPoints.toFixed(1)}
-                                </span>
+                                <span className="text-foreground">+{p.forYou.weightedPoints.toFixed(1)}</span>
                               </div>
                             </>
                           ) : (
-                            <div className="text-xs text-muted-foreground italic">
-                              No starts for you
-                            </div>
+                            <div className="text-xs text-muted-foreground italic">No starts for you</div>
                           )}
                         </div>
                       </div>
@@ -1015,13 +926,11 @@ const LeagueTransactionsContent = () => {
                                     </span>
                                   </TooltipTrigger>
                                   <TooltipContent>
-                                    Playoff-weighted points you gave up by dropping a player who
-                                    would have displaced your worst starter
+                                    Playoff-weighted points you gave up by dropping a player who would have displaced
+                                    your worst starter
                                   </TooltipContent>
                                 </Tooltip>
-                                <span className="text-foreground">
-                                  -{p.afterDrop.selfHarmWeighted.toFixed(1)}
-                                </span>
+                                <span className="text-foreground">-{p.afterDrop.selfHarmWeighted.toFixed(1)}</span>
                               </div>
                               <div className="flex justify-between">
                                 <span className="text-xs">Raw opp-harm</span>
@@ -1035,19 +944,14 @@ const LeagueTransactionsContent = () => {
                                     </span>
                                   </TooltipTrigger>
                                   <TooltipContent>
-                                    Playoff-weighted points above replacement when any opponent
-                                    started this player
+                                    Playoff-weighted points above replacement when any opponent started this player
                                   </TooltipContent>
                                 </Tooltip>
-                                <span className="text-foreground">
-                                  -{p.afterDrop.oppHarmWeighted.toFixed(1)}
-                                </span>
+                                <span className="text-foreground">-{p.afterDrop.oppHarmWeighted.toFixed(1)}</span>
                               </div>
                             </>
                           ) : (
-                            <div className="text-xs text-muted-foreground italic">
-                              No harm counted
-                            </div>
+                            <div className="text-xs text-muted-foreground italic">No harm counted</div>
                           )}
                         </div>
                       </div>
@@ -1060,7 +964,7 @@ const LeagueTransactionsContent = () => {
                           Weekly Points After Transaction
                         </div>
                         <div className="grid grid-cols-2 md:grid-cols-4 gap-2 text-xs">
-                          {p.weeklyPoints.map(wp => (
+                          {p.weeklyPoints.map((wp) => (
                             <div
                               key={wp.week}
                               className={`rounded border p-2 ${wp.started ? 'border-success/30 bg-success/10' : 'bg-muted/20'}`}
@@ -1092,23 +996,22 @@ const LeagueTransactionsContent = () => {
                 <h4 className="font-semibold">Scoring Methodology</h4>
                 <ul className="space-y-1 text-muted-foreground">
                   <li>
-                    • <strong>Contribution:</strong> VORP (Value Over Replacement Player) when you
-                    started the added player, with playoff weights (1.3x wk15, 1.6x wk16, 2.0x wk17)
+                    • <strong>Contribution:</strong> VORP (Value Over Replacement Player) when you started the added
+                    player, with playoff weights (1.3x wk15, 1.6x wk16, 2.0x wk17)
                   </li>
                   <li>
-                    • <strong>Self-harm:</strong> Points you lost by dropping a player who would
-                    have displaced your worst same-position starter
+                    • <strong>Self-harm:</strong> Points you lost by dropping a player who would have displaced your
+                    worst same-position starter
                   </li>
                   <li>
-                    • <strong>Opponent-harm:</strong> Points above position-specific replacement
-                    level when any opponent started the dropped player (VORP-style)
+                    • <strong>Opponent-harm:</strong> Points above position-specific replacement level when any opponent
+                    started the dropped player (VORP-style)
                   </li>
                   <li>
                     • <strong>Final Score:</strong> Contribution - Self-harm - Opponent-harm
                   </li>
                   <li>
-                    • <strong>Grade:</strong> Letter grade based on z-score across all transactions
-                    in the current view
+                    • <strong>Grade:</strong> Letter grade based on z-score across all transactions in the current view
                   </li>
                 </ul>
               </div>

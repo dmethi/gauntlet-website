@@ -6,6 +6,8 @@ import { Card, CardContent } from '@/components/ui/card';
 import { WarRoomLoader } from '@gauntlet/ui';
 import { GauntletLogo } from '@/components/gauntlet-logo';
 import type { StartSitData } from '@/features/start-sit/types';
+import { requestStartSitData } from './start-sit-request';
+import type { FetchOutcome } from './start-sit-request';
 
 const ErrorMessage = ({ error, onRetry }: { error: string; onRetry: () => void }) => (
   <Card className="max-w-2xl mx-auto mt-8">
@@ -15,6 +17,7 @@ const ErrorMessage = ({ error, onRetry }: { error: string; onRetry: () => void }
         <p className="text-sm mt-2">{error}</p>
       </div>
       <button
+        type="button"
         onClick={onRetry}
         className="bg-primary text-primary-foreground px-4 py-2 rounded hover:bg-primary/90 transition-colors"
       >
@@ -29,13 +32,10 @@ const LoadingContent = () => (
     <WarRoomLoader show logo={<GauntletLogo size="lg" />} />
     <Card className="max-w-md mx-auto text-xs text-muted-foreground">
       <CardContent className="pt-6">
-        <strong>What we're analyzing:</strong>
-        <br />
-        • Your start/sit decisions across all positions
-        <br />
-        • Available alternatives (bench + waiver wire)
-        <br />
-        • Position-weighted skill assessment
+        <strong>What we&apos;re analyzing:</strong>
+        <br />• Your start/sit decisions across all positions
+        <br />• Available alternatives (bench + waiver wire)
+        <br />• Position-weighted skill assessment
         <br />• Points gained/lost vs league median
       </CardContent>
     </Card>
@@ -50,80 +50,68 @@ export default function StartSitEfficiencyTab({
   /** Non-default season (e.g. "2025" in the dev-only stats preview) to scope the analysis to. */
   season?: string;
 }) {
-  const [data, setData] = useState<StartSitData | null>(prefetchedData || null);
-  const [loading, setLoading] = useState(!prefetchedData);
-  const [error, setError] = useState<string | null>(null);
+  const fetchUrl = season ? `/api/start-sit-efficiency?season=${season}` : '/api/start-sit-efficiency';
 
-  const fetchUrl = season
-    ? `/api/start-sit-efficiency?season=${season}`
-    : '/api/start-sit-efficiency';
+  // Latest outcome of a request, tagged with the URL it answered so a season
+  // change reads as "loading" without resetting state inside an effect.
+  const [outcome, setOutcome] = useState<(FetchOutcome & { url: string }) | null>(null);
+  // True while a user-triggered retry/refresh is in flight.
+  const [busy, setBusy] = useState(false);
+
+  const current = outcome?.url === fetchUrl ? outcome : null;
+  const data = current?.data ?? prefetchedData ?? null;
+  const error = current?.error ?? null;
+  const loading = busy || (!prefetchedData && current === null);
 
   const fetchData = async () => {
-    setLoading(true);
-    setError(null);
-
-    try {
-      const response = await fetch(fetchUrl, {
-        method: 'GET',
-        headers: {
-          'Cache-Control': 'no-cache',
-        },
-      });
-
-      if (!response.ok) {
-        const errorData = await response.json().catch(() => ({}));
-        throw new Error(errorData.details || `HTTP ${response.status}: ${response.statusText}`);
-      }
-
-      const result = await response.json();
-      setData(result);
-    } catch (err) {
-      console.error('Failed to fetch start/sit data:', err);
-      setError(err instanceof Error ? err.message : 'Unknown error occurred');
-    } finally {
-      setLoading(false);
-    }
+    setBusy(true);
+    setOutcome(null);
+    const result = await requestStartSitData(
+      fetchUrl,
+      { method: 'GET', headers: { 'Cache-Control': 'no-cache' } },
+      'Failed to fetch start/sit data:',
+    );
+    setOutcome({ ...result, url: fetchUrl });
+    setBusy(false);
   };
 
   // Force refresh data (for manual refresh button)
   const forceRefresh = async () => {
-    setLoading(true);
-    setError(null);
-
-    try {
-      const response = await fetch(fetchUrl, {
-        method: 'POST', // POST forces fresh analysis
-      });
-
-      if (!response.ok) {
-        const errorData = await response.json().catch(() => ({}));
-        throw new Error(errorData.details || `HTTP ${response.status}: ${response.statusText}`);
-      }
-
-      const result = await response.json();
-      setData(result.data || result);
-    } catch (err) {
-      console.error('Failed to refresh start/sit data:', err);
-      setError(err instanceof Error ? err.message : 'Unknown error occurred');
-    } finally {
-      setLoading(false);
-    }
+    setBusy(true);
+    setOutcome(null);
+    const result = await requestStartSitData(
+      fetchUrl,
+      { method: 'POST' }, // POST forces fresh analysis
+      'Failed to refresh start/sit data:',
+    );
+    setOutcome({ ...result, url: fetchUrl });
+    setBusy(false);
   };
 
   useEffect(() => {
     // Only fetch if we don't have prefetched data
-    if (!prefetchedData) {
-      fetchData();
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [prefetchedData, season]);
+    if (prefetchedData) return;
+
+    let cancelled = false;
+    void requestStartSitData(
+      fetchUrl,
+      { method: 'GET', headers: { 'Cache-Control': 'no-cache' } },
+      'Failed to fetch start/sit data:',
+    ).then((result) => {
+      if (!cancelled) setOutcome({ ...result, url: fetchUrl });
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [prefetchedData, fetchUrl]);
 
   if (loading) {
     return <LoadingContent />;
   }
 
   if (error) {
-    return <ErrorMessage error={error} onRetry={fetchData} />;
+    return <ErrorMessage error={error} onRetry={() => void fetchData()} />;
   }
 
   if (!data) {
@@ -132,7 +120,8 @@ export default function StartSitEfficiencyTab({
         <h2 className="text-xl font-semibold text-foreground">No Data Available</h2>
         <p className="text-muted-foreground mt-2">Unable to load start/sit efficiency data</p>
         <button
-          onClick={fetchData}
+          type="button"
+          onClick={() => void fetchData()}
           className="mt-4 bg-primary text-primary-foreground px-4 py-2 rounded hover:bg-primary/90 transition-colors"
         >
           Try Again
@@ -147,8 +136,7 @@ export default function StartSitEfficiencyTab({
         <div>
           <h3 className="text-lg font-semibold">Start/Sit Efficiency Analysis</h3>
           <p className="text-sm text-muted-foreground mt-1">
-            Skill-weighted decision making analysis across {data.leagueStats.totalDecisions}{' '}
-            decisions
+            Skill-weighted decision making analysis across {data.leagueStats.totalDecisions} decisions
             {data.timestamp && (
               <span className="text-xs text-muted-foreground/70 ml-2">
                 • Updated {new Date(data.timestamp).toLocaleString()}
@@ -158,7 +146,8 @@ export default function StartSitEfficiencyTab({
         </div>
 
         <button
-          onClick={forceRefresh}
+          type="button"
+          onClick={() => void forceRefresh()}
           className="bg-primary text-primary-foreground px-3 py-1 rounded-lg text-sm hover:bg-primary/90 transition-colors"
           disabled={loading}
         >

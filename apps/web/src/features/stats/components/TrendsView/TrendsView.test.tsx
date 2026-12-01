@@ -127,13 +127,9 @@ describe('TrendsView', () => {
       const { container } = render(<TrendsView {...props} />);
 
       expect(container.querySelector('[data-mobile-ledger="power-rankings"]')).toBeInTheDocument();
-      expect(
-        container.querySelector('[data-mobile-ledger="weekly-performance"]'),
-      ).toBeInTheDocument();
+      expect(container.querySelector('[data-mobile-ledger="weekly-performance"]')).toBeInTheDocument();
       expect(screen.getAllByRole('img', { name: /Team Alpha .* trend/ }).length).toBeGreaterThan(1);
-      expect(
-        screen.getAllByRole('group', { name: /Team Alpha complete weekly history/ }).length,
-      ).toBeGreaterThan(1);
+      expect(screen.getAllByRole('group', { name: /Team Alpha complete weekly history/ }).length).toBeGreaterThan(1);
     });
   });
 

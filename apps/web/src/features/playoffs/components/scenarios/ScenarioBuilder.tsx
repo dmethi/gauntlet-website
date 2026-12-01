@@ -82,7 +82,7 @@ MatchupSelector.displayName = 'MatchupSelector';
  */
 export const ScenarioBuilder = memo<ScenarioBuilderProps>(
   ({ matchups, leagueName, lockedOutcomes, onLockOutcome, onResetAll, isLoading }) => {
-    const lockedCount = Object.values(lockedOutcomes).filter(outcome => outcome !== null).length;
+    const lockedCount = Object.values(lockedOutcomes).filter((outcome) => outcome !== null).length;
 
     const totalMatchups = matchups.length;
 
@@ -104,13 +104,7 @@ export const ScenarioBuilder = memo<ScenarioBuilderProps>(
               </CardDescription>
             </div>
             {lockedCount > 0 && (
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={onResetAll}
-                disabled={isLoading}
-                className="text-xs"
-              >
+              <Button variant="outline" size="sm" onClick={onResetAll} disabled={isLoading} className="text-xs">
                 <RotateCcw className="h-3 w-3 mr-1" />
                 Reset
               </Button>
@@ -120,12 +114,12 @@ export const ScenarioBuilder = memo<ScenarioBuilderProps>(
 
         <CardContent>
           <div className="space-y-2">
-            {matchups.map(matchup => (
+            {matchups.map((matchup) => (
               <MatchupSelector
                 key={matchup.matchupId}
                 matchup={matchup}
                 lockedWinner={lockedOutcomes[matchup.matchupId] ?? null}
-                onSelect={winner => onLockOutcome(matchup.matchupId, winner)}
+                onSelect={(winner) => onLockOutcome(matchup.matchupId, winner)}
                 isLoading={isLoading}
               />
             ))}

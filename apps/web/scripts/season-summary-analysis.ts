@@ -9,10 +9,11 @@
  */
 
 import { config } from 'dotenv';
-import { resolve } from 'path';
+import { resolve } from 'node:path';
 import { LEAGUE_IDS } from '../src/lib/constants';
 import { sleeperClient } from '../src/lib/sleeper/unified-client';
 import type { SleeperMatchup, SleeperRoster, SleeperUser, NFLState } from '@gauntlet/types';
+import { runScript } from '../src/scripts/run-script';
 
 // Load environment variables
 config({ path: resolve(__dirname, '../../../.env') });
@@ -110,14 +111,14 @@ const analyzePlayoffBracket = (
   const winners = bracket.winners_bracket || [];
 
   // Find the maximum round (championship round)
-  const maxRound = Math.max(...winners.map(m => m.r), 0);
+  const maxRound = Math.max(...winners.map((m) => m.r), 0);
 
   if (maxRound === 0) {
     return result;
   }
 
   // Find championship matchup (final round in winners bracket)
-  const championshipMatchup = winners.find(m => m.r === maxRound);
+  const championshipMatchup = winners.find((m) => m.r === maxRound);
   if (championshipMatchup) {
     result.championship = {
       team1: championshipMatchup.t1,
@@ -134,16 +135,12 @@ const analyzePlayoffBracket = (
       result.second = {
         rosterId:
           championshipMatchup.l ||
-          (championshipMatchup.t1 === championshipMatchup.w
-            ? championshipMatchup.t2
-            : championshipMatchup.t1),
+          (championshipMatchup.t1 === championshipMatchup.w ? championshipMatchup.t2 : championshipMatchup.t1),
         teamInfo: teamsMap.get(
           createTeamKey(
             leagueId,
             championshipMatchup.l ||
-              (championshipMatchup.t1 === championshipMatchup.w
-                ? championshipMatchup.t2
-                : championshipMatchup.t1),
+              (championshipMatchup.t1 === championshipMatchup.w ? championshipMatchup.t2 : championshipMatchup.t1),
           ),
         ),
       };
@@ -154,23 +151,21 @@ const analyzePlayoffBracket = (
   // In a 6-team playoff: Round 1 (week 15) = bye for seeds 1-2, Round 2 (week 16) = semis, Round 3 (week 17) = championship
   // The losers of Round 2 (semis) typically play for 3rd place
   const semiFinalRound = maxRound - 1;
-  const semiFinalMatchups = winners.filter(m => m.r === semiFinalRound);
+  const semiFinalMatchups = winners.filter((m) => m.r === semiFinalRound);
 
   // 3rd place game is typically between the losers of the semis
   // This might be in a separate matchup or tracked differently
   // Let's look for matchups where teams came from losing previous rounds
   const thirdPlaceMatchup = winners.find(
-    m =>
-      m.r === maxRound &&
-      m.m !== championshipMatchup?.m &&
-      (m.t1_from?.l !== undefined || m.t2_from?.l !== undefined),
+    (m) =>
+      m.r === maxRound && m.m !== championshipMatchup?.m && (m.t1_from?.l !== undefined || m.t2_from?.l !== undefined),
   );
 
   // If no explicit 3rd place game, check semi-final losers
   if (!thirdPlaceMatchup && semiFinalMatchups.length >= 2) {
     // The semi-final losers would be 3rd/4th
     // Find the loser with higher seed or better record for 3rd
-    const semiLosers = semiFinalMatchups.filter(m => m.l).map(m => m.l as number);
+    const semiLosers = semiFinalMatchups.filter((m) => m.l).map((m) => m.l as number);
 
     if (semiLosers.length > 0) {
       // Just pick the first one as "3rd" for now (could be more sophisticated)
@@ -185,10 +180,7 @@ const analyzePlayoffBracket = (
 };
 
 // Fetch team info for a league
-const fetchTeamInfo = async (
-  leagueId: string,
-  leagueName: 'AFC' | 'NFC',
-): Promise<Map<string, TeamInfo>> => {
+const fetchTeamInfo = async (leagueId: string, leagueName: 'AFC' | 'NFC'): Promise<Map<string, TeamInfo>> => {
   const [rosters, users] = await Promise.all([
     sleeperClient.fetchRosters(leagueId),
     sleeperClient.fetchUsers(leagueId),
@@ -204,8 +196,7 @@ const fetchTeamInfo = async (
       rosterId: roster.roster_id,
       leagueId,
       leagueName,
-      teamName:
-        (owner?.metadata as any)?.team_name || owner?.display_name || `Team ${roster.roster_id}`,
+      teamName: (owner?.metadata as any)?.team_name || owner?.display_name || `Team ${roster.roster_id}`,
       ownerName: owner?.display_name || owner?.username || 'Unknown',
     });
   });
@@ -270,11 +261,19 @@ const findWeeklyTopScorers = async (
   return topScorers;
 };
 
+interface SleeperPlayerLite {
+  full_name: string;
+  first_name: string;
+  last_name: string;
+  team: string;
+  position: string;
+}
+
 // Calculate playoff week scores (15-17)
 const calculatePlayoffScores = async (
   afcTeams: Map<string, TeamInfo>,
   nfcTeams: Map<string, TeamInfo>,
-  players: Record<string, any>,
+  players: Record<string, SleeperPlayerLite>,
   nflState: NFLState,
 ): Promise<{
   teamScores: TeamWithScores[];
@@ -368,12 +367,7 @@ const main = async () => {
     console.log('📈 PLAYOFF WEEKS (15-17) TOP SCORERS');
     console.log('='.repeat(60));
 
-    const { teamScores, playersYetToPlay } = await calculatePlayoffScores(
-      afcTeams,
-      nfcTeams,
-      players,
-      nflState,
-    );
+    const { teamScores, playersYetToPlay } = await calculatePlayoffScores(afcTeams, nfcTeams, players, nflState);
 
     // Sort by total playoff points
     const sortedTeams = [...teamScores].sort((a, b) => b.totalPlayoffPoints - a.totalPlayoffPoints);
@@ -384,9 +378,9 @@ const main = async () => {
     console.log('-'.repeat(70));
 
     sortedTeams.slice(0, 10).forEach((team, idx) => {
-      const w15 = team.scores.find(s => s.week === 15)?.points || 0;
-      const w16 = team.scores.find(s => s.week === 16)?.points || 0;
-      const w17 = team.scores.find(s => s.week === 17)?.points || 0;
+      const w15 = team.scores.find((s) => s.week === 15)?.points || 0;
+      const w16 = team.scores.find((s) => s.week === 16)?.points || 0;
+      const w17 = team.scores.find((s) => s.week === 17)?.points || 0;
       const hasPlayersYetToPlay = playersYetToPlay.has(createTeamKey(team.leagueId, team.rosterId));
       const flag = hasPlayersYetToPlay ? ' *' : '';
 
@@ -400,7 +394,7 @@ const main = async () => {
       console.log('\n⚠️  Teams with players yet to play in Week 17:');
       playersYetToPlay.forEach(({ team, players: yetToPlay }) => {
         console.log(`\n   ${team.teamName} (${team.leagueName}):`);
-        yetToPlay.forEach(p => {
+        yetToPlay.forEach((p) => {
           console.log(`      - ${p.name} (${p.position}, ${p.team || 'FA'})`);
         });
       });
@@ -421,7 +415,7 @@ const main = async () => {
     const earnings = new Map<string, { team: TeamInfo; amount: number; breakdown: string[] }>();
 
     // Initialize all teams with 0 earnings
-    [...afcTeams.values(), ...nfcTeams.values()].forEach(team => {
+    [...afcTeams.values(), ...nfcTeams.values()].forEach((team) => {
       const key = createTeamKey(team.leagueId, team.rosterId);
       earnings.set(key, { team, amount: 0, breakdown: [] });
     });
@@ -470,7 +464,7 @@ const main = async () => {
     if (afcBracket.winners_bracket) {
       // Sort by round, then matchup
       const sortedWinners = [...afcBracket.winners_bracket].sort((a, b) => a.r - b.r || a.m - b.m);
-      sortedWinners.forEach(m => {
+      sortedWinners.forEach((m) => {
         const team1 = afcTeams.get(createTeamKey(LEAGUE_IDS.AFC, m.t1));
         const team2 = afcTeams.get(createTeamKey(LEAGUE_IDS.AFC, m.t2));
         const winner = m.w ? afcTeams.get(createTeamKey(LEAGUE_IDS.AFC, m.w)) : null;
@@ -484,9 +478,7 @@ const main = async () => {
     const afcPlacements = analyzePlayoffBracket(afcBracket, allTeams, LEAGUE_IDS.AFC);
     console.log('\nAFC Placements:');
     if (afcPlacements.first) {
-      console.log(
-        `   🥇 1st: ${afcPlacements.first.teamInfo?.teamName || `Roster ${afcPlacements.first.rosterId}`}`,
-      );
+      console.log(`   🥇 1st: ${afcPlacements.first.teamInfo?.teamName || `Roster ${afcPlacements.first.rosterId}`}`);
       const key = createTeamKey(LEAGUE_IDS.AFC, afcPlacements.first.rosterId);
       const earning = earnings.get(key);
       if (earning) {
@@ -495,9 +487,7 @@ const main = async () => {
       }
     }
     if (afcPlacements.second) {
-      console.log(
-        `   🥈 2nd: ${afcPlacements.second.teamInfo?.teamName || `Roster ${afcPlacements.second.rosterId}`}`,
-      );
+      console.log(`   🥈 2nd: ${afcPlacements.second.teamInfo?.teamName || `Roster ${afcPlacements.second.rosterId}`}`);
       const key = createTeamKey(LEAGUE_IDS.AFC, afcPlacements.second.rosterId);
       const earning = earnings.get(key);
       if (earning) {
@@ -506,9 +496,7 @@ const main = async () => {
       }
     }
     if (afcPlacements.third) {
-      console.log(
-        `   🥉 3rd: ${afcPlacements.third.teamInfo?.teamName || `Roster ${afcPlacements.third.rosterId}`}`,
-      );
+      console.log(`   🥉 3rd: ${afcPlacements.third.teamInfo?.teamName || `Roster ${afcPlacements.third.rosterId}`}`);
       const key = createTeamKey(LEAGUE_IDS.AFC, afcPlacements.third.rosterId);
       const earning = earnings.get(key);
       if (earning) {
@@ -526,7 +514,7 @@ const main = async () => {
     console.log('Winners Bracket Matchups:');
     if (nfcBracket.winners_bracket) {
       const sortedWinners = [...nfcBracket.winners_bracket].sort((a, b) => a.r - b.r || a.m - b.m);
-      sortedWinners.forEach(m => {
+      sortedWinners.forEach((m) => {
         const team1 = nfcTeams.get(createTeamKey(LEAGUE_IDS.NFC, m.t1));
         const team2 = nfcTeams.get(createTeamKey(LEAGUE_IDS.NFC, m.t2));
         const winner = m.w ? nfcTeams.get(createTeamKey(LEAGUE_IDS.NFC, m.w)) : null;
@@ -540,9 +528,7 @@ const main = async () => {
     const nfcPlacements = analyzePlayoffBracket(nfcBracket, allTeams, LEAGUE_IDS.NFC);
     console.log('\nNFC Placements:');
     if (nfcPlacements.first) {
-      console.log(
-        `   🥇 1st: ${nfcPlacements.first.teamInfo?.teamName || `Roster ${nfcPlacements.first.rosterId}`}`,
-      );
+      console.log(`   🥇 1st: ${nfcPlacements.first.teamInfo?.teamName || `Roster ${nfcPlacements.first.rosterId}`}`);
       const key = createTeamKey(LEAGUE_IDS.NFC, nfcPlacements.first.rosterId);
       const earning = earnings.get(key);
       if (earning) {
@@ -551,9 +537,7 @@ const main = async () => {
       }
     }
     if (nfcPlacements.second) {
-      console.log(
-        `   🥈 2nd: ${nfcPlacements.second.teamInfo?.teamName || `Roster ${nfcPlacements.second.rosterId}`}`,
-      );
+      console.log(`   🥈 2nd: ${nfcPlacements.second.teamInfo?.teamName || `Roster ${nfcPlacements.second.rosterId}`}`);
       const key = createTeamKey(LEAGUE_IDS.NFC, nfcPlacements.second.rosterId);
       const earning = earnings.get(key);
       if (earning) {
@@ -562,9 +546,7 @@ const main = async () => {
       }
     }
     if (nfcPlacements.third) {
-      console.log(
-        `   🥉 3rd: ${nfcPlacements.third.teamInfo?.teamName || `Roster ${nfcPlacements.third.rosterId}`}`,
-      );
+      console.log(`   🥉 3rd: ${nfcPlacements.third.teamInfo?.teamName || `Roster ${nfcPlacements.third.rosterId}`}`);
       const key = createTeamKey(LEAGUE_IDS.NFC, nfcPlacements.third.rosterId);
       const earning = earnings.get(key);
       if (earning) {
@@ -591,8 +573,7 @@ const main = async () => {
     const totalWeeklyPrizes = weeklyTopScorers.length * PRIZES.WEEKLY_TOP_SCORER;
     const totalNFCPrize = nfcTeams.size * PRIZES.NFC_VS_AFC_WIN;
     // Playoff prizes per league
-    const playoffPrizesPerLeague =
-      PRIZES.PLAYOFF_FIRST + PRIZES.PLAYOFF_SECOND + PRIZES.PLAYOFF_THIRD;
+    const playoffPrizesPerLeague = PRIZES.PLAYOFF_FIRST + PRIZES.PLAYOFF_SECOND + PRIZES.PLAYOFF_THIRD;
     const totalPlayoffPrizes = playoffPrizesPerLeague * 2; // Both AFC and NFC
 
     // Calculate actual awarded playoff money
@@ -627,9 +608,7 @@ const main = async () => {
     console.log('💵 FINAL EARNINGS SUMMARY');
     console.log('='.repeat(60));
 
-    const sortedEarnings = [...earnings.values()]
-      .filter(e => e.amount > 0)
-      .sort((a, b) => b.amount - a.amount);
+    const sortedEarnings = [...earnings.values()].filter((e) => e.amount > 0).sort((a, b) => b.amount - a.amount);
 
     console.log('\nAll Teams with Earnings:');
     console.log('-'.repeat(80));
@@ -655,4 +634,4 @@ const main = async () => {
   }
 };
 
-main();
+runScript(main);

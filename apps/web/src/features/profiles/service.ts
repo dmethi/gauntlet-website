@@ -1,7 +1,8 @@
 import type { GauntletProfile, ProfileTeamOption } from '@gauntlet/types';
 import type { ProfileInput } from './validation';
 import { getProfileTeamOptions } from './team-options';
-import { profileRepository, type ProfileRepository } from './repository';
+import { profileRepository } from './repository';
+import type { ProfileRepository } from './repository';
 
 export type SaveProfileResult =
   | { ok: true; profile: GauntletProfile }
@@ -23,7 +24,7 @@ export const saveProfile = async (
   dependencies: SaveProfileDependencies = defaultDependencies,
 ): Promise<SaveProfileResult> => {
   const options = await dependencies.getTeamOptions();
-  const identity = options.find(option => option.key === input.identityKey);
+  const identity = options.find((option) => option.key === input.identityKey);
   if (!identity) return { ok: false, code: 'INVALID_IDENTITY' };
 
   const existingClaim = await dependencies.repository.findBySleeperUserId(identity.sleeperUserId);

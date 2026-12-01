@@ -1,8 +1,9 @@
-import { NextRequest, NextResponse } from 'next/server';
+import type { NextRequest } from 'next/server';
+import { NextResponse } from 'next/server';
 import { buildStatsDataset, serializeStatsDataset } from '@/shared/utils/stats';
 import { getLeaguesForSeason } from '@/config/leagues';
-import { readFileSync } from 'fs';
-import { join } from 'path';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -19,12 +20,12 @@ const getStartSitEfficiencyData = async (season: string) => {
     const projectRoot = currentDir.endsWith('/apps/web') ? currentDir.slice(0, -9) : currentDir;
 
     // Read existing cached data (same 5-minute cache as the dedicated endpoint)
-    const files = await import('fs').then(fs => fs.promises.readdir(projectRoot));
+    const files = await import('node:fs').then((fs) => fs.promises.readdir(projectRoot));
     const analysisFiles = files
-      .filter(file => file.startsWith('start-sit-analysis-') && file.endsWith('.json'))
+      .filter((file) => file.startsWith('start-sit-analysis-') && file.endsWith('.json'))
       .sort((a, b) => {
-        const aTime = parseInt(a.match(/start-sit-analysis-(\d+)\.json/)?.[1] || '0');
-        const bTime = parseInt(b.match(/start-sit-analysis-(\d+)\.json/)?.[1] || '0');
+        const aTime = Number.parseInt(a.match(/start-sit-analysis-(\d+)\.json/)?.[1] || '0');
+        const bTime = Number.parseInt(b.match(/start-sit-analysis-(\d+)\.json/)?.[1] || '0');
         return bTime - aTime;
       });
 
@@ -34,7 +35,7 @@ const getStartSitEfficiencyData = async (season: string) => {
     // Check if we have recent data
     if (analysisFiles.length > 0) {
       const latestFile = analysisFiles[0];
-      const fileTime = parseInt(latestFile.match(/start-sit-analysis-(\d+)\.json/)?.[1] || '0');
+      const fileTime = Number.parseInt(latestFile.match(/start-sit-analysis-(\d+)\.json/)?.[1] || '0');
 
       if (now - fileTime < cacheValidDuration) {
         const data = JSON.parse(readFileSync(join(projectRoot, latestFile), 'utf8'));
@@ -65,8 +66,8 @@ export const GET = async (request: NextRequest) => {
     // dev-only Stats Hub preview to render against real archived data.
     const season = request.nextUrl.searchParams.get('season') || '2025';
     const seasonLeagues = getLeaguesForSeason(season);
-    const leagueIds = seasonLeagues.map(l => l.id);
-    const labels = seasonLeagues.map(l => l.name);
+    const leagueIds = seasonLeagues.map((l) => l.id);
+    const labels = seasonLeagues.map((l) => l.name);
 
     // Fetch stats dataset and start/sit efficiency data in parallel
     const [dataset, startSitData] = await Promise.all([

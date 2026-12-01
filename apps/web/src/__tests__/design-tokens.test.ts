@@ -1,5 +1,5 @@
-import { readdirSync, readFileSync, statSync } from 'fs';
-import { join } from 'path';
+import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 /**
@@ -34,7 +34,7 @@ const APPS_WEB_ROOT = join(__dirname, '..', '..');
 
 const walk = (dir: string): string[] => {
   const entries = readdirSync(dir);
-  return entries.flatMap(entry => {
+  return entries.flatMap((entry) => {
     const fullPath = join(dir, entry);
     const stats = statSync(fullPath);
     if (stats.isDirectory()) {
@@ -48,12 +48,10 @@ const walk = (dir: string): string[] => {
   });
 };
 
-const findViolationsInFiles = (
-  files: string[],
-): Array<{ file: string; line: number; text: string }> => {
+const findViolationsInFiles = (files: string[]): Array<{ file: string; line: number; text: string }> => {
   const violations: Array<{ file: string; line: number; text: string }> = [];
   for (const file of files) {
-    const lines = readFileSync(file, 'utf-8').split('\n');
+    const lines = readFileSync(file, 'utf8').split('\n');
     lines.forEach((line, index) => {
       if (RAW_COLOR_PATTERN.test(line)) {
         violations.push({
@@ -67,12 +65,9 @@ const findViolationsInFiles = (
   return violations;
 };
 
-const assertNoViolations = (
-  label: string,
-  violations: Array<{ file: string; line: number; text: string }>,
-): void => {
+const assertNoViolations = (label: string, violations: Array<{ file: string; line: number; text: string }>): void => {
   if (violations.length > 0) {
-    const details = violations.map(v => `  ${v.file}:${v.line}\n    ${v.text}`).join('\n');
+    const details = violations.map((v) => `  ${v.file}:${v.line}\n    ${v.text}`).join('\n');
     throw new Error(
       `Found raw Tailwind palette classes in ${label}. ` +
         `Use src/lib/stat-colors.ts helpers or semantic tokens instead ` +
@@ -84,12 +79,12 @@ const assertNoViolations = (
 };
 
 describe('design tokens: no raw Tailwind palette colors in Stats Hub surfaces', () => {
-  it.each(SCOPED_DIRS)('%s uses semantic tokens only', dirRelative => {
+  it.each(SCOPED_DIRS)('%s uses semantic tokens only', (dirRelative) => {
     const dir = join(APPS_WEB_ROOT, dirRelative);
     assertNoViolations(dirRelative, findViolationsInFiles(walk(dir)));
   });
 
-  it.each(SCOPED_FILES)('%s uses semantic tokens only', fileRelative => {
+  it.each(SCOPED_FILES)('%s uses semantic tokens only', (fileRelative) => {
     const file = join(APPS_WEB_ROOT, fileRelative);
     assertNoViolations(fileRelative, findViolationsInFiles([file]));
   });

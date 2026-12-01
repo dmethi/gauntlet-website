@@ -1,10 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import {
-  combineLeagueSlateSimulations,
-  prepareSlatePlayers,
-  simulateOpeningSlate,
-  type SlateTeam,
-} from './slate-simulation';
+import { combineLeagueSlateSimulations, prepareSlatePlayers, simulateOpeningSlate } from './slate-simulation';
+import type { SlateTeam } from './slate-simulation';
 
 const teams: SlateTeam[] = [
   {
@@ -42,7 +38,7 @@ describe('simulateOpeningSlate', () => {
     const prepared = prepareSlatePlayers({
       starterIds: ['qb', 'jacobs', 'missing', '0'],
       expectedStarters: 4,
-      lookup: playerId => {
+      lookup: (playerId) => {
         if (playerId === 'qb') return { position: 'QB', projection: 20 };
         if (playerId === 'jacobs') return { position: 'RB', projection: 0 };
         return null;
@@ -60,19 +56,14 @@ describe('simulateOpeningSlate', () => {
     });
 
     const result = simulateOpeningSlate({
-      teams: [
-        { ...teams[0], players: prepared.players },
-        { ...teams[1], players: [] },
-        teams[2],
-        teams[3],
-      ],
+      teams: [{ ...teams[0], players: prepared.players }, { ...teams[1], players: [] }, teams[2], teams[3]],
       iterations: 100,
       seed: 9,
       positionOutcomes: new Map([['QB', [1]]]),
     });
 
-    expect(result.teams.find(team => team.teamId === 'l1:1')?.projection).toBe(20);
-    expect(result.teams.find(team => team.teamId === 'l1:2')?.projection).toBe(0);
+    expect(result.teams.find((team) => team.teamId === 'l1:1')?.projection).toBe(20);
+    expect(result.teams.find((team) => team.teamId === 'l1:2')?.projection).toBe(0);
   });
 
   it('is reproducible and derives every race from the same seeded worlds', () => {
@@ -92,17 +83,9 @@ describe('simulateOpeningSlate', () => {
     expect(first).toEqual(second);
     expect(first.teams).toHaveLength(4);
     expect(first.matchups).toHaveLength(2);
-    expect(first.races.highestScore.reduce((sum, item) => sum + item.probability, 0)).toBeCloseTo(
-      1,
-      8,
-    );
-    expect(first.races.biggestBlowout.reduce((sum, item) => sum + item.probability, 0)).toBeCloseTo(
-      1,
-      8,
-    );
-    expect(
-      first.matchups[0].teamA.winProbability + first.matchups[0].teamB.winProbability,
-    ).toBeCloseTo(1, 8);
+    expect(first.races.highestScore.reduce((sum, item) => sum + item.probability, 0)).toBeCloseTo(1, 8);
+    expect(first.races.biggestBlowout.reduce((sum, item) => sum + item.probability, 0)).toBeCloseTo(1, 8);
+    expect(first.matchups[0].teamA.winProbability + first.matchups[0].teamB.winProbability).toBeCloseTo(1, 8);
   });
 
   it('anchors each simulated median to the current Sleeper lineup projection', () => {
@@ -117,7 +100,7 @@ describe('simulateOpeningSlate', () => {
     });
 
     for (const team of teams) {
-      const simulated = result.teams.find(candidate => candidate.teamId === team.teamId);
+      const simulated = result.teams.find((candidate) => candidate.teamId === team.teamId);
       const sleeperProjection = team.players.reduce((sum, player) => sum + player.projection, 0);
       expect(simulated?.projection).toBe(sleeperProjection);
       expect(simulated?.p50).toBe(sleeperProjection);
@@ -131,7 +114,7 @@ describe('simulateOpeningSlate', () => {
     ]);
     const leagueOne = simulateOpeningSlate({ teams, iterations: 200, seed: 1, positionOutcomes });
     const leagueTwo = simulateOpeningSlate({
-      teams: teams.map(team => ({
+      teams: teams.map((team) => ({
         ...team,
         teamId: team.teamId.replace('l1:', 'l2:'),
         leagueId: 'l2',

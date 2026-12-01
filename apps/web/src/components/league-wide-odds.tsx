@@ -9,12 +9,7 @@ import { Button } from '@/components/ui/button';
 import Link from 'next/link';
 import { getLeagueConfig } from '@/config/leagues';
 import { buildGauntletMatchupPath } from '@/features/matchups/matchup-links';
-import type {
-  LeagueWideOddsProps,
-  LeagueWideOddsType,
-  MatchupOdds,
-  TeamOdds,
-} from '@/features/matchups/types';
+import type { LeagueWideOddsProps, LeagueWideOddsType, MatchupOdds, TeamOdds } from '@/features/matchups/types';
 import {
   DataList,
   DataListDescription,
@@ -40,8 +35,7 @@ const getLeagueBadgeColor = (leagueId: string): string => {
   }
 };
 
-const getLeagueShortName = (leagueId: string): string =>
-  getLeagueConfig(leagueId)?.conference || 'League';
+const getLeagueShortName = (leagueId: string): string => getLeagueConfig(leagueId)?.conference || 'League';
 
 const TeamOddsMobileList = ({ teams, week }: { teams: TeamOdds[]; week: number }) => (
   <DataList className="sm:hidden">
@@ -65,9 +59,7 @@ const TeamOddsMobileList = ({ teams, week }: { teams: TeamOdds[]; week: number }
             </div>
           </div>
           <div className="shrink-0 text-right">
-            <div className="text-xs font-semibold uppercase tracking-[0.06em] text-muted-foreground">
-              Probability
-            </div>
+            <div className="text-xs font-semibold uppercase tracking-[0.06em] text-muted-foreground">Probability</div>
             <div className="mt-0.5 text-lg font-bold tabular-nums text-foreground">
               {(team.probability * 100).toFixed(1)}%
             </div>
@@ -83,8 +75,7 @@ const TeamOddsMobileList = ({ teams, week }: { teams: TeamOdds[]; week: number }
           <DataListMetric>
             <DataListMetricLabel>Range</DataListMetricLabel>
             <DataListMetricValue>
-              {team.projectedRange?.p10?.toFixed(0) ?? '0'}–
-              {team.projectedRange?.p90?.toFixed(0) ?? '0'}
+              {team.projectedRange?.p10?.toFixed(0) ?? '0'}–{team.projectedRange?.p90?.toFixed(0) ?? '0'}
             </DataListMetricValue>
           </DataListMetric>
           <DataListMetric className="text-right">
@@ -125,15 +116,11 @@ const MatchupOddsMobileList = ({
                   {matchup.team1.name} vs {matchup.team2.name}
                 </Link>
               </DataListTitle>
-              <DataListDescription>
-                {getLeagueShortName(matchup.team1.leagueId)}
-              </DataListDescription>
+              <DataListDescription>{getLeagueShortName(matchup.team1.leagueId)}</DataListDescription>
             </div>
           </div>
           <div className="shrink-0 text-right">
-            <div className="text-xs font-semibold uppercase tracking-[0.06em] text-muted-foreground">
-              Probability
-            </div>
+            <div className="text-xs font-semibold uppercase tracking-[0.06em] text-muted-foreground">Probability</div>
             <div className="mt-0.5 text-lg font-bold tabular-nums text-foreground">
               {(matchup.probability * 100).toFixed(1)}%
             </div>
@@ -154,41 +141,91 @@ const MatchupOddsMobileList = ({
   </DataList>
 );
 
-export const LeagueWideOdds = ({ week, className = '' }: LeagueWideOddsProps) => {
-  const [odds, setOdds] = useState<LeagueWideOddsType | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+interface OddsOutcome {
+  week: number;
+  odds: LeagueWideOddsType | null;
+  error: string | null;
+}
 
-  const fetchOdds = async (showLoading = true) => {
-    try {
-      if (showLoading) setLoading(true);
-      setError(null);
+const isLeagueWideOdds = (value: unknown): value is LeagueWideOddsType =>
+  typeof value === 'object' &&
+  value !== null &&
+  'week' in value &&
+  typeof value.week === 'number' &&
+  'lastUpdated' in value &&
+  typeof value.lastUpdated === 'string' &&
+  'highestScorer' in value &&
+  Array.isArray(value.highestScorer) &&
+  'lowestScorer' in value &&
+  Array.isArray(value.lowestScorer) &&
+  'closestMatchup' in value &&
+  Array.isArray(value.closestMatchup) &&
+  'biggestBlowout' in value &&
+  Array.isArray(value.biggestBlowout) &&
+  'highestScoringMatchup' in value &&
+  Array.isArray(value.highestScoringMatchup) &&
+  'lowestScoringMatchup' in value &&
+  Array.isArray(value.lowestScoringMatchup);
 
-      // Add cache busting to ensure fresh data, especially for new weeks
-      const cacheBuster = Date.now();
-      const response = await fetch(`/api/matchups/league-odds/${week}?t=${cacheBuster}`, {
-        headers: {
-          'Cache-Control': 'no-cache',
-          Pragma: 'no-cache',
-        },
-      });
+const requestLeagueWideOdds = async (week: number): Promise<OddsOutcome> => {
+  try {
+    // Add cache busting to ensure fresh data, especially for new weeks
+    const cacheBuster = Date.now();
+    const response = await fetch(`/api/matchups/league-odds/${week}?t=${cacheBuster}`, {
+      headers: {
+        'Cache-Control': 'no-cache',
+        Pragma: 'no-cache',
+      },
+    });
 
-      if (!response.ok) {
-        throw new Error(`Failed to fetch odds: ${response.status}`);
-      }
-
-      const data = await response.json();
-      setOdds(data);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to load odds');
-      console.error('League-wide odds error:', err);
-    } finally {
-      if (showLoading) setLoading(false);
+    if (!response.ok) {
+      throw new Error(`Failed to fetch odds: ${response.status}`);
     }
+
+    const data: unknown = await response.json();
+    if (!isLeagueWideOdds(data)) {
+      throw new Error('Unexpected league-wide odds response');
+    }
+    return { week, odds: data, error: null };
+  } catch (error_) {
+    console.error('League-wide odds error:', error_);
+    return {
+      week,
+      odds: null,
+      error: error_ instanceof Error ? error_.message : 'Failed to load odds',
+    };
+  }
+};
+
+export const LeagueWideOdds = ({ week, className = '' }: LeagueWideOddsProps) => {
+  // Latest outcome, tagged with the week it answered so a week change reads as
+  // "loading" without resetting state inside an effect.
+  const [outcome, setOutcome] = useState<OddsOutcome | null>(null);
+
+  const current = outcome?.week === week ? outcome : null;
+  const loading = current === null;
+  const odds = current?.odds ?? null;
+  const error = current?.error ?? null;
+
+  const retry = async () => {
+    setOutcome(null);
+    setOutcome(await requestLeagueWideOdds(week));
+  };
+
+  // Background refresh: keep the current odds on screen while fetching
+  const refresh = async () => {
+    setOutcome(await requestLeagueWideOdds(week));
   };
 
   useEffect(() => {
-    fetchOdds();
+    let cancelled = false;
+    void requestLeagueWideOdds(week).then((result) => {
+      if (!cancelled) setOutcome(result);
+    });
+
+    return () => {
+      cancelled = true;
+    };
   }, [week]);
 
   if (loading) {
@@ -200,17 +237,15 @@ export const LeagueWideOdds = ({ week, className = '' }: LeagueWideOddsProps) =>
             League-Wide Odds
             <Badge variant="outline">Week {week}</Badge>
           </CardTitle>
-          <CardDescription>
-            Simulating all matchups to find the week&apos;s most likely outcomes
-          </CardDescription>
+          <CardDescription>Simulating all matchups to find the week&apos;s most likely outcomes</CardDescription>
         </CardHeader>
         <CardContent>
           <div className="space-y-6">
-            {[1, 2, 3, 4].map(i => (
+            {[1, 2, 3, 4].map((i) => (
               <div key={i} className="space-y-3">
                 <Skeleton className="h-6 w-48" />
                 <div className="space-y-2">
-                  {[1, 2, 3].map(j => (
+                  {[1, 2, 3].map((j) => (
                     <div key={j} className="flex items-center justify-between">
                       <Skeleton className="h-4 w-32" />
                       <Skeleton className="h-4 w-16" />
@@ -236,7 +271,7 @@ export const LeagueWideOdds = ({ week, className = '' }: LeagueWideOddsProps) =>
         </CardHeader>
         <CardContent>
           <p className="text-muted-foreground mb-4">{error}</p>
-          <Button onClick={() => fetchOdds()} variant="outline" className="min-h-11">
+          <Button onClick={() => void retry()} variant="outline" className="min-h-11">
             <RefreshCw className="h-4 w-4 mr-2" />
             Retry
           </Button>
@@ -264,7 +299,7 @@ export const LeagueWideOdds = ({ week, className = '' }: LeagueWideOddsProps) =>
             </CardDescription>
           </div>
           <Button
-            onClick={() => fetchOdds(false)}
+            onClick={() => void refresh()}
             variant="ghost"
             size="icon"
             className="h-11 w-11"
@@ -292,13 +327,9 @@ export const LeagueWideOdds = ({ week, className = '' }: LeagueWideOddsProps) =>
                     <th className="text-left py-2 font-medium text-muted-foreground">Rank</th>
                     <th className="text-left py-2 font-medium text-muted-foreground">Team</th>
                     <th className="text-left py-2 font-medium text-muted-foreground">League</th>
-                    <th className="text-right py-2 font-medium text-muted-foreground">
-                      Projection
-                    </th>
+                    <th className="text-right py-2 font-medium text-muted-foreground">Projection</th>
                     <th className="text-right py-2 font-medium text-muted-foreground">Range</th>
-                    <th className="text-right py-2 font-medium text-muted-foreground">
-                      Probability
-                    </th>
+                    <th className="text-right py-2 font-medium text-muted-foreground">Probability</th>
                     <th className="text-right py-2 font-medium text-muted-foreground">Odds</th>
                   </tr>
                 </thead>
@@ -320,16 +351,12 @@ export const LeagueWideOdds = ({ week, className = '' }: LeagueWideOddsProps) =>
                         </Badge>
                       </td>
                       <td className="py-2 text-right font-mono">
-                        {team.projectedRange?.p50?.toFixed(1) || team.totalProjection.toFixed(1)}{' '}
-                        pts
+                        {team.projectedRange?.p50?.toFixed(1) || team.totalProjection.toFixed(1)} pts
                       </td>
                       <td className="py-2 text-right text-xs text-muted-foreground font-mono">
-                        {team.projectedRange?.p10?.toFixed(0) || '0'}-
-                        {team.projectedRange?.p90?.toFixed(0) || '0'}
+                        {team.projectedRange?.p10?.toFixed(0) || '0'}-{team.projectedRange?.p90?.toFixed(0) || '0'}
                       </td>
-                      <td className="py-2 text-right font-mono">
-                        {(team.probability * 100).toFixed(1)}%
-                      </td>
+                      <td className="py-2 text-right font-mono">{(team.probability * 100).toFixed(1)}%</td>
                       <td className="py-2 text-right">
                         <Badge
                           variant="outline"
@@ -360,13 +387,9 @@ export const LeagueWideOdds = ({ week, className = '' }: LeagueWideOddsProps) =>
                     <th className="text-left py-2 font-medium text-muted-foreground">Rank</th>
                     <th className="text-left py-2 font-medium text-muted-foreground">Team</th>
                     <th className="text-left py-2 font-medium text-muted-foreground">League</th>
-                    <th className="text-right py-2 font-medium text-muted-foreground">
-                      Projection
-                    </th>
+                    <th className="text-right py-2 font-medium text-muted-foreground">Projection</th>
                     <th className="text-right py-2 font-medium text-muted-foreground">Range</th>
-                    <th className="text-right py-2 font-medium text-muted-foreground">
-                      Probability
-                    </th>
+                    <th className="text-right py-2 font-medium text-muted-foreground">Probability</th>
                     <th className="text-right py-2 font-medium text-muted-foreground">Odds</th>
                   </tr>
                 </thead>
@@ -388,16 +411,12 @@ export const LeagueWideOdds = ({ week, className = '' }: LeagueWideOddsProps) =>
                         </Badge>
                       </td>
                       <td className="py-2 text-right font-mono">
-                        {team.projectedRange?.p50?.toFixed(1) || team.totalProjection.toFixed(1)}{' '}
-                        pts
+                        {team.projectedRange?.p50?.toFixed(1) || team.totalProjection.toFixed(1)} pts
                       </td>
                       <td className="py-2 text-right text-xs text-muted-foreground font-mono">
-                        {team.projectedRange?.p10?.toFixed(0) || '0'}-
-                        {team.projectedRange?.p90?.toFixed(0) || '0'}
+                        {team.projectedRange?.p10?.toFixed(0) || '0'}-{team.projectedRange?.p90?.toFixed(0) || '0'}
                       </td>
-                      <td className="py-2 text-right font-mono">
-                        {(team.probability * 100).toFixed(1)}%
-                      </td>
+                      <td className="py-2 text-right font-mono">{(team.probability * 100).toFixed(1)}%</td>
                       <td className="py-2 text-right">
                         <Badge
                           variant="outline"
@@ -424,7 +443,7 @@ export const LeagueWideOdds = ({ week, className = '' }: LeagueWideOddsProps) =>
               matchups={odds.closestMatchup}
               week={week}
               valueLabel="Margin"
-              valueFor={matchup => `${matchup.projectedMargin?.toFixed(1) || '0'} pts`}
+              valueFor={(matchup) => `${matchup.projectedMargin?.toFixed(1) || '0'} pts`}
             />
             <div className="hidden overflow-x-auto sm:block">
               <table className="w-full text-sm">
@@ -434,9 +453,7 @@ export const LeagueWideOdds = ({ week, className = '' }: LeagueWideOddsProps) =>
                     <th className="text-left py-2 font-medium text-muted-foreground">Matchup</th>
                     <th className="text-left py-2 font-medium text-muted-foreground">League</th>
                     <th className="text-right py-2 font-medium text-muted-foreground">Margin</th>
-                    <th className="text-right py-2 font-medium text-muted-foreground">
-                      Probability
-                    </th>
+                    <th className="text-right py-2 font-medium text-muted-foreground">Probability</th>
                     <th className="text-right py-2 font-medium text-muted-foreground">Odds</th>
                   </tr>
                 </thead>
@@ -449,11 +466,7 @@ export const LeagueWideOdds = ({ week, className = '' }: LeagueWideOddsProps) =>
                       <td className="py-2 text-muted-foreground">#{index + 1}</td>
                       <td className="py-2">
                         <Link
-                          href={buildGauntletMatchupPath(
-                            matchup.team1.leagueId,
-                            week,
-                            matchup.matchupId,
-                          )}
+                          href={buildGauntletMatchupPath(matchup.team1.leagueId, week, matchup.matchupId)}
                           className="font-medium underline-offset-4 hover:text-primary hover:underline"
                         >
                           {matchup.team1.name}
@@ -462,19 +475,12 @@ export const LeagueWideOdds = ({ week, className = '' }: LeagueWideOddsProps) =>
                         </Link>
                       </td>
                       <td className="py-2">
-                        <Badge
-                          className={getLeagueBadgeColor(matchup.team1.leagueId)}
-                          variant="secondary"
-                        >
+                        <Badge className={getLeagueBadgeColor(matchup.team1.leagueId)} variant="secondary">
                           {getLeagueShortName(matchup.team1.leagueId)}
                         </Badge>
                       </td>
-                      <td className="py-2 text-right font-mono">
-                        {matchup.projectedMargin?.toFixed(1) || '0'} pts
-                      </td>
-                      <td className="py-2 text-right font-mono">
-                        {(matchup.probability * 100).toFixed(1)}%
-                      </td>
+                      <td className="py-2 text-right font-mono">{matchup.projectedMargin?.toFixed(1) || '0'} pts</td>
+                      <td className="py-2 text-right font-mono">{(matchup.probability * 100).toFixed(1)}%</td>
                       <td className="py-2 text-right">
                         <Badge
                           variant="outline"
@@ -504,7 +510,7 @@ export const LeagueWideOdds = ({ week, className = '' }: LeagueWideOddsProps) =>
               matchups={odds.biggestBlowout}
               week={week}
               valueLabel="Margin"
-              valueFor={matchup => `${matchup.projectedMargin?.toFixed(1) || '0'} pts`}
+              valueFor={(matchup) => `${matchup.projectedMargin?.toFixed(1) || '0'} pts`}
             />
             <div className="hidden overflow-x-auto sm:block">
               <table className="w-full text-sm">
@@ -514,9 +520,7 @@ export const LeagueWideOdds = ({ week, className = '' }: LeagueWideOddsProps) =>
                     <th className="text-left py-2 font-medium text-muted-foreground">Matchup</th>
                     <th className="text-left py-2 font-medium text-muted-foreground">League</th>
                     <th className="text-right py-2 font-medium text-muted-foreground">Margin</th>
-                    <th className="text-right py-2 font-medium text-muted-foreground">
-                      Probability
-                    </th>
+                    <th className="text-right py-2 font-medium text-muted-foreground">Probability</th>
                     <th className="text-right py-2 font-medium text-muted-foreground">Odds</th>
                   </tr>
                 </thead>
@@ -529,11 +533,7 @@ export const LeagueWideOdds = ({ week, className = '' }: LeagueWideOddsProps) =>
                       <td className="py-2 text-muted-foreground">#{index + 1}</td>
                       <td className="py-2">
                         <Link
-                          href={buildGauntletMatchupPath(
-                            matchup.team1.leagueId,
-                            week,
-                            matchup.matchupId,
-                          )}
+                          href={buildGauntletMatchupPath(matchup.team1.leagueId, week, matchup.matchupId)}
                           className="font-medium underline-offset-4 hover:text-primary hover:underline"
                         >
                           {matchup.team1.name}
@@ -542,19 +542,12 @@ export const LeagueWideOdds = ({ week, className = '' }: LeagueWideOddsProps) =>
                         </Link>
                       </td>
                       <td className="py-2">
-                        <Badge
-                          className={getLeagueBadgeColor(matchup.team1.leagueId)}
-                          variant="secondary"
-                        >
+                        <Badge className={getLeagueBadgeColor(matchup.team1.leagueId)} variant="secondary">
                           {getLeagueShortName(matchup.team1.leagueId)}
                         </Badge>
                       </td>
-                      <td className="py-2 text-right font-mono">
-                        {matchup.projectedMargin?.toFixed(1) || '0'} pts
-                      </td>
-                      <td className="py-2 text-right font-mono">
-                        {(matchup.probability * 100).toFixed(1)}%
-                      </td>
+                      <td className="py-2 text-right font-mono">{matchup.projectedMargin?.toFixed(1) || '0'} pts</td>
+                      <td className="py-2 text-right font-mono">{(matchup.probability * 100).toFixed(1)}%</td>
                       <td className="py-2 text-right">
                         <Badge
                           variant="outline"
@@ -584,9 +577,7 @@ export const LeagueWideOdds = ({ week, className = '' }: LeagueWideOddsProps) =>
               matchups={odds.highestScoringMatchup || []}
               week={week}
               valueLabel="Total points"
-              valueFor={matchup =>
-                `${(matchup.team1.projection + matchup.team2.projection).toFixed(1)} pts`
-              }
+              valueFor={(matchup) => `${(matchup.team1.projection + matchup.team2.projection).toFixed(1)} pts`}
             />
             <div className="hidden overflow-x-auto sm:block">
               <table className="w-full text-sm">
@@ -595,12 +586,8 @@ export const LeagueWideOdds = ({ week, className = '' }: LeagueWideOddsProps) =>
                     <th className="text-left py-2 font-medium text-muted-foreground">Rank</th>
                     <th className="text-left py-2 font-medium text-muted-foreground">Matchup</th>
                     <th className="text-left py-2 font-medium text-muted-foreground">League</th>
-                    <th className="text-right py-2 font-medium text-muted-foreground">
-                      Total Points
-                    </th>
-                    <th className="text-right py-2 font-medium text-muted-foreground">
-                      Probability
-                    </th>
+                    <th className="text-right py-2 font-medium text-muted-foreground">Total Points</th>
+                    <th className="text-right py-2 font-medium text-muted-foreground">Probability</th>
                     <th className="text-right py-2 font-medium text-muted-foreground">Odds</th>
                   </tr>
                 </thead>
@@ -613,11 +600,7 @@ export const LeagueWideOdds = ({ week, className = '' }: LeagueWideOddsProps) =>
                       <td className="py-2 text-muted-foreground">#{index + 1}</td>
                       <td className="py-2">
                         <Link
-                          href={buildGauntletMatchupPath(
-                            matchup.team1.leagueId,
-                            week,
-                            matchup.matchupId,
-                          )}
+                          href={buildGauntletMatchupPath(matchup.team1.leagueId, week, matchup.matchupId)}
                           className="font-medium underline-offset-4 hover:text-primary hover:underline"
                         >
                           {matchup.team1.name}
@@ -626,19 +609,14 @@ export const LeagueWideOdds = ({ week, className = '' }: LeagueWideOddsProps) =>
                         </Link>
                       </td>
                       <td className="py-2">
-                        <Badge
-                          className={getLeagueBadgeColor(matchup.team1.leagueId)}
-                          variant="secondary"
-                        >
+                        <Badge className={getLeagueBadgeColor(matchup.team1.leagueId)} variant="secondary">
                           {getLeagueShortName(matchup.team1.leagueId)}
                         </Badge>
                       </td>
                       <td className="py-2 text-right font-mono">
                         {(matchup.team1.projection + matchup.team2.projection).toFixed(1)} pts
                       </td>
-                      <td className="py-2 text-right font-mono">
-                        {(matchup.probability * 100).toFixed(1)}%
-                      </td>
+                      <td className="py-2 text-right font-mono">{(matchup.probability * 100).toFixed(1)}%</td>
                       <td className="py-2 text-right">
                         <Badge
                           variant="outline"
@@ -668,9 +646,7 @@ export const LeagueWideOdds = ({ week, className = '' }: LeagueWideOddsProps) =>
               matchups={odds.lowestScoringMatchup || []}
               week={week}
               valueLabel="Total points"
-              valueFor={matchup =>
-                `${(matchup.team1.projection + matchup.team2.projection).toFixed(1)} pts`
-              }
+              valueFor={(matchup) => `${(matchup.team1.projection + matchup.team2.projection).toFixed(1)} pts`}
             />
             <div className="hidden overflow-x-auto sm:block">
               <table className="w-full text-sm">
@@ -679,12 +655,8 @@ export const LeagueWideOdds = ({ week, className = '' }: LeagueWideOddsProps) =>
                     <th className="text-left py-2 font-medium text-muted-foreground">Rank</th>
                     <th className="text-left py-2 font-medium text-muted-foreground">Matchup</th>
                     <th className="text-left py-2 font-medium text-muted-foreground">League</th>
-                    <th className="text-right py-2 font-medium text-muted-foreground">
-                      Total Points
-                    </th>
-                    <th className="text-right py-2 font-medium text-muted-foreground">
-                      Probability
-                    </th>
+                    <th className="text-right py-2 font-medium text-muted-foreground">Total Points</th>
+                    <th className="text-right py-2 font-medium text-muted-foreground">Probability</th>
                     <th className="text-right py-2 font-medium text-muted-foreground">Odds</th>
                   </tr>
                 </thead>
@@ -697,11 +669,7 @@ export const LeagueWideOdds = ({ week, className = '' }: LeagueWideOddsProps) =>
                       <td className="py-2 text-muted-foreground">#{index + 1}</td>
                       <td className="py-2">
                         <Link
-                          href={buildGauntletMatchupPath(
-                            matchup.team1.leagueId,
-                            week,
-                            matchup.matchupId,
-                          )}
+                          href={buildGauntletMatchupPath(matchup.team1.leagueId, week, matchup.matchupId)}
                           className="font-medium underline-offset-4 hover:text-primary hover:underline"
                         >
                           {matchup.team1.name}
@@ -710,19 +678,14 @@ export const LeagueWideOdds = ({ week, className = '' }: LeagueWideOddsProps) =>
                         </Link>
                       </td>
                       <td className="py-2">
-                        <Badge
-                          className={getLeagueBadgeColor(matchup.team1.leagueId)}
-                          variant="secondary"
-                        >
+                        <Badge className={getLeagueBadgeColor(matchup.team1.leagueId)} variant="secondary">
                           {getLeagueShortName(matchup.team1.leagueId)}
                         </Badge>
                       </td>
                       <td className="py-2 text-right font-mono">
                         {(matchup.team1.projection + matchup.team2.projection).toFixed(1)} pts
                       </td>
-                      <td className="py-2 text-right font-mono">
-                        {(matchup.probability * 100).toFixed(1)}%
-                      </td>
+                      <td className="py-2 text-right font-mono">{(matchup.probability * 100).toFixed(1)}%</td>
                       <td className="py-2 text-right">
                         <Badge
                           variant="outline"
@@ -746,8 +709,8 @@ export const LeagueWideOdds = ({ week, className = '' }: LeagueWideOddsProps) =>
         {/* Footer */}
         <div className="mt-4 pt-4 border-t border-muted text-center">
           <p className="text-xs text-muted-foreground">
-            Updated: {new Date(odds.lastUpdated).toLocaleTimeString()} • driveFF live model • 10,000
-            cross-league simulations
+            Updated: {new Date(odds.lastUpdated).toLocaleTimeString()} • driveFF live model • 10,000 cross-league
+            simulations
           </p>
         </div>
       </CardContent>

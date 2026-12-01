@@ -1,18 +1,7 @@
-import {
-  getTeamPositionalSummary,
-  mean,
-  median,
-  type PlainStatsDataset,
-  rank,
-} from '@/shared/utils/stats';
+import { getTeamPositionalSummary, mean, median, rank } from '@/shared/utils/stats';
+import type { PlainStatsDataset } from '@/shared/utils/stats';
 import type { PlayerBreakdown, TrackedPosition } from '@/shared/utils/stats';
-import type {
-  PositionalTeamData,
-  PositionData,
-  TeamData,
-  TeamInfo,
-  TeamScore,
-} from '@/features/stats/types';
+import type { PositionalTeamData, PositionData, TeamData, TeamInfo, TeamScore } from '@/features/stats/types';
 
 type TeamEntry = [string, TeamData];
 
@@ -53,7 +42,7 @@ export interface WeeklyPerformanceRow {
   opponentKey?: string;
 }
 
-export interface PositionalBreakdownSummary {
+interface PositionalBreakdownSummary {
   position: TrackedPosition;
   seasonTotal: number;
   gamesPlayed: number;
@@ -66,7 +55,7 @@ export interface PositionalBreakdownSummary {
   leagueMedian: number;
 }
 
-export interface PositionalBreakdownRow {
+interface PositionalBreakdownRow {
   week: number;
   teamPoints: number;
   opponentPoints: number;
@@ -90,7 +79,7 @@ export interface PlayerContributionGroup {
   players: PlayerBreakdown[];
 }
 
-export interface PlayerContributionAggregate {
+interface PlayerContributionAggregate {
   playerId: string;
   name: string;
   totalPoints: number;
@@ -147,7 +136,7 @@ const findOpponentKeyForWeek = (
 
   for (const [candidateKey, data] of allTeamEntries) {
     if (candidateKey === selectedKey) continue;
-    const theirScore = data.teamScores.find(score => score.week === week)?.value;
+    const theirScore = data.teamScores.find((score) => score.week === week)?.value;
     if (typeof theirScore !== 'number') continue;
     if (Math.abs(theirScore - opponentScore) <= tolerance) {
       return candidateKey;
@@ -199,9 +188,7 @@ export const calculatePlayerContributions = (
   return { groups, totals };
 };
 
-export const groupByPosition = <T extends { position: TrackedPosition }>(
-  items: T[],
-): Map<TrackedPosition, T[]> => {
+export const groupByPosition = <T extends { position: TrackedPosition }>(items: T[]): Map<TrackedPosition, T[]> => {
   const grouped = new Map<TrackedPosition, T[]>();
 
   for (const item of items) {
@@ -216,7 +203,6 @@ export const groupByPosition = <T extends { position: TrackedPosition }>(
 export const calculateTeamTotals = ({
   teamEntry,
   allTeamEntries,
-  selectedTeamKey,
   fromWeek,
   toWeek,
   availableWeeks,
@@ -224,7 +210,6 @@ export const calculateTeamTotals = ({
 }: {
   teamEntry?: TeamEntry;
   allTeamEntries: TeamEntry[];
-  selectedTeamKey: string;
   fromWeek: number;
   toWeek: number;
   availableWeeks: number[];
@@ -235,12 +220,10 @@ export const calculateTeamTotals = ({
   }
 
   const [teamKey, teamData] = teamEntry;
-  const weeks = availableWeeks.filter(week => week >= fromWeek && week <= toWeek);
-  const teamScoresInRange = teamData.teamScores.filter(
-    score => score.week >= fromWeek && score.week <= toWeek,
-  );
+  const weeks = availableWeeks.filter((week) => week >= fromWeek && week <= toWeek);
+  const teamScoresInRange = teamData.teamScores.filter((score) => score.week >= fromWeek && score.week <= toWeek);
   const opponentScoresInRange = teamData.opponentScores.filter(
-    score => score.week >= fromWeek && score.week <= toWeek,
+    (score) => score.week >= fromWeek && score.week <= toWeek,
   );
 
   const teamTotal = teamScoresInRange.reduce((sum, score) => sum + score.value, 0);
@@ -252,7 +235,7 @@ export const calculateTeamTotals = ({
   let ties = 0;
 
   for (const score of teamScoresInRange) {
-    const opponentScore = opponentScoresInRange.find(os => os.week === score.week)?.value ?? 0;
+    const opponentScore = opponentScoresInRange.find((os) => os.week === score.week)?.value ?? 0;
     if (score.value > opponentScore) {
       wins += 1;
     } else if (score.value < opponentScore) {
@@ -264,20 +247,20 @@ export const calculateTeamTotals = ({
 
   const leagueTotals = allTeamEntries.map(([, data]) =>
     data.teamScores
-      .filter(score => score.week >= fromWeek && score.week <= toWeek)
+      .filter((score) => score.week >= fromWeek && score.week <= toWeek)
       .reduce((sum, score) => sum + score.value, 0),
   );
 
-  const leagueAverageByWeek = weeks.map(week => {
+  const leagueAverageByWeek = weeks.map((week) => {
     const weeklyScores = allTeamEntries
-      .map(([, data]) => data.teamScores.find(score => score.week === week)?.value)
+      .map(([, data]) => data.teamScores.find((score) => score.week === week)?.value)
       .filter((value): value is number => typeof value === 'number');
     return weeklyScores.length > 0 ? mean(weeklyScores) : 0;
   });
 
-  const leagueMedianByWeek = weeks.map(week => {
+  const leagueMedianByWeek = weeks.map((week) => {
     const weeklyScores = allTeamEntries
-      .map(([, data]) => data.teamScores.find(score => score.week === week)?.value)
+      .map(([, data]) => data.teamScores.find((score) => score.week === week)?.value)
       .filter((value): value is number => typeof value === 'number');
     return weeklyScores.length > 0 ? median(weeklyScores) : 0;
   });
@@ -286,19 +269,15 @@ export const calculateTeamTotals = ({
   const seasonRank24 = ranks24[allTeamEntries.findIndex(([key]) => key === teamKey)] ?? 0;
 
   const leagueId = teamData.teamInfo.leagueId;
-  const leagueTeams = leagueId
-    ? allTeamEntries.filter(([, data]) => data.teamInfo.leagueId === leagueId)
-    : [];
+  const leagueTeams = leagueId ? allTeamEntries.filter(([, data]) => data.teamInfo.leagueId === leagueId) : [];
   const leagueTotalsOnly = leagueTeams.map(([, data]) =>
     data.teamScores
-      .filter(score => score.week >= fromWeek && score.week <= toWeek)
+      .filter((score) => score.week >= fromWeek && score.week <= toWeek)
       .reduce((sum, score) => sum + score.value, 0),
   );
   const ranksLeague = leagueTotalsOnly.length > 0 ? rank(leagueTotalsOnly) : [];
   const seasonRankLeague =
-    leagueTotalsOnly.length > 0
-      ? (ranksLeague[leagueTeams.findIndex(([key]) => key === teamKey)] ?? 0)
-      : 0;
+    leagueTotalsOnly.length > 0 ? (ranksLeague[leagueTeams.findIndex(([key]) => key === teamKey)] ?? 0) : 0;
 
   const averageOpponentRank = (() => {
     if (gamesPlayed === 0) return 0;
@@ -306,13 +285,13 @@ export const calculateTeamTotals = ({
     let counted = 0;
 
     for (const week of weeks) {
-      const myOpponentScore = opponentScoresInRange.find(score => score.week === week)?.value ?? 0;
+      const myOpponentScore = opponentScoresInRange.find((score) => score.week === week)?.value ?? 0;
       if (myOpponentScore === 0) continue;
 
       const weeklyScores = allTeamEntries.map(([, data]) => ({
-        score: data.teamScores.find(s => s.week === week)?.value ?? 0,
+        score: data.teamScores.find((s) => s.week === week)?.value ?? 0,
       }));
-      const weeklyRanks = rank(weeklyScores.map(s => s.score));
+      const weeklyRanks = rank(weeklyScores.map((s) => s.score));
       const opponentKey = findOpponentKeyForWeek(week, teamKey, allTeamEntries, myOpponentScore);
       if (!opponentKey) continue;
       const opponentIndex = allTeamEntries.findIndex(([key]) => key === opponentKey);
@@ -324,7 +303,7 @@ export const calculateTeamTotals = ({
     return counted > 0 ? totalRank / counted : 0;
   })();
 
-  const consistencyScore = calculateConsistency(teamScoresInRange.map(score => score.value));
+  const consistencyScore = calculateConsistency(teamScoresInRange.map((score) => score.value));
 
   const contributions = calculatePlayerContributions(dataset, teamKey, weeks);
   const topPerformers = contributions.totals.slice(0, 5);
@@ -375,15 +354,14 @@ export const calculateWeeklyPerformance = ({
   toWeek: number;
 }): WeeklyPerformanceRow[] => {
   const { leagueId, weeks, leagueAverageByWeek, leagueMedianByWeek } = teamTotals;
-  const [, teamData] =
-    allTeamEntries.find(([key]) => key === selectedTeamKey) ?? ([] as unknown as TeamEntry);
+  const teamData = allTeamEntries.find(([key]) => key === selectedTeamKey)?.[1];
   if (!teamData) return [];
 
   const teamScoreMap = toTeamScoreMap(
-    teamData.teamScores.filter(score => score.week >= fromWeek && score.week <= toWeek),
+    teamData.teamScores.filter((score) => score.week >= fromWeek && score.week <= toWeek),
   );
   const opponentScoreMap = toTeamScoreMap(
-    teamData.opponentScores.filter(score => score.week >= fromWeek && score.week <= toWeek),
+    teamData.opponentScores.filter((score) => score.week >= fromWeek && score.week <= toWeek),
   );
 
   return weeks.map((week, index) => {
@@ -391,41 +369,33 @@ export const calculateWeeklyPerformance = ({
     const opponentScore = opponentScoreMap.get(week) ?? 0;
 
     const weeklyValues = allTeamEntries.map(
-      ([, data]) => data.teamScores.find(score => score.week === week)?.value ?? 0,
+      ([, data]) => data.teamScores.find((score) => score.week === week)?.value ?? 0,
     );
     const ranks24 = rank(weeklyValues);
     const teamIndex24 = allTeamEntries.findIndex(([key]) => key === selectedTeamKey);
     const rank24 = ranks24[teamIndex24] ?? 0;
 
-    const leagueEntries = leagueId
-      ? allTeamEntries.filter(([, data]) => data.teamInfo.leagueId === leagueId)
-      : [];
+    const leagueEntries = leagueId ? allTeamEntries.filter(([, data]) => data.teamInfo.leagueId === leagueId) : [];
     const leagueValues = leagueEntries.map(
-      ([, data]) => data.teamScores.find(score => score.week === week)?.value ?? 0,
+      ([, data]) => data.teamScores.find((score) => score.week === week)?.value ?? 0,
     );
     const leagueRanks = leagueValues.length > 0 ? rank(leagueValues) : [];
     const leagueIndex = leagueEntries.findIndex(([key]) => key === selectedTeamKey);
     const rankLeague = leagueRanks.length > 0 ? (leagueRanks[leagueIndex] ?? 0) : 0;
 
     const opponentValues = allTeamEntries.map(
-      ([, data]) => data.opponentScores.find(score => score.week === week)?.value ?? 0,
+      ([, data]) => data.opponentScores.find((score) => score.week === week)?.value ?? 0,
     );
     const opponentRanks24 = rank(opponentValues);
     const opponentRank24 = opponentRanks24[teamIndex24] ?? 0;
 
     const opponentLeagueValues = leagueEntries.map(
-      ([, data]) => data.opponentScores.find(score => score.week === week)?.value ?? 0,
+      ([, data]) => data.opponentScores.find((score) => score.week === week)?.value ?? 0,
     );
     const opponentLeagueRanks = opponentLeagueValues.length > 0 ? rank(opponentLeagueValues) : [];
-    const opponentRankLeague =
-      opponentLeagueRanks.length > 0 ? (opponentLeagueRanks[leagueIndex] ?? 0) : 0;
+    const opponentRankLeague = opponentLeagueRanks.length > 0 ? (opponentLeagueRanks[leagueIndex] ?? 0) : 0;
 
-    const opponentKey = findOpponentKeyForWeek(
-      week,
-      selectedTeamKey,
-      allTeamEntries,
-      opponentScore,
-    );
+    const opponentKey = findOpponentKeyForWeek(week, selectedTeamKey, allTeamEntries, opponentScore);
 
     let result: 'W' | 'L' | 'T' = 'T';
     if (teamScore > opponentScore) result = 'W';
@@ -481,30 +451,26 @@ export const calculatePositionalBreakdown = ({
       continue;
     }
 
-    const posSeasonScores = teamPosData.scores.filter(
-      score => score.week >= fromWeek && score.week <= toWeek,
-    );
+    const posSeasonScores = teamPosData.scores.filter((score) => score.week >= fromWeek && score.week <= toWeek);
     const seasonTotal = posSeasonScores.reduce((sum, score) => sum + score.value, 0);
     const gamesPlayed = posSeasonScores.length;
 
     const teamsMapEntries = Array.from(teamsMap.entries());
     const allPosTotals = teamsMapEntries.map(([, team]) =>
       team.scores
-        .filter(score => score.week >= fromWeek && score.week <= toWeek)
+        .filter((score) => score.week >= fromWeek && score.week <= toWeek)
         .reduce((sum, score) => sum + score.value, 0),
     );
     const posRanks24 = rank(allPosTotals);
     const teamKeys = teamsMapEntries.map(([key]) => key);
-    const teamIndex24 = teamKeys.findIndex(key => key === selectedTeamKey);
+    const teamIndex24 = teamKeys.indexOf(selectedTeamKey);
     const rank24 = posRanks24[teamIndex24] ?? 0;
 
     const leagueTeams =
-      leagueId != null
-        ? teamsMapEntries.filter(([, data]) => data.teamInfo.leagueId === leagueId)
-        : [];
+      leagueId != null ? teamsMapEntries.filter(([, data]) => data.teamInfo.leagueId === leagueId) : [];
     const leagueTotals = leagueTeams.map(([, data]) =>
       data.scores
-        .filter(score => score.week >= fromWeek && score.week <= toWeek)
+        .filter((score) => score.week >= fromWeek && score.week <= toWeek)
         .reduce((sum, score) => sum + score.value, 0),
     );
     const leagueRanks = leagueTotals.length > 0 ? rank(leagueTotals) : [];
@@ -520,36 +486,26 @@ export const calculatePositionalBreakdown = ({
     const opponentRanksLeague: number[] = [];
 
     for (const week of weeks) {
-      const teamPoints = teamPosData.scores.find(score => score.week === week)?.value ?? 0;
-      const opponentScore =
-        selectedTeam?.[1].opponentScores.find(score => score.week === week)?.value ?? 0;
-      const opponentKey = findOpponentKeyForWeek(
-        week,
-        selectedTeamKey,
-        allTeamEntries,
-        opponentScore,
-      );
+      const teamPoints = teamPosData.scores.find((score) => score.week === week)?.value ?? 0;
+      const opponentScore = selectedTeam?.[1].opponentScores.find((score) => score.week === week)?.value ?? 0;
+      const opponentKey = findOpponentKeyForWeek(week, selectedTeamKey, allTeamEntries, opponentScore);
       const opponentTeam = opponentKey ? teamsMap.get(opponentKey) : undefined;
-      const opponentPoints = opponentTeam?.scores.find(score => score.week === week)?.value ?? 0;
+      const opponentPoints = opponentTeam?.scores.find((score) => score.week === week)?.value ?? 0;
 
       const weeklyAllValues = Array.from(teamsMap.values()).map(
-        data => data.scores.find(score => score.week === week)?.value ?? 0,
+        (data) => data.scores.find((score) => score.week === week)?.value ?? 0,
       );
       const weeklyRanks24 = rank(weeklyAllValues);
       const weeklyRank24 = weeklyRanks24[teamIndex24] ?? 0;
 
       const weeklyLeagueValues = leagueTeams.map(
-        ([, data]) => data.scores.find(score => score.week === week)?.value ?? 0,
+        ([, data]) => data.scores.find((score) => score.week === week)?.value ?? 0,
       );
       const weeklyLeagueRanks = weeklyLeagueValues.length > 0 ? rank(weeklyLeagueValues) : [];
       const weeklyRankLeague =
-        weeklyLeagueRanks.length > 0 && leagueIndex !== -1
-          ? (weeklyLeagueRanks[leagueIndex] ?? 0)
-          : 0;
+        weeklyLeagueRanks.length > 0 && leagueIndex !== -1 ? (weeklyLeagueRanks[leagueIndex] ?? 0) : 0;
 
-      const opponentWeeklyRank24 = opponentKey
-        ? (weeklyRanks24[teamKeys.findIndex(key => key === opponentKey)] ?? 0)
-        : 0;
+      const opponentWeeklyRank24 = opponentKey ? (weeklyRanks24[teamKeys.indexOf(opponentKey)] ?? 0) : 0;
       const opponentWeeklyRankLeague =
         opponentKey && leagueId != null
           ? (weeklyLeagueRanks[leagueTeams.findIndex(([key]) => key === opponentKey)] ?? 0)
@@ -579,15 +535,11 @@ export const calculatePositionalBreakdown = ({
     const opponentTotal = opponentTotals.reduce((sum, value) => sum + value, 0);
     const opponentRank24 =
       opponentRanks24.length > 0
-        ? Math.round(
-            opponentRanks24.reduce((sum, value) => sum + value, 0) / opponentRanks24.length,
-          )
+        ? Math.round(opponentRanks24.reduce((sum, value) => sum + value, 0) / opponentRanks24.length)
         : 0;
     const opponentRankLeague =
       opponentRanksLeague.length > 0
-        ? Math.round(
-            opponentRanksLeague.reduce((sum, value) => sum + value, 0) / opponentRanksLeague.length,
-          )
+        ? Math.round(opponentRanksLeague.reduce((sum, value) => sum + value, 0) / opponentRanksLeague.length)
         : 0;
 
     results.set(position, {

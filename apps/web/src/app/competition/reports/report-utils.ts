@@ -16,4 +16,4 @@ export interface ReportsResponse {
 }
 
 export const reportsForSeason = (reports: ReportListItem[], season: number) =>
-  reports.filter(report => report.season === season);
+  reports.filter((report) => report.season === season);

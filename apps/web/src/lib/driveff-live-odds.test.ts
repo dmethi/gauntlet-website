@@ -1,10 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import {
-  type DriveFFPlayerDistribution,
-  getDriveFFLiveOdds,
-  getTeamScoreDistribution,
-  toAmericanMoneyline,
-} from './driveff-live-odds';
+import { getDriveFFLiveOdds, getTeamScoreDistribution, toAmericanMoneyline } from './driveff-live-odds';
+import type { DriveFFPlayerDistribution } from './driveff-live-odds';
 
 describe('driveFF live odds adapter', () => {
   afterEach(() => {
@@ -61,10 +57,7 @@ describe('driveFF live odds adapter', () => {
     vi.stubGlobal('fetch', fetchMock);
 
     await expect(getDriveFFLiveOdds('league/id', 1, 2)).rejects.toThrow(/returned 503/);
-    expect(fetchMock).toHaveBeenCalledWith(
-      'https://driveff.com/api/v1/live-odds/league%2Fid/1/2',
-      expect.any(Object),
-    );
+    expect(fetchMock).toHaveBeenCalledWith('https://driveff.com/api/v1/live-odds/league%2Fid/1/2', expect.any(Object));
   });
 
   it.each([
@@ -75,7 +68,7 @@ describe('driveFF live odds adapter', () => {
       provider: 'sleeper',
       samples: [{ timestamp: 'now', rosterAId: '1', rosterBId: '2', winProbA: 'bad' }],
     },
-  ])('rejects malformed feed variant %#', async payload => {
+  ])('rejects malformed feed variant %#', async (payload) => {
     vi.stubGlobal(
       'fetch',
       vi.fn(async () => new Response(JSON.stringify(payload))),
@@ -84,10 +77,7 @@ describe('driveFF live odds adapter', () => {
   });
 
   it('derives team score ranges from player marginal variances', () => {
-    const players = [
-      { standardDeviation: 3 },
-      { standardDeviation: 4 },
-    ] as DriveFFPlayerDistribution[];
+    const players = [{ standardDeviation: 3 }, { standardDeviation: 4 }] as DriveFFPlayerDistribution[];
 
     expect(getTeamScoreDistribution(100, players)).toEqual({
       mean: 100,

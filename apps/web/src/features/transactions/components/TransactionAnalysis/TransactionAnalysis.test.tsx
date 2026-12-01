@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { TransactionAnalysis } from './TransactionAnalysis';
-import * as useModelHook from './useTransactionAnalysisModel';
+import { useTransactionAnalysisModel } from './useTransactionAnalysisModel';
 import type { GradeTxn, TeamInfo } from '@/features/transactions/types';
 
 // Mock the hook
@@ -10,7 +10,7 @@ vi.mock('./useTransactionAnalysisModel');
 
 describe('TransactionAnalysis', () => {
   it('renders loading state when data is loading', () => {
-    vi.spyOn(useModelHook, 'useTransactionAnalysisModel').mockReturnValue({
+    vi.mocked(useTransactionAnalysisModel).mockReturnValue({
       allData: [],
       loading: true,
       loadingStep: 'Loading...',
@@ -38,7 +38,7 @@ describe('TransactionAnalysis', () => {
       } as GradeTxn,
     ];
 
-    vi.spyOn(useModelHook, 'useTransactionAnalysisModel').mockReturnValue({
+    vi.mocked(useTransactionAnalysisModel).mockReturnValue({
       allData: mockData,
       loading: false,
       loadingStep: '',
@@ -52,7 +52,7 @@ describe('TransactionAnalysis', () => {
   });
 
   it('displays empty state when no transactions match filters', () => {
-    vi.spyOn(useModelHook, 'useTransactionAnalysisModel').mockReturnValue({
+    vi.mocked(useTransactionAnalysisModel).mockReturnValue({
       allData: [],
       loading: false,
       loadingStep: '',
@@ -82,7 +82,7 @@ describe('TransactionAnalysis', () => {
         } as GradeTxn,
       ];
 
-      vi.spyOn(useModelHook, 'useTransactionAnalysisModel').mockReturnValue({
+      vi.mocked(useTransactionAnalysisModel).mockReturnValue({
         allData: mockData,
         loading: false,
         loadingStep: '',
@@ -119,7 +119,7 @@ describe('TransactionAnalysis', () => {
         } as GradeTxn,
       ];
 
-      vi.spyOn(useModelHook, 'useTransactionAnalysisModel').mockReturnValue({
+      vi.mocked(useTransactionAnalysisModel).mockReturnValue({
         allData: mockData,
         loading: false,
         loadingStep: '',
@@ -148,7 +148,7 @@ describe('TransactionAnalysis', () => {
         } as GradeTxn,
       ];
 
-      vi.spyOn(useModelHook, 'useTransactionAnalysisModel').mockReturnValue({
+      vi.mocked(useTransactionAnalysisModel).mockReturnValue({
         allData: mockData,
         loading: false,
         loadingStep: '',
@@ -175,7 +175,7 @@ describe('TransactionAnalysis', () => {
         } as GradeTxn,
       ];
 
-      vi.spyOn(useModelHook, 'useTransactionAnalysisModel').mockReturnValue({
+      vi.mocked(useTransactionAnalysisModel).mockReturnValue({
         allData: mockData,
         loading: false,
         loadingStep: '',
@@ -202,7 +202,7 @@ describe('TransactionAnalysis', () => {
         } as GradeTxn,
       ];
 
-      vi.spyOn(useModelHook, 'useTransactionAnalysisModel').mockReturnValue({
+      vi.mocked(useTransactionAnalysisModel).mockReturnValue({
         allData: mockData,
         loading: false,
         loadingStep: '',
@@ -229,7 +229,7 @@ describe('TransactionAnalysis', () => {
         players: [],
       })) as GradeTxn[];
 
-      vi.spyOn(useModelHook, 'useTransactionAnalysisModel').mockReturnValue({
+      vi.mocked(useTransactionAnalysisModel).mockReturnValue({
         allData: mockData,
         loading: false,
         loadingStep: '',
@@ -258,7 +258,7 @@ describe('TransactionAnalysis', () => {
       } as GradeTxn,
     ];
 
-    vi.spyOn(useModelHook, 'useTransactionAnalysisModel').mockReturnValue({
+    vi.mocked(useTransactionAnalysisModel).mockReturnValue({
       allData: mockData,
       loading: false,
       loadingStep: '',

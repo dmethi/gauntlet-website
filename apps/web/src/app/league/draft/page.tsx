@@ -6,14 +6,7 @@ import Link from 'next/link';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { PageHeaderHero, WarRoomLoader } from '@gauntlet/ui';
 import { GauntletLogo } from '@/components/gauntlet-logo';
 import {
@@ -62,20 +55,11 @@ const DRAFT_VIEWS = [
 type DraftView = (typeof DRAFT_VIEWS)[number]['key'];
 type DraftPick = NonNullable<ApiResponse['data']>['picks'][number];
 
-const DraftViewPills = ({
-  value,
-  onChange,
-}: {
-  value: DraftView;
-  onChange: (view: DraftView) => void;
-}) => (
-  <div
-    className="flex items-center gap-1 overflow-x-auto pb-2"
-    role="tablist"
-    aria-label="Draft view"
-  >
-    {DRAFT_VIEWS.map(v => (
+const DraftViewPills = ({ value, onChange }: { value: DraftView; onChange: (view: DraftView) => void }) => (
+  <div className="flex items-center gap-1 overflow-x-auto pb-2" role="tablist" aria-label="Draft view">
+    {DRAFT_VIEWS.map((v) => (
       <button
+        type="button"
         key={v.key}
         role="tab"
         aria-selected={value === v.key}
@@ -92,18 +76,9 @@ const DraftViewPills = ({
   </div>
 );
 
-const PositionFilterButtons = ({
-  value,
-  onChange,
-}: {
-  value: string;
-  onChange: (position: string) => void;
-}) => (
-  <div
-    className="flex max-w-full items-center gap-1 overflow-x-auto pb-2"
-    aria-label="Position filter"
-  >
-    {POSITIONS.map(p => (
+const PositionFilterButtons = ({ value, onChange }: { value: string; onChange: (position: string) => void }) => (
+  <div className="flex max-w-full items-center gap-1 overflow-x-auto pb-2" aria-label="Position filter">
+    {POSITIONS.map((p) => (
       <Button
         key={p}
         size="sm"
@@ -133,7 +108,7 @@ const DraftPicksLedger = ({
 }) => (
   <>
     <DataList className="sm:hidden">
-      {picks.map(pick => (
+      {picks.map((pick) => (
         <DataListItem key={`mobile-${pick.rosterId}-${pick.pickNo}-${pick.player.id}`}>
           <DataListHeader>
             <div className="min-w-0">
@@ -168,9 +143,7 @@ const DraftPicksLedger = ({
               )}
               <DataListMetric className="col-span-2">
                 <DataListMetricLabel className="text-xs">Notes</DataListMetricLabel>
-                <DataListMetricValue>
-                  {pick.isKeeper ? 'Keeper' : 'Standard pick'}
-                </DataListMetricValue>
+                <DataListMetricValue>{pick.isKeeper ? 'Keeper' : 'Standard pick'}</DataListMetricValue>
               </DataListMetric>
             </DataListMetrics>
           </details>
@@ -192,11 +165,8 @@ const DraftPicksLedger = ({
         </TableRow>
       </TableHeader>
       <TableBody>
-        {picks.map(pick => (
-          <TableRow
-            key={`desktop-${pick.rosterId}-${pick.pickNo}-${pick.player.id}`}
-            className="hover:bg-muted/50"
-          >
+        {picks.map((pick) => (
+          <TableRow key={`desktop-${pick.rosterId}-${pick.pickNo}-${pick.player.id}`} className="hover:bg-muted/50">
             <TableCell>{pick.pickNo}</TableCell>
             <TableCell>
               {pick.round}.{pickInRound(pick.pickNo)}
@@ -218,30 +188,31 @@ const DraftPageContent = () => {
   const searchParams = useSearchParams();
   const leagueIdParam = searchParams.get('leagueId');
 
-  const [resp, setResp] = useState<ApiResponse | null>(null);
-  const [loading, setLoading] = useState(true);
+  const requestUrl = leagueIdParam ? `/api/league/draft?leagueId=${leagueIdParam}` : '/api/league/draft';
+
+  // Latest response, tagged with the URL it answered so a leagueId change reads
+  // as "loading" without resetting state inside an effect.
+  const [outcome, setOutcome] = useState<{ url: string; resp: ApiResponse } | null>(null);
+  const current = outcome?.url === requestUrl ? outcome : null;
+  const resp = current?.resp ?? null;
+  const loading = current === null;
 
   useEffect(() => {
     let cancelled = false;
-    setLoading(true);
-    (async () => {
+    void (async () => {
+      let result: ApiResponse;
       try {
-        const url = leagueIdParam
-          ? `/api/league/draft?leagueId=${leagueIdParam}`
-          : '/api/league/draft';
-        const res = await fetch(url);
-        const json = (await res.json()) as ApiResponse;
-        if (!cancelled) setResp(json);
+        const res = await fetch(requestUrl);
+        result = (await res.json()) as ApiResponse;
       } catch {
-        if (!cancelled) setResp({ ok: false, error: 'Failed to fetch draft data' });
-      } finally {
-        if (!cancelled) setLoading(false);
+        result = { ok: false, error: 'Failed to fetch draft data' };
       }
+      if (!cancelled) setOutcome({ url: requestUrl, resp: result });
     })();
     return () => {
       cancelled = true;
     };
-  }, [leagueIdParam]);
+  }, [requestUrl]);
 
   const league = resp?.data?.league;
   const draft = resp?.data?.draft;
@@ -251,7 +222,7 @@ const DraftPageContent = () => {
   const picks = useMemo(() => {
     const src = resp?.data?.picks ?? [];
     if (positionFilter === 'ALL') return src;
-    return src.filter(p => (p.player.position || '') === positionFilter);
+    return src.filter((p) => (p.player.position || '') === positionFilter);
   }, [resp?.data?.picks, positionFilter]);
 
   const rounds = useMemo(() => {
@@ -269,8 +240,7 @@ const DraftPageContent = () => {
   }, [picks]);
 
   const teamsCount = draft?.slotToRosterId?.length || 0;
-  const pickInRound = (pickNo: number) =>
-    teamsCount > 0 ? ((pickNo - 1) % teamsCount) + 1 : pickNo;
+  const pickInRound = (pickNo: number) => (teamsCount > 0 ? ((pickNo - 1) % teamsCount) + 1 : pickNo);
 
   if (loading) {
     return <WarRoomLoader show logo={<GauntletLogo size="lg" />} />;
@@ -326,8 +296,8 @@ const DraftPageContent = () => {
                     <div className="text-sm text-muted-foreground">No picks found.</div>
                   ) : (
                     <div className="space-y-6">
-                      {rounds.map(round => {
-                        const roundPicks = picks.filter(p => p.round === round);
+                      {rounds.map((round) => {
+                        const roundPicks = picks.filter((p) => p.round === round);
                         return (
                           <div key={round} className="space-y-2">
                             <h3 className="text-lg font-semibold">Round {round}</h3>
@@ -353,11 +323,7 @@ const DraftPageContent = () => {
                   {!picks.length ? (
                     <div className="text-sm text-muted-foreground">No picks found.</div>
                   ) : (
-                    <DraftPicksLedger
-                      picks={picks}
-                      pickInRound={pickInRound}
-                      scrollLabel="All draft picks"
-                    />
+                    <DraftPicksLedger picks={picks} pickInRound={pickInRound} scrollLabel="All draft picks" />
                   )}
                 </div>
               )}
@@ -373,7 +339,7 @@ const DraftPageContent = () => {
                   ) : (
                     <div className="grid grid-cols-1 gap-4">
                       {teamsByRoster.map(([rosterId, team]) => {
-                        const teamPicks = picks.filter(p => p.rosterId === rosterId);
+                        const teamPicks = picks.filter((p) => p.rosterId === rosterId);
                         return (
                           <Card key={rosterId} mobileFlat>
                             <CardHeader>

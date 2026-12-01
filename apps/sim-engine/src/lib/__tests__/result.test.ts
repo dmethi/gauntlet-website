@@ -1,14 +1,12 @@
 import { describe, it, expect } from 'vitest';
-import { ok, err, isOk, isErr, unwrap, unwrapOr, Result } from '../result';
+import type { Result } from '../result';
+import { ok, err, isOk, isErr, unwrap, unwrapOr } from '../result';
 
 describe('Result type utilities', () => {
   describe('ok', () => {
     it('should create Ok result', () => {
       const result = ok(42);
-      expect(result.ok).toBe(true);
-      if (result.ok) {
-        expect(result.value).toBe(42);
-      }
+      expect(result).toEqual({ ok: true, value: 42 });
     });
   });
 
@@ -16,9 +14,7 @@ describe('Result type utilities', () => {
     it('should create Err result', () => {
       const result = err(new Error('test error'));
       expect(result.ok).toBe(false);
-      if (!result.ok) {
-        expect(result.error.message).toBe('test error');
-      }
+      expect(() => unwrap(result)).toThrow('test error');
     });
   });
 

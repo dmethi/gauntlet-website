@@ -8,7 +8,6 @@
 import { generateRecapReport } from './orchestrator';
 import { formatRecapReport } from './output/formatter';
 import { reportExists, saveReport } from './storage';
-import type { WeeklyRecapReport } from './types';
 import { debugLog } from '@/lib/debug-log';
 
 /**
@@ -77,9 +76,7 @@ export interface GenerateAndSaveResult {
  * }
  * ```
  */
-export const generateAndSave = async (
-  options: GenerateAndSaveOptions,
-): Promise<GenerateAndSaveResult> => {
+export const generateAndSave = async (options: GenerateAndSaveOptions): Promise<GenerateAndSaveResult> => {
   const startTime = Date.now();
   const { week, season, forceRegenerate = false, saveToFile = true } = options;
 
@@ -115,7 +112,7 @@ export const generateAndSave = async (
           ...fullReport.sections.leagueOverview,
           narrative: cleanNarrative(fullReport.sections.leagueOverview.narrative),
         },
-        matchupNarratives: fullReport.sections.matchupNarratives.map(m => ({
+        matchupNarratives: fullReport.sections.matchupNarratives.map((m) => ({
           ...m,
           narrative: cleanNarrative(m.narrative),
         })),
@@ -165,7 +162,7 @@ export const generateAndSave = async (
 
     if (saveToFile) {
       debugLog(`\n💾 Saving report to file system...\n`);
-      saveResult = await saveReport(fullReport as WeeklyRecapReport);
+      saveResult = await saveReport(fullReport);
 
       if (!saveResult.success) {
         console.error(`❌ Failed to save report: ${saveResult.error}`);
@@ -223,29 +220,10 @@ export const generateAndSave = async (
  * Generate a report without saving (dry run).
  * Useful for testing and validation.
  */
-export const generateDryRun = async (
-  week: number,
-  season: number,
-): Promise<GenerateAndSaveResult> => {
+export const generateDryRun = async (week: number, season: number): Promise<GenerateAndSaveResult> => {
   return generateAndSave({
     week,
     season,
     saveToFile: false,
   });
-};
-
-/**
- * Check if a report needs regeneration.
- * Returns true if report doesn't exist or force regeneration is requested.
- */
-export const needsRegeneration = async (
-  week: number,
-  season: number,
-  force = false,
-): Promise<boolean> => {
-  if (force) {
-    return true;
-  }
-  const exists = await reportExists(season, week);
-  return !exists;
 };

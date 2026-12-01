@@ -1,4 +1,5 @@
-import { NextRequest, NextResponse } from 'next/server';
+import type { NextRequest } from 'next/server';
+import { NextResponse } from 'next/server';
 import { getCurrentLeagues } from '@/config/leagues';
 import { sleeperClient } from '@/lib/sleeper/unified-client';
 import { resolveCompletedWeeks } from '@/shared/utils/season-weeks';
@@ -18,7 +19,7 @@ export const GET = async (_req: NextRequest, props: { params: Promise<{ id: stri
     if (teamId.includes('-')) {
       const parts = teamId.split('-');
       leagueId = parts[0];
-      rosterId = parseInt(parts[1], 10);
+      rosterId = Number.parseInt(parts[1], 10);
     } else {
       // If no league ID provided, try to find the team across all leagues
       const currentLeagues = getCurrentLeagues();
@@ -27,14 +28,14 @@ export const GET = async (_req: NextRequest, props: { params: Promise<{ id: stri
       for (const league of currentLeagues) {
         try {
           const rosters = await sleeperClient.fetchRosters(league.id);
-          const targetRoster = rosters.find(r => r.roster_id === parseInt(teamId, 10));
+          const targetRoster = rosters.find((r) => r.roster_id === Number.parseInt(teamId, 10));
           if (targetRoster) {
             leagueId = league.id;
-            rosterId = parseInt(teamId, 10);
+            rosterId = Number.parseInt(teamId, 10);
             foundTeam = true;
             break;
           }
-        } catch (error) {
+        } catch {
           continue; // Try next league
         }
       }
@@ -56,13 +57,13 @@ export const GET = async (_req: NextRequest, props: { params: Promise<{ id: stri
     const completedWeeks = resolveCompletedWeeks(league, nflState);
 
     // Find the specific roster
-    const roster = rosters.find(r => r.roster_id === rosterId);
+    const roster = rosters.find((r) => r.roster_id === rosterId);
     if (!roster) {
       return NextResponse.json({ error: 'Team not found' }, { status: 404 });
     }
 
     // Find the owner
-    const owner = users.find(u => u.user_id === roster.owner_id);
+    const owner = users.find((u) => u.user_id === roster.owner_id);
 
     // Fetch matchups for all completed weeks
     const matchupPromises = [];
@@ -70,7 +71,7 @@ export const GET = async (_req: NextRequest, props: { params: Promise<{ id: stri
       matchupPromises.push(
         sleeperClient
           .fetchMatchups(leagueId, week)
-          .then(matchups => ({ week, matchups }))
+          .then((matchups) => ({ week, matchups }))
           .catch(() => ({ week, matchups: [] })),
       );
     }
@@ -81,18 +82,18 @@ export const GET = async (_req: NextRequest, props: { params: Promise<{ id: stri
     // roster's — reuse the same computation the standings page uses.
     const matchupsByWeek = new Map(allMatchupData.map(({ week, matchups }) => [week, matchups]));
     const allTeamStats = calculateTeamStats(rosters, matchupsByWeek, users);
-    const teamWeeklyResults = allTeamStats.find(t => t.rosterId === rosterId)?.weeklyResults ?? [];
+    const teamWeeklyResults = allTeamStats.find((t) => t.rosterId === rosterId)?.weeklyResults ?? [];
 
     // Process matchups for this specific roster
     const matchups = [];
     const weeklyMetrics = [];
 
     for (const { week, matchups: weekMatchups } of allMatchupData) {
-      const teamMatchup = weekMatchups.find(m => m.roster_id === rosterId);
+      const teamMatchup = weekMatchups.find((m) => m.roster_id === rosterId);
       if (teamMatchup) {
         // Find opponent
         const opponentMatchup = weekMatchups.find(
-          m => m.matchup_id === teamMatchup.matchup_id && m.roster_id !== rosterId,
+          (m) => m.matchup_id === teamMatchup.matchup_id && m.roster_id !== rosterId,
         );
 
         const teamPoints = teamMatchup.points || 0;
@@ -111,7 +112,7 @@ export const GET = async (_req: NextRequest, props: { params: Promise<{ id: stri
           matchupId: teamMatchup.matchup_id,
         });
 
-        const weeklyResult = teamWeeklyResults.find(wr => wr.week === week);
+        const weeklyResult = teamWeeklyResults.find((wr) => wr.week === week);
 
         weeklyMetrics.push({
           week,
@@ -123,8 +124,8 @@ export const GET = async (_req: NextRequest, props: { params: Promise<{ id: stri
       }
     }
 
-    const userMap = new Map(users.map(u => [u.user_id, u]));
-    const rostersForResponse = rosters.map(r => {
+    const userMap = new Map(users.map((u) => [u.user_id, u]));
+    const rostersForResponse = rosters.map((r) => {
       const rosterOwner = userMap.get(r.owner_id);
       return {
         id: r.roster_id,
@@ -142,13 +143,12 @@ export const GET = async (_req: NextRequest, props: { params: Promise<{ id: stri
     // Build the response in the expected format
     const teamData = {
       id: rosterId.toString(),
-      name:
-        owner?.metadata?.team_name || owner?.display_name || owner?.username || `Team ${rosterId}`,
+      name: owner?.metadata?.team_name || owner?.display_name || owner?.username || `Team ${rosterId}`,
       ownerId: roster.owner_id,
       roster: [], // We don't populate the full roster here as it's not used by the team page
-      wins: matchups.filter(m => m.result === 'W').length,
-      losses: matchups.filter(m => m.result === 'L').length,
-      ties: matchups.filter(m => m.result === 'T').length,
+      wins: matchups.filter((m) => m.result === 'W').length,
+      losses: matchups.filter((m) => m.result === 'L').length,
+      ties: matchups.filter((m) => m.result === 'T').length,
       pointsFor: matchups.reduce((sum, m) => sum + m.points, 0),
       pointsAgainst: weeklyMetrics.reduce((sum, wm) => sum + wm.opponentPoints, 0),
       matchups,
@@ -160,7 +160,7 @@ export const GET = async (_req: NextRequest, props: { params: Promise<{ id: stri
         teams: [], // Not used
         rosters: rostersForResponse,
         settings: league.settings || {},
-        season: parseInt(league.season, 10),
+        season: Number.parseInt(league.season, 10),
         currentWeek: nflState.week,
         status: 'active' as const,
         playoff_week_start: league.settings?.playoff_week_start || 15,

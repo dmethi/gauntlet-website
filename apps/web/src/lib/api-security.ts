@@ -35,9 +35,7 @@ export interface FixedWindowGate {
   readonly allow: (key: string, now?: number) => boolean;
 }
 
-export type BoundedBodyResult =
-  | { readonly status: 'ok'; readonly text: string }
-  | { readonly status: 'too-large' };
+export type BoundedBodyResult = { readonly status: 'ok'; readonly text: string } | { readonly status: 'too-large' };
 
 export const readBoundedBody = async (
   body: globalThis.ReadableStream<Uint8Array> | null,

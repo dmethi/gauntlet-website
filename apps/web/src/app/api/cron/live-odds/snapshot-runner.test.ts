@@ -37,6 +37,8 @@ vi.mock('@/lib/sleeper/unified-client', () => ({
   },
 }));
 
+const { runLiveSnapshot } = await import('./snapshot-runner');
+
 describe('runLiveSnapshot', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -49,28 +51,24 @@ describe('runLiveSnapshot', () => {
       highestScoringMatchup: [],
       lowestScoringMatchup: [],
     });
-    fetchMatchupSimulation.mockImplementation(
-      async (_leagueId: string, _week: number, matchupId: number) => ({
-        success: true,
-        simulation: {
-          team1WinPct: 0.5,
-          team2WinPct: 0.5,
-          team1Scores: { mean: 100 },
-          team2Scores: { mean: 100 },
-          impliedOdds: { spread: 0, total: 200 },
-          teams: [
-            { rosterId: matchupId * 2 - 1, players: [] },
-            { rosterId: matchupId * 2, players: [] },
-          ],
-        },
-      }),
-    );
+    fetchMatchupSimulation.mockImplementation(async (_leagueId: string, _week: number, matchupId: number) => ({
+      success: true,
+      simulation: {
+        team1WinPct: 0.5,
+        team2WinPct: 0.5,
+        team1Scores: { mean: 100 },
+        team2Scores: { mean: 100 },
+        impliedOdds: { spread: 0, total: 200 },
+        teams: [
+          { rosterId: matchupId * 2 - 1, players: [] },
+          { rosterId: matchupId * 2, players: [] },
+        ],
+      },
+    }));
     saveSnapshotIfChanged.mockResolvedValue({ saved: true });
   });
 
   it('captures all three current leagues and persists one league-wide race snapshot', async () => {
-    const { runLiveSnapshot } = await import('./snapshot-runner');
-
     const result = await runLiveSnapshot({ delayMs: 0 });
 
     expect(getTeamNames).toHaveBeenCalledTimes(3);

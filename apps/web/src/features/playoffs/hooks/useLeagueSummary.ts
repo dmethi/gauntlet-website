@@ -17,7 +17,7 @@ export interface LeagueSummary {
   readonly keyMatchups: string[];
 }
 
-export interface TeamPathData {
+interface TeamPathData {
   readonly teamName: string;
   readonly rosterId: number;
   readonly record: string;
@@ -53,9 +53,7 @@ const loadLeagueSummaries = async (): Promise<LeagueSummaryFile | null> => {
     cachedData = data.default || data;
     return cachedData;
   } catch {
-    console.warn(
-      'League summaries file not found. Run: npx tsx scripts/generate-league-summaries.ts',
-    );
+    console.warn('League summaries file not found. Run: npx tsx scripts/generate-league-summaries.ts');
     return null;
   }
 };

@@ -158,30 +158,26 @@ There is much more that I want to eventually add to this. The only limitations a
 
 Regardless, I hope you all enjoy! Let me know if there is anything else you all would like to see in this. That being said, time for me to hand off to this fucker that won’t stop roasting my team.`;
 
-const EDITOR_CALLOUTS: Record<string, string> = {
-  'lol jerry jones':
-    'Breaks my heart to see that Jettas couldn’t get the job done. Last time you hear that this year.',
-  vchak: 'Hahahaha ghosting. Homie cooked.',
-  scboom5:
-    'Vintage matchup between the long time rivals, Shivang’s fantasy defense once again comes through (he was already in Anant’s head coming into the week). The injury to Worthy looms large, likely costing him the win and some near-term upside. Poor Anant had to follow up the Worthy injury with watching Lawrence overshoot BTJ over and over again on Sunday, rubbing salt into the open wound. This win was there for the taking. Gotta sting. Hahahaha sucks to suck.',
-  'mach 10': 'Bro chill.',
-  vayyala:
-    'Lmao scribe cannot get over the defense as the #2 scorer. But fr that defensive performance is the only thing separating Vinny’s team from shitting the bed as badly as mine.',
-  Herbussy:
-    'No but seriously Aman why in the world did you start Ollie Gordon? I thought that was a bug when I first saw.',
-  RithikP:
-    'Joins Anant as another fellow comrade getting fucked by Joe Burrow and the Bengals starting off their campaign with a shitshow. Tough.',
-  'Marginal Returns':
-    'Very few sights sicken me as much as seeing Jeffrey victory lapping what is clearly a good decision in retrospect (which in this case was drafting Henry for ~$50). Luckily he’s got plentyyyyy of downside risk on his roster, and Daddy Derrick can’t come rescue him every week his QB and WR1 combine for under 10. That final fumble was a bad omen Jeffrey. Count your days.',
-};
+const EDITOR_CALLOUTS = new Map(
+  Object.entries({
+    'lol jerry jones':
+      'Breaks my heart to see that Jettas couldn’t get the job done. Last time you hear that this year.',
+    vchak: 'Hahahaha ghosting. Homie cooked.',
+    scboom5:
+      'Vintage matchup between the long time rivals, Shivang’s fantasy defense once again comes through (he was already in Anant’s head coming into the week). The injury to Worthy looms large, likely costing him the win and some near-term upside. Poor Anant had to follow up the Worthy injury with watching Lawrence overshoot BTJ over and over again on Sunday, rubbing salt into the open wound. This win was there for the taking. Gotta sting. Hahahaha sucks to suck.',
+    'mach 10': 'Bro chill.',
+    vayyala:
+      'Lmao scribe cannot get over the defense as the #2 scorer. But fr that defensive performance is the only thing separating Vinny’s team from shitting the bed as badly as mine.',
+    Herbussy:
+      'No but seriously Aman why in the world did you start Ollie Gordon? I thought that was a bug when I first saw.',
+    RithikP:
+      'Joins Anant as another fellow comrade getting fucked by Joe Burrow and the Bengals starting off their campaign with a shitshow. Tough.',
+    'Marginal Returns':
+      'Very few sights sicken me as much as seeing Jeffrey victory lapping what is clearly a good decision in retrospect (which in this case was drafting Henry for ~$50). Luckily he’s got plentyyyyy of downside risk on his roster, and Daddy Derrick can’t come rescue him every week his QB and WR1 combine for under 10. That final fumble was a bad omen Jeffrey. Count your days.',
+  }),
+);
 
-import type {
-  ApiLeague,
-  ApiResponse,
-  BoxRow,
-  MatchupView,
-  SeriesPoint,
-} from '@/shared/types/reports';
+import type { ApiLeague, ApiResponse, BoxRow, SeriesPoint } from '@/shared/types/reports';
 
 const WinProbChart = ({
   series,
@@ -254,7 +250,7 @@ const ScoreChart = ({
   const data = useMemo(
     () =>
       (series || [])
-        .filter(p => p.team1Score != null && p.team2Score != null)
+        .filter((p) => p.team1Score != null && p.team2Score != null)
         .map((p, idx) => ({
           idx,
           t: new Date(p.timestamp).toLocaleString(),
@@ -306,7 +302,7 @@ const MiniBoxscore = ({ rows }: { rows: BoxRow[] | undefined }) => {
   if (!items.length) return <div className="text-xs text-muted-foreground">No starters</div>;
   return (
     <div className="space-y-1">
-      {items.map(p => (
+      {items.map((p) => (
         <div key={p.playerId} className="flex items-center justify-between text-xs">
           <div className="truncate">
             <span className="text-muted-foreground mr-1">{p.position}</span>
@@ -319,13 +315,45 @@ const MiniBoxscore = ({ rows }: { rows: BoxRow[] | undefined }) => {
   );
 };
 
+function hexToRgb(hex: string | undefined) {
+  if (!hex) return { r: 128, g: 128, b: 128 };
+  const m = hex.replace('#', '');
+  const r = Number.parseInt(m.slice(0, 2), 16);
+  const g = Number.parseInt(m.slice(2, 4), 16);
+  const b = Number.parseInt(m.slice(4, 6), 16);
+  return { r, g, b };
+}
+
+// Overlay helpers for hardcoded Week 1 narrative
+const normalize = (s: string) =>
+  (s || '')
+    .toLowerCase()
+    .replaceAll(/\(.*?\)/g, '')
+    .replaceAll(/[^a-z0-9]+/g, ' ')
+    .trim();
+const cleanTeamName = (s: string) => s.replaceAll(/\(.*?\)/g, '').trim();
+const extractTeams = (line: string) => {
+  const vsIdx = line.toLowerCase().indexOf(' vs ');
+  if (vsIdx === -1) return { a: line.trim(), b: '' } as const;
+  const left = line.slice(0, vsIdx).trim();
+  const rightRaw = line.slice(vsIdx + 4).trim();
+  const right = rightRaw.split('—')[0].split(' - ')[0].trim();
+  return { a: cleanTeamName(left), b: cleanTeamName(right) } as const;
+};
+const extractScores = (line: string) => {
+  const m = Array.from(line.matchAll(/\(([-\d.]+)\)/g)).map((x) => Number(x[1]));
+  if (m.length >= 2) return { a: m[0], b: m[1] } as const;
+  return { a: Number.NaN, b: Number.NaN } as const;
+};
+const within = (x: number, y: number) => Number.isFinite(x) && Number.isFinite(y) && Math.abs(x - y) < 0.25;
+
 export default function Week1Report2025() {
   const [data, setData] = useState<ApiResponse | null>(null);
 
   useEffect(() => {
     fetch('/api/reports/2025/1', { cache: 'no-store' })
-      .then(r => r.json())
-      .then(json => {
+      .then((r) => r.json())
+      .then((json) => {
         console.log('[Week1Report] API response', json);
         setData(json);
       })
@@ -337,7 +365,7 @@ export default function Week1Report2025() {
     try {
       console.log(
         '[Week1Report] leagues',
-        data.data.leagues.map(l => ({
+        data.data.leagues.map((l) => ({
           id: l.leagueId,
           name: l.leagueName,
           matchups: l.matchups.length,
@@ -364,46 +392,24 @@ export default function Week1Report2025() {
           console.log('[Week1Report] no matchups for league', l.leagueId);
         }
       }
-    } catch (e) {
-      console.warn('[Week1Report] logging error', e);
+    } catch (error) {
+      console.warn('[Week1Report] logging error', error);
     }
   }, [data]);
   // Overlay helpers for hardcoded Week 1 narrative
-  const normalize = (s: string) =>
-    (s || '')
-      .toLowerCase()
-      .replace(/\(.*?\)/g, '')
-      .replace(/[^a-z0-9]+/g, ' ')
-      .trim();
-  const extractTeams = (line: string) => {
-    const vsIdx = line.toLowerCase().indexOf(' vs ');
-    if (vsIdx === -1) return { a: line.trim(), b: '' } as const;
-    const left = line.slice(0, vsIdx).trim();
-    const rightRaw = line.slice(vsIdx + 4).trim();
-    const right = rightRaw.split('—')[0].split(' - ')[0].trim();
-    const clean = (s: string) => s.replace(/\(.*?\)/g, '').trim();
-    return { a: clean(left), b: clean(right) } as const;
-  };
-  const extractScores = (line: string) => {
-    const m = Array.from(line.matchAll(/\(([-\d.]+)\)/g)).map(x => Number(x[1]));
-    if (m.length >= 2) return { a: m[0], b: m[1] } as const;
-    return { a: NaN, b: NaN } as const;
-  };
   const augmentedLeagues = useMemo(() => {
     if (!data?.ok || !data.data) return [] as ApiLeague[];
-    return (data.data.leagues || []).map(l => {
+    return (data.data.leagues || []).map((l) => {
       const isAFC = (l.leagueName || '').toLowerCase().includes('afc');
       const section = isAFC ? WEEK1_NARRATIVE.afc : WEEK1_NARRATIVE.nfc;
-      const items = (section.matchups || []).map(m => {
+      const items = (section.matchups || []).map((m) => {
         const { a, b } = extractTeams(m.matchup);
         const { a: sa, b: sb } = extractScores(m.matchup);
         return { a, b, sa, sb, recap: m.recap, odds: m.odds_and_ends || [] } as any;
       });
-      const matchups = (l.matchups || []).map(m => {
+      const matchups = (l.matchups || []).map((m) => {
         const a = normalize(m.teamAName || `Team ${m.rosterAId}`);
         const b = normalize(m.teamBName || `Team ${m.rosterBId}`);
-        const within = (x: number, y: number) =>
-          Number.isFinite(x) && Number.isFinite(y) && Math.abs(x - y) < 0.25;
         let hit = items.find((it: any) => {
           const na = normalize(it.a);
           const nb = normalize(it.b);
@@ -429,28 +435,24 @@ export default function Week1Report2025() {
       {EDITOR_INTRO ? (
         <div className="text-sm leading-relaxed space-y-3">
           <p>
-            Football is back! Fuck you to the half of you that recorded a week 1 dub, unlike me. The
-            NFL wasted no time reminding me why this stupid game aggravates me like nothing else by
-            knocking out my WR1 Xavier Worthy just seconds into the second game of the season. Yeah,
-            I’m having a blast.
+            Football is back! Fuck you to the half of you that recorded a week 1 dub, unlike me. The NFL wasted no time
+            reminding me why this stupid game aggravates me like nothing else by knocking out my WR1 Xavier Worthy just
+            seconds into the second game of the season. Yeah, I’m having a blast.
           </p>
           <p>
-            Which leads me to this. The weekly report, arguably the only thing about this game that
-            gives me consistent joy. I love writing and I love diving into the numbers and
-            presenting new ways to create storylines and anchors for flagrant levels of shit talk,
-            and several years ago, I decided to turn my maniacal obsession into something that would
-            make the game more fun for everyone.
+            Which leads me to this. The weekly report, arguably the only thing about this game that gives me consistent
+            joy. I love writing and I love diving into the numbers and presenting new ways to create storylines and
+            anchors for flagrant levels of shit talk, and several years ago, I decided to turn my maniacal obsession
+            into something that would make the game more fun for everyone.
           </p>
           <p>
-            This year, I’ve decided to add a new wrinkle; I’ve created a Gauntlet Scribe persona, a
-            buddy that turns my notes and observations from the weekly slate into recaps, shit talk,
-            and some statistical analysis. Much of the report will be this dude yapping, and I’ll
-            add my own interjections and commentary from time to time. I’m really curious what you
-            all think and I’m excited to try this out. I initially thought that it would save me
-            some time, but it hasn’t really done that. These agents are dumb as fuck. But
-            regardless, this has been a fun experiment to start. Maybe this’ll be an electric
-            format. Maybe it’ll fall flat. Maybe it’ll just consume a shit ton of cost and compute
-            for no reason. But maybe it’ll be really cool and fun. We’ll see!
+            This year, I’ve decided to add a new wrinkle; I’ve created a Gauntlet Scribe persona, a buddy that turns my
+            notes and observations from the weekly slate into recaps, shit talk, and some statistical analysis. Much of
+            the report will be this dude yapping, and I’ll add my own interjections and commentary from time to time.
+            I’m really curious what you all think and I’m excited to try this out. I initially thought that it would
+            save me some time, but it hasn’t really done that. These agents are dumb as fuck. But regardless, this has
+            been a fun experiment to start. Maybe this’ll be an electric format. Maybe it’ll fall flat. Maybe it’ll just
+            consume a shit ton of cost and compute for no reason. But maybe it’ll be really cool and fun. We’ll see!
           </p>
           <div>
             <p>Currently, this edition of the weekly report features:</p>
@@ -458,25 +460,22 @@ export default function Week1Report2025() {
               <li>Box scores</li>
               <li>Weekly recap</li>
               <li>
-                Win probability over time (there were some bugs calculating this over the weekend so
-                I wouldn’t look ~too~ closely at the numbers, but it directionally does capture the
-                trends of the matchup!)
+                Win probability over time (there were some bugs calculating this over the weekend so I wouldn’t look
+                ~too~ closely at the numbers, but it directionally does capture the trends of the matchup!)
               </li>
               <li>
-                Power rankings featuring my proprietary algorithm that puts my team at 1st every
-                time (jk it’s a combination of last 3 weeks moving average, expected wins, and total
-                points)
+                Power rankings featuring my proprietary algorithm that puts my team at 1st every time (jk it’s a
+                combination of last 3 weeks moving average, expected wins, and total points)
               </li>
             </ul>
           </div>
           <p>
-            There is much more that I want to eventually add to this. The only limitations are my
-            time and my Cursor budget.
+            There is much more that I want to eventually add to this. The only limitations are my time and my Cursor
+            budget.
           </p>
           <p>
-            Regardless, I hope you all enjoy! Let me know if there is anything else you all would
-            like to see in this. That being said, time for me to hand off to this fucker that won’t
-            stop roasting my team.
+            Regardless, I hope you all enjoy! Let me know if there is anything else you all would like to see in this.
+            That being said, time for me to hand off to this fucker that won’t stop roasting my team.
           </p>
         </div>
       ) : null}
@@ -492,14 +491,14 @@ export default function Week1Report2025() {
       <h2 className="text-lg font-semibold">Matchups</h2>
       {data?.ok && data.data ? (
         <div className="space-y-8">
-          {augmentedLeagues.map(l => (
+          {augmentedLeagues.map((l) => (
             <div key={l.leagueId} className="space-y-4">
               <div className="flex items-center gap-2">
                 <Badge variant="outline">{getConference(l.leagueName)}</Badge>
               </div>
               {/* League Overview moved into Assistant Overview combined paragraph */}
               <div className="space-y-6">
-                {l.matchups.map(m => (
+                {l.matchups.map((m) => (
                   <div key={`${l.leagueId}-${m.matchupId}`} className="p-3 space-y-3">
                     <div className="rounded-md bg-gauntlet-crimson/10 px-3 py-2 flex items-center justify-between text-base font-semibold">
                       <div className="truncate max-w-[45%]">
@@ -515,15 +514,17 @@ export default function Week1Report2025() {
                         const a = (m.teamAName || '').toLowerCase();
                         const b = (m.teamBName || '').toLowerCase();
                         const pair = [a, b].sort().join('::');
-                        const derbyByPair: Record<string, string> = {
-                          // AFC
-                          ['lol jerry jones::nielgetscarried']: 'Cousins Derby',
-                          ['nacua matata::to infinity and bijan']: 'Work Rivals',
-                          ['quonspiracy theorists::scboom5']: 'Longtime Rivals',
-                          // NFC
-                          ['dj herbussy::saint brown does mahomes']: 'College Rivals',
-                        } as any;
-                        const text = derbyByPair[pair];
+                        const derbyByPair = new Map(
+                          Object.entries({
+                            // AFC
+                            ['lol jerry jones::nielgetscarried']: 'Cousins Derby',
+                            ['nacua matata::to infinity and bijan']: 'Work Rivals',
+                            ['quonspiracy theorists::scboom5']: 'Longtime Rivals',
+                            // NFC
+                            ['dj herbussy::saint brown does mahomes']: 'College Rivals',
+                          }),
+                        );
+                        const text = derbyByPair.get(pair);
                         return text ? <DerbyBadge text={text} /> : null;
                       })()}
                       {/* Fine/curse are rendered as Scribe callouts below the charts */}
@@ -551,28 +552,24 @@ export default function Week1Report2025() {
                     {m.recap ? <div className="text-sm leading-relaxed">{m.recap}</div> : null}
                     {(() => {
                       const callouts = EDITOR_CALLOUTS;
-                      const keys = Object.keys(callouts);
+                      const keys = Array.from(callouts.keys());
                       if (!keys.length) return null;
                       const a = (m.teamAName || '').toLowerCase();
                       const b = (m.teamBName || '').toLowerCase();
-                      const hit = keys.find(
-                        k => a.includes(k.toLowerCase()) || b.includes(k.toLowerCase()),
-                      );
+                      const hit = keys.find((k) => a.includes(k.toLowerCase()) || b.includes(k.toLowerCase()));
                       return hit ? (
                         <Callout by="Commissioner" tone="spice" title={'Commissioner Note'}>
-                          {callouts[hit]}
+                          {callouts.get(hit)}
                         </Callout>
                       ) : null;
                     })()}
                     {(() => {
-                      const callouts = (data?.data?.callouts || {}) as Record<string, string>;
+                      const callouts = data?.data?.callouts || {};
                       const keys = Object.keys(callouts);
                       if (!keys.length) return null;
                       const a = (m.teamAName || '').toLowerCase();
                       const b = (m.teamBName || '').toLowerCase();
-                      const hit = keys.find(
-                        k => a.includes(k.toLowerCase()) || b.includes(k.toLowerCase()),
-                      );
+                      const hit = keys.find((k) => a.includes(k.toLowerCase()) || b.includes(k.toLowerCase()));
                       return hit ? (
                         <Callout by="Commissioner" tone="spice" title={'Commissioner Note'}>
                           {callouts[hit]}
@@ -623,16 +620,8 @@ export default function Week1Report2025() {
               const i0 = Math.floor(pos);
               const i1 = Math.min(rdylgn.length - 1, i0 + 1);
               const f = pos - i0;
-              const hexToRgb = (hex: string | undefined) => {
-                if (!hex) return { r: 128, g: 128, b: 128 }; // Default gray if undefined
-                const m = hex.replace('#', '');
-                const r = parseInt(m.slice(0, 2), 16);
-                const g = parseInt(m.slice(2, 4), 16);
-                const b = parseInt(m.slice(4, 6), 16);
-                return { r, g, b };
-              };
               const c0 = hexToRgb(rdylgn[i0] || rdylgn[0]); // Fallback to first color
-              const c1 = hexToRgb(rdylgn[i1] || rdylgn[rdylgn.length - 1]); // Fallback to last color
+              const c1 = hexToRgb(rdylgn[i1] || rdylgn.at(-1)); // Fallback to last color
               const r = Math.round(c0.r + (c1.r - c0.r) * f);
               const g = Math.round(c0.g + (c1.g - c0.g) * f);
               const b = Math.round(c0.b + (c1.b - c0.b) * f);
@@ -647,7 +636,7 @@ export default function Week1Report2025() {
                   <div className="truncate">
                     #{p.rank} {p.name}
                     <Badge variant="outline" className="ml-2 text-xs">
-                      {data?.data?.leagues?.find(l => l.leagueId === p.leagueId)?.leagueName}
+                      {data?.data?.leagues?.find((l) => l.leagueId === p.leagueId)?.leagueName}
                     </Badge>
                     {Number.isFinite(p.wins) && Number.isFinite(p.losses) ? (
                       <span className="text-muted-foreground ml-2 text-xs">
@@ -664,7 +653,7 @@ export default function Week1Report2025() {
           {/* League-by-League Power Rankings */}
           <h2 className="text-lg font-semibold">League Power Rankings</h2>
           <div className="space-y-4">
-            {data?.data?.leagues?.map(l => {
+            {data?.data?.leagues?.map((l) => {
               const leagueRanks = ((data?.data?.powerRankings || []) as any[]).filter(
                 (p: any) => p.leagueId === l.leagueId,
               );
@@ -672,11 +661,8 @@ export default function Week1Report2025() {
                 <div key={l.leagueId} className="mb-4">
                   <h3 className="text-md font-semibold">{getConference(l.leagueName)}</h3>
                   <div className="space-y-1 text-sm">
-                    {leagueRanks.map(p => (
-                      <div
-                        key={p.rosterId}
-                        className="flex items-center justify-between rounded px-2 py-1"
-                      >
+                    {leagueRanks.map((p) => (
+                      <div key={p.rosterId} className="flex items-center justify-between rounded px-2 py-1">
                         <div className="truncate">
                           #{p.rank} {p.name}
                         </div>
@@ -692,7 +678,7 @@ export default function Week1Report2025() {
           {/* Updated Standings Section */}
           <h2 className="text-lg font-semibold">Standings</h2>
           <div className="space-y-6">
-            {data?.data?.standings?.map(s => (
+            {data?.data?.standings?.map((s) => (
               <div key={s.leagueId} className="space-y-2">
                 <div className="flex items-center gap-2">
                   <Badge variant="outline">{getConference(s.leagueName)}</Badge>
@@ -702,16 +688,14 @@ export default function Week1Report2025() {
                     <div key={divName} className="space-y-2">
                       <div className="text-sm font-semibold">{divName}</div>
                       <div className="space-y-1 text-xs">
-                        {(teams as any[]).map(t => (
+                        {(teams as any[]).map((t) => (
                           <div key={t.rosterId} className="flex items-center justify-between">
                             <div className="truncate">
                               {t.teamName || t.name}
                               <span className="text-xs text-muted-foreground ml-2">
                                 PR #
                                 {((data?.data?.powerRankings || []) as any[]).find(
-                                  (p: any) =>
-                                    p.leagueId === s.leagueId &&
-                                    String(p.rosterId) === String(t.rosterId),
+                                  (p: any) => p.leagueId === s.leagueId && String(p.rosterId) === String(t.rosterId),
                                 )?.rank ?? '-'}
                               </span>
                             </div>
@@ -729,26 +713,20 @@ export default function Week1Report2025() {
             ))}
           </div>
 
-          <h2 className="text-lg font-semibold">
-            Upcoming Matchups (Week {Number((data.data as any).week) + 1})
-          </h2>
+          <h2 className="text-lg font-semibold">Upcoming Matchups (Week {Number((data.data as any).week) + 1})</h2>
           <div className="space-y-4">
             {Object.entries((data.data as any).upcoming || {}).map(([leagueId, pairs]: any) => (
               <div key={leagueId} className="space-y-2">
                 <div className="flex items-center gap-2">
                   <Badge variant="outline">
                     {getConference(
-                      (data.data?.leagues || []).find(l => l.leagueId === leagueId)?.leagueName ||
-                        leagueId,
+                      (data.data?.leagues || []).find((l) => l.leagueId === leagueId)?.leagueName || leagueId,
                     )}
                   </Badge>
                 </div>
                 <div className="grid md:grid-cols-2 gap-2 text-sm">
-                  {(pairs as any[]).map(p => (
-                    <div
-                      key={`${leagueId}-${p.matchupId}`}
-                      className="flex items-center justify-start gap-2"
-                    >
+                  {(pairs as any[]).map((p) => (
+                    <div key={`${leagueId}-${p.matchupId}`} className="flex items-center justify-start gap-2">
                       <div className="truncate">{p.teamAName}</div>
                       <div className="text-muted-foreground">vs</div>
                       <div className="truncate">{p.teamBName}</div>

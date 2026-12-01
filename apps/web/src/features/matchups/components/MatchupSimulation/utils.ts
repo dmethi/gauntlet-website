@@ -22,10 +22,7 @@ export const formatWinProbability = (probability: number): string => {
  * calculateWinProbFromSpread(3.5, simulationData)
  * // { team1: 0.65, team2: 0.35 }
  */
-export const calculateWinProbFromSpread = (
-  spread: number,
-  simulationData: SimulationData | null,
-): { team1: number; team2: number } => {
+export const calculateWinProbFromSpread = (spread: number, simulationData: SimulationData | null) => {
   if (!simulationData) return { team1: 0.5, team2: 0.5 };
 
   // Calculate probability of winning by the specified margin or more
@@ -76,9 +73,7 @@ export const calculateWinProbFromSpread = (
  * getOverUnderDisplay(simulationData)
  * // { over: 0.55, under: 0.45, total: 245.5 }
  */
-export const getOverUnderDisplay = (
-  simulationData: SimulationData | null,
-): { over: number; under: number; total: number } => {
+export const getOverUnderDisplay = (simulationData: SimulationData | null) => {
   if (!simulationData) return { over: 0.5, under: 0.5, total: 250 };
 
   const projectedTotal = simulationData.team1Scores.mean + simulationData.team2Scores.mean;

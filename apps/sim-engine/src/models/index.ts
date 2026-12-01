@@ -11,10 +11,4 @@ export {
 } from './variance';
 
 // Re-export types from central package
-export type {
-  LineupPlayer,
-  Lineup,
-  MatchupResult,
-  MatchupSimulationResult,
-  SamplingContext,
-} from '@gauntlet/types';
+export type { LineupPlayer, Lineup, MatchupResult, MatchupSimulationResult, SamplingContext } from '@gauntlet/types';

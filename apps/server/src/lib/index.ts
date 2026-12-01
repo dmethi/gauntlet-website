@@ -5,6 +5,9 @@
  * Enables clean imports: import { gauntletAPI, disconnect } from '@/lib';
  */
 
+// Response guards
+export { isRecord, readMatchupScores } from './response-guards.js';
+
 // API Client
 export { createGauntletAPIClient, gauntletAPI } from './gauntlet-api-client.js';
 

@@ -33,10 +33,8 @@ export const NFL_TEAMS = [
   { code: 'WAS', name: 'Washington Commanders' },
 ] as const;
 
-export const NFL_TEAM_CODES = NFL_TEAMS.map(team => team.code) as [
-  (typeof NFL_TEAMS)[number]['code'],
-  ...(typeof NFL_TEAMS)[number]['code'][],
-];
+const [firstTeam, ...otherTeams] = NFL_TEAMS;
+export const NFL_TEAM_CODES = [firstTeam.code, ...otherTeams.map((team) => team.code)] as const;
 
 export const getNflTeamName = (code: string | null): string | null =>
-  NFL_TEAMS.find(team => team.code === code)?.name ?? null;
+  NFL_TEAMS.find((team) => team.code === code)?.name ?? null;

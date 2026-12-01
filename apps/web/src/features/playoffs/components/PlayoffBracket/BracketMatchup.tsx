@@ -2,7 +2,6 @@
 
 import { memo } from 'react';
 import type { BracketTeam, MatchupProps } from '@/features/playoffs/types';
-import { Badge } from '@/components/ui/badge';
 import { BracketTeam as BracketTeamCard } from './BracketTeam';
 
 type InternalTeam = BracketTeam | undefined;
@@ -38,16 +37,12 @@ const renderByeCard = (team: InternalTeam, matchupLabel: string) => {
 const resolveStatus = ({
   team,
   opponent,
-  score,
-  opponentScore,
   winnerId,
   isComplete,
   isToiletBowl,
 }: {
   team: InternalTeam;
   opponent: InternalTeam;
-  score?: number;
-  opponentScore?: number;
   winnerId?: string;
   isComplete?: boolean;
   isToiletBowl?: boolean;
@@ -80,15 +75,7 @@ const resolveStatus = ({
 };
 
 export const BracketMatchup = memo<BracketMatchupProps>(
-  ({
-    team1,
-    team2,
-    matchupLabel,
-    isBye = false,
-    result,
-    isToiletBowl = false,
-    highlightPending,
-  }) => {
+  ({ team1, team2, matchupLabel, isBye = false, result, isToiletBowl = false, highlightPending }) => {
     if (isBye) {
       const byeTeam = team1 ?? team2;
       return renderByeCard(byeTeam, matchupLabel);
@@ -101,8 +88,6 @@ export const BracketMatchup = memo<BracketMatchupProps>(
     } = resolveStatus({
       team: team1,
       opponent: team2,
-      score: result?.team1Score,
-      opponentScore: result?.team2Score,
       winnerId: result?.winnerId,
       isComplete: result?.isComplete,
       isToiletBowl,
@@ -115,8 +100,6 @@ export const BracketMatchup = memo<BracketMatchupProps>(
     } = resolveStatus({
       team: team2,
       opponent: team1,
-      score: result?.team2Score,
-      opponentScore: result?.team1Score,
       winnerId: result?.winnerId,
       isComplete: result?.isComplete,
       isToiletBowl,
@@ -164,9 +147,7 @@ export const BracketMatchup = memo<BracketMatchupProps>(
           )}
 
           {!team1 && !team2 && (
-            <div className="px-3 py-2 text-xs text-muted-foreground text-center border rounded-md">
-              Matchup TBD
-            </div>
+            <div className="px-3 py-2 text-xs text-muted-foreground text-center border rounded-md">Matchup TBD</div>
           )}
         </div>
       </div>

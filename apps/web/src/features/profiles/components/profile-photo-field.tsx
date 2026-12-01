@@ -1,6 +1,8 @@
 'use client';
 
-import { type ChangeEvent, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
+import type { ChangeEvent } from 'react';
+import Image from 'next/image';
 import { useUser } from '@clerk/nextjs';
 import { Camera } from 'lucide-react';
 
@@ -45,8 +47,11 @@ export const ProfilePhotoField = () => {
 
   return (
     <div className="flex flex-wrap items-center gap-5">
-      <img
+      <Image
         src={user.imageUrl}
+        width={96}
+        height={96}
+        unoptimized
         alt={`${user.fullName ?? 'Your'} profile`}
         className="h-24 w-24 rounded-full border-2 border-secondary/50 bg-muted object-cover"
       />
@@ -56,7 +61,9 @@ export const ProfilePhotoField = () => {
           type="file"
           accept="image/png,image/jpeg,image/webp"
           className="sr-only"
-          onChange={uploadPhoto}
+          onChange={(event) => {
+            void uploadPhoto(event);
+          }}
         />
         <button
           type="button"

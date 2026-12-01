@@ -30,9 +30,7 @@ import { debugLog } from '@/lib/debug-log';
  * @param state - Current state (must include week)
  * @returns Updated state with standings added
  */
-export const standingsNode = async (
-  state: RecapReportState,
-): Promise<Partial<RecapReportState>> => {
+export const standingsNode = async (state: RecapReportState): Promise<Partial<RecapReportState>> => {
   const { week } = state;
 
   if (!week) {
@@ -62,11 +60,11 @@ export const standingsNode = async (
     const formatDivisions = (divisions: typeof standingsData.afc.divisions) => {
       return divisions
         .map(
-          div => `
+          (div) => `
 ### ${div.name}
 ${div.teams
   .map(
-    team =>
+    (team) =>
       `${team.playoffSeed ? `[${team.playoffSeed}] ` : ''}${team.ownerName} (${team.teamName}): ${team.wins}-${team.losses}${team.ties > 0 ? `-${team.ties}` : ''} - ${team.pointsFor.toFixed(1)} PF${team.playoffSeed ? ` (Playoff Seed ${team.playoffSeed})` : ''}`,
   )
   .join('\n')}`,
@@ -84,30 +82,30 @@ ${formatDivisions(standingsData.afc.divisions)}
 ### Playoff Seeding (AFC)
 Division Winners (Seeds 1-3):
 ${standingsData.afc.allTeams
-  .filter(t => t.playoffSeed && t.playoffSeed <= 3)
+  .filter((t) => t.playoffSeed && t.playoffSeed <= 3)
   .sort((a, b) => (a.playoffSeed || 0) - (b.playoffSeed || 0))
   .map(
-    team =>
+    (team) =>
       `[${team.playoffSeed}] ${team.ownerName} (${team.teamName}) - ${team.wins}-${team.losses}${team.ties > 0 ? `-${team.ties}` : ''}`,
   )
   .join('\n')}
 
 Wild Card (Seeds 4-6):
 ${standingsData.afc.allTeams
-  .filter(t => t.playoffSeed && t.playoffSeed >= 4 && t.playoffSeed <= 6)
+  .filter((t) => t.playoffSeed && t.playoffSeed >= 4 && t.playoffSeed <= 6)
   .sort((a, b) => (a.playoffSeed || 0) - (b.playoffSeed || 0))
   .map(
-    team =>
+    (team) =>
       `[${team.playoffSeed}] ${team.ownerName} (${team.teamName}) - ${team.wins}-${team.losses}${team.ties > 0 ? `-${team.ties}` : ''}`,
   )
   .join('\n')}
 
 On the Bubble (Seeds 7-9):
 ${standingsData.afc.allTeams
-  .filter(t => !t.playoffSeed && t.rank <= 9)
+  .filter((t) => !t.playoffSeed && t.rank <= 9)
   .sort((a, b) => a.rank - b.rank)
   .map(
-    team =>
+    (team) =>
       `#${team.rank} ${team.ownerName} (${team.teamName}) - ${team.wins}-${team.losses}${team.ties > 0 ? `-${team.ties}` : ''}`,
   )
   .join('\n')}
@@ -118,30 +116,30 @@ ${formatDivisions(standingsData.nfc.divisions)}
 ### Playoff Seeding (NFC)
 Division Winners (Seeds 1-3):
 ${standingsData.nfc.allTeams
-  .filter(t => t.playoffSeed && t.playoffSeed <= 3)
+  .filter((t) => t.playoffSeed && t.playoffSeed <= 3)
   .sort((a, b) => (a.playoffSeed || 0) - (b.playoffSeed || 0))
   .map(
-    team =>
+    (team) =>
       `[${team.playoffSeed}] ${team.ownerName} (${team.teamName}) - ${team.wins}-${team.losses}${team.ties > 0 ? `-${team.ties}` : ''}`,
   )
   .join('\n')}
 
 Wild Card (Seeds 4-6):
 ${standingsData.nfc.allTeams
-  .filter(t => t.playoffSeed && t.playoffSeed >= 4 && t.playoffSeed <= 6)
+  .filter((t) => t.playoffSeed && t.playoffSeed >= 4 && t.playoffSeed <= 6)
   .sort((a, b) => (a.playoffSeed || 0) - (b.playoffSeed || 0))
   .map(
-    team =>
+    (team) =>
       `[${team.playoffSeed}] ${team.ownerName} (${team.teamName}) - ${team.wins}-${team.losses}${team.ties > 0 ? `-${team.ties}` : ''}`,
   )
   .join('\n')}
 
 On the Bubble (Seeds 7-9):
 ${standingsData.nfc.allTeams
-  .filter(t => !t.playoffSeed && t.rank <= 9)
+  .filter((t) => !t.playoffSeed && t.rank <= 9)
   .sort((a, b) => a.rank - b.rank)
   .map(
-    team =>
+    (team) =>
       `#${team.rank} ${team.ownerName} (${team.teamName}) - ${team.wins}-${team.losses}${team.ties > 0 ? `-${team.ties}` : ''}`,
   )
   .join('\n')}
@@ -165,7 +163,7 @@ Now write the standings narrative based on this data. Remember to cover BOTH lea
       responseText = response.content;
     } else if (Array.isArray(response.content)) {
       responseText = response.content
-        .map(item => {
+        .map((item) => {
           if (typeof item === 'string') return item;
           if (typeof item === 'object' && 'text' in item) return item.text;
           return '';
@@ -178,8 +176,7 @@ Now write the standings narrative based on this data. Remember to cover BOTH lea
     try {
       // Remove markdown code blocks if present
       const jsonMatch =
-        responseText.match(/```json\s*([\s\S]*?)\s*```/) ||
-        responseText.match(/```\s*([\s\S]*?)\s*```/);
+        responseText.match(/```json\s*([\s\S]*?)\s*```/) || responseText.match(/```\s*([\s\S]*?)\s*```/);
       const jsonString = jsonMatch ? jsonMatch[1] : responseText;
 
       const parsedData = JSON.parse(jsonString);
@@ -193,15 +190,11 @@ Now write the standings narrative based on this data. Remember to cover BOTH lea
     debugLog(`   ✅ Narrative generated (${wordCount} words)`);
 
     // Convert divisions to the format expected by UI
-    const formatLeagueForUI = (
-      leagueData: typeof standingsData.afc,
-      leagueId: string,
-      leagueName: string,
-    ) => {
+    const formatLeagueForUI = (leagueData: typeof standingsData.afc, leagueId: string, leagueName: string) => {
       const divisionsRecord: Record<string, any[]> = {};
 
-      leagueData.divisions.forEach(div => {
-        divisionsRecord[div.name] = div.teams.map(team => ({
+      leagueData.divisions.forEach((div) => {
+        divisionsRecord[div.name] = div.teams.map((team) => ({
           rosterId: team.rosterId,
           teamName: team.teamName,
           ownerName: team.ownerName,
@@ -209,7 +202,7 @@ Now write the standings narrative based on this data. Remember to cover BOTH lea
           losses: team.losses,
           ties: team.ties,
           points: team.pointsFor,
-          leagueId: leagueId,
+          leagueId,
           division: team.division,
           playoffSeed: team.playoffSeed,
         }));
@@ -236,15 +229,11 @@ Now write the standings narrative based on this data. Remember to cover BOTH lea
     try {
       const standingsData = await fetchStandingsTool.execute({ week });
 
-      const formatLeagueForUI = (
-        leagueData: typeof standingsData.afc,
-        leagueId: string,
-        leagueName: string,
-      ) => {
+      const formatLeagueForUI = (leagueData: typeof standingsData.afc, leagueId: string, leagueName: string) => {
         const divisionsRecord: Record<string, any[]> = {};
 
-        leagueData.divisions.forEach(div => {
-          divisionsRecord[div.name] = div.teams.map(team => ({
+        leagueData.divisions.forEach((div) => {
+          divisionsRecord[div.name] = div.teams.map((team) => ({
             rosterId: team.rosterId,
             teamName: team.teamName,
             ownerName: team.ownerName,
@@ -252,7 +241,7 @@ Now write the standings narrative based on this data. Remember to cover BOTH lea
             losses: team.losses,
             ties: team.ties,
             points: team.pointsFor,
-            leagueId: leagueId,
+            leagueId,
             division: team.division,
             playoffSeed: team.playoffSeed,
           }));
@@ -271,20 +260,14 @@ Now write the standings narrative based on this data. Remember to cover BOTH lea
           afc: formatLeagueForUI(standingsData.afc, LEAGUE_IDS.AFC, 'Gauntlet AFC'),
           nfc: formatLeagueForUI(standingsData.nfc, LEAGUE_IDS.NFC, 'Gauntlet NFC'),
         },
-        errors: [
-          ...(state.errors || []),
-          `Standings: ${error instanceof Error ? error.message : 'Unknown error'}`,
-        ],
+        errors: [...(state.errors || []), `Standings: ${error instanceof Error ? error.message : 'Unknown error'}`],
       };
     } catch (dataError) {
       // If even fetching data fails, return just the error
       console.error('❌ Failed to fetch standings data:', dataError);
       return {
         standings: `The playoff picture continues to take shape as Week ${week} concludes.`,
-        errors: [
-          ...(state.errors || []),
-          `Standings: ${error instanceof Error ? error.message : 'Unknown error'}`,
-        ],
+        errors: [...(state.errors || []), `Standings: ${error instanceof Error ? error.message : 'Unknown error'}`],
       };
     }
   }

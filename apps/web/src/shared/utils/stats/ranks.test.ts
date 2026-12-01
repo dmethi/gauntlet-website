@@ -137,7 +137,7 @@ describe('Ranking Utilities', () => {
       const percentiles = percentileRank(values);
 
       // 6th place out of 12 should be around 50-60th percentile
-      const sixthPlace = percentiles.find(p => values[percentiles.indexOf(p)] === 6);
+      const sixthPlace = percentiles.find((p) => values[percentiles.indexOf(p)] === 6);
       expect(sixthPlace).toBeGreaterThan(40);
       expect(sixthPlace).toBeLessThan(70);
     });

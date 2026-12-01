@@ -27,6 +27,8 @@ vi.mock('@/lib/sleeper/unified-client', () => ({
   },
 }));
 
+const { GET } = await import('./route');
+
 describe('matchup detail API', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -80,7 +82,6 @@ describe('matchup detail API', () => {
   });
 
   it('uses driveFF for the live projection and game state', async () => {
-    const { GET } = await import('./route');
     const response = await GET(new NextRequest('https://gauntlet.test/api/matchups/league-1/1/3'), {
       params: Promise.resolve({ leagueId: 'league-1', week: '1', matchupId: '3' }),
     });
@@ -96,7 +97,6 @@ describe('matchup detail API', () => {
 
   it('falls back to the pregame projection and state when driveFF is unavailable', async () => {
     getDriveFFLiveOdds.mockRejectedValueOnce(new Error('offline'));
-    const { GET } = await import('./route');
     const response = await GET(new NextRequest('https://gauntlet.test/api/matchups/league-1/1/3'), {
       params: Promise.resolve({ leagueId: 'league-1', week: '1', matchupId: '3' }),
     });
@@ -122,7 +122,6 @@ describe('matchup detail API', () => {
         },
       },
     });
-    const { GET } = await import('./route');
     const response = await GET(new NextRequest('https://gauntlet.test/api/matchups/league-1/1/3'), {
       params: Promise.resolve({ leagueId: 'league-1', week: '1', matchupId: '3' }),
     });
@@ -135,7 +134,6 @@ describe('matchup detail API', () => {
 
   it('marks a prior week final even when the last driveFF sample is stale', async () => {
     fetchNFLState.mockResolvedValueOnce({ season: '2026', league_season: '2026', week: 2 });
-    const { GET } = await import('./route');
     const response = await GET(new NextRequest('https://gauntlet.test/api/matchups/league-1/1/3'), {
       params: Promise.resolve({ leagueId: 'league-1', week: '1', matchupId: '3' }),
     });

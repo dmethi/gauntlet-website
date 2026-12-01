@@ -1,5 +1,6 @@
 import type { ProfileTeamOption, SleeperRoster, SleeperUser } from '@gauntlet/types';
-import { CURRENT_LEAGUES, type League } from '@/config/leagues';
+import { CURRENT_LEAGUES } from '@/config/leagues';
+import type { League } from '@/config/leagues';
 import { getRosterManagerIds } from '@/lib/sleeper/roster-managers';
 import { createServiceClient } from '@/lib/sleeper/unified-client';
 
@@ -8,11 +9,8 @@ export interface ProfileSleeperClient {
   fetchUsers(leagueId: string): Promise<SleeperUser[]>;
 }
 
-export const profileIdentityKey = (
-  leagueId: string,
-  rosterId: number,
-  sleeperUserId: string,
-): string => `${leagueId}:${rosterId}:${sleeperUserId}`;
+export const profileIdentityKey = (leagueId: string, rosterId: number, sleeperUserId: string): string =>
+  `${leagueId}:${rosterId}:${sleeperUserId}`;
 
 const avatarUrl = (avatar: string | undefined): string | null => {
   if (!avatar) return null;
@@ -31,13 +29,13 @@ export const buildLeagueProfileTeamOptions = (
   rosters: SleeperRoster[],
   users: SleeperUser[],
 ): ProfileTeamOption[] => {
-  const usersById = new Map(users.map(user => [user.user_id, user]));
+  const usersById = new Map(users.map((user) => [user.user_id, user]));
 
-  return rosters.flatMap(roster => {
+  return rosters.flatMap((roster) => {
     const owner = usersById.get(roster.owner_id);
     const rosterTeamName = teamName(roster, owner);
 
-    return getRosterManagerIds(roster).flatMap(sleeperUserId => {
+    return getRosterManagerIds(roster).flatMap((sleeperUserId) => {
       const user = usersById.get(sleeperUserId);
       if (!user) return [];
 
@@ -61,16 +59,11 @@ export const getProfileTeamOptions = async (
   client: ProfileSleeperClient = createServiceClient(),
 ): Promise<ProfileTeamOption[]> => {
   const optionsByLeague = await Promise.all(
-    CURRENT_LEAGUES.map(async league => {
-      const [rosters, users] = await Promise.all([
-        client.fetchRosters(league.id),
-        client.fetchUsers(league.id),
-      ]);
+    CURRENT_LEAGUES.map(async (league) => {
+      const [rosters, users] = await Promise.all([client.fetchRosters(league.id), client.fetchUsers(league.id)]);
       return buildLeagueProfileTeamOptions(league, rosters, users);
     }),
   );
 
-  return optionsByLeague
-    .flat()
-    .sort((a, b) => a.leagueName.localeCompare(b.leagueName) || a.rosterId - b.rosterId);
+  return optionsByLeague.flat().sort((a, b) => a.leagueName.localeCompare(b.leagueName) || a.rosterId - b.rosterId);
 };

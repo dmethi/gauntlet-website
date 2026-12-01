@@ -1,4 +1,5 @@
-import { type NextRequest, NextResponse } from 'next/server';
+import { NextResponse } from 'next/server';
+import type { NextRequest } from 'next/server';
 import { getMatchupsByWeek, getRostersByLeague, getUsersByLeague } from '@/lib/api-replacements';
 import { getCurrentLeagues } from '@/config/leagues';
 import { getDriveFFLiveOdds, getTeamScoreDistribution } from '@/lib/driveff-live-odds';
@@ -51,11 +52,14 @@ const teamNameFromOwner = (
   owner: { username?: string; displayName?: string; metadata?: unknown } | undefined,
   rosterId: number,
 ): string => {
-  const metadata =
-    owner?.metadata && typeof owner.metadata === 'object'
-      ? (owner.metadata as Record<string, unknown>)
+  const metadata = owner?.metadata;
+  const metadataName =
+    typeof metadata === 'object' &&
+    metadata !== null &&
+    'team_name' in metadata &&
+    typeof metadata.team_name === 'string'
+      ? metadata.team_name
       : null;
-  const metadataName = typeof metadata?.team_name === 'string' ? metadata.team_name : null;
   return metadataName || owner?.displayName || owner?.username || `Team ${rosterId}`;
 };
 
@@ -80,45 +84,35 @@ export const GET = async (_req: NextRequest, props: { params: Promise<{ week: st
 
   try {
     const leagueResults = await Promise.all(
-      getCurrentLeagues().map(async leagueConfig => {
+      getCurrentLeagues().map(async (leagueConfig) => {
         const [rosters, users, matchups] = await Promise.all([
           getRostersByLeague(leagueConfig.id),
           getUsersByLeague(leagueConfig.id),
           getMatchupsByWeek(leagueConfig.id, week),
         ]);
-        const usersById = new Map(users.map(user => [user.id, user]));
-        const ownersByRosterId = new Map(
-          rosters.map(roster => [roster.rosterId, usersById.get(roster.ownerId)]),
-        );
+        const usersById = new Map(users.map((user) => [user.id, user]));
+        const ownersByRosterId = new Map(rosters.map((roster) => [roster.rosterId, usersById.get(roster.ownerId)]));
         const matchupIds = [
           ...new Set(
-            matchups
-              .map(matchup => matchup.matchupId)
-              .filter((matchupId): matchupId is number => matchupId !== null),
+            matchups.map((matchup) => matchup.matchupId).filter((matchupId): matchupId is number => matchupId !== null),
           ),
         ];
         const feeds = await Promise.all(
-          matchupIds.map(matchupId => getDriveFFLiveOdds(leagueConfig.id, week, matchupId)),
+          matchupIds.map((matchupId) => getDriveFFLiveOdds(leagueConfig.id, week, matchupId)),
         );
 
         const liveTeams: LiveTeam[] = [];
         const latestTimestamp = feeds
-          .flatMap(feed => (feed.latest ? [feed.latest.timestamp] : []))
+          .flatMap((feed) => (feed.latest ? [feed.latest.timestamp] : []))
           .sort()
           .at(-1);
         for (const feed of feeds) {
           if (!feed.latest) continue;
           const { matchup, playerDistributions } = feed.latest;
 
-          const addTeam = (
-            rosterId: string,
-            projectedFinal: number,
-            currentScore: number,
-          ): void => {
+          const addTeam = (rosterId: string, projectedFinal: number, currentScore: number): void => {
             const numericRosterId = Number.parseInt(rosterId, 10);
-            const distributions = playerDistributions.filter(
-              player => player.rosterId === rosterId,
-            );
+            const distributions = playerDistributions.filter((player) => player.rosterId === rosterId);
             const range = getTeamScoreDistribution(projectedFinal, distributions, currentScore);
             liveTeams.push({
               rosterId: numericRosterId,
@@ -139,16 +133,14 @@ export const GET = async (_req: NextRequest, props: { params: Promise<{ week: st
         }
 
         if (liveTeams.length > 0 && liveTeams.length !== feeds.length * 2) {
-          throw new Error(
-            `driveFF returned incomplete Week ${week} coverage for ${leagueConfig.id}`,
-          );
+          throw new Error(`driveFF returned incomplete Week ${week} coverage for ${leagueConfig.id}`);
         }
 
         return { liveTeams, latestTimestamp: latestTimestamp ?? null };
       }),
     );
 
-    const allTeams = leagueResults.flatMap(result => result.liveTeams);
+    const allTeams = leagueResults.flatMap((result) => result.liveTeams);
     if (allTeams.length === 0) return NextResponse.json(emptyPayload(week));
 
     const iterations = 10_000;
@@ -159,7 +151,7 @@ export const GET = async (_req: NextRequest, props: { params: Promise<{ week: st
       const key = `${team.leagueId}-${team.matchupId}`;
       pairIndexes.set(key, [...(pairIndexes.get(key) || []), index]);
     });
-    const pairs = [...pairIndexes.values()].filter(pair => pair.length === 2);
+    const pairs = [...pairIndexes.values()].filter((pair) => pair.length === 2);
     const pairWinsClosest = new Array<number>(pairs.length).fill(0);
     const pairWinsBlowout = new Array<number>(pairs.length).fill(0);
     const pairWinsHighest = new Array<number>(pairs.length).fill(0);
@@ -234,9 +226,7 @@ export const GET = async (_req: NextRequest, props: { params: Promise<{ week: st
 
     const lastUpdated = leagueResults.reduce<string | null>(
       (latest, result) =>
-        result.latestTimestamp && (!latest || result.latestTimestamp > latest)
-          ? result.latestTimestamp
-          : latest,
+        result.latestTimestamp && (!latest || result.latestTimestamp > latest) ? result.latestTimestamp : latest,
       null,
     );
     const payload: LeagueWideOddsType = {

@@ -3,15 +3,7 @@ import { StatsSeasonView } from '@/app/stats/stats-season-view';
 interface StatsPageProps {
   searchParams: Promise<{
     team?: string;
-    view?:
-      | 'team'
-      | 'league'
-      | 'schedule'
-      | 'trends'
-      | 'scatter'
-      | 'transactions'
-      | 'start-sit'
-      | 'waiver-analysis';
+    view?: 'team' | 'league' | 'schedule' | 'trends' | 'scatter' | 'transactions' | 'start-sit' | 'waiver-analysis';
     week?: string;
   }>;
 }

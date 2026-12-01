@@ -1,11 +1,5 @@
 import { memo } from 'react';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import type { ManagerOption } from './utils';
 
 interface ManagerSelectorProps {
@@ -23,7 +17,7 @@ export const ManagerSelector = memo(
           <SelectValue placeholder={placeholder} />
         </SelectTrigger>
         <SelectContent>
-          {options.map(option => (
+          {options.map((option) => (
             <SelectItem key={option.value} value={option.value}>
               {option.label} ({option.leagueLabel})
             </SelectItem>

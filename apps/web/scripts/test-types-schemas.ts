@@ -1,5 +1,6 @@
 import { validateReport, validateSection } from '../src/lib/reports/recap/schemas';
 import type { WeeklyRecapReport, LeagueOverviewSection } from '../src/lib/reports/recap/types';
+import { runScript } from '../src/scripts/run-script';
 
 /**
  * Tests type definitions and validation schemas.
@@ -61,7 +62,7 @@ const testTypesAndSchemas = async () => {
       },
       sections: {
         leagueOverview: validOverview,
-        matchupNarratives: Array(12).fill({
+        matchupNarratives: Array.from({ length: 12 }, () => ({
           matchupId: 'afc-5-1',
           narrative:
             'This was an exciting matchup between two evenly matched teams. Team A edged out Team B with a final score of 156.7 to 143.2. The game remained close throughout, with multiple lead changes in the fourth quarter.',
@@ -87,7 +88,7 @@ const testTypesAndSchemas = async () => {
             margin: 13.5,
           },
           generatedAt: new Date().toISOString(),
-        }),
+        })),
         hallOfFame: {
           narrative:
             'This week saw some incredible performances that will be remembered for years to come. The top scorers showed up when it mattered most, delivering fantasy owners the wins they desperately needed. From dominant quarterback play to explosive running backs, this week had it all. Several players exceeded expectations and proved why they were drafted as early as they were.',
@@ -172,8 +173,7 @@ const testTypesAndSchemas = async () => {
           generatedAt: new Date().toISOString(),
         },
         upcoming: {
-          narrative:
-            'Next week features several marquee matchups that could shake up the standings...',
+          narrative: 'Next week features several marquee matchups that could shake up the standings...',
           matchups: [{ team1: 'Team A', team2: 'Team B', storyline: 'Battle for first place' }],
           generatedAt: new Date().toISOString(),
         },
@@ -199,4 +199,4 @@ const testTypesAndSchemas = async () => {
   }
 };
 
-testTypesAndSchemas();
+runScript(testTypesAndSchemas);

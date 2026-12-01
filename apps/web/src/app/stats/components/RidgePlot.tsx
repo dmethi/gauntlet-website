@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import * as d3 from 'd3';
+import { axisBottom, scaleLinear, select } from 'd3';
 import { colors } from '../../../../../../brand/colors';
 
 interface RidgePlotProps {
@@ -22,7 +22,7 @@ export const RidgePlot = ({ data, domain, height, title }: RidgePlotProps) => {
   useEffect(() => {
     if (!containerRef.current) return;
 
-    const resizeObserver = new ResizeObserver(entries => {
+    const resizeObserver = new ResizeObserver((entries) => {
       const entry = entries[0];
       if (entry) {
         setContainerWidth(entry.contentRect.width);
@@ -36,7 +36,7 @@ export const RidgePlot = ({ data, domain, height, title }: RidgePlotProps) => {
   useEffect(() => {
     if (!svgRef.current || !data.length) return;
 
-    const svg = d3.select(svgRef.current);
+    const svg = select(svgRef.current);
     svg.selectAll('*').remove(); // Clear previous render
 
     // Chart dimensions - responsive width
@@ -60,20 +60,16 @@ export const RidgePlot = ({ data, domain, height, title }: RidgePlotProps) => {
     const contentHeight = 45 + data.length * adjustedRidgeGap + 20; // start + ridges + bottom padding
 
     // Create scales
-    const xScale = d3.scaleLinear().domain(domain).range([0, width]);
+    const xScale = scaleLinear().domain(domain).range([0, width]);
 
     // Create container group
     const g = svg.append('g').attr('transform', `translate(${margin.left}, ${margin.top})`);
 
     // Add X-axis at the bottom of content area
     const axisY = contentHeight;
-    const xAxis = d3.axisBottom(xScale).tickFormat(d => d.toString());
+    const xAxis = axisBottom(xScale).tickFormat((d) => d.toString());
 
-    g.append('g')
-      .attr('transform', `translate(0, ${axisY})`)
-      .call(xAxis)
-      .selectAll('text')
-      .style('font-size', '11px');
+    g.append('g').attr('transform', `translate(0, ${axisY})`).call(xAxis).selectAll('text').style('font-size', '11px');
 
     // Add axis label
     g.append('text')
@@ -114,7 +110,9 @@ export const RidgePlot = ({ data, domain, height, title }: RidgePlotProps) => {
         pathData += ` L ${points[i][0]} ${points[i][1]}`;
       }
 
-      pathData += ` L ${points[points.length - 1][0]} ${baseY} Z`;
+      const lastPoint = points.at(-1);
+      if (!lastPoint) return;
+      pathData += ` L ${lastPoint[0]} ${baseY} Z`;
 
       // Add ridge path
       const ridgeGroup = g.append('g');
@@ -159,11 +157,11 @@ export const RidgePlot = ({ data, domain, height, title }: RidgePlotProps) => {
         .attr('height', adjustedRidgeHeight + 10)
         .attr('fill', 'transparent')
         .style('cursor', 'pointer')
-        .on('mouseenter', event => {
+        .on('mouseenter', (event) => {
           setHoveredTeam(team);
           setMousePos({ x: event.pageX, y: event.pageY });
         })
-        .on('mousemove', event => {
+        .on('mousemove', (event) => {
           setMousePos({ x: event.pageX, y: event.pageY });
         })
         .on('mouseleave', () => {
@@ -224,11 +222,7 @@ export const RidgePlot = ({ data, domain, height, title }: RidgePlotProps) => {
               <div className="font-semibold">Consistency</div>
               <div className="text-sm">
                 <span className="font-semibold">
-                  {hoveredTeam.range < 20
-                    ? '🎯 Narrow'
-                    : hoveredTeam.range < 40
-                      ? '📊 Medium'
-                      : '🌊 Wide'}
+                  {hoveredTeam.range < 20 ? '🎯 Narrow' : hoveredTeam.range < 40 ? '📊 Medium' : '🌊 Wide'}
                 </span>
               </div>
             </div>

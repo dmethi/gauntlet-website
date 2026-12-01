@@ -11,10 +11,11 @@
 
 import { ChatGoogleGenerativeAI } from '@langchain/google-genai';
 import { config } from 'dotenv';
-import { resolve } from 'path';
-import { writeFileSync, readFileSync } from 'fs';
+import { resolve } from 'node:path';
+import { writeFileSync } from 'node:fs';
 import { LEAGUE_IDS } from '../src/lib/constants';
 import { sleeperClient } from '../src/lib/sleeper/unified-client';
+import { runScript } from '../src/scripts/run-script';
 
 // Load environment variables
 config({ path: resolve(__dirname, '../../../.env') });
@@ -85,27 +86,25 @@ const fetchStandings = async (leagueId: string, throughWeek: number): Promise<Te
     sleeperClient.fetchUsers(leagueId),
   ]);
 
-  const userMap = new Map(users.map(u => [u.user_id, u]));
+  const userMap = new Map(users.map((u) => [u.user_id, u]));
 
-  const matchupPromises = Array.from({ length: throughWeek }, (_, i) =>
-    sleeperClient.fetchMatchups(leagueId, i + 1),
-  );
+  const matchupPromises = Array.from({ length: throughWeek }, (_, i) => sleeperClient.fetchMatchups(leagueId, i + 1));
   const allMatchups = await Promise.all(matchupPromises);
 
-  return rosters.map(roster => {
+  return rosters.map((roster) => {
     let wins = 0;
     let losses = 0;
     let pointsFor = 0;
 
-    allMatchups.forEach(weekMatchups => {
-      const teamMatchup = weekMatchups.find(m => m.roster_id === roster.roster_id);
+    allMatchups.forEach((weekMatchups) => {
+      const teamMatchup = weekMatchups.find((m) => m.roster_id === roster.roster_id);
       if (!teamMatchup) return;
 
       const points = teamMatchup.points || 0;
       pointsFor += points;
 
       const opponent = weekMatchups.find(
-        m => m.matchup_id === teamMatchup.matchup_id && m.roster_id !== roster.roster_id,
+        (m) => m.matchup_id === teamMatchup.matchup_id && m.roster_id !== roster.roster_id,
       );
       if (!opponent) return;
 
@@ -135,10 +134,10 @@ const fetchMatchups = async (leagueId: string): Promise<Week14Matchup[]> => {
     sleeperClient.fetchUsers(leagueId),
   ]);
 
-  const userMap = new Map(users.map(u => [u.user_id, u]));
+  const userMap = new Map(users.map((u) => [u.user_id, u]));
   const matchupGroups = new Map<number, typeof matchups>();
 
-  matchups.forEach(m => {
+  matchups.forEach((m) => {
     if (!matchupGroups.has(m.matchup_id)) {
       matchupGroups.set(m.matchup_id, []);
     }
@@ -150,8 +149,8 @@ const fetchMatchups = async (leagueId: string): Promise<Week14Matchup[]> => {
   matchupGroups.forEach((teams, matchupId) => {
     if (teams.length !== 2) return;
     const [team1, team2] = teams;
-    const roster1 = rosters.find(r => r.roster_id === team1.roster_id);
-    const roster2 = rosters.find(r => r.roster_id === team2.roster_id);
+    const roster1 = rosters.find((r) => r.roster_id === team1.roster_id);
+    const roster2 = rosters.find((r) => r.roster_id === team2.roster_id);
     const owner1 = roster1 ? userMap.get(roster1.owner_id) : null;
     const owner2 = roster2 ? userMap.get(roster2.owner_id) : null;
 
@@ -170,10 +169,7 @@ const fetchMatchups = async (leagueId: string): Promise<Week14Matchup[]> => {
 /**
  * Generate all 64 outcomes and calculate seed ranges for each team
  */
-const calculatePathData = (
-  standings: TeamStanding[],
-  matchups: Week14Matchup[],
-): TeamPathData[] => {
+const calculatePathData = (standings: TeamStanding[], matchups: Week14Matchup[]): TeamPathData[] => {
   const numMatchups = matchups.length;
   const totalOutcomes = Math.pow(2, numMatchups);
 
@@ -188,7 +184,7 @@ const calculatePathData = (
     }
   >();
 
-  standings.forEach(team => {
+  standings.forEach((team) => {
     pathData.set(team.rosterId, {
       bestSeed: 12,
       worstSeed: 1,
@@ -200,14 +196,14 @@ const calculatePathData = (
   // Simulate all 64 outcomes
   for (let i = 0; i < totalOutcomes; i++) {
     // Apply this outcome
-    const updatedStandings = standings.map(t => ({ ...t }));
+    const updatedStandings = standings.map((t) => ({ ...t }));
 
     for (let j = 0; j < numMatchups; j++) {
       const matchup = matchups[j];
       const team1Wins = ((i >> j) & 1) === 0;
 
-      const team1 = updatedStandings.find(t => t.rosterId === matchup.team1RosterId);
-      const team2 = updatedStandings.find(t => t.rosterId === matchup.team2RosterId);
+      const team1 = updatedStandings.find((t) => t.rosterId === matchup.team1RosterId);
+      const team2 = updatedStandings.find((t) => t.rosterId === matchup.team2RosterId);
 
       if (team1 && team2) {
         if (team1Wins) {
@@ -236,11 +232,9 @@ const calculatePathData = (
   }
 
   // Convert to TeamPathData
-  return standings.map(team => {
+  return standings.map((team) => {
     const data = pathData.get(team.rosterId)!;
-    const matchup = matchups.find(
-      m => m.team1RosterId === team.rosterId || m.team2RosterId === team.rosterId,
-    );
+    const matchup = matchups.find((m) => m.team1RosterId === team.rosterId || m.team2RosterId === team.rosterId);
     const opponent = matchup
       ? team.rosterId === matchup.team1RosterId
         ? matchup.team2Name
@@ -277,7 +271,7 @@ const calculateSeeds = (standings: TeamStanding[]): Map<number, number> => {
   // Find division winners
   const divisionWinners: TeamStanding[] = [];
   for (let div = 1; div <= 3; div++) {
-    const divTeams = standings.filter(t => t.division === div);
+    const divTeams = standings.filter((t) => t.division === div);
     divTeams.sort((a, b) => {
       if (b.wins !== a.wins) return b.wins - a.wins;
       return b.pointsFor - a.pointsFor;
@@ -299,7 +293,7 @@ const calculateSeeds = (standings: TeamStanding[]): Map<number, number> => {
   });
 
   // Find wild card teams (non-division winners)
-  const nonWinners = standings.filter(t => !divisionWinners.some(dw => dw.rosterId === t.rosterId));
+  const nonWinners = standings.filter((t) => !divisionWinners.some((dw) => dw.rosterId === t.rosterId));
   nonWinners.sort((a, b) => {
     if (b.wins !== a.wins) return b.wins - a.wins;
     return b.pointsFor - a.pointsFor;
@@ -327,36 +321,34 @@ const buildLeaguePrompt = (
 
   const standingsStr = sortedStandings
     .map((s, idx) => {
-      const pd = pathData.find(p => p.rosterId === s.rosterId)!;
+      const pd = pathData.find((p) => p.rosterId === s.rosterId)!;
       return `${idx + 1}. ${s.teamName} (${s.wins}-${s.losses}, ${s.pointsFor.toFixed(1)} pts, Div ${s.division}) - Best: #${pd.bestSeed}, Worst: #${pd.worstSeed}, Playoff: ${pd.playoffOdds}%`;
     })
     .join('\n');
 
   const matchupsStr = matchups
-    .map(m => {
-      const t1 = pathData.find(p => p.rosterId === m.team1RosterId)!;
-      const t2 = pathData.find(p => p.rosterId === m.team2RosterId)!;
+    .map((m) => {
+      const t1 = pathData.find((p) => p.rosterId === m.team1RosterId)!;
+      const t2 = pathData.find((p) => p.rosterId === m.team2RosterId)!;
       return `${m.team1Name} (${t1.playoffOdds}% playoff) vs ${m.team2Name} (${t2.playoffOdds}% playoff)`;
     })
     .join('\n');
 
   // Identify bubble teams (playoff odds between 10-90%)
   const bubbleTeams = pathData
-    .filter(p => p.playoffOdds > 10 && p.playoffOdds < 90)
+    .filter((p) => p.playoffOdds > 10 && p.playoffOdds < 90)
     .sort((a, b) => b.playoffOdds - a.playoffOdds)
-    .map(p => `${p.teamName} (${p.playoffOdds}%)`)
+    .map((p) => `${p.teamName} (${p.playoffOdds}%)`)
     .join(', ');
 
   // Identify seeding battles (multiple teams can get same seed)
   const seedingBattles: string[] = [];
   for (let seed = 1; seed <= 6; seed++) {
-    const contenders = pathData.filter(
-      p => p.seedProbabilities[seed] && p.seedProbabilities[seed] > 5,
-    );
+    const contenders = pathData.filter((p) => p.seedProbabilities[seed] && p.seedProbabilities[seed] > 5);
     if (contenders.length > 1) {
       const names = contenders
         .sort((a, b) => (b.seedProbabilities[seed] || 0) - (a.seedProbabilities[seed] || 0))
-        .map(p => `${p.teamName} (${p.seedProbabilities[seed]}%)`)
+        .map((p) => `${p.teamName} (${p.seedProbabilities[seed]}%)`)
         .join(' vs ');
       seedingBattles.push(`#${seed} seed: ${names}`);
     }
@@ -364,8 +356,7 @@ const buildLeaguePrompt = (
 
   // Toilet bowl - teams that could be seeds 11-12
   const toiletTeams = pathData
-    .filter(p => p.worstSeed >= 11)
-    .map(p => `${p.teamName} (worst: #${p.worstSeed})`)
+    .flatMap((p) => (p.worstSeed >= 11 ? [`${p.teamName} (worst: #${p.worstSeed})`] : []))
     .join(', ');
 
   return `You are a fantasy football analyst writing the Week 14 preview for the ${leagueName} league. This is the FINAL regular season week.
@@ -440,7 +431,9 @@ const generateLeagueSummary = async (
     } catch (error) {
       if (attempt < retries) {
         console.log(`  Retry ${attempt}/${retries}...`);
-        await new Promise(r => setTimeout(r, 2000));
+        await new Promise<void>((r) => {
+          setTimeout(r, 2000);
+        });
       } else {
         console.error(`  Failed after ${retries} attempts:`, error);
         return {
@@ -474,10 +467,7 @@ const processLeague = async (
 ): Promise<{ summary: LeagueSummary; pathData: TeamPathData[] }> => {
   console.log(`\n📊 Processing ${leagueName} league...`);
 
-  const [standings, matchups] = await Promise.all([
-    fetchStandings(leagueId, throughWeek),
-    fetchMatchups(leagueId),
-  ]);
+  const [standings, matchups] = await Promise.all([fetchStandings(leagueId, throughWeek), fetchMatchups(leagueId)]);
 
   console.log(`  Calculating path data for ${standings.length} teams...`);
   const pathData = calculatePathData(standings, matchups);
@@ -540,4 +530,4 @@ const main = async () => {
   }
 };
 
-main();
+runScript(main);

@@ -1,12 +1,7 @@
 // Draft Generation System for Mock Draft Analysis
 
-/* eslint-disable @typescript-eslint/no-unused-vars, no-console, sort-imports */
-
+import type { Player, DraftPick, TeamRoster, MockDraft } from './mock-draft-data';
 import {
-  Player,
-  DraftPick,
-  TeamRoster,
-  MockDraft,
   mockPlayerData,
   ROSTER_CONSTRAINTS,
   TEAM_NAMES,
@@ -16,7 +11,7 @@ import {
 } from './mock-draft-data';
 
 // Re-export types for other modules
-export type { Player, DraftPick, TeamRoster, MockDraft } from './mock-draft-data';
+export type { MockDraft } from './mock-draft-data';
 
 interface DraftContext {
   availablePlayers: Player[];
@@ -27,33 +22,7 @@ interface DraftContext {
   draftOrder: number[];
 }
 
-interface PlayerComparison {
-  player: Player | null | undefined;
-  draft1:
-    | {
-        team: string;
-        round: number;
-        pick: number;
-        price: number;
-        value: number;
-      }
-    | null
-    | undefined;
-  draft2:
-    | {
-        team: string;
-        round: number;
-        pick: number;
-        price: number;
-        value: number;
-      }
-    | null
-    | undefined;
-  priceDifference: number | null;
-  roundDifference: number | null;
-}
-
-export class DraftGenerator {
+class DraftGenerator {
   private generateDraftOrder(): number[] {
     // Standard snake draft: 1-12, 12-1, 1-12, etc.
     const order: number[] = [];
@@ -101,7 +70,7 @@ export class DraftGenerator {
     strategy: 'value' | 'need' | 'balanced' = 'balanced',
   ): Player | null {
     const team = context.teams[teamId - 1];
-    const availableWithinBudget = context.availablePlayers.filter(player => {
+    const availableWithinBudget = context.availablePlayers.filter((player) => {
       const estimatedPrice = generateRandomPrice(player.aav);
       return estimatedPrice <= team.remaining && canAddPlayerToRoster(team.picks, player);
     });
@@ -109,7 +78,7 @@ export class DraftGenerator {
     if (availableWithinBudget.length === 0) {
       // Emergency: take cheapest available player that fits roster
       const emergency = context.availablePlayers
-        .filter(player => canAddPlayerToRoster(team.picks, player))
+        .filter((player) => canAddPlayerToRoster(team.picks, player))
         .sort((a, b) => a.aav - b.aav)[0];
       return emergency || null;
     }
@@ -128,10 +97,7 @@ export class DraftGenerator {
         // Mix of value and need
         if (context.currentPick <= 60) {
           // Early picks: prioritize value with some need consideration
-          return this.pickByNeed(
-            team,
-            availableWithinBudget.sort((a, b) => b.aav - a.aav).slice(0, 10),
-          );
+          return this.pickByNeed(team, availableWithinBudget.sort((a, b) => b.aav - a.aav).slice(0, 10));
         } else {
           // Later picks: prioritize need
           return this.pickByNeed(team, availableWithinBudget);
@@ -141,11 +107,11 @@ export class DraftGenerator {
 
   private pickByNeed(team: TeamRoster, availablePlayers: Player[]): Player {
     const positionCounts = {
-      QB: team.picks.filter(p => p.player.position === 'QB').length,
-      RB: team.picks.filter(p => p.player.position === 'RB').length,
-      WR: team.picks.filter(p => p.player.position === 'WR').length,
-      TE: team.picks.filter(p => p.player.position === 'TE').length,
-      DEF: team.picks.filter(p => p.player.position === 'DEF').length,
+      QB: team.picks.filter((p) => p.player.position === 'QB').length,
+      RB: team.picks.filter((p) => p.player.position === 'RB').length,
+      WR: team.picks.filter((p) => p.player.position === 'WR').length,
+      TE: team.picks.filter((p) => p.player.position === 'TE').length,
+      DEF: team.picks.filter((p) => p.player.position === 'DEF').length,
     };
 
     // Priority order based on roster needs
@@ -168,9 +134,7 @@ export class DraftGenerator {
 
     // Find best player for highest priority need
     for (const position of needsPriority) {
-      const positionPlayers = availablePlayers
-        .filter(p => p.position === position)
-        .sort((a, b) => b.aav - a.aav);
+      const positionPlayers = availablePlayers.filter((p) => p.position === position).sort((a, b) => b.aav - a.aav);
 
       if (positionPlayers.length > 0) {
         return positionPlayers[0];
@@ -233,11 +197,7 @@ export class DraftGenerator {
     }
   }
 
-  public generateMockDraft(
-    draftId: string,
-    draftName: string,
-    variancePercent: number = 10,
-  ): MockDraft {
+  public generateMockDraft(draftId: string, draftName: string, variancePercent: number = 10): MockDraft {
     const context: DraftContext = {
       availablePlayers: [...mockPlayerData].sort((a, b) => a.rank - b.rank),
       teams: this.initializeTeams(),
@@ -282,15 +242,10 @@ export class DraftGenerator {
 
       // Smart budget management: if we're close to end of draft and have remaining budget, spend it
       const remainingPicks = totalPicks - pickNum;
-      const averagePriceNeeded =
-        team.remaining / Math.max(1, ROSTER_CONSTRAINTS.TOTAL_ROSTER - team.picks.length);
 
       if (remainingPicks <= 3 && team.remaining > actualPrice) {
         // On last few picks, try to spend remaining budget more evenly
-        actualPrice = Math.min(
-          team.remaining,
-          actualPrice + Math.floor(team.remaining / Math.max(1, remainingPicks)),
-        );
+        actualPrice = Math.min(team.remaining, actualPrice + Math.floor(team.remaining / Math.max(1, remainingPicks)));
       } else if (team.remaining < actualPrice) {
         // Can't exceed budget
         actualPrice = Math.max(1, team.remaining);
@@ -322,7 +277,7 @@ export class DraftGenerator {
       this.assignToRosterSpot(pick, team);
 
       // Remove player from available pool
-      context.availablePlayers = context.availablePlayers.filter(p => p.id !== selectedPlayer.id);
+      context.availablePlayers = context.availablePlayers.filter((p) => p.id !== selectedPlayer.id);
 
       // Update context for next pick
       context.currentPick = pickNum + 1;
@@ -335,7 +290,7 @@ export class DraftGenerator {
     }
 
     // Final budget adjustment - ensure each team spends exactly $200
-    context.teams.forEach(team => {
+    context.teams.forEach((team) => {
       if (team.totalSpent !== team.budget) {
         const difference = team.budget - team.totalSpent;
 
@@ -343,7 +298,7 @@ export class DraftGenerator {
           // Only adjust upward to spend remaining budget
           // Find the best pick to adjust (highest AAV pick that can absorb the difference)
           const sortedPicks = team.picks
-            .filter(pick => pick.player.aav >= 5) // Only adjust higher value players
+            .filter((pick) => pick.player.aav >= 5) // Only adjust higher value players
             .sort((a, b) => b.player.aav - a.player.aav);
 
           if (sortedPicks.length > 0) {
@@ -352,8 +307,7 @@ export class DraftGenerator {
 
             pickToAdjust.actualPrice += maxAdjustment;
             pickToAdjust.valueOverAAV = pickToAdjust.actualPrice - pickToAdjust.aavAtTime;
-            pickToAdjust.percentageOfAAV =
-              (pickToAdjust.actualPrice / pickToAdjust.aavAtTime) * 100;
+            pickToAdjust.percentageOfAAV = (pickToAdjust.actualPrice / pickToAdjust.aavAtTime) * 100;
 
             team.totalSpent += maxAdjustment;
             team.remaining = team.budget - team.totalSpent;
@@ -362,7 +316,7 @@ export class DraftGenerator {
           // If we're over budget, find picks to adjust downward
           let amountToReduce = Math.abs(difference);
           const adjustablePicks = team.picks
-            .filter(pick => pick.actualPrice > 1) // Can't go below $1
+            .filter((pick) => pick.actualPrice > 1) // Can't go below $1
             .sort((a, b) => b.actualPrice - a.actualPrice); // Start with highest priced
 
           for (const pick of adjustablePicks) {
@@ -403,60 +357,4 @@ export class DraftGenerator {
 export const getPreGeneratedDrafts = (): [MockDraft, MockDraft] => {
   const generator = new DraftGenerator();
   return generator.generateTwoMockDrafts();
-};
-
-// Utility functions for draft analysis
-export const calculateDraftEfficiency = (draft: MockDraft) => {
-  const totalValue = draft.teams.reduce((sum, team) => {
-    return sum + team.picks.reduce((teamSum, pick) => teamSum + pick.valueOverAAV, 0);
-  }, 0);
-
-  const averageValuePerTeam = totalValue / draft.teams.length;
-
-  return {
-    totalValue,
-    averageValuePerTeam,
-    teams: draft.teams.map(team => ({
-      teamId: team.teamId,
-      teamName: team.teamName,
-      totalValue: team.picks.reduce((sum, pick) => sum + pick.valueOverAAV, 0),
-      avgValuePerPick:
-        team.picks.reduce((sum, pick) => sum + pick.valueOverAAV, 0) / team.picks.length,
-      totalSpent: team.totalSpent,
-      budgetEfficiency: team.totalSpent / team.budget,
-    })),
-  };
-};
-
-export const comparePlayerAcquisition = (
-  draft1: MockDraft,
-  draft2: MockDraft,
-  playerId: string,
-): PlayerComparison => {
-  const pick1 = draft1.teams.flatMap(t => t.picks).find(p => p.playerId === playerId);
-  const pick2 = draft2.teams.flatMap(t => t.picks).find(p => p.playerId === playerId);
-
-  return {
-    player: pick1?.player || pick2?.player,
-    draft1: pick1
-      ? {
-          team: pick1.teamName,
-          round: pick1.round,
-          pick: pick1.pickNumber,
-          price: pick1.actualPrice,
-          value: pick1.valueOverAAV,
-        }
-      : null,
-    draft2: pick2
-      ? {
-          team: pick2.teamName,
-          round: pick2.round,
-          pick: pick2.pickNumber,
-          price: pick2.actualPrice,
-          value: pick2.valueOverAAV,
-        }
-      : null,
-    priceDifference: pick1 && pick2 ? pick2.actualPrice - pick1.actualPrice : null,
-    roundDifference: pick1 && pick2 ? pick2.round - pick1.round : null,
-  };
 };

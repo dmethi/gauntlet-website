@@ -2,6 +2,8 @@
  * Utilities for prompt engineering and context management.
  */
 
+import type { JsonValue } from '../tools/base';
+
 /**
  * Compresses time-series data to reduce token usage.
  *
@@ -24,8 +26,8 @@ export const compressTimeSeries = <T extends { timestamp: string }>(timeSeries: 
   const compressed: T[] = [];
 
   // Always include first and last
-  compressed.push(timeSeries[0]);
-  compressed.push(timeSeries[timeSeries.length - 1]);
+  const first = timeSeries[0];
+  compressed.push(first, timeSeries.at(-1) ?? first);
 
   // Include key moments (every ~15 min for 3-hour games)
   const step = Math.floor(timeSeries.length / 6);
@@ -72,6 +74,9 @@ export const truncateToTokens = (text: string, maxTokens: number): string => {
   return text.slice(0, truncatedLength) + '...';
 };
 
+/** Data returned by a tool: a JSON object, or a list of JSON objects. */
+export type ToolData = Record<string, JsonValue> | Array<Record<string, JsonValue>>;
+
 /**
  * Formats tool data for inclusion in prompts.
  * Converts objects to readable markdown tables or lists.
@@ -79,10 +84,7 @@ export const truncateToTokens = (text: string, maxTokens: number): string => {
  * @param data - Tool result data
  * @param format - Output format
  */
-export const formatToolDataForPrompt = (
-  data: Record<string, unknown>,
-  format: 'table' | 'list' | 'json' = 'list',
-): string => {
+export const formatToolDataForPrompt = (data: ToolData, format: 'table' | 'list' | 'json' = 'list'): string => {
   if (format === 'json') {
     return '```json\n' + JSON.stringify(data, null, 2) + '\n```';
   }
@@ -120,13 +122,16 @@ const formatValue = (value: unknown): string => {
 /**
  * Formats an array of objects as a markdown table.
  */
-const formatArrayAsTable = (data: Array<Record<string, unknown>>): string => {
+const formatArrayAsTable = (data: readonly Record<string, JsonValue>[]): string => {
   if (data.length === 0) return '';
 
   const keys = Object.keys(data[0]);
   const header = `| ${keys.join(' | ')} |`;
   const separator = `| ${keys.map(() => '---').join(' | ')} |`;
-  const rows = data.map(row => `| ${keys.map(key => formatValue(row[key])).join(' | ')} |`);
+  const rows = data.map((row) => {
+    const fields = new Map(Object.entries(row));
+    return `| ${keys.map((key) => formatValue(fields.get(key))).join(' | ')} |`;
+  });
 
   return [header, separator, ...rows].join('\n');
 };

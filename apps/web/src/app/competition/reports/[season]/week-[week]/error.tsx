@@ -23,10 +23,7 @@ const ErrorPage = ({ error, reset }: ErrorPageProps) => {
 
   return (
     <div className="px-2 md:px-4 py-6 space-y-8">
-      <PageHeader
-        title="Error Loading Report"
-        subtitle="Something went wrong while loading this report."
-      />
+      <PageHeader title="Error Loading Report" subtitle="Something went wrong while loading this report." />
 
       <Card className="max-w-2xl mx-auto border-destructive/50">
         <CardContent className="pt-12 pb-12 text-center space-y-6">
@@ -34,13 +31,9 @@ const ErrorPage = ({ error, reset }: ErrorPageProps) => {
 
           <div className="space-y-2">
             <h3 className="text-xl font-semibold">Failed to Load Report</h3>
-            <p className="text-muted-foreground">
-              An error occurred while trying to load this weekly recap report.
-            </p>
+            <p className="text-muted-foreground">An error occurred while trying to load this weekly recap report.</p>
             {error.message && (
-              <p className="text-sm text-destructive font-mono bg-destructive/10 p-2 rounded">
-                {error.message}
-              </p>
+              <p className="text-sm text-destructive font-mono bg-destructive/10 p-2 rounded">{error.message}</p>
             )}
           </div>
 
@@ -58,10 +51,7 @@ const ErrorPage = ({ error, reset }: ErrorPageProps) => {
           </div>
 
           <div className="pt-6 text-sm text-muted-foreground">
-            <p>
-              If this error persists, please contact the league administrator or try refreshing the
-              page.
-            </p>
+            <p>If this error persists, please contact the league administrator or try refreshing the page.</p>
           </div>
         </CardContent>
       </Card>

@@ -13,6 +13,7 @@
  */
 
 import { runRecapGeneration } from '../src/app/api/cron/recap-report/runner';
+import { runScript } from '../src/scripts/run-script';
 
 const main = async (): Promise<void> => {
   console.log('🧪 Testing Weekly Recap Cron Job\n');
@@ -72,4 +73,4 @@ const main = async (): Promise<void> => {
   }
 };
 
-main();
+runScript(main);

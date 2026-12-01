@@ -1,4 +1,5 @@
-import { NextRequest, NextResponse } from 'next/server';
+import type { NextRequest } from 'next/server';
+import { NextResponse } from 'next/server';
 import { getDraftByLeague, getLeagueById, getRostersByLeague } from '@/lib/api-replacements';
 import { getCurrentLeagues } from '@/config/leagues';
 import { sleeperClient } from '@/lib/sleeper/unified-client';
@@ -45,16 +46,12 @@ export const GET = async (request: NextRequest) => {
     for (const r of rosters) {
       // r.owner is the raw Sleeper user object (fetchRostersWithOwners), so it
       // uses Sleeper's snake_case display_name, not the transformed displayName.
-      const name =
-        r.owner?.metadata?.team_name ||
-        r.owner?.display_name ||
-        r.owner?.username ||
-        `Team ${r.rosterId}`;
+      const name = r.owner?.metadata?.team_name || r.owner?.display_name || r.owner?.username || `Team ${r.rosterId}`;
       const owner = r.owner?.display_name || r.owner?.username || 'Unknown';
       rosterInfo.set(r.rosterId, { name, owner });
     }
 
-    const picks = draft.picks.map(pick => {
+    const picks = draft.picks.map((pick) => {
       const sleeperPlayer = allPlayers[pick.playerId];
       const team = rosterInfo.get(pick.rosterId);
       const playerName =

@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import { getManagerHistory, listManagers, type SleeperHistoryClient } from './manager-history';
+import { getManagerHistory, listManagers } from './manager-history';
+import type { SleeperHistoryClient } from './manager-history';
 
 vi.mock('@/config/leagues', () => ({
   getCurrentLeagues: () => [],
@@ -38,12 +39,8 @@ const OWNER_ID = 'owner_42';
 const makeClient = (overrides: Partial<SleeperHistoryClient> = {}): SleeperHistoryClient => ({
   fetchRostersWithOwners: vi.fn().mockResolvedValue([]),
   fetchMatchups: vi.fn().mockResolvedValue([]),
-  fetchLeague: vi
-    .fn()
-    .mockRejectedValue(new Error('fetchLeague should not be called with an override')),
-  fetchNFLState: vi
-    .fn()
-    .mockRejectedValue(new Error('fetchNFLState should not be called with an override')),
+  fetchLeague: vi.fn().mockRejectedValue(new Error('fetchLeague should not be called with an override')),
+  fetchNFLState: vi.fn().mockRejectedValue(new Error('fetchNFLState should not be called with an override')),
   ...overrides,
 });
 
@@ -69,7 +66,7 @@ describe('getManagerHistory', () => {
 
     expect(result).not.toBeNull();
     expect(result!.seasons).toHaveLength(1);
-    expect(result!.seasons[0]!.leagueId).toBe('league_2025_afc');
+    expect(result!.seasons[0].leagueId).toBe('league_2025_afc');
   });
 
   it('gives a co-manager the history of their shared roster', async () => {
@@ -113,8 +110,10 @@ describe('getManagerHistory', () => {
 
     const result = await getManagerHistory(OWNER_ID, client, 1);
 
-    expect(result!.displayName).toBe('New Name');
-    expect(result!.seasons.map(s => s.season)).toEqual(['2025', '2024']);
+    expect(result).toMatchObject({
+      displayName: 'New Name',
+      seasons: [{ season: '2025' }, { season: '2024' }],
+    });
   });
 
   it('aggregates wins/losses/points across leagues correctly', async () => {
@@ -184,7 +183,7 @@ describe('getManagerHistory', () => {
 
     const result = await getManagerHistory(OWNER_ID, client);
 
-    expect(result!.seasons[0]!.wins).toBe(14);
+    expect(result!.seasons[0].wins).toBe(14);
     expect(fetchMatchups).not.toHaveBeenCalledWith('league_2025_afc', 15);
   });
 
@@ -255,7 +254,7 @@ describe('listManagers', () => {
     const result = await listManagers(client);
 
     expect(result).toHaveLength(2);
-    const alice = result.find(m => m.ownerId === 'owner_a');
+    const alice = result.find((m) => m.ownerId === 'owner_a');
     expect(alice).toEqual({
       ownerId: 'owner_a',
       displayName: 'Alice',
@@ -281,7 +280,7 @@ describe('listManagers', () => {
 
     const result = await listManagers(client);
 
-    expect(result.map(m => m.displayName)).toEqual(['Amy', 'Zeke']);
+    expect(result.map((m) => m.displayName)).toEqual(['Amy', 'Zeke']);
   });
 
   it('lists primary owners and co-managers as distinct people on the same roster', async () => {
@@ -304,10 +303,8 @@ describe('listManagers', () => {
 
     const result = await listManagers(client);
 
-    expect(result.map(manager => manager.ownerId).sort()).toEqual(['owner_a', 'owner_b']);
-    expect(result.find(manager => manager.ownerId === 'owner_b')?.displayName).toBe(
-      'Co-manager Bob',
-    );
-    expect(result.every(manager => manager.seasonsPlayed === 1)).toBe(true);
+    expect(result.map((manager) => manager.ownerId).sort()).toEqual(['owner_a', 'owner_b']);
+    expect(result.find((manager) => manager.ownerId === 'owner_b')?.displayName).toBe('Co-manager Bob');
+    expect(result.every((manager) => manager.seasonsPlayed === 1)).toBe(true);
   });
 });

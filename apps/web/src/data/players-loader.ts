@@ -4,11 +4,12 @@
  */
 
 import playersData from './players-data.json';
-import type { PlayersData, SleeperPlayer } from './players-data.types';
+import { playersDataSchema } from './players-data.types';
+import type { SleeperPlayer } from './players-data.types';
 import { debugLog } from '@/lib/debug-log';
 
-// Type assertion for imported JSON
-const data = playersData as unknown as PlayersData;
+// Validate the imported JSON once at module load
+const data = playersDataSchema.parse(playersData);
 
 // In-memory index for fast lookups (just player IDs, not full data)
 const playersById = new Map<string, SleeperPlayer>();
@@ -45,16 +46,12 @@ export const getPlayerById = (playerId: string): SleeperPlayer | undefined => {
  * Get multiple players by IDs
  */
 export const getPlayersByIds = (playerIds: string[]): Record<string, SleeperPlayer> => {
-  const result: Record<string, SleeperPlayer> = {};
-
-  for (const playerId of playerIds) {
-    const player = playersById.get(playerId);
-    if (player) {
-      result[playerId] = player;
-    }
-  }
-
-  return result;
+  return Object.fromEntries(
+    playerIds.flatMap((playerId) => {
+      const player = playersById.get(playerId);
+      return player ? [[playerId, player] as const] : [];
+    }),
+  );
 };
 
 /**

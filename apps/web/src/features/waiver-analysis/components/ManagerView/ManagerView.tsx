@@ -14,10 +14,10 @@ interface ManagerViewProps {
   readonly data: WaiverAnalysisData;
 }
 
-export const ManagerView = memo<ManagerViewProps>(props => {
+export const ManagerView = memo<ManagerViewProps>((props) => {
   const { data } = props;
 
-  const allManagers = data.leagueTrends.flatMap(league => league.managers);
+  const allManagers = data.leagueTrends.flatMap((league) => league.managers);
 
   return (
     <div className="space-y-6">

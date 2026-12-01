@@ -60,13 +60,12 @@ export const useTeamViewModel = ({
       calculateTeamTotals({
         teamEntry,
         allTeamEntries,
-        selectedTeamKey,
         fromWeek,
         toWeek,
         availableWeeks,
         dataset,
       }),
-    [teamEntry, allTeamEntries, selectedTeamKey, fromWeek, toWeek, availableWeeks, dataset],
+    [teamEntry, allTeamEntries, fromWeek, toWeek, availableWeeks, dataset],
   );
 
   const weeklyPerformance = useMemo(() => {

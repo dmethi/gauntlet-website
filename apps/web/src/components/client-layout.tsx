@@ -1,12 +1,14 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useSyncExternalStore } from 'react';
 import { usePathname } from 'next/navigation';
 import { useTheme } from 'next-themes';
 import { AppNav } from '@gauntlet/ui';
 import { GauntletLogo } from '@/components/gauntlet-logo';
 import { AccountControls } from '@/components/account-controls';
 import { NAV_ITEMS } from '@/components/site-navigation';
+
+const subscribeToNothing = () => () => {};
 
 export default function ClientLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -18,13 +20,15 @@ export default function ClientLayout({ children }: { children: React.ReactNode }
   // `mounted` keeps the first client paint identical to the server (both
   // render the light/moon icon) and only swaps to the real theme after
   // hydration completes, avoiding a hydration-mismatch on the toggle icon.
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => setMounted(true), []);
+  const mounted = useSyncExternalStore(
+    subscribeToNothing,
+    () => true,
+    () => false,
+  );
   const isDark = mounted && resolvedTheme === 'dark';
 
   // Full-bleed prototype/standalone pages render their own chrome — skip the real shell.
-  const bypassesShell =
-    pathname.startsWith('/year-in-review') || pathname.startsWith('/playground');
+  const bypassesShell = pathname.startsWith('/year-in-review') || pathname.startsWith('/playground');
 
   if (bypassesShell) {
     return <>{children}</>;

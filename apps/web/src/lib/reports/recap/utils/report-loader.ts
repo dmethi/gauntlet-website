@@ -6,25 +6,43 @@
  * Also normalizes known generation quirks (e.g., code-fenced JSON narratives).
  */
 
-import { access, readFile } from 'fs/promises';
-import path from 'path';
+import { access, readFile } from 'node:fs/promises';
+import path from 'node:path';
+import { z } from 'zod';
 import type { WeeklyRecapReport } from '../types';
 import { isLegacyReport, transformLegacyReport } from './legacy-transformer';
 import { debugLog } from '@/lib/debug-log';
-import {
-  mergeDedicatedReports,
-  type ReportListItem,
-} from '@/lib/reports/dedicated-report-registry';
+import { mergeDedicatedReports } from '@/lib/reports/dedicated-report-registry';
+import type { ReportListItem } from '@/lib/reports/dedicated-report-registry';
 
 export type { ReportListItem } from '@/lib/reports/dedicated-report-registry';
+
+interface CodeFenceParseResult {
+  parsed: unknown;
+  narrative: string;
+}
+
+// The leagueOverview JSON a generator may embed in a code fence: only numeric
+// metrics are used, and a field of any other type is ignored.
+const numberOrUndefined = z.unknown().transform((value) => (typeof value === 'number' ? value : undefined));
+const embeddedLeagueOverviewSchema = z.object({
+  metrics: z.looseObject({
+    totalPoints: numberOrUndefined,
+    averageScore: numberOrUndefined,
+    closeGames: numberOrUndefined,
+    blowouts: numberOrUndefined,
+  }),
+});
+
+const embeddedMatchupMetadataSchema = z.object({
+  metadata: z.object({ finalScore: z.string() }),
+});
 
 /**
  * Try to parse a string wrapped in triple backtick code fences as JSON.
  * Returns `{ parsed, narrative }` where `narrative` is the best-effort text.
  */
-const parseCodeFencedJson = (
-  raw: string | undefined,
-): { parsed: unknown | null; narrative: string } => {
+const parseCodeFencedJson = (raw: string | undefined): CodeFenceParseResult => {
   if (!raw || typeof raw !== 'string') return { parsed: null, narrative: '' };
   const fenceStart = raw.indexOf('```');
   const fenceEnd = raw.lastIndexOf('```');
@@ -32,13 +50,8 @@ const parseCodeFencedJson = (
     const inner = raw.slice(fenceStart + 3, fenceEnd).replace(/^\w+\n/, ''); // drop language line if present
     try {
       const obj = JSON.parse(inner);
-      if (
-        obj &&
-        typeof obj === 'object' &&
-        'narrative' in obj &&
-        typeof (obj as any).narrative === 'string'
-      ) {
-        return { parsed: obj, narrative: (obj as any).narrative as string };
+      if (obj && typeof obj === 'object' && 'narrative' in obj && typeof obj.narrative === 'string') {
+        return { parsed: obj, narrative: obj.narrative };
       }
       // If JSON is a string itself
       if (typeof obj === 'string') {
@@ -48,7 +61,7 @@ const parseCodeFencedJson = (
       return { parsed: obj, narrative: inner };
     } catch {
       // Not valid JSON inside fences; fall back to original without fences
-      return { parsed: null, narrative: raw.replace(/```/g, '') };
+      return { parsed: null, narrative: raw.replaceAll('```', '') };
     }
   }
   return { parsed: null, narrative: raw };
@@ -60,47 +73,44 @@ const parseCodeFencedJson = (
  * - Merges `metrics` found inside league overview JSON into stats
  */
 const normalizeReport = (report: WeeklyRecapReport): WeeklyRecapReport => {
-  const copy: WeeklyRecapReport = JSON.parse(JSON.stringify(report));
+  const copy: WeeklyRecapReport = structuredClone(report);
 
   // League Overview normalization
   if (copy.sections?.leagueOverview) {
     const lo = copy.sections.leagueOverview as any;
     const { parsed, narrative } = parseCodeFencedJson(lo.narrative);
     if (narrative) lo.narrative = narrative;
-    if (parsed && typeof parsed === 'object' && (parsed as any).metrics) {
-      const metrics = (parsed as any).metrics as Record<string, unknown>;
+    const embedded = embeddedLeagueOverviewSchema.safeParse(parsed);
+    if (embedded.success) {
+      const { metrics } = embedded.data;
       // Merge select metrics if present
       if (!lo.stats) lo.stats = {};
-      if (typeof metrics.totalPoints === 'number') lo.stats.totalPoints = metrics.totalPoints;
-      if (typeof metrics.averageScore === 'number') lo.stats.averageScore = metrics.averageScore;
-      if (typeof metrics.closeGames === 'number') lo.stats.closeGames = metrics.closeGames;
-      if (typeof metrics.blowouts === 'number') lo.stats.blowouts = metrics.blowouts;
+      if (metrics.totalPoints !== undefined) lo.stats.totalPoints = metrics.totalPoints;
+      if (metrics.averageScore !== undefined) lo.stats.averageScore = metrics.averageScore;
+      if (metrics.closeGames !== undefined) lo.stats.closeGames = metrics.closeGames;
+      if (metrics.blowouts !== undefined) lo.stats.blowouts = metrics.blowouts;
     }
   }
 
   // Matchup narratives: narrative may be code-fenced JSON; extract text
   let derivedHighestScore: number | null = null;
   if (Array.isArray(copy.sections?.matchupNarratives)) {
-    copy.sections.matchupNarratives = copy.sections.matchupNarratives.map(m => {
-      const next: typeof m & { narrative: string } = { ...m } as any;
-      const { parsed, narrative } = parseCodeFencedJson(
-        (m as unknown as { narrative?: string }).narrative,
-      );
+    copy.sections.matchupNarratives = copy.sections.matchupNarratives.map((m) => {
+      const next: typeof m & { narrative: string } = { ...m };
+      const { parsed, narrative } = parseCodeFencedJson(m.narrative);
       if (narrative) next.narrative = narrative;
 
       // Try to derive highest single-team score from embedded JSON metadata
       try {
-        const meta = (parsed as { metadata?: { finalScore?: string } } | null | undefined)
-          ?.metadata;
-        if (meta && typeof meta.finalScore === 'string') {
+        const meta = embeddedMatchupMetadataSchema.safeParse(parsed).data?.metadata;
+        if (meta) {
           const match = meta.finalScore.match(/([0-9]+(?:\.[0-9]+)?)\s*-\s*([0-9]+(?:\.[0-9]+)?)/);
           if (match) {
-            const a = parseFloat(match[1]);
-            const b = parseFloat(match[2]);
+            const a = Number.parseFloat(match[1]);
+            const b = Number.parseFloat(match[2]);
             const high = Math.max(a, b);
             if (!Number.isNaN(high)) {
-              derivedHighestScore =
-                derivedHighestScore == null ? high : Math.max(derivedHighestScore, high);
+              derivedHighestScore = derivedHighestScore == null ? high : Math.max(derivedHighestScore, high);
             }
           }
         }
@@ -112,16 +122,13 @@ const normalizeReport = (report: WeeklyRecapReport): WeeklyRecapReport => {
       if (derivedHighestScore == null || derivedHighestScore === 0) {
         try {
           const text = typeof next.narrative === 'string' ? next.narrative : '';
-          const m1 = text.match(
-            /Final\s+score:\s*([0-9]+(?:\.[0-9]+)?)\s*(?:-|to)\s*([0-9]+(?:\.[0-9]+)?)/i,
-          );
+          const m1 = text.match(/Final\s+score:\s*([0-9]+(?:\.[0-9]+)?)\s*(?:-|to)\s*([0-9]+(?:\.[0-9]+)?)/i);
           if (m1) {
-            const a = parseFloat(m1[1]);
-            const b = parseFloat(m1[2]);
+            const a = Number.parseFloat(m1[1]);
+            const b = Number.parseFloat(m1[2]);
             const high = Math.max(a, b);
             if (!Number.isNaN(high)) {
-              derivedHighestScore =
-                derivedHighestScore == null ? high : Math.max(derivedHighestScore, high);
+              derivedHighestScore = derivedHighestScore == null ? high : Math.max(derivedHighestScore, high);
             }
           }
         } catch {
@@ -143,31 +150,11 @@ const normalizeReport = (report: WeeklyRecapReport): WeeklyRecapReport => {
   }
 
   // Power rankings/standings/closing narratives may also be code-fenced JSON
-  if (
-    copy.sections?.powerRankings &&
-    (copy.sections as unknown as { powerRankings?: { narrative?: string } }).powerRankings
-      ?.narrative
-  ) {
-    const pr = (copy.sections as unknown as { powerRankings: { narrative?: string } })
-      .powerRankings;
-    const { narrative } = parseCodeFencedJson(pr.narrative);
-    if (narrative) pr.narrative = narrative;
-  }
-  if (
-    copy.sections?.standings &&
-    (copy.sections as unknown as { standings?: { narrative?: string } }).standings?.narrative
-  ) {
-    const st = (copy.sections as unknown as { standings: { narrative?: string } }).standings;
-    const { narrative } = parseCodeFencedJson(st.narrative);
-    if (narrative) st.narrative = narrative;
-  }
-  if (
-    copy.sections?.closing &&
-    (copy.sections as unknown as { closing?: { narrative?: string } }).closing?.narrative
-  ) {
-    const cl = (copy.sections as unknown as { closing: { narrative?: string } }).closing;
-    const { narrative } = parseCodeFencedJson(cl.narrative);
-    if (narrative) cl.narrative = narrative;
+  for (const section of [copy.sections?.powerRankings, copy.sections?.standings, copy.sections?.closing]) {
+    if (section?.narrative) {
+      const { narrative } = parseCodeFencedJson(section.narrative);
+      if (narrative) section.narrative = narrative;
+    }
   }
 
   return copy;
@@ -189,7 +176,7 @@ export const loadRecapReport = async (
 
     try {
       await access(reportPath);
-      const fileContent = await readFile(reportPath, 'utf-8');
+      const fileContent = await readFile(reportPath, 'utf8');
       const report = JSON.parse(fileContent) as WeeklyRecapReport;
 
       const normalized = normalizeReport(report);
@@ -208,7 +195,7 @@ export const loadRecapReport = async (
 
     try {
       await access(legacyPath);
-      const fileContent = await readFile(legacyPath, 'utf-8');
+      const fileContent = await readFile(legacyPath, 'utf8');
       const data = JSON.parse(fileContent);
 
       // Check if it's a legacy report and transform it
@@ -223,7 +210,6 @@ export const loadRecapReport = async (
     debugLog(`[Report Loader] Report not found: ${season}/week-${week}`);
     return null;
   } catch (error) {
-    // eslint-disable-next-line no-console
     console.error('[Report Loader] Error loading report:', error);
     return null;
   }
@@ -235,7 +221,7 @@ export const loadRecapReport = async (
  */
 export const getAvailableReports = async (): Promise<ReportListItem[]> => {
   try {
-    const { readdir } = await import('fs/promises');
+    const { readdir } = await import('node:fs/promises');
     const reports: ReportListItem[] = [];
     const newFormatWeeks = new Set<string>(); // Track which weeks have new format
 
@@ -245,8 +231,8 @@ export const getAvailableReports = async (): Promise<ReportListItem[]> => {
       await access(reportsDir);
       const entries = await readdir(reportsDir, { withFileTypes: true });
       const seasons = entries
-        .filter(entry => entry.isDirectory() && /^\d{4}$/.test(entry.name))
-        .map(entry => entry.name);
+        .filter((entry) => entry.isDirectory() && /^\d{4}$/.test(entry.name))
+        .map((entry) => entry.name);
 
       for (const season of seasons) {
         const seasonPath = path.join(reportsDir, season);
@@ -256,15 +242,15 @@ export const getAvailableReports = async (): Promise<ReportListItem[]> => {
           if (file.startsWith('week-') && file.endsWith('.json') && !file.includes('backup')) {
             const weekMatch = file.match(/week-(\d+)\.json/);
             if (weekMatch) {
-              const week = parseInt(weekMatch[1], 10);
+              const week = Number.parseInt(weekMatch[1], 10);
               const filePath = path.join(seasonPath, file);
 
               try {
-                const fileContent = await readFile(filePath, 'utf-8');
+                const fileContent = await readFile(filePath, 'utf8');
                 const report = normalizeReport(JSON.parse(fileContent) as WeeklyRecapReport);
 
                 reports.push({
-                  season: parseInt(season, 10),
+                  season: Number.parseInt(season, 10),
                   week,
                   title: `Week ${week} Report — ${season}`,
                   href: `/competition/reports/${season}/week-${week}`,
@@ -276,7 +262,6 @@ export const getAvailableReports = async (): Promise<ReportListItem[]> => {
                 // Track this week as having new format
                 newFormatWeeks.add(`${season}-${week}`);
               } catch (error) {
-                // eslint-disable-next-line no-console
                 console.error(`[Report Loader] Error parsing ${season}/week-${week}:`, error);
               }
             }
@@ -292,21 +277,21 @@ export const getAvailableReports = async (): Promise<ReportListItem[]> => {
     const legacyDir = path.join(process.cwd(), 'data');
     try {
       const files = await readdir(legacyDir);
-      const legacyReports = files.filter(f => f.startsWith('report-week') && f.endsWith('.json'));
+      const legacyReports = files.filter((f) => f.startsWith('report-week') && f.endsWith('.json'));
 
       for (const file of legacyReports) {
         const weekMatch = file.match(/report-week(\d+)\.json/);
         if (weekMatch) {
-          const week = parseInt(weekMatch[1], 10);
+          const week = Number.parseInt(weekMatch[1], 10);
           const filePath = path.join(legacyDir, file);
 
           try {
-            const fileContent = await readFile(filePath, 'utf-8');
+            const fileContent = await readFile(filePath, 'utf8');
             const data = JSON.parse(fileContent);
 
             if (isLegacyReport(data)) {
               // Assume 2025 season for legacy reports (or parse if present)
-              const season = parseInt((data.season as string) || '2025', 10);
+              const season = Number.parseInt(data.season || '2025', 10);
 
               // Skip if new format already exists for this week
               if (!newFormatWeeks.has(`${season}-${week}`)) {
@@ -315,14 +300,13 @@ export const getAvailableReports = async (): Promise<ReportListItem[]> => {
                   week,
                   title: `Week ${week} Report — ${season}`,
                   href: `/competition/reports/${season}/week-${week}`,
-                  date: (data.lastUpdated as string) || new Date().toISOString(),
+                  date: data.lastUpdated || new Date().toISOString(),
                   tags: ['Week ' + week, 'AFC', 'NFC'],
                   status: 'success',
                 });
               }
             }
           } catch (error) {
-            // eslint-disable-next-line no-console
             console.error(`[Report Loader] Error parsing legacy report week ${week}:`, error);
           }
         }
@@ -333,7 +317,6 @@ export const getAvailableReports = async (): Promise<ReportListItem[]> => {
 
     return mergeDedicatedReports(reports);
   } catch (error) {
-    // eslint-disable-next-line no-console
     console.error('[Report Loader] Error scanning reports:', error);
     return [];
   }
@@ -345,7 +328,7 @@ export const getAvailableReports = async (): Promise<ReportListItem[]> => {
  */
 export const getStaticReportParams = async (): Promise<{ season: string; week: string }[]> => {
   const reports = await getAvailableReports();
-  return reports.map(r => ({
+  return reports.map((r) => ({
     season: r.season.toString(),
     week: r.week.toString(),
   }));

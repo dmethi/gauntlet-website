@@ -57,10 +57,7 @@ export interface SwingPoint {
  * @param threshold - Minimum win probability change (as decimal, e.g., 0.05 for 5%)
  * @returns Array of detected swing points
  */
-export const detectConsecutiveSwings = (
-  series: TimeSeriesPoint[],
-  threshold: number = 0.05,
-): SwingPoint[] => {
+export const detectConsecutiveSwings = (series: TimeSeriesPoint[], threshold: number = 0.05): SwingPoint[] => {
   const swings: SwingPoint[] = [];
 
   for (let i = 1; i < series.length; i++) {
@@ -209,18 +206,12 @@ export const detectAllSwings = (
   consecutiveThreshold: number = 0.05,
   windowThreshold: number = 0.2,
   windowMinutes: number = 15,
-): {
-  consecutive: SwingPoint[];
-  window: SwingPoint[];
-  all: SwingPoint[];
-} => {
+) => {
   const consecutive = detectConsecutiveSwings(series, consecutiveThreshold);
   const window = detectWindowSwings(series, windowThreshold, windowMinutes);
 
   // Combine and sort by timestamp
-  const all = [...consecutive, ...window].sort(
-    (a, b) => a.timestamp.getTime() - b.timestamp.getTime(),
-  );
+  const all = [...consecutive, ...window].sort((a, b) => a.timestamp.getTime() - b.timestamp.getTime());
 
   return { consecutive, window, all };
 };
@@ -235,9 +226,7 @@ export const getSwingBeneficiary = (swing: SwingPoint): 'teamA' | 'teamB' => {
 /**
  * Get primary driver of a swing (score vs projection change)
  */
-export const getSwingDriver = (
-  swing: SwingPoint,
-): 'scoreA' | 'scoreB' | 'projectionA' | 'projectionB' | 'mixed' => {
+export const getSwingDriver = (swing: SwingPoint): 'scoreA' | 'scoreB' | 'projectionA' | 'projectionB' | 'mixed' => {
   const absScoreA = Math.abs(swing.scoreChangeA);
   const absScoreB = Math.abs(swing.scoreChangeB);
   const absProjA = Math.abs(swing.projectionChangeA);

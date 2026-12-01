@@ -10,7 +10,6 @@ import {
   filterTransactions,
   getUniqueValues,
   GRADE_ORDER,
-  type LetterGrade,
   sortTransactions,
 } from './utils';
 import type { GradeTxn } from '@/features/transactions/types';
@@ -69,19 +68,19 @@ describe('calculatePercentile', () => {
   });
 });
 
-describe('assignLetterGrades', () => {
-  const createMockTransaction = (score: number): GradeTxn =>
-    ({
-      id: `txn-${score}`,
-      score,
-      createdAt: '2025-01-01',
-      teamName: 'Team A',
-      leagueName: 'League 1',
-      type: 'free_agent',
-      players: [],
-      grade: 'C',
-    }) as GradeTxn;
+const createMockTransaction = (score: number): GradeTxn =>
+  ({
+    id: `txn-${score}`,
+    score,
+    createdAt: '2025-01-01',
+    teamName: 'Team A',
+    leagueName: 'League 1',
+    type: 'free_agent',
+    players: [],
+    grade: 'C',
+  }) as GradeTxn;
 
+describe('assignLetterGrades', () => {
   it('assigns grades based on score distribution', () => {
     const transactions = [10, 20, 30, 40, 50].map(createMockTransaction);
     const graded = assignLetterGrades(transactions);
@@ -104,10 +103,10 @@ describe('assignLetterGrades', () => {
     ];
     const graded = assignLetterGrades(transactions);
 
-    const grades = graded.map(t => t.grade);
+    const grades = new Set(graded.map((t) => t.grade));
     // With extreme values, we should see the full range of grades
-    expect(grades.includes('A+') || grades.includes('A')).toBe(true); // High grades present
-    expect(grades.includes('F') || grades.includes('D')).toBe(true); // Low grades present
+    expect(grades.has('A+') || grades.has('A')).toBe(true); // High grades present
+    expect(grades.has('F') || grades.has('D')).toBe(true); // Low grades present
   });
 });
 

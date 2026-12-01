@@ -37,17 +37,6 @@ export interface TeamData {
 }
 
 /**
- * Individual player scoring information
- */
-export interface PlayerScore {
-  playerName?: string;
-  position?: string;
-  points?: number;
-  week: number;
-  value: number;
-}
-
-/**
  * Positional team scoring data
  * Note: teamInfo is required in TeamView
  */
@@ -70,18 +59,6 @@ export interface TrendsViewProps {
   allTeamEntries: [string, TeamData][];
   positionsMap: Map<TrackedPosition, PositionData>;
   dataset: PlainStatsDataset;
-}
-
-/**
- * Power ranking team with calculated metrics
- */
-export interface PowerRankingTeam {
-  key: string;
-  teamInfo: TeamInfo;
-  avgPoints: number;
-  expectedWins: number;
-  rolling3Avg: number;
-  weeklyScores: number;
 }
 
 /**

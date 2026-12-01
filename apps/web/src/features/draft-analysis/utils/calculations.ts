@@ -30,7 +30,7 @@ import type { MockDraft } from '@/lib/draft-generator';
  * console.log(`Starters: ${starters.length}, Bench: ${bench.length}`);
  * ```
  */
-export const inferStarters = (teamPicks: any[]): { starters: any[]; bench: any[] } => {
+export const inferStarters = (teamPicks: any[]) => {
   const starters: any[] = [];
   const bench: any[] = [];
 
@@ -59,7 +59,7 @@ export const inferStarters = (teamPicks: any[]): { starters: any[]; bench: any[]
 
   // Fill FLEX spots with highest remaining RB/WR/TE
   const flexEligible = sortedPicks.filter(
-    pick => ['RB', 'WR', 'TE'].includes(pick.player.position) && !starters.includes(pick),
+    (pick) => ['RB', 'WR', 'TE'].includes(pick.player.position) && !starters.includes(pick),
   );
 
   for (let i = 0; i < requirements.FLEX && i < flexEligible.length; i++) {
@@ -162,11 +162,7 @@ export const cosineSimilarity = (vecA: number[], vecB: number[]): number => {
  * console.log(`Cluster assignments: ${clusters}`);
  * ```
  */
-export const kMeansCluster = (
-  data: number[][],
-  k: number = 4,
-  maxIterations: number = 100,
-): { clusters: number[]; centroids: number[][] } => {
+export const kMeansCluster = (data: number[][], k: number = 4, maxIterations: number = 100) => {
   if (data.length === 0) return { clusters: [], centroids: [] };
 
   const n = data.length;
@@ -213,8 +209,7 @@ export const kMeansCluster = (
       const clusterPoints = data.filter((_, i) => assignments[i] === c);
       if (clusterPoints.length > 0) {
         for (let j = 0; j < d; j++) {
-          centroids[c][j] =
-            clusterPoints.reduce((sum, point) => sum + point[j], 0) / clusterPoints.length;
+          centroids[c][j] = clusterPoints.reduce((sum, point) => sum + point[j], 0) / clusterPoints.length;
         }
       }
     }
@@ -243,33 +238,28 @@ export const kMeansCluster = (
  * console.log(`Top maverick: ${overlap.maverick_managers[0].manager}`);
  * ```
  */
-export const calculatePlayerOverlap = (
-  draft1: MockDraft,
-  draft2: MockDraft,
-): PlayerOverlapAnalytics => {
+export const calculatePlayerOverlap = (draft1: MockDraft, draft2: MockDraft): PlayerOverlapAnalytics => {
   const leagueAManagers = draft1.teams;
   const leagueBManagers = draft2.teams;
   const allOverlaps: PlayerOverlap[] = [];
 
   // Calculate overlap for each manager pair across leagues
-  leagueAManagers.forEach(managerA => {
-    const playerSetA = new Set(managerA.picks.map(pick => pick.player.id));
+  leagueAManagers.forEach((managerA) => {
+    const playerSetA = new Set(managerA.picks.map((pick) => pick.player.id));
 
-    leagueBManagers.forEach(managerB => {
-      const playerSetB = new Set(managerB.picks.map(pick => pick.player.id));
+    leagueBManagers.forEach((managerB) => {
+      const playerSetB = new Set(managerB.picks.map((pick) => pick.player.id));
 
       // Find shared players
-      const sharedPlayerIds = [...playerSetA].filter(id => playerSetB.has(id));
-      const sharedPlayerNames = sharedPlayerIds
-        .map(id => {
-          const pick = managerA.picks.find(p => p.player.id === id);
-          return pick?.player.name || '';
-        })
-        .filter(name => name);
+      const sharedPlayerIds = [...playerSetA].filter((id) => playerSetB.has(id));
+      const sharedPlayerNames = sharedPlayerIds.flatMap((id) => {
+        const name = managerA.picks.find((p) => p.player.id === id)?.player.name;
+        return name ? [name] : [];
+      });
 
       // Find unique players for each manager
-      const managerAOnly = [...playerSetA].filter(id => !playerSetB.has(id));
-      const managerBOnly = [...playerSetB].filter(id => !playerSetA.has(id));
+      const managerAOnly = [...playerSetA].filter((id) => !playerSetB.has(id));
+      const managerBOnly = [...playerSetB].filter((id) => !playerSetA.has(id));
 
       // Calculate total unique players and overlap percentage
       const totalUniquePlayerIds = new Set([...playerSetA, ...playerSetB]);
@@ -303,9 +293,7 @@ export const calculatePlayerOverlap = (
 
   // Define copycat threshold (40%+ shared players)
   const copycatThreshold = 40;
-  const copycatPairs = allOverlaps.filter(
-    overlap => overlap.overlap_percentage >= copycatThreshold,
-  );
+  const copycatPairs = allOverlaps.filter((overlap) => overlap.overlap_percentage >= copycatThreshold);
 
   // Identify maverick managers (those with low average overlap with others)
   const maverickManagers: {
@@ -316,31 +304,27 @@ export const calculatePlayerOverlap = (
   }[] = [];
 
   // Calculate average overlap for each manager
-  [...leagueAManagers, ...leagueBManagers].forEach(manager => {
+  [...leagueAManagers, ...leagueBManagers].forEach((manager) => {
     const isLeagueA = leagueAManagers.includes(manager);
     const leagueName = isLeagueA ? draft1.name : draft2.name;
 
     const managerOverlaps = allOverlaps.filter(
-      overlap =>
-        (isLeagueA && overlap.manager_a === manager.teamName) ||
-        (!isLeagueA && overlap.manager_b === manager.teamName),
+      (overlap) =>
+        (isLeagueA && overlap.manager_a === manager.teamName) || (!isLeagueA && overlap.manager_b === manager.teamName),
     );
 
     const avgOverlapWithOthers =
       managerOverlaps.length > 0
-        ? managerOverlaps.reduce((sum, overlap) => sum + overlap.overlap_percentage, 0) /
-          managerOverlaps.length
+        ? managerOverlaps.reduce((sum, overlap) => sum + overlap.overlap_percentage, 0) / managerOverlaps.length
         : 0;
 
     // Calculate unique picks percentage (lower means more overlapping with others)
     const totalPossibleOverlaps = managerOverlaps.length;
     const highOverlapCount = managerOverlaps.filter(
-      overlap => overlap.overlap_percentage > avgOverlapPercentage,
+      (overlap) => overlap.overlap_percentage > avgOverlapPercentage,
     ).length;
     const uniquePicksPercentage =
-      totalPossibleOverlaps > 0
-        ? ((totalPossibleOverlaps - highOverlapCount) / totalPossibleOverlaps) * 100
-        : 100;
+      totalPossibleOverlaps > 0 ? ((totalPossibleOverlaps - highOverlapCount) / totalPossibleOverlaps) * 100 : 100;
 
     maverickManagers.push({
       manager: manager.teamName,
@@ -366,6 +350,90 @@ export const calculatePlayerOverlap = (
 // Player-Level Analytics
 // ============================================================================
 
+// Calculate position z-scores for normalization
+const calculatePositionZScores = (draft: MockDraft): Map<string, number> => {
+  const posByPosition = new Map<string, number[]>();
+
+  draft.teams.forEach((team) => {
+    team.picks.forEach((pick) => {
+      const pos = pick.player.position;
+      if (!posByPosition.has(pos)) {
+        posByPosition.set(pos, []);
+      }
+      posByPosition.get(pos)!.push(pick.actualPrice);
+    });
+  });
+
+  const zScores = new Map<string, number>();
+
+  draft.teams.forEach((team) => {
+    team.picks.forEach((pick) => {
+      const pos = pick.player.position;
+      const prices = posByPosition.get(pos) || [];
+      const mean = prices.reduce((sum, p) => sum + p, 0) / prices.length;
+      const std = Math.sqrt(prices.reduce((sum, p) => sum + Math.pow(p - mean, 2), 0) / prices.length);
+
+      const z = std > 0 ? (pick.actualPrice - mean) / std : 0;
+      zScores.set(pick.player.id, z);
+    });
+  });
+
+  return zScores;
+};
+
+// Calculate tiers (price quantiles: 1=top 25%, 2=25-50%, 3=50-75%, 4=bottom 25%)
+const calculateTiers = (draft: MockDraft): Map<string, number> => {
+  const allPrices: { id: string; price: number }[] = [];
+  draft.teams.forEach((team) => {
+    team.picks.forEach((pick) => {
+      allPrices.push({ id: pick.player.id, price: pick.actualPrice });
+    });
+  });
+
+  allPrices.sort((a, b) => b.price - a.price);
+  const tiers = new Map<string, number>();
+
+  allPrices.forEach((item, index) => {
+    const percentile = index / allPrices.length;
+    let tier = 4;
+    if (percentile < 0.25) tier = 1;
+    else if (percentile < 0.5) tier = 2;
+    else if (percentile < 0.75) tier = 3;
+
+    tiers.set(item.id, tier);
+  });
+
+  return tiers;
+};
+
+// Calculate price ranks
+const calculateRanks = (draft: MockDraft): Map<string, number> => {
+  const allPrices: { id: string; price: number }[] = [];
+  draft.teams.forEach((team) => {
+    team.picks.forEach((pick) => {
+      allPrices.push({ id: pick.player.id, price: pick.actualPrice });
+    });
+  });
+
+  allPrices.sort((a, b) => b.price - a.price);
+  const ranks = new Map<string, number>();
+
+  allPrices.forEach((item, index) => {
+    ranks.set(item.id, index + 1);
+  });
+
+  return ranks;
+};
+
+// Calculate nomination quartiles
+const calculateNomQuartiles = (nomIndex: number, totalPicks: number): number => {
+  const percentile = nomIndex / totalPicks;
+  if (percentile <= 0.25) return 1;
+  if (percentile <= 0.5) return 2;
+  if (percentile <= 0.75) return 3;
+  return 4;
+};
+
 /**
  * Calculate comprehensive player-level analytics across two drafts
  *
@@ -383,18 +451,15 @@ export const calculatePlayerOverlap = (
  * console.log(`Total players analyzed: ${playerAnalytics.players.length}`);
  * ```
  */
-export const calculatePlayerLevelAnalytics = (
-  draft1: MockDraft,
-  draft2: MockDraft,
-): PlayerLevelAnalytics => {
+export const calculatePlayerLevelAnalytics = (draft1: MockDraft, draft2: MockDraft): PlayerLevelAnalytics => {
   // Get all unique players across both drafts
   const allPlayerIds = new Set<string>();
   const playerData = new Map<string, { name: string; position: string; aav: number }>();
 
   // Collect player data from both drafts
-  [draft1, draft2].forEach(draft => {
-    draft.teams.forEach(team => {
-      team.picks.forEach(pick => {
+  [draft1, draft2].forEach((draft) => {
+    draft.teams.forEach((team) => {
+      team.picks.forEach((pick) => {
         allPlayerIds.add(pick.player.id);
         playerData.set(pick.player.id, {
           name: pick.player.name,
@@ -410,7 +475,7 @@ export const calculatePlayerLevelAnalytics = (
   const leagueBPrices = new Map<string, { price: number; nomIndex: number; team: string }>();
 
   // Fill price maps
-  draft1.teams.forEach(team => {
+  draft1.teams.forEach((team) => {
     team.picks.forEach((pick, index) => {
       leagueAPrices.set(pick.player.id, {
         price: pick.actualPrice,
@@ -420,7 +485,7 @@ export const calculatePlayerLevelAnalytics = (
     });
   });
 
-  draft2.teams.forEach(team => {
+  draft2.teams.forEach((team) => {
     team.picks.forEach((pick, index) => {
       leagueBPrices.set(pick.player.id, {
         price: pick.actualPrice,
@@ -430,88 +495,11 @@ export const calculatePlayerLevelAnalytics = (
     });
   });
 
-  // Calculate position z-scores for normalization
-  const calculatePositionZScores = (draft: MockDraft): Map<string, number> => {
-    const posByPosition = new Map<string, number[]>();
-
-    draft.teams.forEach(team => {
-      team.picks.forEach(pick => {
-        const pos = pick.player.position;
-        if (!posByPosition.has(pos)) {
-          posByPosition.set(pos, []);
-        }
-        posByPosition.get(pos)!.push(pick.actualPrice);
-      });
-    });
-
-    const zScores = new Map<string, number>();
-
-    draft.teams.forEach(team => {
-      team.picks.forEach(pick => {
-        const pos = pick.player.position;
-        const prices = posByPosition.get(pos) || [];
-        const mean = prices.reduce((sum, p) => sum + p, 0) / prices.length;
-        const std = Math.sqrt(
-          prices.reduce((sum, p) => sum + Math.pow(p - mean, 2), 0) / prices.length,
-        );
-
-        const z = std > 0 ? (pick.actualPrice - mean) / std : 0;
-        zScores.set(pick.player.id, z);
-      });
-    });
-
-    return zScores;
-  };
-
   const zScoresA = calculatePositionZScores(draft1);
   const zScoresB = calculatePositionZScores(draft2);
 
-  // Calculate tiers (price quantiles: 1=top 25%, 2=25-50%, 3=50-75%, 4=bottom 25%)
-  const calculateTiers = (draft: MockDraft): Map<string, number> => {
-    const allPrices: { id: string; price: number }[] = [];
-    draft.teams.forEach(team => {
-      team.picks.forEach(pick => {
-        allPrices.push({ id: pick.player.id, price: pick.actualPrice });
-      });
-    });
-
-    allPrices.sort((a, b) => b.price - a.price);
-    const tiers = new Map<string, number>();
-
-    allPrices.forEach((item, index) => {
-      const percentile = index / allPrices.length;
-      let tier = 4;
-      if (percentile < 0.25) tier = 1;
-      else if (percentile < 0.5) tier = 2;
-      else if (percentile < 0.75) tier = 3;
-
-      tiers.set(item.id, tier);
-    });
-
-    return tiers;
-  };
-
   const tiersA = calculateTiers(draft1);
   const tiersB = calculateTiers(draft2);
-
-  // Calculate price ranks
-  const calculateRanks = (draft: MockDraft): Map<string, number> => {
-    const allPrices: { id: string; price: number }[] = [];
-    draft.teams.forEach(team => {
-      team.picks.forEach(pick => {
-        allPrices.push({ id: pick.player.id, price: pick.actualPrice });
-      });
-    });
-
-    allPrices.sort((a, b) => b.price - a.price);
-    const ranks = new Map<string, number>();
-
-    allPrices.forEach((item, index) => {
-      ranks.set(item.id, index + 1);
-    });
-
-    return ranks;
-  };
 
   const ranksA = calculateRanks(draft1);
   const ranksB = calculateRanks(draft2);
@@ -523,23 +511,14 @@ export const calculatePlayerLevelAnalytics = (
   // TODO: Integrate real FantasyPros ADP once CSV loading is implemented
   const sortedByAAV = Array.from(playerData.entries()).sort((a, b) => b[1].aav - a[1].aav);
 
-  sortedByAAV.forEach(([playerId, _], index) => {
+  sortedByAAV.forEach(([playerId], index) => {
     realADPRanks.set(playerId, index + 1);
   });
-
-  // Calculate nomination quartiles
-  const calculateNomQuartiles = (nomIndex: number, totalPicks: number): number => {
-    const percentile = nomIndex / totalPicks;
-    if (percentile <= 0.25) return 1;
-    if (percentile <= 0.5) return 2;
-    if (percentile <= 0.75) return 3;
-    return 4;
-  };
 
   // Build player analyses
   const players: PlayerAnalysis[] = [];
 
-  Array.from(allPlayerIds).forEach(playerId => {
+  Array.from(allPlayerIds).forEach((playerId) => {
     const data = playerData.get(playerId);
     if (!data) return;
 
@@ -621,10 +600,10 @@ export const calculatePlayerLevelAnalytics = (
     const tiers = leagueIdx === 0 ? tiersA : tiersB;
     const zScores = leagueIdx === 0 ? zScoresA : zScoresB;
 
-    draft.teams.forEach(team => {
+    draft.teams.forEach((team) => {
       team.picks.forEach((pick, pickIndex) => {
         const { starters } = inferStarters(team.picks);
-        const isStarter = starters.some(s => s.player.id === pick.player.id);
+        const isStarter = starters.some((s) => s.player.id === pick.player.id);
 
         const totalPicks = draft.teams.reduce((sum, t) => sum + t.picks.length, 0);
 
@@ -651,15 +630,12 @@ export const calculatePlayerLevelAnalytics = (
 
   // Top price gaps (largest absolute differences)
   const top_price_gaps = players
-    .filter(p => p.price_gap_abs !== null)
+    .filter((p) => p.price_gap_abs !== null)
     .sort((a, b) => (b.price_gap_abs || 0) - (a.price_gap_abs || 0))
     .slice(0, 10);
 
   // Price gap histogram
-  const priceGaps = players
-    .filter(p => p.price_gap !== null)
-    .map(p => p.price_gap!)
-    .sort((a, b) => a - b);
+  const priceGaps = players.flatMap((p) => (p.price_gap === null ? [] : [p.price_gap])).sort((a, b) => a - b);
 
   const minGap = Math.min(...priceGaps);
   const maxGap = Math.max(...priceGaps);
@@ -675,7 +651,7 @@ export const calculatePlayerLevelAnalytics = (
     const binEnd = binStart + binSize;
     bins.push(binStart);
 
-    const count = priceGaps.filter(gap => gap >= binStart && gap < binEnd).length;
+    const count = priceGaps.filter((gap) => gap >= binStart && gap < binEnd).length;
     counts.push(count);
 
     const label = `$${binStart.toFixed(0)} to $${binEnd.toFixed(0)}`;
@@ -687,7 +663,7 @@ export const calculatePlayerLevelAnalytics = (
     .fill(0)
     .map(() => Array(4).fill(0));
 
-  players.forEach(player => {
+  players.forEach((player) => {
     const tierA = player.tiers.LEAGUE_A;
     const tierB = player.tiers.LEAGUE_B;
 
@@ -701,24 +677,24 @@ export const calculatePlayerLevelAnalytics = (
     LEAGUE_A: [
       {
         label: 'Avg Price',
-        value: `$${(draft_picks.filter(p => p.league === 'AFC').reduce((sum, p) => sum + p.price, 0) / draft_picks.filter(p => p.league === 'AFC').length).toFixed(0)}`,
+        value: `$${(draft_picks.filter((p) => p.league === 'AFC').reduce((sum, p) => sum + p.price, 0) / draft_picks.filter((p) => p.league === 'AFC').length).toFixed(0)}`,
       },
       {
         label: 'Std Dev',
-        value: `$${Math.sqrt(draft_picks.filter(p => p.league === 'AFC').reduce((sum, p) => sum + Math.pow(p.price - 16.7, 2), 0) / draft_picks.filter(p => p.league === 'AFC').length).toFixed(0)}`,
+        value: `$${Math.sqrt(draft_picks.filter((p) => p.league === 'AFC').reduce((sum, p) => sum + Math.pow(p.price - 16.7, 2), 0) / draft_picks.filter((p) => p.league === 'AFC').length).toFixed(0)}`,
       },
-      { label: 'Players', value: draft_picks.filter(p => p.league === 'AFC').length.toString() },
+      { label: 'Players', value: draft_picks.filter((p) => p.league === 'AFC').length.toString() },
     ],
     LEAGUE_B: [
       {
         label: 'Avg Price',
-        value: `$${(draft_picks.filter(p => p.league === 'NFC').reduce((sum, p) => sum + p.price, 0) / draft_picks.filter(p => p.league === 'NFC').length).toFixed(0)}`,
+        value: `$${(draft_picks.filter((p) => p.league === 'NFC').reduce((sum, p) => sum + p.price, 0) / draft_picks.filter((p) => p.league === 'NFC').length).toFixed(0)}`,
       },
       {
         label: 'Std Dev',
-        value: `$${Math.sqrt(draft_picks.filter(p => p.league === 'NFC').reduce((sum, p) => sum + Math.pow(p.price - 16.7, 2), 0) / draft_picks.filter(p => p.league === 'NFC').length).toFixed(0)}`,
+        value: `$${Math.sqrt(draft_picks.filter((p) => p.league === 'NFC').reduce((sum, p) => sum + Math.pow(p.price - 16.7, 2), 0) / draft_picks.filter((p) => p.league === 'NFC').length).toFixed(0)}`,
       },
-      { label: 'Players', value: draft_picks.filter(p => p.league === 'NFC').length.toString() },
+      { label: 'Players', value: draft_picks.filter((p) => p.league === 'NFC').length.toString() },
     ],
   };
 

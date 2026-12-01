@@ -14,11 +14,11 @@ interface PositionalSpendComparisonProps {
   readonly comparisons: PositionalSpendComparison[];
 }
 
-export const PositionalSpendComparisonView = memo<PositionalSpendComparisonProps>(props => {
+export const PositionalSpendComparisonView = memo<PositionalSpendComparisonProps>((props) => {
   const { comparisons } = props;
 
   // Find max total for scaling bars
-  const maxTotal = Math.max(...comparisons.map(c => Math.max(c.afcSpend.total, c.nfcSpend.total)));
+  const maxTotal = Math.max(...comparisons.map((c) => Math.max(c.afcSpend.total, c.nfcSpend.total)));
 
   return (
     <Card mobileFlat>
@@ -29,10 +29,9 @@ export const PositionalSpendComparisonView = memo<PositionalSpendComparisonProps
 
       <CardContent>
         <div className="space-y-6">
-          {comparisons.map(pos => {
+          {comparisons.map((pos) => {
             const afcPercent = (pos.afcSpend.total / maxTotal) * 100;
             const nfcPercent = (pos.nfcSpend.total / maxTotal) * 100;
-            const afcMoreActive = pos.afcSpend.count > pos.nfcSpend.count;
 
             return (
               <div key={pos.position} className="space-y-2">
@@ -66,8 +65,7 @@ export const PositionalSpendComparisonView = memo<PositionalSpendComparisonProps
                   <div className="flex items-center justify-between text-sm">
                     <span className="text-primary font-medium">AFC</span>
                     <span className="text-muted-foreground">
-                      ${pos.afcSpend.total} • {pos.afcSpend.count} pickups • avg $
-                      {pos.afcSpend.avg.toFixed(1)}
+                      ${pos.afcSpend.total} • {pos.afcSpend.count} pickups • avg ${pos.afcSpend.avg.toFixed(1)}
                     </span>
                   </div>
                   <div className="h-6 bg-muted rounded-full overflow-hidden">
@@ -76,9 +74,7 @@ export const PositionalSpendComparisonView = memo<PositionalSpendComparisonProps
                       style={{ width: `${afcPercent}%` }}
                     >
                       {afcPercent > 15 && (
-                        <span className="text-xs font-medium text-primary-foreground">
-                          ${pos.afcSpend.total}
-                        </span>
+                        <span className="text-xs font-medium text-primary-foreground">${pos.afcSpend.total}</span>
                       )}
                     </div>
                   </div>
@@ -89,8 +85,7 @@ export const PositionalSpendComparisonView = memo<PositionalSpendComparisonProps
                   <div className="flex items-center justify-between text-sm">
                     <span className="text-secondary font-medium">NFC</span>
                     <span className="text-muted-foreground">
-                      ${pos.nfcSpend.total} • {pos.nfcSpend.count} pickups • avg $
-                      {pos.nfcSpend.avg.toFixed(1)}
+                      ${pos.nfcSpend.total} • {pos.nfcSpend.count} pickups • avg ${pos.nfcSpend.avg.toFixed(1)}
                     </span>
                   </div>
                   <div className="h-6 bg-muted rounded-full overflow-hidden">
@@ -99,9 +94,7 @@ export const PositionalSpendComparisonView = memo<PositionalSpendComparisonProps
                       style={{ width: `${nfcPercent}%` }}
                     >
                       {nfcPercent > 15 && (
-                        <span className="text-xs font-medium text-secondary-foreground">
-                          ${pos.nfcSpend.total}
-                        </span>
+                        <span className="text-xs font-medium text-secondary-foreground">${pos.nfcSpend.total}</span>
                       )}
                     </div>
                   </div>
@@ -118,7 +111,7 @@ export const PositionalSpendComparisonView = memo<PositionalSpendComparisonProps
                 </div>
 
                 {/* Divider */}
-                {pos !== comparisons[comparisons.length - 1] && <div className="border-b pt-2" />}
+                {pos !== comparisons.at(-1) && <div className="border-b pt-2" />}
               </div>
             );
           })}

@@ -22,8 +22,7 @@ Three weeks in, tiers are forming. AFC: Hunter's Golden Age is the pace car at 3
     title: 'AFC',
     matchups: [
       {
-        title:
-          'Dr. Patel Parikh MD MBA (Darshan & Kyle, 2–1) def. To Infinity and Bijan (Joel, 2–1)',
+        title: 'Dr. Patel Parikh MD MBA (Darshan & Kyle, 2–1) def. To Infinity and Bijan (Joel, 2–1)',
         recap: `Infinity finally bled. The RB core showed teeth — David Montgomery detonated for ~30 and Bijan did his job — but outside of that duo, support evaporated (only one other starter even sniffed 15). That roster shape (loaded at RB, thin elsewhere) got exposed here.
 
 Darshan/Kyle rode Lamar (high-20s, vintage control) and 20+ pops from Jordan Mason and Courtland Sutton. That trio gave them enough cushion to eat quiet days from Bowers, Chase Brown, and London. At 2–1, they look like a team that can stack wins; Joel needs his WR room to start carrying weight or the AFC's top tier will drift away.`,
@@ -193,7 +192,7 @@ const organizeByTimeWindows = (matchups: PreviewMatchup[]) => {
     mondayNight: [] as PreviewMatchup[],
   };
 
-  matchups.forEach(matchup => {
+  matchups.forEach((matchup) => {
     // Find the primary time window for this matchup (most players)
     let primaryWindow = 'early';
     let maxPlayers = 0;
@@ -217,17 +216,6 @@ const organizeByTimeWindows = (matchups: PreviewMatchup[]) => {
 const afcSlates = organizeByTimeWindows(WEEK4_PREVIEW.afc);
 const nfcSlates = organizeByTimeWindows(WEEK4_PREVIEW.nfc);
 
-const getTimeWindowName = (window: string) => {
-  const names: { [key: string]: string } = {
-    thursdayNight: 'Thursday Night',
-    early: 'Early Sunday',
-    late: 'Late Sunday',
-    sundayNight: 'Sunday Night',
-    mondayNight: 'Monday Night',
-  };
-  return names[window] || window;
-};
-
 import type { BoxRow } from '@/shared/types/reports';
 
 const MiniBoxscore = ({ rows }: { rows: BoxRow[] | undefined }) => {
@@ -235,7 +223,7 @@ const MiniBoxscore = ({ rows }: { rows: BoxRow[] | undefined }) => {
   if (!items.length) return <div className="text-xs text-muted-foreground">No starters</div>;
   return (
     <div className="space-y-1">
-      {items.map(p => (
+      {items.map((p) => (
         <div key={p.playerId} className="flex items-center justify-between text-xs">
           <div className="truncate">
             <span className="text-muted-foreground mr-1">{p.position}</span>
@@ -248,6 +236,15 @@ const MiniBoxscore = ({ rows }: { rows: BoxRow[] | undefined }) => {
   );
 };
 
+function hexToRgb(hex: string | undefined) {
+  if (!hex) return { r: 128, g: 128, b: 128 };
+  const m = hex.replace('#', '');
+  const r = Number.parseInt(m.slice(0, 2), 16);
+  const g = Number.parseInt(m.slice(2, 4), 16);
+  const b = Number.parseInt(m.slice(4, 6), 16);
+  return { r, g, b };
+}
+
 export default function Week3Report2025() {
   // Use hardcoded data like Week 2 does
   const data = { ok: true, data: reportData } as const;
@@ -258,7 +255,7 @@ export default function Week3Report2025() {
     const section = isAFC ? WEEK3_CONTENT.afc : WEEK3_CONTENT.nfc;
 
     // Find matching matchup by searching titles for team names
-    const matchup = section.matchups.find(m => {
+    const matchup = section.matchups.find((m) => {
       const title = m.title.toLowerCase();
       const teamA = teamAName.toLowerCase();
       const teamB = teamBName.toLowerCase();
@@ -292,14 +289,14 @@ export default function Week3Report2025() {
       <h2 className="text-lg font-semibold">Matchup Details &amp; Box Scores</h2>
       {data?.ok && data.data ? (
         <div className="space-y-8">
-          {(data.data.leagues || []).map(l => (
+          {(data.data.leagues || []).map((l) => (
             <div key={l.leagueId} className="space-y-4">
               <div className="flex items-center gap-2">
                 <Badge variant="outline">{getConference(l.leagueName)}</Badge>
               </div>
 
               <div className="space-y-6">
-                {l.matchups.map(m => {
+                {l.matchups.map((m) => {
                   const recap = getMatchupRecap(m.teamAName || '', m.teamBName || '', l.leagueName);
 
                   return (
@@ -308,15 +305,11 @@ export default function Week3Report2025() {
                         {/* Mobile-first stacked layout */}
                         <div className="sm:hidden">
                           <div className="flex items-center justify-between text-base font-semibold mb-1">
-                            <span className="truncate flex-1 mr-2">
-                              {m.teamAName || `Team ${m.rosterAId}`}
-                            </span>
+                            <span className="truncate flex-1 mr-2">{m.teamAName || `Team ${m.rosterAId}`}</span>
                             <span className="text-right font-mono">{m.pointsA.toFixed(2)}</span>
                           </div>
                           <div className="flex items-center justify-between text-base font-semibold">
-                            <span className="truncate flex-1 mr-2">
-                              {m.teamBName || `Team ${m.rosterBId}`}
-                            </span>
+                            <span className="truncate flex-1 mr-2">{m.teamBName || `Team ${m.rosterBId}`}</span>
                             <span className="text-right font-mono">{m.pointsB.toFixed(2)}</span>
                           </div>
                         </div>
@@ -351,24 +344,18 @@ export default function Week3Report2025() {
                           <div className="whitespace-pre-wrap">{recap.recap}</div>
                         </div>
                       ) : (
-                        <div className="text-sm text-muted-foreground italic">
-                          Detailed recap available above
-                        </div>
+                        <div className="text-sm text-muted-foreground italic">Detailed recap available above</div>
                       )}
 
                       {/* Box scores */}
                       <hr className="border-border" />
                       <div className="grid grid-cols-2 gap-4">
                         <div>
-                          <div className="text-xs font-semibold mb-1">
-                            {m.teamAName || `Team ${m.rosterAId}`}
-                          </div>
+                          <div className="text-xs font-semibold mb-1">{m.teamAName || `Team ${m.rosterAId}`}</div>
                           <MiniBoxscore rows={m.boxscoreA} />
                         </div>
                         <div>
-                          <div className="text-xs font-semibold mb-1">
-                            {m.teamBName || `Team ${m.rosterBId}`}
-                          </div>
+                          <div className="text-xs font-semibold mb-1">{m.teamBName || `Team ${m.rosterBId}`}</div>
                           <MiniBoxscore rows={m.boxscoreB} />
                         </div>
                       </div>
@@ -396,16 +383,8 @@ export default function Week3Report2025() {
           const i0 = Math.floor(pos);
           const i1 = Math.min(rdylgn.length - 1, i0 + 1);
           const f = pos - i0;
-          const hexToRgb = (hex: string | undefined) => {
-            if (!hex) return { r: 128, g: 128, b: 128 };
-            const m = hex.replace('#', '');
-            const r = parseInt(m.slice(0, 2), 16);
-            const g = parseInt(m.slice(2, 4), 16);
-            const b = parseInt(m.slice(4, 6), 16);
-            return { r, g, b };
-          };
           const c0 = hexToRgb(rdylgn[i0] || rdylgn[0]);
-          const c1 = hexToRgb(rdylgn[i1] || rdylgn[rdylgn.length - 1]);
+          const c1 = hexToRgb(rdylgn[i1] || rdylgn.at(-1));
           const r = Math.round(c0.r + (c1.r - c0.r) * f);
           const g = Math.round(c0.g + (c1.g - c0.g) * f);
           const b = Math.round(c0.b + (c1.b - c0.b) * f);
@@ -433,7 +412,7 @@ export default function Week3Report2025() {
                   </span>
                 )}
                 <Badge variant="outline" className="ml-2 text-xs">
-                  {data?.data?.leagues?.find(l => l.leagueId === p.leagueId)?.leagueName}
+                  {data?.data?.leagues?.find((l) => l.leagueId === p.leagueId)?.leagueName}
                 </Badge>
                 {Number.isFinite(p.wins) && Number.isFinite(p.losses) ? (
                   <span className="text-muted-foreground ml-2 text-xs">
@@ -451,7 +430,7 @@ export default function Week3Report2025() {
       {/* League-by-League Power Rankings */}
       <h2 className="text-lg font-semibold">League Power Rankings</h2>
       <div className="space-y-4">
-        {data?.data?.leagues?.map(l => {
+        {data?.data?.leagues?.map((l) => {
           const leagueRanks = ((data?.data?.powerRankings || []) as any[]).filter(
             (p: any) => p.leagueId === l.leagueId,
           );
@@ -459,11 +438,8 @@ export default function Week3Report2025() {
             <div key={l.leagueId} className="mb-4">
               <h3 className="text-md font-semibold">{getConference(l.leagueName)}</h3>
               <div className="space-y-1 text-sm">
-                {leagueRanks.map(p => (
-                  <div
-                    key={p.rosterId}
-                    className="flex items-center justify-between rounded px-2 py-1"
-                  >
+                {leagueRanks.map((p) => (
+                  <div key={p.rosterId} className="flex items-center justify-between rounded px-2 py-1">
                     <div className="truncate">
                       #{p.rank} {p.name}
                     </div>
@@ -482,7 +458,7 @@ export default function Week3Report2025() {
         <div className="space-y-4">
           <h2 className="text-lg font-semibold">Current Standings</h2>
           <div className="grid md:grid-cols-2 gap-6">
-            {data.data.standings.map(league => (
+            {data.data.standings.map((league) => (
               <div key={league.leagueId} className="space-y-3">
                 <h3 className="font-semibold">{league.leagueName}</h3>
                 {Object.entries(league.divisions).map(([divName, teams]) => (
@@ -497,8 +473,7 @@ export default function Week3Report2025() {
                               PR #
                               {((data?.data?.powerRankings || []) as any[]).find(
                                 (p: any) =>
-                                  p.leagueId === league.leagueId &&
-                                  String(p.rosterId) === String(team.rosterId),
+                                  p.leagueId === league.leagueId && String(p.rosterId) === String(team.rosterId),
                               )?.rank ?? '-'}
                             </span>
                           </div>
@@ -552,7 +527,7 @@ export default function Week3Report2025() {
         <div className="text-sm leading-relaxed">{WEEK4_PREVIEW.overview}</div>
 
         {/* Slate-based Matchup Display */}
-        {(['AFC', 'NFC'] as const).map(conference => {
+        {(['AFC', 'NFC'] as const).map((conference) => {
           const slates = conference === 'AFC' ? afcSlates : nfcSlates;
 
           return (
@@ -575,18 +550,13 @@ export default function Week3Report2025() {
                           <div className="flex items-center justify-between text-base font-semibold">
                             <div className="flex items-center gap-2">
                               <span>{matchup.teamA.name}</span>
-                              <span className="text-muted-foreground text-sm">
-                                ({matchup.teamA.record})
-                              </span>
+                              <span className="text-muted-foreground text-sm">({matchup.teamA.record})</span>
                               <span className="text-muted-foreground">vs</span>
                               <span>{matchup.teamB.name}</span>
-                              <span className="text-muted-foreground text-sm">
-                                ({matchup.teamB.record})
-                              </span>
+                              <span className="text-muted-foreground text-sm">({matchup.teamB.record})</span>
                             </div>
                             <div className="text-sm text-muted-foreground">
-                              {matchup.teamA.projection.toFixed(1)} vs{' '}
-                              {matchup.teamB.projection.toFixed(1)}
+                              {matchup.teamA.projection.toFixed(1)} vs {matchup.teamB.projection.toFixed(1)}
                             </div>
                           </div>
                         </div>
@@ -595,32 +565,24 @@ export default function Week3Report2025() {
                         <div className="text-xs text-muted-foreground space-y-1">
                           <div>
                             <span className="font-medium">Spread:</span>{' '}
-                            {matchup.bettingOdds.favorite === 'teamA'
-                              ? matchup.teamA.name
-                              : matchup.teamB.name}{' '}
-                            -{matchup.bettingOdds.spread} • ML:{' '}
-                            {matchup.bettingOdds.moneylineA > 0 ? '+' : ''}
-                            {matchup.bettingOdds.moneylineA} /{' '}
-                            {matchup.bettingOdds.moneylineB > 0 ? '+' : ''}
+                            {matchup.bettingOdds.favorite === 'teamA' ? matchup.teamA.name : matchup.teamB.name} -
+                            {matchup.bettingOdds.spread} • ML: {matchup.bettingOdds.moneylineA > 0 ? '+' : ''}
+                            {matchup.bettingOdds.moneylineA} / {matchup.bettingOdds.moneylineB > 0 ? '+' : ''}
                             {matchup.bettingOdds.moneylineB}
                           </div>
                           <div>
-                            <span className="font-medium">Total:</span> {matchup.bettingOdds.total}{' '}
-                            • O/U: {matchup.bettingOdds.over}/{matchup.bettingOdds.under}
+                            <span className="font-medium">Total:</span> {matchup.bettingOdds.total} • O/U:{' '}
+                            {matchup.bettingOdds.over}/{matchup.bettingOdds.under}
                           </div>
                         </div>
 
                         {/* Time Window Distribution Table */}
                         <div className="space-y-2">
-                          <h5 className="text-sm font-medium">
-                            Player Distribution by Game Window
-                          </h5>
+                          <h5 className="text-sm font-medium">Player Distribution by Game Window</h5>
                           {(() => {
                             // Check if we need to show "Other" column
                             const hasOther =
-                              (matchup.timeWindows.other?.teamA || 0) +
-                                (matchup.timeWindows.other?.teamB || 0) >
-                              0;
+                              (matchup.timeWindows.other?.teamA || 0) + (matchup.timeWindows.other?.teamB || 0) > 0;
 
                             return (
                               <div className="overflow-x-auto">
@@ -628,73 +590,37 @@ export default function Week3Report2025() {
                                   <thead>
                                     <tr>
                                       <th className="text-left font-medium text-muted-foreground"></th>
-                                      <th className="text-center font-medium text-muted-foreground">
-                                        Thu
-                                      </th>
-                                      <th className="text-center font-medium text-muted-foreground">
-                                        Early
-                                      </th>
-                                      <th className="text-center font-medium text-muted-foreground">
-                                        Late
-                                      </th>
-                                      <th className="text-center font-medium text-muted-foreground">
-                                        SNF
-                                      </th>
-                                      <th className="text-center font-medium text-muted-foreground">
-                                        MNF
-                                      </th>
+                                      <th className="text-center font-medium text-muted-foreground">Thu</th>
+                                      <th className="text-center font-medium text-muted-foreground">Early</th>
+                                      <th className="text-center font-medium text-muted-foreground">Late</th>
+                                      <th className="text-center font-medium text-muted-foreground">SNF</th>
+                                      <th className="text-center font-medium text-muted-foreground">MNF</th>
                                       {hasOther && (
-                                        <th className="text-center font-medium text-muted-foreground">
-                                          Other
-                                        </th>
+                                        <th className="text-center font-medium text-muted-foreground">Other</th>
                                       )}
                                     </tr>
                                   </thead>
                                   <tbody>
                                     <tr>
                                       <td className="font-medium">{matchup.teamA.name}</td>
-                                      <td className="text-center">
-                                        {matchup.timeWindows.thursdayNight?.teamA || 0}
-                                      </td>
-                                      <td className="text-center">
-                                        {matchup.timeWindows.early?.teamA || 0}
-                                      </td>
-                                      <td className="text-center">
-                                        {matchup.timeWindows.late?.teamA || 0}
-                                      </td>
-                                      <td className="text-center">
-                                        {matchup.timeWindows.sundayNight?.teamA || 0}
-                                      </td>
-                                      <td className="text-center">
-                                        {matchup.timeWindows.mondayNight?.teamA || 0}
-                                      </td>
+                                      <td className="text-center">{matchup.timeWindows.thursdayNight?.teamA || 0}</td>
+                                      <td className="text-center">{matchup.timeWindows.early?.teamA || 0}</td>
+                                      <td className="text-center">{matchup.timeWindows.late?.teamA || 0}</td>
+                                      <td className="text-center">{matchup.timeWindows.sundayNight?.teamA || 0}</td>
+                                      <td className="text-center">{matchup.timeWindows.mondayNight?.teamA || 0}</td>
                                       {hasOther && (
-                                        <td className="text-center">
-                                          {matchup.timeWindows.other?.teamA || 0}
-                                        </td>
+                                        <td className="text-center">{matchup.timeWindows.other?.teamA || 0}</td>
                                       )}
                                     </tr>
                                     <tr>
                                       <td className="font-medium">{matchup.teamB.name}</td>
-                                      <td className="text-center">
-                                        {matchup.timeWindows.thursdayNight?.teamB || 0}
-                                      </td>
-                                      <td className="text-center">
-                                        {matchup.timeWindows.early?.teamB || 0}
-                                      </td>
-                                      <td className="text-center">
-                                        {matchup.timeWindows.late?.teamB || 0}
-                                      </td>
-                                      <td className="text-center">
-                                        {matchup.timeWindows.sundayNight?.teamB || 0}
-                                      </td>
-                                      <td className="text-center">
-                                        {matchup.timeWindows.mondayNight?.teamB || 0}
-                                      </td>
+                                      <td className="text-center">{matchup.timeWindows.thursdayNight?.teamB || 0}</td>
+                                      <td className="text-center">{matchup.timeWindows.early?.teamB || 0}</td>
+                                      <td className="text-center">{matchup.timeWindows.late?.teamB || 0}</td>
+                                      <td className="text-center">{matchup.timeWindows.sundayNight?.teamB || 0}</td>
+                                      <td className="text-center">{matchup.timeWindows.mondayNight?.teamB || 0}</td>
                                       {hasOther && (
-                                        <td className="text-center">
-                                          {matchup.timeWindows.other?.teamB || 0}
-                                        </td>
+                                        <td className="text-center">{matchup.timeWindows.other?.teamB || 0}</td>
                                       )}
                                     </tr>
                                   </tbody>
@@ -713,24 +639,15 @@ export default function Week3Report2025() {
                               <div className="text-xs font-semibold mb-2">{matchup.teamA.name}</div>
                               <div className="space-y-1">
                                 {matchup.teamA.players.slice(0, 9).map((player, playerIndex) => (
-                                  <div
-                                    key={playerIndex}
-                                    className="flex items-center justify-between text-xs"
-                                  >
+                                  <div key={playerIndex} className="flex items-center justify-between text-xs">
                                     <div className="truncate flex-1">
-                                      <span className="text-muted-foreground mr-1">
-                                        {player.position}
-                                      </span>
+                                      <span className="text-muted-foreground mr-1">{player.position}</span>
                                       {player.name}
                                       {player.team && player.team !== 'FA' && (
-                                        <span className="ml-1 text-muted-foreground">
-                                          ({player.team})
-                                        </span>
+                                        <span className="ml-1 text-muted-foreground">({player.team})</span>
                                       )}
                                     </div>
-                                    <div className="font-medium">
-                                      {player.projection.toFixed(1)}
-                                    </div>
+                                    <div className="font-medium">{player.projection.toFixed(1)}</div>
                                   </div>
                                 ))}
                               </div>
@@ -746,24 +663,15 @@ export default function Week3Report2025() {
                               <div className="text-xs font-semibold mb-2">{matchup.teamB.name}</div>
                               <div className="space-y-1">
                                 {matchup.teamB.players.slice(0, 9).map((player, playerIndex) => (
-                                  <div
-                                    key={playerIndex}
-                                    className="flex items-center justify-between text-xs"
-                                  >
+                                  <div key={playerIndex} className="flex items-center justify-between text-xs">
                                     <div className="truncate flex-1">
-                                      <span className="text-muted-foreground mr-1">
-                                        {player.position}
-                                      </span>
+                                      <span className="text-muted-foreground mr-1">{player.position}</span>
                                       {player.name}
                                       {player.team && player.team !== 'FA' && (
-                                        <span className="ml-1 text-muted-foreground">
-                                          ({player.team})
-                                        </span>
+                                        <span className="ml-1 text-muted-foreground">({player.team})</span>
                                       )}
                                     </div>
-                                    <div className="font-medium">
-                                      {player.projection.toFixed(1)}
-                                    </div>
+                                    <div className="font-medium">{player.projection.toFixed(1)}</div>
                                   </div>
                                 ))}
                               </div>
@@ -779,9 +687,7 @@ export default function Week3Report2025() {
                         {/* Matchup Narrative */}
                         {matchup.narrative && (
                           <div className="mt-3 pt-3 border-t border-gray-200">
-                            <div className="text-sm leading-relaxed text-muted-foreground">
-                              {matchup.narrative}
-                            </div>
+                            <div className="text-sm leading-relaxed text-muted-foreground">{matchup.narrative}</div>
                           </div>
                         )}
                       </div>
@@ -801,22 +707,20 @@ export default function Week3Report2025() {
             <div>
               <h4 className="text-sm font-semibold mb-2 text-green-600">Highest Scorer</h4>
               <div className="space-y-1">
-                {WEEK4_PREVIEW.leagueOdds.highestScorer
-                  .slice(0, 6)
-                  .map((team: any, index: number) => (
-                    <div key={index} className="flex items-center justify-between text-xs">
-                      <div>
-                        <span className="font-medium">{team.team}</span>
-                        <Badge variant="outline" className="ml-1 text-xs">
-                          {team.leagueId}
-                        </Badge>
-                      </div>
-                      <div>
-                        <span>{(team.probability * 100).toFixed(1)}%</span>
-                        <span className="ml-1 text-muted-foreground">({team.odds})</span>
-                      </div>
+                {WEEK4_PREVIEW.leagueOdds.highestScorer.slice(0, 6).map((team: any, index: number) => (
+                  <div key={index} className="flex items-center justify-between text-xs">
+                    <div>
+                      <span className="font-medium">{team.team}</span>
+                      <Badge variant="outline" className="ml-1 text-xs">
+                        {team.leagueId}
+                      </Badge>
                     </div>
-                  ))}
+                    <div>
+                      <span>{(team.probability * 100).toFixed(1)}%</span>
+                      <span className="ml-1 text-muted-foreground">({team.odds})</span>
+                    </div>
+                  </div>
+                ))}
               </div>
             </div>
 
@@ -824,22 +728,20 @@ export default function Week3Report2025() {
             <div>
               <h4 className="text-sm font-semibold mb-2 text-red-600">Lowest Scorer</h4>
               <div className="space-y-1">
-                {WEEK4_PREVIEW.leagueOdds.lowestScorer
-                  .slice(0, 6)
-                  .map((team: any, index: number) => (
-                    <div key={index} className="flex items-center justify-between text-xs">
-                      <div>
-                        <span className="font-medium">{team.team}</span>
-                        <Badge variant="outline" className="ml-1 text-xs">
-                          {team.leagueId}
-                        </Badge>
-                      </div>
-                      <div>
-                        <span>{(team.probability * 100).toFixed(1)}%</span>
-                        <span className="ml-1 text-muted-foreground">({team.odds})</span>
-                      </div>
+                {WEEK4_PREVIEW.leagueOdds.lowestScorer.slice(0, 6).map((team: any, index: number) => (
+                  <div key={index} className="flex items-center justify-between text-xs">
+                    <div>
+                      <span className="font-medium">{team.team}</span>
+                      <Badge variant="outline" className="ml-1 text-xs">
+                        {team.leagueId}
+                      </Badge>
                     </div>
-                  ))}
+                    <div>
+                      <span>{(team.probability * 100).toFixed(1)}%</span>
+                      <span className="ml-1 text-muted-foreground">({team.odds})</span>
+                    </div>
+                  </div>
+                ))}
               </div>
             </div>
 
@@ -847,24 +749,22 @@ export default function Week3Report2025() {
             <div>
               <h4 className="text-sm font-semibold mb-2 text-yellow-600">Closest Matchup</h4>
               <div className="space-y-1">
-                {WEEK4_PREVIEW.leagueOdds.closestMatchup
-                  .slice(0, 6)
-                  .map((matchup: any, index: number) => (
-                    <div key={index} className="flex items-center justify-between text-xs">
-                      <div>
-                        <span className="font-medium">
-                          {matchup.teams[0]} vs {matchup.teams[1]}
-                        </span>
-                        <Badge variant="outline" className="ml-1 text-xs">
-                          {matchup.leagueId}
-                        </Badge>
-                      </div>
-                      <div>
-                        <span>{(matchup.probability * 100).toFixed(1)}%</span>
-                        <span className="ml-1 text-muted-foreground">({matchup.odds})</span>
-                      </div>
+                {WEEK4_PREVIEW.leagueOdds.closestMatchup.slice(0, 6).map((matchup: any, index: number) => (
+                  <div key={index} className="flex items-center justify-between text-xs">
+                    <div>
+                      <span className="font-medium">
+                        {matchup.teams[0]} vs {matchup.teams[1]}
+                      </span>
+                      <Badge variant="outline" className="ml-1 text-xs">
+                        {matchup.leagueId}
+                      </Badge>
                     </div>
-                  ))}
+                    <div>
+                      <span>{(matchup.probability * 100).toFixed(1)}%</span>
+                      <span className="ml-1 text-muted-foreground">({matchup.odds})</span>
+                    </div>
+                  </div>
+                ))}
               </div>
             </div>
 
@@ -872,24 +772,22 @@ export default function Week3Report2025() {
             <div>
               <h4 className="text-sm font-semibold mb-2 text-purple-600">Biggest Blowout</h4>
               <div className="space-y-1">
-                {WEEK4_PREVIEW.leagueOdds.biggestBlowout
-                  .slice(0, 6)
-                  .map((matchup: any, index: number) => (
-                    <div key={index} className="flex items-center justify-between text-xs">
-                      <div>
-                        <span className="font-medium">
-                          {matchup.teams[0]} vs {matchup.teams[1]}
-                        </span>
-                        <Badge variant="outline" className="ml-1 text-xs">
-                          {matchup.leagueId}
-                        </Badge>
-                      </div>
-                      <div>
-                        <span>{(matchup.probability * 100).toFixed(1)}%</span>
-                        <span className="ml-1 text-muted-foreground">({matchup.odds})</span>
-                      </div>
+                {WEEK4_PREVIEW.leagueOdds.biggestBlowout.slice(0, 6).map((matchup: any, index: number) => (
+                  <div key={index} className="flex items-center justify-between text-xs">
+                    <div>
+                      <span className="font-medium">
+                        {matchup.teams[0]} vs {matchup.teams[1]}
+                      </span>
+                      <Badge variant="outline" className="ml-1 text-xs">
+                        {matchup.leagueId}
+                      </Badge>
                     </div>
-                  ))}
+                    <div>
+                      <span>{(matchup.probability * 100).toFixed(1)}%</span>
+                      <span className="ml-1 text-muted-foreground">({matchup.odds})</span>
+                    </div>
+                  </div>
+                ))}
               </div>
             </div>
 
@@ -897,24 +795,22 @@ export default function Week3Report2025() {
             <div>
               <h4 className="text-sm font-semibold mb-2 text-blue-600">Highest Scoring</h4>
               <div className="space-y-1">
-                {WEEK4_PREVIEW.leagueOdds.highestScoringMatchup
-                  .slice(0, 6)
-                  .map((matchup: any, index: number) => (
-                    <div key={index} className="flex items-center justify-between text-xs">
-                      <div>
-                        <span className="font-medium">
-                          {matchup.teams[0]} vs {matchup.teams[1]}
-                        </span>
-                        <Badge variant="outline" className="ml-1 text-xs">
-                          {matchup.leagueId}
-                        </Badge>
-                      </div>
-                      <div>
-                        <span>{(matchup.probability * 100).toFixed(1)}%</span>
-                        <span className="ml-1 text-muted-foreground">({matchup.odds})</span>
-                      </div>
+                {WEEK4_PREVIEW.leagueOdds.highestScoringMatchup.slice(0, 6).map((matchup: any, index: number) => (
+                  <div key={index} className="flex items-center justify-between text-xs">
+                    <div>
+                      <span className="font-medium">
+                        {matchup.teams[0]} vs {matchup.teams[1]}
+                      </span>
+                      <Badge variant="outline" className="ml-1 text-xs">
+                        {matchup.leagueId}
+                      </Badge>
                     </div>
-                  ))}
+                    <div>
+                      <span>{(matchup.probability * 100).toFixed(1)}%</span>
+                      <span className="ml-1 text-muted-foreground">({matchup.odds})</span>
+                    </div>
+                  </div>
+                ))}
               </div>
             </div>
 
@@ -922,24 +818,22 @@ export default function Week3Report2025() {
             <div>
               <h4 className="text-sm font-semibold mb-2 text-gray-600">Lowest Scoring</h4>
               <div className="space-y-1">
-                {WEEK4_PREVIEW.leagueOdds.lowestScoringMatchup
-                  .slice(0, 6)
-                  .map((matchup: any, index: number) => (
-                    <div key={index} className="flex items-center justify-between text-xs">
-                      <div>
-                        <span className="font-medium">
-                          {matchup.teams[0]} vs {matchup.teams[1]}
-                        </span>
-                        <Badge variant="outline" className="ml-1 text-xs">
-                          {matchup.leagueId}
-                        </Badge>
-                      </div>
-                      <div>
-                        <span>{(matchup.probability * 100).toFixed(1)}%</span>
-                        <span className="ml-1 text-muted-foreground">({matchup.odds})</span>
-                      </div>
+                {WEEK4_PREVIEW.leagueOdds.lowestScoringMatchup.slice(0, 6).map((matchup: any, index: number) => (
+                  <div key={index} className="flex items-center justify-between text-xs">
+                    <div>
+                      <span className="font-medium">
+                        {matchup.teams[0]} vs {matchup.teams[1]}
+                      </span>
+                      <Badge variant="outline" className="ml-1 text-xs">
+                        {matchup.leagueId}
+                      </Badge>
                     </div>
-                  ))}
+                    <div>
+                      <span>{(matchup.probability * 100).toFixed(1)}%</span>
+                      <span className="ml-1 text-muted-foreground">({matchup.odds})</span>
+                    </div>
+                  </div>
+                ))}
               </div>
             </div>
           </div>

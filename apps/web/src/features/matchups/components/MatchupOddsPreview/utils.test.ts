@@ -1,10 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  formatSpreadDisplay,
-  formatTotalDisplay,
-  formatWinProbability,
-  getWinProbColor,
-} from './utils';
+import { formatSpreadDisplay, formatTotalDisplay, formatWinProbability, getWinProbColor } from './utils';
 
 describe('MatchupOddsPreview Utils', () => {
   describe('getWinProbColor', () => {

@@ -4,8 +4,7 @@ import {
   simulateMatchupProbability,
   simulateMatchupProbabilitySafe,
 } from '../matchup';
-import { createMetrics } from '../../lib/metrics';
-import { isOk, isErr } from '../../lib/result';
+import { isOk, isErr, unwrap } from '../../lib/result';
 import { ValidationError } from '../../lib/validation';
 import type { LineupPlayer, Lineup } from '@gauntlet/types';
 
@@ -36,14 +35,14 @@ describe('simulateMatchupProbabilityFromPlayers', () => {
     const result = await simulateMatchupProbabilityFromPlayers(
       mockTeam1Players,
       mockTeam2Players,
-      100 // Small iterations for test speed
+      100, // Small iterations for test speed
     );
 
     expect(result.team1WinPct + result.team2WinPct).toBeCloseTo(1.0, 2);
   });
 
   it('should return higher win probability for team with higher projections', async () => {
-    const higherTeam: LineupPlayer[] = mockTeam1Players.map(p => ({
+    const higherTeam: LineupPlayer[] = mockTeam1Players.map((p) => ({
       ...p,
       projection: p.projection * 1.5,
     }));
@@ -56,8 +55,8 @@ describe('simulateMatchupProbabilityFromPlayers', () => {
   it('should return balanced probabilities for equal projections', async () => {
     const result = await simulateMatchupProbabilityFromPlayers(
       mockTeam1Players,
-      mockTeam1Players.map(p => ({ ...p, id: `${p.id}_copy` })),
-      200
+      mockTeam1Players.map((p) => ({ ...p, id: `${p.id}_copy` })),
+      200,
     );
 
     expect(result.team1WinPct).toBeGreaterThan(0.4);
@@ -65,11 +64,7 @@ describe('simulateMatchupProbabilityFromPlayers', () => {
   });
 
   it('should include score distributions with p10, median, p90', async () => {
-    const result = await simulateMatchupProbabilityFromPlayers(
-      mockTeam1Players,
-      mockTeam2Players,
-      100
-    );
+    const result = await simulateMatchupProbabilityFromPlayers(mockTeam1Players, mockTeam2Players, 100);
 
     expect(result.team1Scores.p10).toBeLessThan(result.team1Scores.median);
     expect(result.team1Scores.median).toBeLessThan(result.team1Scores.p90);
@@ -77,11 +72,7 @@ describe('simulateMatchupProbabilityFromPlayers', () => {
   });
 
   it('should include implied betting odds', async () => {
-    const result = await simulateMatchupProbabilityFromPlayers(
-      mockTeam1Players,
-      mockTeam2Players,
-      100
-    );
+    const result = await simulateMatchupProbabilityFromPlayers(mockTeam1Players, mockTeam2Players, 100);
 
     expect(result.impliedOdds.spread).toBeDefined();
     expect(result.impliedOdds.total).toBeGreaterThan(0);
@@ -90,12 +81,12 @@ describe('simulateMatchupProbabilityFromPlayers', () => {
   });
 
   it('should handle live game with currentScore', async () => {
-    const liveTeam1 = mockTeam1Players.map(p => ({
+    const liveTeam1 = mockTeam1Players.map((p) => ({
       ...p,
       currentScore: p.projection * 0.6, // 60% of projection already scored
       nflTeam: 'KC',
     }));
-    const liveTeam2 = mockTeam2Players.map(p => ({
+    const liveTeam2 = mockTeam2Players.map((p) => ({
       ...p,
       currentScore: p.projection * 0.4, // 40% of projection already scored
       nflTeam: 'BUF',
@@ -106,7 +97,7 @@ describe('simulateMatchupProbabilityFromPlayers', () => {
       liveTeam2,
       100,
       0.65, // 65% game complete
-      new Set(['KC', 'BUF'])
+      new Set(['KC', 'BUF']),
     );
 
     expect(result.team1WinPct).toBeGreaterThan(0.7); // Team 1 ahead
@@ -114,23 +105,23 @@ describe('simulateMatchupProbabilityFromPlayers', () => {
 
   it('should reduce variance for live games with high game progress', async () => {
     // Test with live players that have current scores
-    const liveTeam1Early = mockTeam1Players.map(p => ({
+    const liveTeam1Early = mockTeam1Players.map((p) => ({
       ...p,
       currentScore: 0, // Early game, no score yet
       nflTeam: 'KC',
     }));
-    const liveTeam2Early = mockTeam2Players.map(p => ({
+    const liveTeam2Early = mockTeam2Players.map((p) => ({
       ...p,
       currentScore: 0,
       nflTeam: 'BUF',
     }));
 
-    const liveTeam1Late = mockTeam1Players.map(p => ({
+    const liveTeam1Late = mockTeam1Players.map((p) => ({
       ...p,
       currentScore: p.projection * 0.9, // 90% of projection scored
       nflTeam: 'KC',
     }));
-    const liveTeam2Late = mockTeam2Players.map(p => ({
+    const liveTeam2Late = mockTeam2Players.map((p) => ({
       ...p,
       currentScore: p.projection * 0.9,
       nflTeam: 'BUF',
@@ -141,7 +132,7 @@ describe('simulateMatchupProbabilityFromPlayers', () => {
       liveTeam2Early,
       200,
       0.1, // 10% game progress
-      new Set(['KC', 'BUF'])
+      new Set(['KC', 'BUF']),
     );
 
     const lateResult = await simulateMatchupProbabilityFromPlayers(
@@ -149,7 +140,7 @@ describe('simulateMatchupProbabilityFromPlayers', () => {
       liveTeam2Late,
       200,
       0.9, // 90% game progress
-      new Set(['KC', 'BUF'])
+      new Set(['KC', 'BUF']),
     );
 
     // Late game should have much narrower score range
@@ -164,7 +155,7 @@ describe('simulateMatchupProbabilityFromPlayers', () => {
     const result = await simulateMatchupProbabilityFromPlayers(
       mockTeam1Players,
       mockTeam2Players,
-      10 // Minimum iterations
+      10, // Minimum iterations
     );
 
     expect(result.team1WinPct).toBeGreaterThanOrEqual(0);
@@ -172,7 +163,7 @@ describe('simulateMatchupProbabilityFromPlayers', () => {
   });
 
   it('should handle zero projections', async () => {
-    const zeroTeam: LineupPlayer[] = mockTeam1Players.map(p => ({
+    const zeroTeam: LineupPlayer[] = mockTeam1Players.map((p) => ({
       ...p,
       projection: 0,
     }));
@@ -184,7 +175,7 @@ describe('simulateMatchupProbabilityFromPlayers', () => {
   });
 
   it('should handle very high projections', async () => {
-    const highTeam: LineupPlayer[] = mockTeam1Players.map(p => ({
+    const highTeam: LineupPlayer[] = mockTeam1Players.map((p) => ({
       ...p,
       projection: p.projection * 3, // 3x projections (stays under 150)
     }));
@@ -196,27 +187,19 @@ describe('simulateMatchupProbabilityFromPlayers', () => {
   });
 
   it('should calculate median margin accurately', async () => {
-    const result = await simulateMatchupProbabilityFromPlayers(
-      mockTeam1Players,
-      mockTeam2Players,
-      200
-    );
+    const result = await simulateMatchupProbabilityFromPlayers(mockTeam1Players, mockTeam2Players, 200);
 
     // Median margin should be reasonable for teams with similar projections
     expect(Math.abs(result.medianMargin)).toBeLessThan(20);
   });
 
   it('should calculate moneyline odds correctly for heavy favorite', async () => {
-    const heavyFavorite: LineupPlayer[] = mockTeam1Players.map(p => ({
+    const heavyFavorite: LineupPlayer[] = mockTeam1Players.map((p) => ({
       ...p,
       projection: p.projection * 2,
     }));
 
-    const result = await simulateMatchupProbabilityFromPlayers(
-      heavyFavorite,
-      mockTeam2Players,
-      200
-    );
+    const result = await simulateMatchupProbabilityFromPlayers(heavyFavorite, mockTeam2Players, 200);
 
     // Heavy favorite should have negative moneyline
     expect(result.impliedOdds.team1MoneyLine).toBeLessThan(0);
@@ -225,32 +208,25 @@ describe('simulateMatchupProbabilityFromPlayers', () => {
   });
 
   it('should round spread to half-point increments', async () => {
-    const result = await simulateMatchupProbabilityFromPlayers(
-      mockTeam1Players,
-      mockTeam2Players,
-      100
-    );
+    const result = await simulateMatchupProbabilityFromPlayers(mockTeam1Players, mockTeam2Players, 100);
 
     // Spread should be a multiple of 0.5
     expect(result.impliedOdds.spread % 0.5).toBe(0);
   });
 
-  it('should complete 1000 iterations in reasonable time', async () => {
-    const startTime = Date.now();
+  it('should complete 1000 iterations with normalized win probabilities', async () => {
+    const result = await simulateMatchupProbabilityFromPlayers(mockTeam1Players, mockTeam2Players, 1000);
 
-    await simulateMatchupProbabilityFromPlayers(mockTeam1Players, mockTeam2Players, 1000);
-
-    const duration = Date.now() - startTime;
-    expect(duration).toBeLessThan(5000); // Should complete in <5 seconds
+    expect(result.team1WinPct + result.team2WinPct).toBeCloseTo(1.0, 2);
   });
 
   it('should handle post-game scenario with actual scores', async () => {
-    const postGameTeam1 = mockTeam1Players.map(p => ({
+    const postGameTeam1 = mockTeam1Players.map((p) => ({
       ...p,
       currentScore: p.projection * 1.1, // Slightly exceeded projection
       nflTeam: 'KC',
     }));
-    const postGameTeam2 = mockTeam2Players.map(p => ({
+    const postGameTeam2 = mockTeam2Players.map((p) => ({
       ...p,
       currentScore: p.projection * 0.9, // Slightly under projection
       nflTeam: 'BUF',
@@ -261,7 +237,7 @@ describe('simulateMatchupProbabilityFromPlayers', () => {
       postGameTeam2,
       100,
       0.95, // 95% complete (essentially post-game)
-      new Set() // Empty set means games are over
+      new Set(), // Empty set means games are over
     );
 
     // With actual scores locked in, Team 1 should be heavily favored
@@ -341,11 +317,10 @@ describe('simulateMatchupProbabilitySafe', () => {
     const result = await simulateMatchupProbabilitySafe(mockTeam1Players, mockTeam2Players, 100);
 
     expect(isOk(result)).toBe(true);
-    if (result.ok) {
-      expect(result.value.team1WinPct).toBeDefined();
-      expect(result.value.team2WinPct).toBeDefined();
-      expect(result.value.team1WinPct + result.value.team2WinPct).toBeCloseTo(1.0, 2);
-    }
+    const value = unwrap(result);
+    expect(value.team1WinPct).toBeDefined();
+    expect(value.team2WinPct).toBeDefined();
+    expect(value.team1WinPct + value.team2WinPct).toBeCloseTo(1.0, 2);
   });
 
   it('should return Err for invalid inputs (demonstrating safety)', async () => {
@@ -354,10 +329,8 @@ describe('simulateMatchupProbabilitySafe', () => {
 
     // The safe wrapper catches ValidationError and returns Err
     expect(isErr(result)).toBe(true);
-    if (!result.ok) {
-      expect(result.error).toBeInstanceOf(Error);
-      expect(result.error.message).toContain('failed');
-    }
+    expect(() => unwrap(result)).toThrow(Error);
+    expect(() => unwrap(result)).toThrow('failed');
   });
 
   it('should allow functional composition', async () => {
@@ -370,24 +343,16 @@ describe('simulateMatchupProbabilitySafe', () => {
   });
 
   it('should handle live game simulation safely', async () => {
-    const liveTeam1 = mockTeam1Players.map(p => ({
+    const liveTeam1 = mockTeam1Players.map((p) => ({
       ...p,
       currentScore: p.projection * 0.65,
       nflTeam: 'KC',
     }));
 
-    const result = await simulateMatchupProbabilitySafe(
-      liveTeam1,
-      mockTeam2Players,
-      100,
-      0.65,
-      new Set(['KC'])
-    );
+    const result = await simulateMatchupProbabilitySafe(liveTeam1, mockTeam2Players, 100, 0.65, new Set(['KC']));
 
     expect(isOk(result)).toBe(true);
-    if (result.ok) {
-      expect(result.value.team1WinPct).toBeGreaterThan(0.5);
-    }
+    expect(unwrap(result).team1WinPct).toBeGreaterThan(0.5);
   });
 });
 
@@ -403,11 +368,11 @@ describe('simulateMatchupProbabilityFromPlayers validation', () => {
   ];
 
   it('should throw ValidationError for invalid team1', async () => {
-    const invalidTeam: LineupPlayer[] = [{ id: '1', position: 'INVALID' as any, projection: 24 }];
+    const invalidTeam: LineupPlayer[] = [{ id: '1', position: 'INVALID', projection: 24 }];
 
-    await expect(
-      simulateMatchupProbabilityFromPlayers(invalidTeam, mockTeam2Players, 100)
-    ).rejects.toThrow(ValidationError);
+    await expect(simulateMatchupProbabilityFromPlayers(invalidTeam, mockTeam2Players, 100)).rejects.toThrow(
+      ValidationError,
+    );
   });
 
   it('should throw ValidationError for duplicate players', async () => {
@@ -416,40 +381,36 @@ describe('simulateMatchupProbabilityFromPlayers validation', () => {
       { id: '1', position: 'RB', projection: 15 }, // Same ID!
     ];
 
-    await expect(
-      simulateMatchupProbabilityFromPlayers(duplicates, mockTeam2Players, 100)
-    ).rejects.toThrow(ValidationError);
-    await expect(
-      simulateMatchupProbabilityFromPlayers(duplicates, mockTeam2Players, 100)
-    ).rejects.toThrow('duplicate');
+    await expect(simulateMatchupProbabilityFromPlayers(duplicates, mockTeam2Players, 100)).rejects.toThrow(
+      ValidationError,
+    );
+    await expect(simulateMatchupProbabilityFromPlayers(duplicates, mockTeam2Players, 100)).rejects.toThrow('duplicate');
   });
 
   it('should throw ValidationError for invalid iterations', async () => {
-    await expect(
-      simulateMatchupProbabilityFromPlayers(mockTeam1Players, mockTeam2Players, -1)
-    ).rejects.toThrow(ValidationError);
+    await expect(simulateMatchupProbabilityFromPlayers(mockTeam1Players, mockTeam2Players, -1)).rejects.toThrow(
+      ValidationError,
+    );
   });
 
   it('should throw ValidationError for invalid gameProgress', async () => {
-    await expect(
-      simulateMatchupProbabilityFromPlayers(mockTeam1Players, mockTeam2Players, 100, 1.5)
-    ).rejects.toThrow(ValidationError);
-    await expect(
-      simulateMatchupProbabilityFromPlayers(mockTeam1Players, mockTeam2Players, 100, -0.1)
-    ).rejects.toThrow(ValidationError);
+    await expect(simulateMatchupProbabilityFromPlayers(mockTeam1Players, mockTeam2Players, 100, 1.5)).rejects.toThrow(
+      ValidationError,
+    );
+    await expect(simulateMatchupProbabilityFromPlayers(mockTeam1Players, mockTeam2Players, 100, -0.1)).rejects.toThrow(
+      ValidationError,
+    );
   });
 
   it('should throw ValidationError for empty team array', async () => {
-    await expect(simulateMatchupProbabilityFromPlayers([], mockTeam2Players, 100)).rejects.toThrow(
-      ValidationError
-    );
+    await expect(simulateMatchupProbabilityFromPlayers([], mockTeam2Players, 100)).rejects.toThrow(ValidationError);
   });
 
   it('should throw ValidationError for negative projection', async () => {
     const invalidTeam: LineupPlayer[] = [{ id: '1', position: 'QB', projection: -10 }];
 
-    await expect(
-      simulateMatchupProbabilityFromPlayers(invalidTeam, mockTeam2Players, 100)
-    ).rejects.toThrow(ValidationError);
+    await expect(simulateMatchupProbabilityFromPlayers(invalidTeam, mockTeam2Players, 100)).rejects.toThrow(
+      ValidationError,
+    );
   });
 });

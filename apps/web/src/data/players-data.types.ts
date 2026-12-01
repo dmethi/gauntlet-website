@@ -1,27 +1,31 @@
-// Auto-generated players data interfaces
-export interface SleeperPlayer {
-  player_id: string;
-  full_name: string;
-  first_name: string;
-  last_name: string;
-  position: string;
-  team: string | null;
-  status: string;
-  height: string;
-  weight: string;
-  age: number;
-  years_exp: number;
-  college: string;
-  birth_date: string;
-  birth_city: string;
-  birth_state: string;
-  birth_country: string;
-  high_school: string;
-  // ... and many more fields
-  [key: string]: any;
-}
+import { z } from 'zod';
 
-export interface PlayersData {
-  exportedAt: string;
-  players: Record<string, SleeperPlayer>;
-}
+// Fields below are nullish because the exported Sleeper dump contains nulls
+// (and, for a few defense/placeholder entries, omits them entirely).
+const sleeperPlayerSchema = z.looseObject({
+  player_id: z.string(),
+  full_name: z.string().nullish(),
+  first_name: z.string(),
+  last_name: z.string(),
+  position: z.string().nullish(),
+  team: z.string().nullish(),
+  status: z.string().nullish(),
+  height: z.string().nullish(),
+  weight: z.string().nullish(),
+  age: z.number().nullish(),
+  years_exp: z.number().nullish(),
+  college: z.string().nullish(),
+  birth_date: z.string().nullish(),
+  birth_city: z.string().nullish(),
+  birth_state: z.string().nullish(),
+  birth_country: z.string().nullish(),
+  high_school: z.string().nullish(),
+  // ... and many more fields, kept as `unknown` by the loose object
+});
+
+export const playersDataSchema = z.object({
+  exportedAt: z.string(),
+  players: z.record(z.string(), sleeperPlayerSchema),
+});
+
+export type SleeperPlayer = z.infer<typeof sleeperPlayerSchema>;

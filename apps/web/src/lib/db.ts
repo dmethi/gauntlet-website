@@ -1,11 +1,14 @@
 import { PrismaClient } from '@prisma/client';
 
-const globalForPrisma = globalThis as unknown as { webDb?: PrismaClient };
+declare global {
+  // Cached across hot reloads in development so we do not open a new connection pool each time.
+  var webDb: PrismaClient | undefined;
+}
 
 export const webDb =
-  globalForPrisma.webDb ??
+  globalThis.webDb ??
   new PrismaClient({
     log: process.env.NODE_ENV === 'development' ? ['error', 'warn'] : ['error'],
   });
 
-if (process.env.NODE_ENV !== 'production') globalForPrisma.webDb = webDb;
+if (process.env.NODE_ENV !== 'production') globalThis.webDb = webDb;

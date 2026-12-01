@@ -104,7 +104,7 @@ export interface StartSitData {
 /**
  * Alternative source type for player alternatives
  */
-export type AlternativeSource = 'bench' | 'waiver';
+type AlternativeSource = 'bench' | 'waiver';
 
 /**
  * Player projection data with actual performance
@@ -136,9 +136,7 @@ export interface PositionDecision {
   position: string;
   selectedPlayer: PlayerProjection;
   alternatives: AlternativePlayer[];
-  optimalPlayer:
-    | AlternativePlayer
-    | (PlayerProjection & { source: 'selected'; adjustedActualPoints: number });
+  optimalPlayer: AlternativePlayer | (PlayerProjection & { source: 'selected'; adjustedActualPoints: number });
   decisionCorrect: boolean;
   pointsLeft: number;
   efficiencyRate: number;

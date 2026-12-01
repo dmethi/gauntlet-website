@@ -85,7 +85,7 @@ export const createMetrics = (): Metrics => {
               min: Math.min(...values),
               max: Math.max(...values),
             },
-          ])
+          ]),
         ),
       };
     },

@@ -8,10 +8,11 @@
  */
 
 import { config } from 'dotenv';
-import { resolve } from 'path';
+import { resolve } from 'node:path';
 import { LEAGUE_IDS } from '../src/lib/constants';
 import { sleeperClient } from '../src/lib/sleeper/unified-client';
 import type { SleeperMatchup, SleeperRoster, SleeperUser } from '@gauntlet/types';
+import { runScript } from '../src/scripts/run-script';
 
 // Load environment variables
 config({ path: resolve(__dirname, '../../../.env') });
@@ -88,10 +89,7 @@ const fetchWeek17Scores = async (leagueId: string): Promise<Map<number, number>>
 };
 
 // Fetch team info with regular season points
-const fetchTeamInfo = async (
-  leagueId: string,
-  leagueName: 'AFC' | 'NFC',
-): Promise<Map<string, TeamInfo>> => {
+const fetchTeamInfo = async (leagueId: string, leagueName: 'AFC' | 'NFC'): Promise<Map<string, TeamInfo>> => {
   const [rosters, users] = await Promise.all([
     sleeperClient.fetchRosters(leagueId),
     sleeperClient.fetchUsers(leagueId),
@@ -100,18 +98,16 @@ const fetchTeamInfo = async (
   // Fetch regular season matchups (weeks 1-14)
   const regularSeasonWeeks = Array.from({ length: 14 }, (_, i) => i + 1);
   const regularSeasonMatchups = await Promise.all(
-    regularSeasonWeeks.map(week => sleeperClient.fetchMatchups(leagueId, week)),
+    regularSeasonWeeks.map((week) => sleeperClient.fetchMatchups(leagueId, week)),
   );
 
   // Fetch playoff matchups (weeks 15-17)
   const playoffWeeks = [15, 16, 17];
-  const playoffMatchups = await Promise.all(
-    playoffWeeks.map(week => sleeperClient.fetchMatchups(leagueId, week)),
-  );
+  const playoffMatchups = await Promise.all(playoffWeeks.map((week) => sleeperClient.fetchMatchups(leagueId, week)));
 
   // Calculate regular season points for each roster
   const regularSeasonPointsMap = new Map<number, number>();
-  regularSeasonMatchups.forEach(weekMatchups => {
+  regularSeasonMatchups.forEach((weekMatchups) => {
     weekMatchups.forEach((m: SleeperMatchup) => {
       const current = regularSeasonPointsMap.get(m.roster_id) || 0;
       regularSeasonPointsMap.set(m.roster_id, current + (m.points || 0));
@@ -120,7 +116,7 @@ const fetchTeamInfo = async (
 
   // Calculate playoff points for each roster
   const playoffPointsMap = new Map<number, number>();
-  playoffMatchups.forEach(weekMatchups => {
+  playoffMatchups.forEach((weekMatchups) => {
     weekMatchups.forEach((m: SleeperMatchup) => {
       const current = playoffPointsMap.get(m.roster_id) || 0;
       playoffPointsMap.set(m.roster_id, current + (m.points || 0));
@@ -137,11 +133,9 @@ const fetchTeamInfo = async (
       rosterId: roster.roster_id,
       leagueId,
       leagueName,
-      teamName:
-        (owner?.metadata as any)?.team_name || owner?.display_name || `Team ${roster.roster_id}`,
+      teamName: (owner?.metadata as any)?.team_name || owner?.display_name || `Team ${roster.roster_id}`,
       ownerName: owner?.display_name || owner?.username || 'Unknown',
-      regularSeasonPoints:
-        Math.round((regularSeasonPointsMap.get(roster.roster_id) || 0) * 100) / 100,
+      regularSeasonPoints: Math.round((regularSeasonPointsMap.get(roster.roster_id) || 0) * 100) / 100,
       playoffPoints: Math.round((playoffPointsMap.get(roster.roster_id) || 0) * 100) / 100,
       playoffPlacement: 0, // Will be set based on bracket analysis
     });
@@ -192,7 +186,7 @@ const determinePlayoffPlacements = (
   // p=1 is championship, p=3 is 3rd place, p=5 is 5th place
 
   // Find championship (p=1)
-  const championship = winners.find(m => m.p === 1);
+  const championship = winners.find((m) => m.p === 1);
   if (championship) {
     const result = getWinner(championship, week17Scores);
     if (result) {
@@ -205,7 +199,7 @@ const determinePlayoffPlacements = (
   }
 
   // Find 3rd place game (p=3)
-  const thirdPlace = winners.find(m => m.p === 3);
+  const thirdPlace = winners.find((m) => m.p === 3);
   if (thirdPlace) {
     const result = getWinner(thirdPlace, week17Scores);
     if (result) {
@@ -218,7 +212,7 @@ const determinePlayoffPlacements = (
   }
 
   // Find 5th place game (p=5) - in round 2
-  const fifthPlace = winners.find(m => m.p === 5);
+  const fifthPlace = winners.find((m) => m.p === 5);
   if (fifthPlace) {
     const result = getWinner(fifthPlace, week17Scores);
     if (result) {
@@ -235,7 +229,7 @@ const determinePlayoffPlacements = (
   // p=3 is 9th vs 10th
   // p=5 is 7th vs 8th
 
-  const sacko = losers.find(m => m.p === 1);
+  const sacko = losers.find((m) => m.p === 1);
   if (sacko) {
     const result = getWinner(sacko, week17Scores);
     if (result) {
@@ -248,7 +242,7 @@ const determinePlayoffPlacements = (
     }
   }
 
-  const ninthPlace = losers.find(m => m.p === 3);
+  const ninthPlace = losers.find((m) => m.p === 3);
   if (ninthPlace) {
     const result = getWinner(ninthPlace, week17Scores);
     if (result) {
@@ -260,7 +254,7 @@ const determinePlayoffPlacements = (
     }
   }
 
-  const seventhPlace = losers.find(m => m.p === 5);
+  const seventhPlace = losers.find((m) => m.p === 5);
   if (seventhPlace) {
     const result = getWinner(seventhPlace, week17Scores);
     if (result) {
@@ -275,8 +269,8 @@ const determinePlayoffPlacements = (
 
 // Find weekly top scorers (weeks 1-14)
 const findWeeklyTopScorers = async (
-  afcTeams: Map<string, TeamInfo>,
-  nfcTeams: Map<string, TeamInfo>,
+  _afcTeams: Map<string, TeamInfo>,
+  _nfcTeams: Map<string, TeamInfo>,
 ): Promise<{ week: number; teamKey: string; points: number }[]> => {
   const topScorers: { week: number; teamKey: string; points: number }[] = [];
 
@@ -401,7 +395,7 @@ const main = async () => {
     const rankedTeams: { rank: number; team: TeamInfo; payout: number; breakdown: string[] }[] = [];
 
     for (let placement = 1; placement <= 12; placement++) {
-      const teamsAtPlacement = allTeamsArray.filter(t => t.playoffPlacement === placement);
+      const teamsAtPlacement = allTeamsArray.filter((t) => t.playoffPlacement === placement);
       // Sort by regular season points (tiebreaker)
       teamsAtPlacement.sort((a, b) => b.regularSeasonPoints - a.regularSeasonPoints);
 
@@ -429,9 +423,7 @@ const main = async () => {
     console.log('\n' + '='.repeat(80));
     console.log('🏆 FINAL STANDINGS & PAYOUTS (All 24 Teams)');
     console.log('='.repeat(80));
-    console.log(
-      '\nRank | Team Name                    | League | Finish | Reg Pts  | Playoff | Payout  | Sources',
-    );
+    console.log('\nRank | Team Name                    | League | Finish | Reg Pts  | Playoff | Payout  | Sources');
     console.log('-'.repeat(105));
 
     rankedTeams.forEach(({ rank, team, payout, breakdown }) => {
@@ -481,4 +473,4 @@ const main = async () => {
   }
 };
 
-main();
+runScript(main);

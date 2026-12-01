@@ -48,17 +48,7 @@ export const colors = {
       '#483D8B',
       '#A0522D',
     ],
-    sequential: [
-      '#FFF5F0',
-      '#FEE0D2',
-      '#FCBBA1',
-      '#FC9272',
-      '#FB6A4A',
-      '#EF3B2C',
-      '#CB181D',
-      '#A31621',
-      '#8B1538',
-    ],
+    sequential: ['#FFF5F0', '#FEE0D2', '#FCBBA1', '#FC9272', '#FB6A4A', '#EF3B2C', '#CB181D', '#A31621', '#8B1538'],
     diverging: ['#8B1538', '#F3E9D2', '#2C4D3A'],
   },
 };

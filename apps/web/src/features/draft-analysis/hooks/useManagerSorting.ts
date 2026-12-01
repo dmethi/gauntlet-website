@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import type { ManagerProfile } from '../types';
 
-export type SortDirection = 'asc' | 'desc';
+type SortDirection = 'asc' | 'desc';
 
 export interface SortConfig {
   key: string;
@@ -98,9 +98,7 @@ export const useManagerSorting = (
         }
 
         if (typeof aValue === 'string' && typeof bValue === 'string') {
-          return sortConfig.direction === 'asc'
-            ? aValue.localeCompare(bValue)
-            : bValue.localeCompare(aValue);
+          return sortConfig.direction === 'asc' ? aValue.localeCompare(bValue) : bValue.localeCompare(aValue);
         } else {
           return sortConfig.direction === 'asc'
             ? (aValue as number) - (bValue as number)

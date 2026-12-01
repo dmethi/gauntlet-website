@@ -37,7 +37,7 @@ export const standardDeviation = (values: number[]): number => {
   if (values.length === 0) return 0;
 
   const avg = mean(values);
-  const squaredDiffs = values.map(val => Math.pow(val - avg, 2));
+  const squaredDiffs = values.map((val) => Math.pow(val - avg, 2));
   const avgSquaredDiff = mean(squaredDiffs);
 
   return Math.sqrt(avgSquaredDiff);

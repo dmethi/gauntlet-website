@@ -53,14 +53,14 @@ export const fetchLeagueOverviewTool: ReportTool<{ week: number }, LeagueOvervie
 
     // Fetch matchups and rosters for every registered league, in parallel
     const [matchupsByLeague, rostersByLeague] = await Promise.all([
-      Promise.all(leagues.map(league => sleeperClient.fetchMatchups(league.id, args.week))),
-      Promise.all(leagues.map(league => sleeperClient.fetchRostersWithOwners(league.id))),
+      Promise.all(leagues.map((league) => sleeperClient.fetchMatchups(league.id, args.week))),
+      Promise.all(leagues.map((league) => sleeperClient.fetchRostersWithOwners(league.id))),
     ]);
 
     const rostersByLeagueId = new Map(leagues.map((league, i) => [league.id, rostersByLeague[i]]));
 
     // Calculate totals across all leagues
-    const allScores = matchupsByLeague.flatMap(matchups => matchups.map(m => m.points || 0));
+    const allScores = matchupsByLeague.flatMap((matchups) => matchups.map((m) => m.points || 0));
 
     const totalPoints = allScores.reduce((sum, p) => sum + p, 0);
     const averagePoints = totalPoints / allScores.length;
@@ -70,21 +70,19 @@ export const fetchLeagueOverviewTool: ReportTool<{ week: number }, LeagueOvervie
     const lowestScore = Math.min(...allScores);
 
     const matchupsWithLeagueId = leagues.flatMap((league, i) =>
-      matchupsByLeague[i].map(m => ({ ...m, leagueId: league.id })),
+      matchupsByLeague[i].map((m) => ({ ...m, leagueId: league.id })),
     );
 
-    const highestMatchup = matchupsWithLeagueId.find(m => m.points === highestScore)!;
-    const lowestMatchup = matchupsWithLeagueId.find(m => m.points === lowestScore)!;
+    const highestMatchup = matchupsWithLeagueId.find((m) => m.points === highestScore)!;
+    const lowestMatchup = matchupsWithLeagueId.find((m) => m.points === lowestScore)!;
 
     const highestLeagueId = highestMatchup.leagueId;
     const lowestLeagueId = lowestMatchup.leagueId;
 
     const highestRoster = rostersByLeagueId
       .get(highestLeagueId)!
-      .find(r => r.roster_id === highestMatchup.roster_id)!;
-    const lowestRoster = rostersByLeagueId
-      .get(lowestLeagueId)!
-      .find(r => r.roster_id === lowestMatchup.roster_id)!;
+      .find((r) => r.roster_id === highestMatchup.roster_id)!;
+    const lowestRoster = rostersByLeagueId.get(lowestLeagueId)!.find((r) => r.roster_id === lowestMatchup.roster_id)!;
 
     const highestScorer =
       getRealNameByRoster(highestLeagueId, highestMatchup.roster_id) ||
@@ -99,11 +97,11 @@ export const fetchLeagueOverviewTool: ReportTool<{ week: number }, LeagueOvervie
     // pairs, then combine across leagues
     const allMatchupPairs = leagues.flatMap((league, i) => {
       const matchupPairs = new Map<number, (typeof matchupsByLeague)[number]>();
-      matchupsByLeague[i].forEach(m => {
-        const existing = matchupPairs.get(m.matchup_id!) || [];
-        matchupPairs.set(m.matchup_id!, [...existing, m]);
+      matchupsByLeague[i].forEach((m) => {
+        const existing = matchupPairs.get(m.matchup_id) || [];
+        matchupPairs.set(m.matchup_id, [...existing, m]);
       });
-      return Array.from(matchupPairs.values()).map(pair => ({ league: league.id, pair }));
+      return Array.from(matchupPairs.values()).map((pair) => ({ league: league.id, pair }));
     });
 
     let closestMargin = Infinity;
@@ -122,17 +120,13 @@ export const fetchLeagueOverviewTool: ReportTool<{ week: number }, LeagueOvervie
       const loser = (team1.points || 0) > (team2.points || 0) ? team2 : team1;
 
       const rosters = rostersByLeagueId.get(league)!;
-      const winnerRoster = rosters.find(r => r.roster_id === winner.roster_id)!;
-      const loserRoster = rosters.find(r => r.roster_id === loser.roster_id)!;
+      const winnerRoster = rosters.find((r) => r.roster_id === winner.roster_id)!;
+      const loserRoster = rosters.find((r) => r.roster_id === loser.roster_id)!;
 
       const winnerName =
-        getRealNameByRoster(league, winner.roster_id) ||
-        winnerRoster.owner?.display_name ||
-        `Team ${winner.roster_id}`;
+        getRealNameByRoster(league, winner.roster_id) || winnerRoster.owner?.display_name || `Team ${winner.roster_id}`;
       const loserName =
-        getRealNameByRoster(league, loser.roster_id) ||
-        loserRoster.owner?.display_name ||
-        `Team ${loser.roster_id}`;
+        getRealNameByRoster(league, loser.roster_id) || loserRoster.owner?.display_name || `Team ${loser.roster_id}`;
 
       if (margin <= 10) closeGames++;
       if (margin > 20) blowouts++;
@@ -148,7 +142,7 @@ export const fetchLeagueOverviewTool: ReportTool<{ week: number }, LeagueOvervie
       }
     }
 
-    const conferenceByLeagueId = new Map(leagues.map(l => [l.id, l.conference]));
+    const conferenceByLeagueId = new Map(leagues.map((l) => [l.id, l.conference]));
 
     return {
       totalPoints,
@@ -218,16 +212,14 @@ export const fetchMatchupDataTool: ReportTool<
 
   execute: async (args: { week: number }) => {
     // Import game schedule utilities
-    const { fetchEspnScoreboard, buildGameWindowMap, getPlayerGameWindow } = await import(
-      './game-schedule'
-    );
+    const { fetchEspnScoreboard, buildGameWindowMap, getPlayerGameWindow } = await import('./game-schedule');
 
     const leagues = getCurrentLeagues();
 
     // Fetch all data including ESPN schedule
     const [matchupsByLeague, rostersByLeague, players, espnData] = await Promise.all([
-      Promise.all(leagues.map(league => sleeperClient.fetchMatchups(league.id, args.week))),
-      Promise.all(leagues.map(league => sleeperClient.fetchRostersWithOwners(league.id))),
+      Promise.all(leagues.map((league) => sleeperClient.fetchMatchups(league.id, args.week))),
+      Promise.all(leagues.map((league) => sleeperClient.fetchRostersWithOwners(league.id))),
       sleeperClient.fetchAllPlayers(),
       fetchEspnScoreboard().catch(() => null), // Graceful fallback if ESPN fails
     ]);
@@ -236,16 +228,14 @@ export const fetchMatchupDataTool: ReportTool<
     const gameWindowMap = espnData ? buildGameWindowMap(espnData) : new Map();
 
     // Helper to get top 3 performers from a team's starters
-    const getTopPerformers = (
-      matchup: (typeof matchupsByLeague)[number][number],
-    ): PlayerPerformance[] => {
+    const getTopPerformers = (matchup: (typeof matchupsByLeague)[number][number]): PlayerPerformance[] => {
       if (!matchup.starters || !matchup.players_points) return [];
 
       const performances = matchup.starters
-        .filter(playerId => playerId) // Filter out null/undefined
-        .map(playerId => {
+        .filter(Boolean) // Filter out null/undefined
+        .map((playerId) => {
           const player = players[playerId];
-          const points = matchup.players_points![playerId] || 0;
+          const points = matchup.players_points[playerId] || 0;
 
           // Get game window for this player's NFL team
           const gameWindow = getPlayerGameWindow(player?.team, gameWindowMap);
@@ -268,25 +258,21 @@ export const fetchMatchupDataTool: ReportTool<
       rosters: (typeof rostersByLeague)[number],
     ) => {
       const grouped = new Map<number, typeof matchups>();
-      matchups.forEach(m => {
-        const existing = grouped.get(m.matchup_id!) || [];
-        grouped.set(m.matchup_id!, [...existing, m]);
+      matchups.forEach((m) => {
+        const existing = grouped.get(m.matchup_id) || [];
+        grouped.set(m.matchup_id, [...existing, m]);
       });
 
       return Array.from(grouped.values())
-        .filter(pair => pair.length === 2)
+        .filter((pair) => pair.length === 2)
         .map(([team1, team2]) => {
-          const roster1 = rosters.find(r => r.roster_id === team1.roster_id)!;
-          const roster2 = rosters.find(r => r.roster_id === team2.roster_id)!;
+          const roster1 = rosters.find((r) => r.roster_id === team1.roster_id)!;
+          const roster2 = rosters.find((r) => r.roster_id === team2.roster_id)!;
 
           const team1Name =
-            getRealNameByRoster(leagueId, team1.roster_id) ||
-            roster1.owner?.display_name ||
-            `Team ${team1.roster_id}`;
+            getRealNameByRoster(leagueId, team1.roster_id) || roster1.owner?.display_name || `Team ${team1.roster_id}`;
           const team2Name =
-            getRealNameByRoster(leagueId, team2.roster_id) ||
-            roster2.owner?.display_name ||
-            `Team ${team2.roster_id}`;
+            getRealNameByRoster(leagueId, team2.roster_id) || roster2.owner?.display_name || `Team ${team2.roster_id}`;
 
           const team1Won = (team1.points || 0) > (team2.points || 0);
           const team2Won = !team1Won;
@@ -304,18 +290,14 @@ export const fetchMatchupDataTool: ReportTool<
           const team2Ties = roster2.settings.ties || 0;
 
           const team1Record =
-            team1Ties > 0
-              ? `${team1Wins}-${team1Losses}-${team1Ties}`
-              : `${team1Wins}-${team1Losses}`;
+            team1Ties > 0 ? `${team1Wins}-${team1Losses}-${team1Ties}` : `${team1Wins}-${team1Losses}`;
 
           const team2Record =
-            team2Ties > 0
-              ? `${team2Wins}-${team2Losses}-${team2Ties}`
-              : `${team2Wins}-${team2Losses}`;
+            team2Ties > 0 ? `${team2Wins}-${team2Losses}-${team2Ties}` : `${team2Wins}-${team2Losses}`;
 
           return {
             league,
-            matchupId: team1.matchup_id!,
+            matchupId: team1.matchup_id,
             team1: {
               teamName: roster1.owner?.metadata?.team_name || team1Name,
               ownerName: team1Name,
@@ -338,12 +320,7 @@ export const fetchMatchupDataTool: ReportTool<
 
     return {
       matchups: leagues.flatMap((league, i) =>
-        processMatchups(
-          matchupsByLeague[i],
-          league.conference || league.name,
-          league.id,
-          rostersByLeague[i],
-        ),
+        processMatchups(matchupsByLeague[i], league.conference || league.name, league.id, rostersByLeague[i]),
       ),
     };
   },

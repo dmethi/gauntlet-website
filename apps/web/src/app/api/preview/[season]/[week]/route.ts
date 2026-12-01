@@ -1,4 +1,5 @@
-import { NextRequest, NextResponse } from 'next/server';
+import type { NextRequest } from 'next/server';
+import { NextResponse } from 'next/server';
 import { getMatchupsByWeek, getRostersByLeague, getUsersByLeague } from '@/lib/api-replacements';
 import { sleeperClient } from '@/lib/sleeper/unified-client';
 import reportData from '@/data/reports/2025/week-2';
@@ -115,8 +116,8 @@ interface FantasyMatchup {
 
 // Helper to resolve a user-facing team name
 const resolveTeamName = (roster: any, owner: any): string => {
-  const rosterMetaName = ((roster?.metadata as any) || {})?.team_name as string | undefined;
-  const ownerMetaName = ((owner?.metadata as any) || {})?.team_name as string | undefined;
+  const rosterMetaName = (roster?.metadata || {})?.team_name as string | undefined;
+  const ownerMetaName = (owner?.metadata || {})?.team_name as string | undefined;
   const ownerDisplay = owner?.displayName as string | undefined;
   const ownerUser = owner?.username as string | undefined;
   const name = rosterMetaName || ownerMetaName || ownerDisplay || ownerUser;
@@ -150,8 +151,8 @@ const groupGamesByWindow = (events: EspnEvent[]): GameWindow[] => {
 
   for (const event of events) {
     const competition = event.competitions[0];
-    const homeTeam = competition?.competitors?.find(c => c.homeAway === 'home');
-    const awayTeam = competition?.competitors?.find(c => c.homeAway === 'away');
+    const homeTeam = competition?.competitors?.find((c) => c.homeAway === 'home');
+    const awayTeam = competition?.competitors?.find((c) => c.homeAway === 'away');
 
     if (!homeTeam || !awayTeam) continue;
 
@@ -190,7 +191,7 @@ const groupGamesByWindow = (events: EspnEvent[]): GameWindow[] => {
 
 // Get player's NFL team abbreviation and names from Sleeper API
 const getPlayerData = async (
-  season: string,
+  _season: string,
 ): Promise<{
   teamMapping: Map<string, string>;
   playerNames: Map<string, string>;
@@ -201,14 +202,12 @@ const getPlayerData = async (
     const teamMapping = new Map<string, string>();
     const playerNames = new Map<string, string>();
 
-    for (const [playerId, playerData] of Object.entries(players as Record<string, any>)) {
+    for (const [playerId, playerData] of Object.entries(players)) {
       if (playerData.team) {
         teamMapping.set(playerId, playerData.team);
       }
       if (playerData.full_name || playerData.first_name) {
-        const name =
-          playerData.full_name ||
-          `${playerData.first_name || ''} ${playerData.last_name || ''}`.trim();
+        const name = playerData.full_name || `${playerData.first_name || ''} ${playerData.last_name || ''}`.trim();
         playerNames.set(playerId, name);
       }
     }
@@ -220,35 +219,30 @@ const getPlayerData = async (
   }
 };
 
-export const GET = async (
-  _request: NextRequest,
-  props: { params: Promise<{ season: string; week: string }> },
-) => {
+export const GET = async (_request: NextRequest, props: { params: Promise<{ season: string; week: string }> }) => {
   const params = await props.params;
   try {
     const season = params.season;
-    const weekNumber = parseInt(params.week, 10);
+    const weekNumber = Number.parseInt(params.week, 10);
 
     if (!season || Number.isNaN(weekNumber)) {
       return NextResponse.json({ error: 'Invalid season or week parameter' }, { status: 400 });
     }
 
     // Fetch data in parallel
-    const [espnData, playerData, nflState, powerRankingsData, week1Report, week2Report] =
-      await Promise.all([
-        fetchEspnScoreboard(),
-        getPlayerData(season),
-        sleeperClient.fetchNFLState(),
-        fetch(`http://localhost:3002/api/reports/2025/2`)
-          .then(r => r.json())
-          .catch(() => ({ ok: false })),
-        fetch(`http://localhost:3002/api/reports/2025/1`)
-          .then(r => r.json())
-          .catch(() => ({ ok: false })),
-        fetch(`http://localhost:3002/api/reports/2025/2`)
-          .then(r => r.json())
-          .catch(() => ({ ok: false })),
-      ]);
+    const [espnData, playerData, powerRankingsData, week1Report, week2Report] = await Promise.all([
+      fetchEspnScoreboard(),
+      getPlayerData(season),
+      fetch(`http://localhost:3002/api/reports/2025/2`)
+        .then((r) => r.json())
+        .catch(() => ({ ok: false })),
+      fetch(`http://localhost:3002/api/reports/2025/1`)
+        .then((r) => r.json())
+        .catch(() => ({ ok: false })),
+      fetch(`http://localhost:3002/api/reports/2025/2`)
+        .then((r) => r.json())
+        .catch(() => ({ ok: false })),
+    ]);
 
     const gameWindows = groupGamesByWindow(espnData.events);
 
@@ -268,11 +262,10 @@ export const GET = async (
 
     for (const league of GAUNTLET_LEAGUES) {
       try {
-        const [rosters, users, matchups, leagueData, rawProjections] = await Promise.all([
+        const [rosters, users, matchups, rawProjections] = await Promise.all([
           getRostersByLeague(league.id),
           getUsersByLeague(league.id),
           getMatchupsByWeek(league.id, weekNumber),
-          sleeperClient.fetchLeague(league.id),
           sleeperClient.fetchWeeklyProjections(weekNumber, season),
         ]);
 
@@ -284,15 +277,16 @@ export const GET = async (
         const rawProjectionsArray: any[] = Array.isArray(rawProjections)
           ? rawProjections
           : rawProjections
-            ? Object.entries(rawProjections).map(([playerId, projection]) => ({
-                ...(typeof projection === 'object' && projection !== null ? projection : {}),
-                player_id: playerId,
-              }))
+            ? Object.entries(rawProjections).map(([playerId, projection]) =>
+                Object.assign({}, typeof projection === 'object' && projection !== null ? projection : null, {
+                  player_id: playerId,
+                }),
+              )
             : [];
 
         // Use raw Sleeper projections (not sim projections) for player projections
         const projectionOf = (playerId: string): number => {
-          const proj = rawProjectionsArray.find(p => p.player_id === playerId);
+          const proj = rawProjectionsArray.find((p) => p.player_id === playerId);
           return proj?.points || 0;
         };
 
@@ -320,10 +314,8 @@ export const GET = async (
                 const aWon = (a.points || 0) > (b.points || 0);
                 const bWon = (b.points || 0) > (a.points || 0);
 
-                if (!teamRecords.has(a.rosterId))
-                  teamRecords.set(a.rosterId, { wins: 0, losses: 0 });
-                if (!teamRecords.has(b.rosterId))
-                  teamRecords.set(b.rosterId, { wins: 0, losses: 0 });
+                if (!teamRecords.has(a.rosterId)) teamRecords.set(a.rosterId, { wins: 0, losses: 0 });
+                if (!teamRecords.has(b.rosterId)) teamRecords.set(b.rosterId, { wins: 0, losses: 0 });
 
                 if (aWon) {
                   teamRecords.get(a.rosterId)!.wins++;
@@ -412,7 +404,7 @@ export const GET = async (
             // Find which game window this player's team is playing in
             for (const window of gameWindows) {
               const hasGame = window.games.some(
-                game => game.homeAbbrev === playerTeam || game.awayAbbrev === playerTeam,
+                (game) => game.homeAbbrev === playerTeam || game.awayAbbrev === playerTeam,
               );
 
               if (hasGame) {

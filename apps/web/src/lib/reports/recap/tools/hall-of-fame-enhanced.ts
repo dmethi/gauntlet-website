@@ -59,33 +59,26 @@ const convertToProcessedMatchup = async (
   allMatchups: SleeperMatchup[],
 ): Promise<ProcessedMatchup> => {
   const rosters = await sleeperClient.fetchRostersWithOwners(leagueId);
-  const roster = rosters.find(r => r.roster_id === matchup.roster_id);
+  const roster = rosters.find((r) => r.roster_id === matchup.roster_id);
   const players = await sleeperClient.fetchAllPlayers();
 
   // Find opponent
-  const opponent = allMatchups.find(
-    m => m.matchup_id === matchup.matchup_id && m.roster_id !== matchup.roster_id,
-  );
-  const opponentRoster = opponent
-    ? rosters.find(r => r.roster_id === opponent.roster_id)
-    : undefined;
+  const opponent = allMatchups.find((m) => m.matchup_id === matchup.matchup_id && m.roster_id !== matchup.roster_id);
+  const opponentRoster = opponent ? rosters.find((r) => r.roster_id === opponent.roster_id) : undefined;
 
   // Build player data map
   const playerDataMap = new Map();
-  (matchup.players || []).forEach(playerId => {
+  (matchup.players || []).forEach((playerId) => {
     const player = players[playerId];
     if (player) {
       playerDataMap.set(playerId, player);
     }
   });
 
-  const ownerName =
-    getRealNameByRoster(leagueId, matchup.roster_id) || roster?.owner?.display_name || 'Unknown';
+  const ownerName = getRealNameByRoster(leagueId, matchup.roster_id) || roster?.owner?.display_name || 'Unknown';
   const teamName = roster?.owner?.metadata?.team_name || ownerName;
   const opponentManagerName = opponent
-    ? getRealNameByRoster(leagueId, opponent.roster_id) ||
-      opponentRoster?.owner?.display_name ||
-      'Unknown'
+    ? getRealNameByRoster(leagueId, opponent.roster_id) || opponentRoster?.owner?.display_name || 'Unknown'
     : undefined;
 
   return {
@@ -128,9 +121,7 @@ const checkPlayerOwnership = async (
 
     // Find which matchup (roster) had this player in Week N
     // Check both starters and bench (players array)
-    const owningMatchup = matchups.find(
-      m => m.starters?.includes(playerId) || m.players?.includes(playerId),
-    );
+    const owningMatchup = matchups.find((m) => m.starters?.includes(playerId) || m.players?.includes(playerId));
 
     if (!owningMatchup) {
       return {
@@ -142,13 +133,10 @@ const checkPlayerOwnership = async (
     }
 
     // Get roster info for display names
-    const roster = rosters.find(r => r.roster_id === owningMatchup.roster_id);
+    const roster = rosters.find((r) => r.roster_id === owningMatchup.roster_id);
     const wasStarted = owningMatchup.starters?.includes(playerId) || false;
 
-    const manager =
-      getRealNameByRoster(leagueId, owningMatchup.roster_id) ||
-      roster?.owner?.display_name ||
-      'Unknown';
+    const manager = getRealNameByRoster(leagueId, owningMatchup.roster_id) || roster?.owner?.display_name || 'Unknown';
 
     return {
       league: getLeagueConfig(leagueId)?.conference || 'AFC',
@@ -165,12 +153,9 @@ const checkPlayerOwnership = async (
 /**
  * Helper: Get ownership in both leagues
  */
-const getPlayerOwnershipBothLeagues = async (
-  playerId: string,
-  week: number,
-): Promise<PlayerOwnership[]> => {
+const getPlayerOwnershipBothLeagues = async (playerId: string, week: number): Promise<PlayerOwnership[]> => {
   const ownerships = await Promise.all(
-    getCurrentLeagues().map(league => checkPlayerOwnership(playerId, league.id, week)),
+    getCurrentLeagues().map((league) => checkPlayerOwnership(playerId, league.id, week)),
   );
 
   return ownerships.filter((o): o is PlayerOwnership => o !== null);
@@ -208,7 +193,7 @@ export const checkAllHistoricalRecordsTool: ReportTool<
 
     // Fetch Week N matchups for every registered league
     const matchupsByLeague = await Promise.all(
-      leagues.map(league => sleeperClient.fetchMatchups(league.id, args.week)),
+      leagues.map((league) => sleeperClient.fetchMatchups(league.id, args.week)),
     );
 
     // Convert to ProcessedMatchup format
@@ -217,12 +202,7 @@ export const checkAllHistoricalRecordsTool: ReportTool<
     for (const [i, league] of leagues.entries()) {
       const leagueMatchups = matchupsByLeague[i];
       for (const matchup of leagueMatchups) {
-        const processed = await convertToProcessedMatchup(
-          matchup,
-          league.id,
-          args.week,
-          leagueMatchups,
-        );
+        const processed = await convertToProcessedMatchup(matchup, league.id, args.week, leagueMatchups);
         weekMatchups.push(processed);
       }
     }
@@ -235,9 +215,7 @@ export const checkAllHistoricalRecordsTool: ReportTool<
 
     // Fetch ALL historical matchups to get complete rankings
     // This is expensive but necessary for accurate ranking
-    const { hallOfFameDataService } = await import(
-      '@/features/hall-of-fame/hooks/useHallOfFameData'
-    );
+    const { hallOfFameDataService } = await import('@/features/hall-of-fame/hooks/useHallOfFameData');
     const allHistoricalMatchups = await hallOfFameDataService.getAllHistoricalMatchups(true);
 
     // Calculate all-time records
@@ -246,17 +224,14 @@ export const checkAllHistoricalRecordsTool: ReportTool<
     // Find categories where Week N appears in top 10
     const recordBreakdowns: RecordBreakdownResult[] = [];
 
-    allCategories.forEach(category => {
+    allCategories.forEach((category) => {
       const allTimeRanking = allTimeRecords.get(category.id) || [];
       const weekPerformance = weekRecords.get(category.id) || [];
 
       // Check if any Week N performance is in top 10 all-time
-      weekPerformance.forEach(weekRecord => {
+      weekPerformance.forEach((weekRecord) => {
         const rank = allTimeRanking.findIndex(
-          r =>
-            r.teamId === weekRecord.teamId &&
-            r.leagueId === weekRecord.leagueId &&
-            r.week === args.week,
+          (r) => r.teamId === weekRecord.teamId && r.leagueId === weekRecord.leagueId && r.week === args.week,
         );
 
         if (rank !== -1 && rank < 10) {
@@ -272,13 +247,13 @@ export const checkAllHistoricalRecordsTool: ReportTool<
             const teamB = weekRecord.contextData.bothTeams.teamB;
 
             const teamAName = getRealNameByRoster(weekRecord.leagueId, teamA.id) || teamA.name;
-            const teamBName = getRealNameByRoster(weekRecord.leagueId, teamB.id) || teamB.name;
+            const teamBName =
+              (teamB.id === undefined ? undefined : getRealNameByRoster(weekRecord.leagueId, teamB.id)) || teamB.name;
 
             displayName = `${teamAName} vs ${teamBName}`;
           } else {
             // Single team record - use manager name
-            displayName =
-              getRealNameByRoster(weekRecord.leagueId, weekRecord.teamId) || weekRecord.teamName;
+            displayName = getRealNameByRoster(weekRecord.leagueId, weekRecord.teamId) || weekRecord.teamName;
           }
 
           recordBreakdowns.push({
@@ -316,10 +291,7 @@ export const checkAllHistoricalRecordsTool: ReportTool<
  * Tool: Top 5 Position Performers (Enhanced)
  * Returns top 5 players at each position with ownership in both leagues
  */
-export const calculateTopPositionPerformersEnhanced: ReportTool<
-  { week: number },
-  TopPositionPerformersResult
-> = {
+export const calculateTopPositionPerformersEnhanced: ReportTool<{ week: number }, TopPositionPerformersResult> = {
   name: 'calculate_top_position_performers',
   description: 'Finds top 5 players at each position with ownership details in both leagues',
 
@@ -336,7 +308,7 @@ export const calculateTopPositionPerformersEnhanced: ReportTool<
 
   execute: async (args: { week: number }): Promise<TopPositionPerformersResult> => {
     const matchupsByLeague = await Promise.all(
-      getCurrentLeagues().map(league => sleeperClient.fetchMatchups(league.id, args.week)),
+      getCurrentLeagues().map((league) => sleeperClient.fetchMatchups(league.id, args.week)),
     );
 
     const allMatchups = matchupsByLeague.flat();
@@ -353,7 +325,7 @@ export const calculateTopPositionPerformersEnhanced: ReportTool<
       }
     >();
 
-    allMatchups.forEach(matchup => {
+    allMatchups.forEach((matchup) => {
       (matchup.players || []).forEach((playerId: string) => {
         const player = players[playerId];
         if (!player) return;
@@ -381,7 +353,7 @@ export const calculateTopPositionPerformersEnhanced: ReportTool<
 
     for (const position of positions) {
       const positionPerformances = performances
-        .filter(p => p.position === position)
+        .filter((p) => p.position === position)
         .sort((a, b) => b.points - a.points)
         .slice(0, 5); // Top 5
 

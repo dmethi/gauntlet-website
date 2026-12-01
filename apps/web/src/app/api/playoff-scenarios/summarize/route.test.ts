@@ -13,6 +13,9 @@ vi.mock('@/features/playoffs/simulations/scenario-summarizer', () => ({
   generateTeamScenarioSummary,
 }));
 
+// Warm the module graph once so each test's fresh import is cheap.
+await import('./route');
+
 const validBody = {
   teamName: 'Test Team',
   ownerName: 'Test Owner',
@@ -53,16 +56,19 @@ const validBody = {
   ],
 };
 
-const request = (body: unknown, token?: string, caller = '203.0.113.1'): NextRequest =>
-  new NextRequest('https://gauntlet.test/api/playoff-scenarios/summarize', {
+const request = (body: unknown, token?: string, caller = '203.0.113.1'): NextRequest => {
+  const headers = new Headers({
+    'content-type': 'application/json',
+    'x-forwarded-for': caller,
+  });
+  if (token) headers.set('authorization', `Bearer ${token}`);
+
+  return new NextRequest('https://gauntlet.test/api/playoff-scenarios/summarize', {
     method: 'POST',
-    headers: {
-      'content-type': 'application/json',
-      'x-forwarded-for': caller,
-      ...(token ? { authorization: `Bearer ${token}` } : {}),
-    },
+    headers,
     body: JSON.stringify(body),
   });
+};
 
 describe('playoff scenario summarization boundary', () => {
   beforeEach(() => {
@@ -171,9 +177,7 @@ describe('playoff scenario summarization boundary', () => {
     const { POST } = await import('./route');
 
     for (let index = 0; index < 10; index += 1) {
-      expect(
-        (await POST(request({ ...validBody, unknown: index }, 'a-secure-ai-capability'))).status,
-      ).toBe(400);
+      expect((await POST(request({ ...validBody, unknown: index }, 'a-secure-ai-capability'))).status).toBe(400);
     }
 
     expect((await POST(request(validBody, 'a-secure-ai-capability'))).status).toBe(200);
@@ -198,7 +202,7 @@ describe('playoff scenario summarization boundary', () => {
       ),
     );
 
-    expect(responses.slice(0, 10).every(response => response.status === 200)).toBe(true);
+    expect(responses.slice(0, 10).every((response) => response.status === 200)).toBe(true);
     expect(responses[10]?.status).toBe(429);
     expect(generateTeamScenarioSummary).toHaveBeenCalledTimes(10);
   });

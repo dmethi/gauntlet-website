@@ -121,9 +121,7 @@ const prefetchMatchupData = async (
  * @param state - Current state (must include week, leagueId, matchupId)
  * @returns Updated state with matchup narrative added
  */
-export const matchupNarrativeNode = async (
-  state: RecapReportState,
-): Promise<Partial<RecapReportState>> => {
+export const matchupNarrativeNode = async (state: RecapReportState): Promise<Partial<RecapReportState>> => {
   const { week, leagueId, matchupId } = state;
 
   if (!week || !leagueId || !matchupId) {
@@ -158,7 +156,7 @@ export const matchupNarrativeNode = async (
     } else if (Array.isArray(response.content)) {
       // Handle structured content
       responseText = response.content
-        .map(item => {
+        .map((item) => {
           if (typeof item === 'string') return item;
           if (typeof item === 'object' && item !== null && 'text' in item) {
             return String(item.text);
@@ -174,13 +172,11 @@ export const matchupNarrativeNode = async (
     try {
       // Remove markdown code blocks if present
       const jsonMatch =
-        responseText.match(/```json\s*([\s\S]*?)\s*```/) ||
-        responseText.match(/```\s*([\s\S]*?)\s*```/);
+        responseText.match(/```json\s*([\s\S]*?)\s*```/) || responseText.match(/```\s*([\s\S]*?)\s*```/);
       const jsonString = jsonMatch ? jsonMatch[1] : responseText;
 
       narrativeData = JSON.parse(jsonString);
     } catch {
-      // eslint-disable-next-line no-console
       console.warn('⚠️  Failed to parse JSON response, using raw text');
       // Fallback: treat entire response as narrative
       narrativeData = {

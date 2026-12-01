@@ -3,10 +3,11 @@
  * Fetches from running API and creates clean JSON for manual narrative writing
  */
 
-import fs from 'fs';
-import path from 'path';
+import fs from 'node:fs';
+import path from 'node:path';
+import { runScript } from './run-script';
 
-const WEEK = parseInt(process.argv.find(arg => arg.startsWith('--week'))?.split('=')[1] || '4');
+const WEEK = Number.parseInt(process.argv.find((arg) => arg.startsWith('--week'))?.split('=')[1] || '4');
 const API_URL = 'http://localhost:3000/api/stats';
 
 console.log(`\n📊 Collecting Week ${WEEK} Context from API...\n`);
@@ -46,4 +47,4 @@ async function fetchAndProcess() {
   }
 }
 
-fetchAndProcess();
+runScript(fetchAndProcess);

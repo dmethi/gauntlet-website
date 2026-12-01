@@ -21,12 +21,10 @@ describe('validateSchemaVersion', () => {
     expect(result.message).toContain('no longer supported');
   });
 
-  it('should accept older supported versions', () => {
-    if (MIN_SUPPORTED_SCHEMA_VERSION < CURRENT_SCHEMA_VERSION) {
-      const result = validateSchemaVersion(MIN_SUPPORTED_SCHEMA_VERSION);
-      expect(result.valid).toBe(true);
-      expect(result.requiresMigration).toBe(false);
-    }
+  it('should accept the minimum supported version without migration', () => {
+    const result = validateSchemaVersion(MIN_SUPPORTED_SCHEMA_VERSION);
+    expect(result.valid).toBe(true);
+    expect(result.requiresMigration).toBe(false);
   });
 
   it('should warn about newer schema versions', () => {

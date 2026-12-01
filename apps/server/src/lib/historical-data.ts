@@ -11,12 +11,12 @@
  */
 
 // Import from the historical-only generated client
-import {
-  type LeagueOddsHistory,
-  type LiveWinProbSample,
-  type MatchupOddsHistory,
-  type Prisma,
-  PrismaClient,
+import { PrismaClient } from '../../generated/prisma-historical';
+import type {
+  LeagueOddsHistory,
+  LiveWinProbSample,
+  MatchupOddsHistory,
+  Prisma,
 } from '../../generated/prisma-historical';
 
 const prisma = new PrismaClient();
@@ -253,7 +253,7 @@ export const saveLeagueOddsHistory = async (data: {
 export const getLastWinProbSample = async (
   leagueId: string,
   week: number,
-  matchupId: number
+  matchupId: number,
 ): Promise<{
   currentScoreA: number;
   currentScoreB: number;
@@ -301,7 +301,7 @@ export const getLastWinProbSample = async (
 export const getMatchupWinProbTimeSeries = async (
   leagueId: string,
   week: number,
-  matchupId: number
+  matchupId: number,
 ): Promise<
   Array<{
     timestamp: Date;
@@ -358,10 +358,7 @@ export const getMatchupWinProbTimeSeries = async (
  * }, {});
  * ```
  */
-export const getWeekWinProbSamples = async (
-  leagueId: string,
-  week: number
-): Promise<LiveWinProbSample[]> => {
+export const getWeekWinProbSamples = async (leagueId: string, week: number): Promise<LiveWinProbSample[]> => {
   return prisma.liveWinProbSample.findMany({
     where: { leagueId, week },
     orderBy: [{ matchupId: 'asc' }, { timestamp: 'asc' }],
@@ -398,7 +395,7 @@ export const getWeekWinProbSamples = async (
 export const getMatchupExcitementMetrics = async (
   leagueId: string,
   week: number,
-  matchupId: number
+  matchupId: number,
 ): Promise<{
   volatilityScore: number;
   maxSwing: number;
@@ -454,7 +451,7 @@ export const getMatchupExcitementMetrics = async (
 export const getMatchupOddsHistory = async (
   leagueId: string,
   week: number,
-  matchupId: number
+  matchupId: number,
 ): Promise<MatchupOddsHistory[]> => {
   return prisma.matchupOddsHistory.findMany({
     where: { leagueId, week, matchupId },
@@ -481,10 +478,7 @@ export const getMatchupOddsHistory = async (
  * });
  * ```
  */
-export const getLeagueOddsHistory = async (
-  season: number,
-  week: number
-): Promise<LeagueOddsHistory[]> => {
+export const getLeagueOddsHistory = async (season: number, week: number): Promise<LeagueOddsHistory[]> => {
   return prisma.leagueOddsHistory.findMany({
     where: { season, week },
     orderBy: { createdAt: 'asc' },
@@ -509,10 +503,7 @@ export const getLeagueOddsHistory = async (
  * }
  * ```
  */
-export const getLatestLeagueOdds = async (
-  season: number,
-  week: number
-): Promise<LeagueOddsHistory | null> => {
+export const getLatestLeagueOdds = async (season: number, week: number): Promise<LeagueOddsHistory | null> => {
   return prisma.leagueOddsHistory.findFirst({
     where: { season, week },
     orderBy: { createdAt: 'desc' },
@@ -544,8 +535,4 @@ export const disconnect = async (): Promise<void> => {
 };
 
 // Export types for external use
-export type {
-  LiveWinProbSample,
-  MatchupOddsHistory,
-  LeagueOddsHistory,
-} from '../../generated/prisma-historical';
+export type { LiveWinProbSample, LeagueOddsHistory } from '../../generated/prisma-historical';

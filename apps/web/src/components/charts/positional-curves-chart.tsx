@@ -1,23 +1,12 @@
 'use client';
 
-/* eslint-disable @typescript-eslint/no-unused-vars, @typescript-eslint/no-explicit-any, react/no-unescaped-entities */
-
 import React, { useState } from 'react';
-import {
-  CartesianGrid,
-  Legend,
-  Line,
-  LineChart,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from 'recharts';
+import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { Button } from '@/components/ui/button';
 // import { Badge } from '@/components/ui/badge';
-import { DraftAnalytics } from '@/features/draft-analysis/utils';
+import type { DraftAnalytics } from '@/features/draft-analysis/utils';
 import { colors } from '../../../../../brand/colors';
-import { MockDraft } from '@/lib/draft-generator';
+import type { MockDraft } from '@/lib/draft-generator';
 
 interface PositionalCurvesChartProps {
   draft1: MockDraft;
@@ -31,25 +20,23 @@ const generatePositionalData = (draft1: MockDraft, draft2: MockDraft) => {
   const positions = ['QB', 'RB', 'WR', 'TE', 'DEF'];
   const positionData: { [position: string]: any[] } = {};
 
-  positions.forEach(position => {
+  positions.forEach((position) => {
     // Get all players of this position from both leagues, sorted by price
     const league1Players = draft1.teams
-      .flatMap(t => t.picks)
-      .filter(p => p.player.position === position)
+      .flatMap((t) => t.picks)
+      .filter((p) => p.player.position === position)
       .sort((a, b) => b.actualPrice - a.actualPrice);
 
     const league2Players = draft2.teams
-      .flatMap(t => t.picks)
-      .filter(p => p.player.position === position)
+      .flatMap((t) => t.picks)
+      .filter((p) => p.player.position === position)
       .sort((a, b) => b.actualPrice - a.actualPrice);
 
     // Set max length based on position - RB/WR get more players, DEF gets fewer
     const isSkillPosition = position === 'RB' || position === 'WR';
     const isLimitedPosition = position === 'QB' || position === 'TE' || position === 'DEF';
     const baseLength = Math.max(league1Players.length, league2Players.length);
-    const maxLength = isSkillPosition
-      ? Math.max(baseLength, 35)
-      : Math.max(baseLength, isLimitedPosition ? 12 : 15);
+    const maxLength = isSkillPosition ? Math.max(baseLength, 35) : Math.max(baseLength, isLimitedPosition ? 12 : 15);
     const dataPoints = [];
 
     for (let rank = 1; rank <= maxLength; rank++) {
@@ -115,9 +102,7 @@ export const PositionalCurvesChart: React.FC<PositionalCurvesChartProps> = ({
   analytics: _analytics,
   height = 500,
 }) => {
-  const [visiblePositions, setVisiblePositions] = useState<Set<string>>(
-    new Set(['QB', 'RB', 'WR', 'TE', 'DEF']),
-  );
+  const [visiblePositions, setVisiblePositions] = useState<Set<string>>(new Set(['QB', 'RB', 'WR', 'TE', 'DEF']));
   const [selectedPosition, setSelectedPosition] = useState<string | null>(null);
 
   const positionData = generatePositionalData(draft1, draft2);
@@ -137,7 +122,7 @@ export const PositionalCurvesChart: React.FC<PositionalCurvesChartProps> = ({
         const rank = i + 1;
         const dataPoint: any = { rank };
 
-        Array.from(visiblePositions).forEach(position => {
+        Array.from(visiblePositions).forEach((position) => {
           if (positionData[position] && positionData[position][i]) {
             dataPoint[`${position}_AFC`] = positionData[position][i][`${position}_AFC`];
             dataPoint[`${position}_NFC`] = positionData[position][i][`${position}_NFC`];
@@ -173,20 +158,14 @@ export const PositionalCurvesChart: React.FC<PositionalCurvesChartProps> = ({
       <div className="flex flex-wrap gap-2">
         <div className="flex min-w-0 flex-wrap items-center gap-2">
           <span className="text-sm font-medium text-muted-foreground">Show positions:</span>
-          {['QB', 'RB', 'WR', 'TE', 'DEF'].map(position => (
+          {['QB', 'RB', 'WR', 'TE', 'DEF'].map((position) => (
             <Button
               key={position}
               variant={
-                selectedPosition === position
-                  ? 'default'
-                  : visiblePositions.has(position)
-                    ? 'secondary'
-                    : 'outline'
+                selectedPosition === position ? 'default' : visiblePositions.has(position) ? 'secondary' : 'outline'
               }
               size="sm"
-              onClick={() =>
-                selectedPosition ? togglePosition(position) : toggleVisibility(position)
-              }
+              onClick={() => (selectedPosition ? togglePosition(position) : toggleVisibility(position))}
               className="text-xs flex items-center gap-1.5"
             >
               <div
@@ -200,12 +179,7 @@ export const PositionalCurvesChart: React.FC<PositionalCurvesChartProps> = ({
           ))}
         </div>
         {selectedPosition && (
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => setSelectedPosition(null)}
-            className="text-xs"
-          >
+          <Button variant="ghost" size="sm" onClick={() => setSelectedPosition(null)} className="text-xs">
             Show All
           </Button>
         )}
@@ -260,7 +234,7 @@ export const PositionalCurvesChart: React.FC<PositionalCurvesChartProps> = ({
               }}
             />
             <YAxis
-              tickFormatter={value => `$${value}`}
+              tickFormatter={(value) => `$${value}`}
               axisLine={{ stroke: '#6b7280' }}
               tickLine={{ stroke: '#6b7280' }}
               tick={{ fill: '#9ca3af', fontSize: 12 }}
@@ -274,50 +248,47 @@ export const PositionalCurvesChart: React.FC<PositionalCurvesChartProps> = ({
             <Tooltip content={<CustomTooltip />} />
 
             {/* Generate lines for each visible position and league */}
-            {(selectedPosition ? [selectedPosition] : Array.from(visiblePositions)).map(
-              position => (
-                <React.Fragment key={position}>
-                  <Line
-                    type="monotone"
-                    dataKey={`${position}_AFC`}
-                    stroke={POSITION_COLORS[position as keyof typeof POSITION_COLORS]}
-                    strokeWidth={selectedPosition === position ? 3 : 2}
-                    dot={{
-                      fill: POSITION_COLORS[position as keyof typeof POSITION_COLORS],
-                      strokeWidth: 2,
-                      r: 4,
-                    }}
-                    connectNulls={false}
-                    name={`${position} AFC`}
-                    strokeDasharray="0"
-                  />
-                  <Line
-                    type="monotone"
-                    dataKey={`${position}_NFC`}
-                    stroke={POSITION_COLORS[position as keyof typeof POSITION_COLORS]}
-                    strokeWidth={selectedPosition === position ? 3 : 2}
-                    dot={{
-                      fill: POSITION_COLORS[position as keyof typeof POSITION_COLORS],
-                      strokeWidth: 2,
-                      r: 4,
-                    }}
-                    connectNulls={false}
-                    name={`${position} NFC`}
-                    strokeDasharray="5 5"
-                    opacity={0.8}
-                  />
-                </React.Fragment>
-              ),
-            )}
+            {(selectedPosition ? [selectedPosition] : Array.from(visiblePositions)).map((position) => (
+              <React.Fragment key={position}>
+                <Line
+                  type="monotone"
+                  dataKey={`${position}_AFC`}
+                  stroke={POSITION_COLORS[position as keyof typeof POSITION_COLORS]}
+                  strokeWidth={selectedPosition === position ? 3 : 2}
+                  dot={{
+                    fill: POSITION_COLORS[position as keyof typeof POSITION_COLORS],
+                    strokeWidth: 2,
+                    r: 4,
+                  }}
+                  connectNulls={false}
+                  name={`${position} AFC`}
+                  strokeDasharray="0"
+                />
+                <Line
+                  type="monotone"
+                  dataKey={`${position}_NFC`}
+                  stroke={POSITION_COLORS[position as keyof typeof POSITION_COLORS]}
+                  strokeWidth={selectedPosition === position ? 3 : 2}
+                  dot={{
+                    fill: POSITION_COLORS[position as keyof typeof POSITION_COLORS],
+                    strokeWidth: 2,
+                    r: 4,
+                  }}
+                  connectNulls={false}
+                  name={`${position} NFC`}
+                  strokeDasharray="5 5"
+                  opacity={0.8}
+                />
+              </React.Fragment>
+            ))}
           </LineChart>
         </ResponsiveContainer>
       </div>
 
       <div className="text-xs text-muted-foreground">
         <p>
-          <strong>How to read:</strong> Each line shows how much was spent on players at each
-          positional rank (1st QB, 2nd QB, etc.). Steeper drops indicate more "stars and scrubs"
-          strategy within that position.
+          <strong>How to read:</strong> Each line shows how much was spent on players at each positional rank (1st QB,
+          2nd QB, etc.). Steeper drops indicate more &quot;stars and scrubs&quot; strategy within that position.
         </p>
       </div>
     </div>

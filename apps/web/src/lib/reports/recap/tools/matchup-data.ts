@@ -12,13 +12,7 @@
 import { sleeperClient } from '@/lib/sleeper/unified-client';
 import type { SleeperMatchup } from '@gauntlet/types';
 import type { ReportTool } from './base';
-import type {
-  H2HHistory,
-  KeyPlayerPerformance,
-  MatchupBoxScore,
-  PositionBreakdown,
-  TeamRecord,
-} from '../types';
+import type { H2HHistory, KeyPlayerPerformance, MatchupBoxScore, PositionBreakdown, TeamRecord } from '../types';
 
 // ============================================================================
 // Tool 1: Box Score
@@ -42,11 +36,9 @@ export const fetchMatchupBoxScoreTool: ReportTool<
   execute: async (args: { leagueId: string; week: number; matchupId: number }) => {
     const matchups = await sleeperClient.fetchMatchups(args.leagueId, args.week);
 
-    const matchupTeams = matchups.filter(m => m.matchup_id === args.matchupId);
+    const matchupTeams = matchups.filter((m) => m.matchup_id === args.matchupId);
     if (matchupTeams.length !== 2) {
-      throw new Error(
-        `Expected 2 teams for matchup ${args.matchupId}, found ${matchupTeams.length}`,
-      );
+      throw new Error(`Expected 2 teams for matchup ${args.matchupId}, found ${matchupTeams.length}`);
     }
 
     const [team1, team2] = matchupTeams;
@@ -103,12 +95,10 @@ export const fetchMatchupRostersTool: ReportTool<
 
     // First get matchup to find roster IDs
     const matchups = await sleeperClient.fetchMatchups(args.leagueId, args.week);
-    const matchupTeams = matchups.filter(m => m.matchup_id === args.matchupId);
+    const matchupTeams = matchups.filter((m) => m.matchup_id === args.matchupId);
 
     if (matchupTeams.length !== 2) {
-      throw new Error(
-        `Expected 2 teams for matchup ${args.matchupId}, found ${matchupTeams.length}`,
-      );
+      throw new Error(`Expected 2 teams for matchup ${args.matchupId}, found ${matchupTeams.length}`);
     }
 
     const rosterId1 = matchupTeams[0].roster_id;
@@ -117,8 +107,8 @@ export const fetchMatchupRostersTool: ReportTool<
     // Now fetch rosters with owners
     const rosters = await sleeperClient.fetchRostersWithOwners(args.leagueId);
 
-    const roster1 = rosters.find(r => r.roster_id === rosterId1);
-    const roster2 = rosters.find(r => r.roster_id === rosterId2);
+    const roster1 = rosters.find((r) => r.roster_id === rosterId1);
+    const roster2 = rosters.find((r) => r.roster_id === rosterId2);
 
     if (!roster1 || !roster2) {
       throw new Error('Could not find one or both rosters');
@@ -126,19 +116,13 @@ export const fetchMatchupRostersTool: ReportTool<
 
     // Get real names from username mapping
     const owner1 =
-      getRealNameByRoster(args.leagueId, rosterId1) ||
-      roster1.metadata?.owner_name ||
-      `Manager ${rosterId1}`;
+      getRealNameByRoster(args.leagueId, rosterId1) || roster1.metadata?.owner_name || `Manager ${rosterId1}`;
     const owner2 =
-      getRealNameByRoster(args.leagueId, rosterId2) ||
-      roster2.metadata?.owner_name ||
-      `Manager ${rosterId2}`;
+      getRealNameByRoster(args.leagueId, rosterId2) || roster2.metadata?.owner_name || `Manager ${rosterId2}`;
 
     // Get team names from owner metadata (that's where Sleeper stores them)
-    const team1Name =
-      roster1.owner?.metadata?.team_name || roster1.metadata?.team_name || `${owner1}'s Team`;
-    const team2Name =
-      roster2.owner?.metadata?.team_name || roster2.metadata?.team_name || `${owner2}'s Team`;
+    const team1Name = roster1.owner?.metadata?.team_name || roster1.metadata?.team_name || `${owner1}'s Team`;
+    const team2Name = roster2.owner?.metadata?.team_name || roster2.metadata?.team_name || `${owner2}'s Team`;
 
     return {
       team1: {
@@ -179,7 +163,7 @@ export const fetchScoringBreakdownTool: ReportTool<
   },
   execute: async (args: { leagueId: string; week: number; matchupId: number }) => {
     const matchups = await sleeperClient.fetchMatchups(args.leagueId, args.week);
-    const matchupTeams = matchups.filter(m => m.matchup_id === args.matchupId);
+    const matchupTeams = matchups.filter((m) => m.matchup_id === args.matchupId);
 
     const players = await sleeperClient.fetchAllPlayers();
 
@@ -188,13 +172,13 @@ export const fetchScoringBreakdownTool: ReportTool<
 
       // Use starters array instead of all players to show only starting lineup
       return matchup.starters
-        .map(playerId => {
+        .map((playerId) => {
           const player = players[playerId];
           return {
             playerId,
             playerName: player ? `${player.first_name} ${player.last_name}` : playerId,
             position: player?.position || 'UNKNOWN',
-            points: matchup.players_points![playerId] || 0,
+            points: matchup.players_points[playerId] || 0,
           };
         })
         .sort((a, b) => b.points - a.points);
@@ -240,11 +224,9 @@ export const fetchPreGameProjectionsTool: ReportTool<
       sleeperClient.fetchLeague(args.leagueId),
     ]);
 
-    const matchupTeams = matchups.filter(m => m.matchup_id === args.matchupId);
+    const matchupTeams = matchups.filter((m) => m.matchup_id === args.matchupId);
     if (matchupTeams.length !== 2) {
-      throw new Error(
-        `Expected 2 teams for matchup ${args.matchupId}, found ${matchupTeams.length}`,
-      );
+      throw new Error(`Expected 2 teams for matchup ${args.matchupId}, found ${matchupTeams.length}`);
     }
 
     // Fetch week projections from Sleeper
@@ -313,7 +295,7 @@ export const fetchProjectionVsActualTool: ReportTool<
   execute: async (args: { leagueId: string; week: number; matchupId: number }) => {
     // Get actual scores from matchups
     const matchups = await sleeperClient.fetchMatchups(args.leagueId, args.week);
-    const matchupTeams = matchups.filter(m => m.matchup_id === args.matchupId);
+    const matchupTeams = matchups.filter((m) => m.matchup_id === args.matchupId);
 
     // Get proper league-specific projections
     const projections = await fetchPreGameProjectionsTool.execute(args);
@@ -328,19 +310,13 @@ export const fetchProjectionVsActualTool: ReportTool<
         actual: Math.round(team1Actual * 100) / 100,
         projected: Math.round(team1Projected * 100) / 100,
         overUnder: Math.round((team1Actual - team1Projected) * 100) / 100,
-        overUnderPct:
-          team1Projected > 0
-            ? Math.round(((team1Actual - team1Projected) / team1Projected) * 100)
-            : 0,
+        overUnderPct: team1Projected > 0 ? Math.round(((team1Actual - team1Projected) / team1Projected) * 100) : 0,
       },
       team2: {
         actual: Math.round(team2Actual * 100) / 100,
         projected: Math.round(team2Projected * 100) / 100,
         overUnder: Math.round((team2Actual - team2Projected) * 100) / 100,
-        overUnderPct:
-          team2Projected > 0
-            ? Math.round(((team2Actual - team2Projected) / team2Projected) * 100)
-            : 0,
+        overUnderPct: team2Projected > 0 ? Math.round(((team2Actual - team2Projected) / team2Projected) * 100) : 0,
       },
     };
   },
@@ -366,12 +342,7 @@ export const fetchTeamRecordsTool: ReportTool<
     },
     required: ['leagueId', 'week', 'rosterId1', 'rosterId2'],
   },
-  execute: async (args: {
-    leagueId: string;
-    week: number;
-    rosterId1: number;
-    rosterId2: number;
-  }) => {
+  execute: async (args: { leagueId: string; week: number; rosterId1: number; rosterId2: number }) => {
     // Calculate records through previous week
     const weeks = Array.from({ length: args.week - 1 }, (_, i) => i + 1);
 
@@ -384,12 +355,10 @@ export const fetchTeamRecordsTool: ReportTool<
 
       for (const week of weeks) {
         const matchups = await sleeperClient.fetchMatchups(args.leagueId, week);
-        const team = matchups.find(m => m.roster_id === rosterId);
+        const team = matchups.find((m) => m.roster_id === rosterId);
         if (!team) continue;
 
-        const opponent = matchups.find(
-          m => m.matchup_id === team.matchup_id && m.roster_id !== rosterId,
-        );
+        const opponent = matchups.find((m) => m.matchup_id === team.matchup_id && m.roster_id !== rosterId);
         if (!opponent) continue;
 
         const teamScore = team.points || 0;
@@ -417,10 +386,7 @@ export const fetchTeamRecordsTool: ReportTool<
       };
     };
 
-    const [record1, record2] = await Promise.all([
-      calculateRecord(args.rosterId1),
-      calculateRecord(args.rosterId2),
-    ]);
+    const [record1, record2] = await Promise.all([calculateRecord(args.rosterId1), calculateRecord(args.rosterId2)]);
 
     return { team1: record1, team2: record2 };
   },
@@ -446,12 +412,7 @@ export const fetchH2HHistoryTool: ReportTool<
     },
     required: ['leagueId', 'currentWeek', 'rosterId1', 'rosterId2'],
   },
-  execute: async (args: {
-    leagueId: string;
-    currentWeek: number;
-    rosterId1: number;
-    rosterId2: number;
-  }) => {
+  execute: async (args: { leagueId: string; currentWeek: number; rosterId1: number; rosterId2: number }) => {
     const weeks = Array.from({ length: args.currentWeek - 1 }, (_, i) => i + 1);
     const history: H2HHistory = {
       team1Wins: 0,
@@ -462,8 +423,8 @@ export const fetchH2HHistoryTool: ReportTool<
 
     for (const week of weeks) {
       const matchups = await sleeperClient.fetchMatchups(args.leagueId, week);
-      const team1 = matchups.find(m => m.roster_id === args.rosterId1);
-      const team2 = matchups.find(m => m.roster_id === args.rosterId2);
+      const team1 = matchups.find((m) => m.roster_id === args.rosterId1);
+      const team2 = matchups.find((m) => m.roster_id === args.rosterId2);
 
       // Check if they played each other this week
       if (team1 && team2 && team1.matchup_id === team2.matchup_id) {
@@ -537,12 +498,7 @@ export const fetchPlayoffImplicationsTool: ReportTool<
     },
     required: ['leagueId', 'week', 'rosterId1', 'rosterId2'],
   },
-  execute: async (args: {
-    leagueId: string;
-    week: number;
-    rosterId1: number;
-    rosterId2: number;
-  }) => {
+  execute: async (args: { leagueId: string; week: number; rosterId1: number; rosterId2: number }) => {
     // Fetch records for both teams
     const records = await fetchTeamRecordsTool.execute({
       leagueId: args.leagueId,
@@ -554,7 +510,7 @@ export const fetchPlayoffImplicationsTool: ReportTool<
     // Fetch all rosters to calculate standings/rank
     const rosters = await sleeperClient.fetchRosters(args.leagueId);
     const sortedRosters = rosters
-      .map(r => ({
+      .map((r) => ({
         rosterId: r.roster_id,
         wins: r.settings.wins || 0,
         losses: r.settings.losses || 0,
@@ -566,13 +522,11 @@ export const fetchPlayoffImplicationsTool: ReportTool<
         return b.pointsFor - a.pointsFor;
       });
 
-    const team1Rank = sortedRosters.findIndex(r => r.rosterId === args.rosterId1) + 1;
-    const team2Rank = sortedRosters.findIndex(r => r.rosterId === args.rosterId2) + 1;
+    const team1Rank = sortedRosters.findIndex((r) => r.rosterId === args.rosterId1) + 1;
+    const team2Rank = sortedRosters.findIndex((r) => r.rosterId === args.rosterId2) + 1;
 
     // Calculate recent form (last 3 weeks)
-    const calculateRecentForm = async (
-      rosterId: number,
-    ): Promise<{ form: string; avgPts: number }> => {
+    const calculateRecentForm = async (rosterId: number): Promise<{ form: string; avgPts: number }> => {
       const recentWeeks = Math.max(1, args.week - 3);
       const weeks = Array.from({ length: args.week - recentWeeks }, (_, i) => recentWeeks + i);
 
@@ -582,12 +536,12 @@ export const fetchPlayoffImplicationsTool: ReportTool<
 
       for (const week of weeks) {
         const weekMatchups = await sleeperClient.fetchMatchups(args.leagueId, week);
-        const teamMatchup = weekMatchups.find(m => m.roster_id === rosterId);
+        const teamMatchup = weekMatchups.find((m) => m.roster_id === rosterId);
 
         if (teamMatchup) {
           totalPoints += teamMatchup.points || 0;
           const opponentMatchup = weekMatchups.find(
-            m => m.matchup_id === teamMatchup.matchup_id && m.roster_id !== rosterId,
+            (m) => m.matchup_id === teamMatchup.matchup_id && m.roster_id !== rosterId,
           );
           if (opponentMatchup) {
             if ((teamMatchup.points || 0) > (opponentMatchup.points || 0)) {
@@ -680,7 +634,7 @@ export const fetchPositionBreakdownTool: ReportTool<
   },
   execute: async (args: { leagueId: string; week: number; matchupId: number }) => {
     const matchups = await sleeperClient.fetchMatchups(args.leagueId, args.week);
-    const matchupTeams = matchups.filter(m => m.matchup_id === args.matchupId);
+    const matchupTeams = matchups.filter((m) => m.matchup_id === args.matchupId);
     const players = await sleeperClient.fetchAllPlayers();
 
     const buildPositionBreakdown = (matchup: SleeperMatchup): PositionBreakdown => {
@@ -691,9 +645,9 @@ export const fetchPositionBreakdownTool: ReportTool<
 
       if (!matchup.players || !matchup.players_points) return breakdown;
 
-      matchup.players.forEach(playerId => {
+      matchup.players.forEach((playerId) => {
         const player = players[playerId];
-        const points = matchup.players_points![playerId] || 0;
+        const points = matchup.players_points[playerId] || 0;
         const position = player?.position || 'UNKNOWN';
 
         if (position in breakdown.positions) {
@@ -702,7 +656,7 @@ export const fetchPositionBreakdownTool: ReportTool<
       });
 
       // Round to 2 decimals
-      Object.keys(breakdown.positions).forEach(pos => {
+      Object.keys(breakdown.positions).forEach((pos) => {
         const key = pos as keyof typeof breakdown.positions;
         breakdown.positions[key] = Math.round(breakdown.positions[key] * 100) / 100;
       });
@@ -738,7 +692,7 @@ export const fetchKeyPlayerPerformancesTool: ReportTool<
   },
   execute: async (args: { leagueId: string; week: number; matchupId: number }) => {
     const matchups = await sleeperClient.fetchMatchups(args.leagueId, args.week);
-    const matchupTeams = matchups.filter(m => m.matchup_id === args.matchupId);
+    const matchupTeams = matchups.filter((m) => m.matchup_id === args.matchupId);
     const players = await sleeperClient.fetchAllPlayers();
 
     const getTopPerformers = (matchup: SleeperMatchup): KeyPlayerPerformance[] => {
@@ -746,10 +700,10 @@ export const fetchKeyPlayerPerformancesTool: ReportTool<
       if (!matchup.starters || !matchup.players_points) return [];
 
       const performances = matchup.starters
-        .filter(playerId => playerId) // Filter out null/undefined
-        .map(playerId => {
+        .filter(Boolean) // Filter out null/undefined
+        .map((playerId) => {
           const player = players[playerId];
-          const points = matchup.players_points![playerId] || 0;
+          const points = matchup.players_points[playerId] || 0;
           // Projection would come from projections API in production
           const projected = points * 0.9; // Mock: assume performed 10% better than projected
 

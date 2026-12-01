@@ -1,4 +1,5 @@
-import { NextRequest, NextResponse } from 'next/server';
+import type { NextRequest } from 'next/server';
+import { NextResponse } from 'next/server';
 import { getAllPlayers, getPlayersByIds, searchPlayersByName } from '@/data/players-loader';
 
 export const GET = async (request: NextRequest) => {
@@ -6,11 +7,11 @@ export const GET = async (request: NextRequest) => {
     const { searchParams } = new URL(request.url);
     const ids = searchParams.get('ids');
     const search = searchParams.get('search');
-    const limit = parseInt(searchParams.get('limit') || '50');
+    const limit = Number.parseInt(searchParams.get('limit') || '50');
 
     if (ids) {
       // Batch fetch specific players by IDs
-      const playerIds = ids.split(',').map(id => id.trim());
+      const playerIds = ids.split(',').map((id) => id.trim());
       const players = getPlayersByIds(playerIds);
 
       return NextResponse.json({

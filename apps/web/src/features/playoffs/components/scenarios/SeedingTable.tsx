@@ -6,7 +6,8 @@ import { Badge } from '@/components/ui/badge';
 import { Sparkles, Swords, Target, TrendingDown, Trophy, Users } from 'lucide-react';
 import type { LeagueSeedingResults, TeamSeedingProbabilities } from '../../types';
 import { formatSeedProbability, getSeedProbabilityColor } from '../../hooks';
-import { type LeagueSummary, useLeagueSummary } from '../../hooks/useLeagueSummary';
+import { useLeagueSummary } from '../../hooks/useLeagueSummary';
+import type { LeagueSummary } from '../../hooks/useLeagueSummary';
 
 interface SeedingTableProps {
   readonly results: LeagueSeedingResults;
@@ -27,13 +28,9 @@ const LeagueSummarySection = memo<{
       <CardHeader className="pb-3">
         <div className="flex items-center gap-2">
           <Sparkles className="h-5 w-5 text-gauntlet-gold" />
-          <CardTitle className="text-lg font-geizer tracking-wide">
-            Week 14 Preview: {leagueName}
-          </CardTitle>
+          <CardTitle className="text-lg font-geizer tracking-wide">Week 14 Preview: {leagueName}</CardTitle>
         </div>
-        <CardDescription className="text-sm font-avenir mt-1">
-          {summary.overallSummary}
-        </CardDescription>
+        <CardDescription className="text-sm font-avenir mt-1">{summary.overallSummary}</CardDescription>
       </CardHeader>
 
       <CardContent className="space-y-4">
@@ -106,10 +103,7 @@ const SeedProbabilityBar = memo<{
     <div className="flex items-center gap-2 text-xs">
       <span className="w-6 text-muted-foreground">#{seed}</span>
       <div className="flex-1 h-4 bg-muted rounded-sm overflow-hidden">
-        <div
-          className={`h-full ${colorClass} transition-all duration-300`}
-          style={{ width: `${widthPercent}%` }}
-        />
+        <div className={`h-full ${colorClass} transition-all duration-300`} style={{ width: `${widthPercent}%` }} />
       </div>
       <span className="w-12 text-right font-medium">{formatSeedProbability(probability)}</span>
     </div>
@@ -127,8 +121,8 @@ const TeamSeedingCard = memo<{
 }>(({ team, rank }) => {
   // Get seeds with probability > 0
   const activeSeedProbabilities = Object.entries(team.seedProbabilities)
-    .filter(([_, prob]) => prob > 0)
-    .sort(([seedA], [seedB]) => parseInt(seedA) - parseInt(seedB));
+    .filter(([, prob]) => prob > 0)
+    .sort(([seedA], [seedB]) => Number.parseInt(seedA) - Number.parseInt(seedB));
 
   const playoffProb = team.playoffProbability;
   const isPlayoffLikely = playoffProb > 0.5;
@@ -188,7 +182,7 @@ const TeamSeedingCard = memo<{
         {/* Seed probability bars */}
         <div className="space-y-1 mb-3">
           {activeSeedProbabilities.slice(0, 6).map(([seed, prob]) => (
-            <SeedProbabilityBar key={seed} seed={parseInt(seed)} probability={prob} />
+            <SeedProbabilityBar key={seed} seed={Number.parseInt(seed)} probability={prob} />
           ))}
         </div>
 
@@ -224,9 +218,7 @@ export const SeedingTable = memo<SeedingTableProps>(({ results }) => {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h2 className="text-xl font-bold font-geizer tracking-wide">
-            {results.leagueName} Standings
-          </h2>
+          <h2 className="text-xl font-bold font-geizer tracking-wide">{results.leagueName} Standings</h2>
           <p className="text-sm text-muted-foreground font-avenir">
             Based on {results.simulationCount.toLocaleString()} simulations
           </p>

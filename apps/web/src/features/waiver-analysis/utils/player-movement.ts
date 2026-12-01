@@ -9,28 +9,25 @@ import type { PlayerMovement, WaiverTransaction } from '../types';
 /**
  * Build player movement history showing ownership changes
  */
-export const buildPlayerMovement = (
-  playerId: string,
-  allTransactions: WaiverTransaction[],
-): PlayerMovement | null => {
+const buildPlayerMovement = (playerId: string, allTransactions: WaiverTransaction[]): PlayerMovement | null => {
   // Get all transactions for this player
-  const playerTxns = allTransactions.filter(t => t.playerId === playerId);
+  const playerTxns = allTransactions.filter((t) => t.playerId === playerId);
 
   if (playerTxns.length === 0) return null;
 
   const firstTxn = playerTxns[0];
 
   // Separate by transaction type
-  const adds = playerTxns.filter(t => t.isWinningBid);
-  const drops = playerTxns.filter(t => !t.isWinningBid); // Includes failed bids
-  const trades = playerTxns.filter(t => t.transactionType === 'waiver'); // TODO: Add trade detection
+  const adds = playerTxns.filter((t) => t.isWinningBid);
+  const drops = playerTxns.filter((t) => !t.isWinningBid); // Includes failed bids
+  const trades = playerTxns.filter((t) => t.transactionType === 'waiver'); // TODO: Add trade detection
 
   // Calculate FAAB metrics (successful waivers only)
-  const successfulWaivers = adds.filter(t => t.transactionType === 'waiver');
+  const successfulWaivers = adds.filter((t) => t.transactionType === 'waiver');
   const totalFAABSpent = successfulWaivers.reduce((sum, t) => sum + t.faabBid, 0);
   const avgFAABCost = successfulWaivers.length > 0 ? totalFAABSpent / successfulWaivers.length : 0;
   const highestAcquisitionCost =
-    successfulWaivers.length > 0 ? Math.max(...successfulWaivers.map(t => t.faabBid)) : 0;
+    successfulWaivers.length > 0 ? Math.max(...successfulWaivers.map((t) => t.faabBid)) : 0;
 
   // Build ownership timeline
   const ownershipHistory: PlayerMovement['ownershipHistory'] = [];
@@ -40,9 +37,6 @@ export const buildPlayerMovement = (
 
   sortedAdds.forEach((addTxn, index) => {
     // Check if player was dropped later
-    const laterDrops = playerTxns.filter(
-      t => !t.isWinningBid && t.rosterId === addTxn.rosterId && t.week > addTxn.week,
-    );
 
     // Check if player was added again by another team
     const nextAdd = sortedAdds[index + 1];
@@ -81,14 +75,11 @@ export const buildPlayerMovement = (
 /**
  * Find top movers by transaction volume
  */
-export const findTopMovers = (
-  allTransactions: WaiverTransaction[],
-  limit = 50,
-): PlayerMovement[] => {
+export const findTopMovers = (allTransactions: WaiverTransaction[], limit = 50): PlayerMovement[] => {
   // Group by player
   const playerMap = new Map<string, WaiverTransaction[]>();
 
-  allTransactions.forEach(txn => {
+  allTransactions.forEach((txn) => {
     if (!playerMap.has(txn.playerId)) {
       playerMap.set(txn.playerId, []);
     }
@@ -120,6 +111,6 @@ export const findTopMoversByLeague = (
   allTransactions: WaiverTransaction[],
   limit = 20,
 ): PlayerMovement[] => {
-  const leagueTxns = allTransactions.filter(t => t.leagueId === leagueId);
+  const leagueTxns = allTransactions.filter((t) => t.leagueId === leagueId);
   return findTopMovers(leagueTxns, limit);
 };

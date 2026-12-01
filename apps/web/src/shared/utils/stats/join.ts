@@ -14,6 +14,14 @@ export interface TeamInfo {
   avatar?: string;
 }
 
+// Build avatar URL
+const getAvatarUrl = (user: SleeperUser | undefined): string | undefined => {
+  const avatar = user?.metadata?.avatar || user?.avatar;
+  if (!avatar) return undefined;
+  if (avatar.startsWith('http')) return avatar;
+  return `https://sleepercdn.com/avatars/${avatar}`;
+};
+
 /**
  * Build team info mapping from rosters and users
  */
@@ -42,16 +50,6 @@ export const buildTeamInfoMap = ({
     for (const roster of leagueRosters) {
       const user = userMap.get(roster.owner_id);
       const teamKey = `${league.id}-${roster.roster_id}`;
-
-      // Build avatar URL
-      const getAvatarUrl = (user: SleeperUser | undefined): string | undefined => {
-        const teamAvatar = (user?.metadata as Record<string, unknown> | undefined)?.avatar;
-        const userAvatar = user?.avatar;
-        const avatar = (teamAvatar as string | undefined) || userAvatar;
-        if (!avatar) return undefined;
-        if (avatar.startsWith('http')) return avatar;
-        return `https://sleepercdn.com/avatars/${avatar}`;
-      };
 
       teamInfoMap.set(teamKey, {
         leagueId: league.id,

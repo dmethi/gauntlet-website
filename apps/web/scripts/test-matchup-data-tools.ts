@@ -18,6 +18,7 @@ import {
   fetchKeyPlayerPerformancesTool,
 } from '../src/lib/reports/recap/tools/matchup-data';
 import { LEAGUE_IDS } from '../src/lib/constants';
+import { runScript } from '../src/scripts/run-script';
 
 const testMatchupDataTools = async (): Promise<void> => {
   console.log('🧪 Testing Matchup Data Tools (RECAP-008)\n');
@@ -62,13 +63,9 @@ const testMatchupDataTools = async (): Promise<void> => {
     const scoring = await fetchScoringBreakdownTool.execute(testParams);
     console.log('✅ Scoring Breakdown Retrieved');
     console.log(`   Team 1 Players: ${scoring.team1.length}`);
-    console.log(
-      `   Team 1 Top Scorer: ${scoring.team1[0]?.playerName} (${scoring.team1[0]?.points} pts)`,
-    );
+    console.log(`   Team 1 Top Scorer: ${scoring.team1[0]?.playerName} (${scoring.team1[0]?.points} pts)`);
     console.log(`   Team 2 Players: ${scoring.team2.length}`);
-    console.log(
-      `   Team 2 Top Scorer: ${scoring.team2[0]?.playerName} (${scoring.team2[0]?.points} pts)`,
-    );
+    console.log(`   Team 2 Top Scorer: ${scoring.team2[0]?.playerName} (${scoring.team2[0]?.points} pts)`);
 
     // Test 4: Pre-game Projections
     console.log('\n🔮 Test 4: fetch_pre_game_projections');
@@ -106,15 +103,11 @@ const testMatchupDataTools = async (): Promise<void> => {
     console.log(
       `   Team 1 Record: ${records.team1.wins}-${records.team1.losses}-${records.team1.ties} (${(records.team1.winPct * 100).toFixed(1)}%)`,
     );
-    console.log(
-      `   Team 1 Points: ${records.team1.pointsFor} PF, ${records.team1.pointsAgainst} PA`,
-    );
+    console.log(`   Team 1 Points: ${records.team1.pointsFor} PF, ${records.team1.pointsAgainst} PA`);
     console.log(
       `   Team 2 Record: ${records.team2.wins}-${records.team2.losses}-${records.team2.ties} (${(records.team2.winPct * 100).toFixed(1)}%)`,
     );
-    console.log(
-      `   Team 2 Points: ${records.team2.pointsFor} PF, ${records.team2.pointsAgainst} PA`,
-    );
+    console.log(`   Team 2 Points: ${records.team2.pointsFor} PF, ${records.team2.pointsAgainst} PA`);
 
     // Test 7: H2H History
     console.log('\n🤝 Test 7: fetch_h2h_history');
@@ -131,7 +124,7 @@ const testMatchupDataTools = async (): Promise<void> => {
     console.log(`   Ties: ${h2h.ties}`);
     console.log(`   Previous Matchups: ${h2h.previousMatchups.length}`);
     if (h2h.previousMatchups.length > 0) {
-      h2h.previousMatchups.forEach(m => {
+      h2h.previousMatchups.forEach((m) => {
         console.log(`     Week ${m.week}: ${m.team1Score} - ${m.team2Score} (${m.winner})`);
       });
     }
@@ -193,9 +186,7 @@ const testMatchupDataTools = async (): Promise<void> => {
     console.log(
       `   Records: ${records.team1.wins}-${records.team1.losses} vs ${records.team2.wins}-${records.team2.losses}`,
     );
-    console.log(
-      `   Winner: ${boxScore.winner === 'team1' ? rosters.team1.teamName : rosters.team2.teamName}`,
-    );
+    console.log(`   Winner: ${boxScore.winner === 'team1' ? rosters.team1.teamName : rosters.team2.teamName}`);
     console.log(`   Margin: ${boxScore.margin} points`);
     console.log('\n✅ RECAP-008 Complete!\n');
   } catch (error) {
@@ -212,4 +203,4 @@ const testMatchupDataTools = async (): Promise<void> => {
 };
 
 // Run tests
-testMatchupDataTools();
+runScript(testMatchupDataTools);

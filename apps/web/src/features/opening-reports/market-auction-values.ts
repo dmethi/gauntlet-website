@@ -1,4 +1,4 @@
-export interface MarketAuctionValue {
+interface MarketAuctionValue {
   playerId: string;
   playerName: string;
   position: string;
@@ -15,11 +15,9 @@ export interface MarketAuctionSnapshot {
 
 const decodeHtml = (value: string): string =>
   value
-    .replace(/<[^>]*>/g, '')
-    .replace(/&#x([0-9a-f]+);/gi, (_, code: string) =>
-      String.fromCodePoint(Number.parseInt(code, 16)),
-    )
-    .replace(/&#(\d+);/g, (_, code: string) => String.fromCodePoint(Number(code)))
+    .replaceAll(/<[^>]*>/g, '')
+    .replaceAll(/&#x([0-9a-f]+);/gi, (_, code: string) => String.fromCodePoint(Number.parseInt(code, 16)))
+    .replaceAll(/&#(\d+);/g, (_, code: string) => String.fromCodePoint(Number(code)))
     .replaceAll('&amp;', '&')
     .replaceAll('&apos;', "'")
     .replaceAll('&quot;', '"')
@@ -39,10 +37,8 @@ export const parseYafsbAuctionSnapshot = (html: string, budget = 200): MarketAuc
 
   const values = Array.from(
     table.matchAll(/<tr[^>]*data-player-id=["']([^"']+)["'][^>]*>([\s\S]*?)<\/tr>/gi),
-    row => {
-      const cells = Array.from(row[2].matchAll(/<td[^>]*>([\s\S]*?)<\/td>/gi), cell =>
-        decodeHtml(cell[1]),
-      );
+    (row) => {
+      const cells = Array.from(row[2].matchAll(/<td[^>]*>([\s\S]*?)<\/td>/gi), (cell) => decodeHtml(cell[1]));
       const budgetPercentage = Number(cells[4]?.replace('%', ''));
       if (cells.length < 5 || !Number.isFinite(budgetPercentage)) {
         throw new Error(`Invalid YAFSB auction row for player ${row[1]}`);

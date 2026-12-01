@@ -6,7 +6,6 @@
  */
 
 import { browserSleeperClient as sleeperClient } from '@/lib/sleeper/browser-client';
-import { getLeaguesForSeason } from '@/config/leagues';
 import type { TeamScoringDistribution } from '../types';
 
 /**
@@ -22,7 +21,7 @@ const calculateMean = (values: readonly number[]): number => {
  */
 const calculateStdDev = (values: readonly number[], mean: number): number => {
   if (values.length < 2) return 0;
-  const squaredDiffs = values.map(val => Math.pow(val - mean, 2));
+  const squaredDiffs = values.map((val) => Math.pow(val - mean, 2));
   const variance = squaredDiffs.reduce((sum, val) => sum + val, 0) / (values.length - 1);
   return Math.sqrt(variance);
 };
@@ -30,24 +29,19 @@ const calculateStdDev = (values: readonly number[], mean: number): number => {
 /**
  * Fetch historical weekly scores for all teams in a league
  */
-export const fetchTeamScoringHistory = async (
-  leagueId: string,
-  throughWeek: number,
-): Promise<Map<number, number[]>> => {
+const fetchTeamScoringHistory = async (leagueId: string, throughWeek: number): Promise<Map<number, number[]>> => {
   const teamScores = new Map<number, number[]>();
 
   // Fetch matchups for each week
-  const weekPromises = Array.from({ length: throughWeek }, (_, i) =>
-    sleeperClient.fetchMatchups(leagueId, i + 1),
-  );
+  const weekPromises = Array.from({ length: throughWeek }, (_, i) => sleeperClient.fetchMatchups(leagueId, i + 1));
 
   const allMatchups = await Promise.all(weekPromises);
 
   // Process each week's matchups
-  allMatchups.forEach((weekMatchups, weekIndex) => {
+  allMatchups.forEach((weekMatchups) => {
     if (!weekMatchups || weekMatchups.length === 0) return;
 
-    weekMatchups.forEach(matchup => {
+    weekMatchups.forEach((matchup) => {
       const rosterId = matchup.roster_id;
       const points = matchup.points || 0;
 
@@ -81,8 +75,7 @@ export const buildTeamScoringDistributions = async (
     const mean = calculateMean(scores);
     const stdDev = calculateStdDev(scores, mean);
 
-    const teamName =
-      roster.owner?.metadata?.team_name || roster.owner?.display_name || `Team ${rosterId}`;
+    const teamName = roster.owner?.metadata?.team_name || roster.owner?.display_name || `Team ${rosterId}`;
 
     distributions.set(rosterId, {
       rosterId,
@@ -115,45 +108,4 @@ export const sampleTeamScore = (distribution: TeamScoringDistribution): number =
   score = Math.max(50, Math.min(score, 250));
 
   return score;
-};
-
-/**
- * Sample scores for all teams in a simulation iteration
- */
-export const sampleAllTeamScores = (
-  distributions: Map<number, TeamScoringDistribution>,
-): Map<number, number> => {
-  const scores = new Map<number, number>();
-
-  for (const [rosterId, distribution] of distributions) {
-    scores.set(rosterId, sampleTeamScore(distribution));
-  }
-
-  return scores;
-};
-
-/**
- * Get scoring distributions for both leagues
- */
-export const fetchBothLeagueDistributions = async (
-  throughWeek: number,
-): Promise<{
-  afc: Map<number, TeamScoringDistribution>;
-  nfc: Map<number, TeamScoringDistribution>;
-}> => {
-  // Same 2025 pin as seeding-simulator.ts's runBothLeagueSimulations, kept
-  // consistent even though this function is currently unused (zero callers).
-  const scenarioLeagues = getLeaguesForSeason('2025');
-  const afcLeagueId = scenarioLeagues.find(l => l.conference === 'AFC')?.id ?? '';
-  const nfcLeagueId = scenarioLeagues.find(l => l.conference === 'NFC')?.id ?? '';
-
-  const [afcDistributions, nfcDistributions] = await Promise.all([
-    buildTeamScoringDistributions(afcLeagueId, throughWeek),
-    buildTeamScoringDistributions(nfcLeagueId, throughWeek),
-  ]);
-
-  return {
-    afc: afcDistributions,
-    nfc: nfcDistributions,
-  };
 };

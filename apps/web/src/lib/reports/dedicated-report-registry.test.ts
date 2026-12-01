@@ -1,9 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  DEDICATED_REPORTS,
-  getDedicatedReportRoute,
-  mergeDedicatedReports,
-} from './dedicated-report-registry';
+import { DEDICATED_REPORTS, getDedicatedReportRoute, mergeDedicatedReports } from './dedicated-report-registry';
 
 describe('dedicated report registry', () => {
   it('registers and resolves the 2026 Week 7 edition', () => {
@@ -88,7 +84,7 @@ describe('dedicated report registry', () => {
     const merged = mergeDedicatedReports(discovered);
 
     expect(merged).toHaveLength(DEDICATED_REPORTS.length);
-    expect(merged.find(report => report.week === 1)?.title).toBe('The Scoreboard Was Lying');
+    expect(merged.find((report) => report.week === 1)?.title).toBe('The Scoreboard Was Lying');
   });
 
   it('sorts newest reports first', () => {

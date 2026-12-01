@@ -5,13 +5,7 @@
  */
 
 import { memo } from 'react';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { ArrowUpDown, Search } from 'lucide-react';
 import type { SortBy, SortOrder } from './utils';
 
@@ -49,7 +43,7 @@ export interface TransactionFiltersProps {
  *   ...
  * />
  */
-export const TransactionFilters = memo<TransactionFiltersProps>(props => {
+export const TransactionFilters = memo<TransactionFiltersProps>((props) => {
   const {
     teamFilter,
     leagueFilter,
@@ -80,7 +74,7 @@ export const TransactionFilters = memo<TransactionFiltersProps>(props => {
           </SelectTrigger>
           <SelectContent>
             <SelectItem value="all">All Teams</SelectItem>
-            {uniqueTeams.map(team => (
+            {uniqueTeams.map((team) => (
               <SelectItem key={team} value={team || ''}>
                 {team}
               </SelectItem>
@@ -95,7 +89,7 @@ export const TransactionFilters = memo<TransactionFiltersProps>(props => {
           </SelectTrigger>
           <SelectContent>
             <SelectItem value="all">All Leagues</SelectItem>
-            {uniqueLeagues.map(league => (
+            {uniqueLeagues.map((league) => (
               <SelectItem key={league} value={league || ''}>
                 {league}
               </SelectItem>
@@ -126,7 +120,7 @@ export const TransactionFilters = memo<TransactionFiltersProps>(props => {
             type="text"
             placeholder="Search players..."
             value={searchTerm}
-            onChange={e => onSearchChange(e.target.value)}
+            onChange={(e) => onSearchChange(e.target.value)}
             aria-label="Search transactions by player"
             className="h-11 w-full rounded-md border border-border bg-background py-2 pl-10 pr-4 text-base focus:border-transparent focus:outline-none focus:ring-2 focus:ring-ring sm:text-sm"
           />
@@ -149,6 +143,7 @@ export const TransactionFilters = memo<TransactionFiltersProps>(props => {
           </Select>
 
           <button
+            type="button"
             title={`Sort ${sortOrder === 'asc' ? 'descending' : 'ascending'}`}
             aria-label={`Sort ${sortOrder === 'asc' ? 'descending' : 'ascending'}`}
             onClick={onSortOrderToggle}

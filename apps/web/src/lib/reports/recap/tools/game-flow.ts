@@ -80,7 +80,7 @@ export const gameFlowTool: ReportTool<GameFlowArgs, CompressedGameFlow> = {
     }
 
     // Transform database samples to our interface
-    const samples: LiveMatchupUpdate[] = rawSamples.map(s => ({
+    const samples: LiveMatchupUpdate[] = rawSamples.map((s) => ({
       timestamp: s.timestamp,
       week,
       matchupId,

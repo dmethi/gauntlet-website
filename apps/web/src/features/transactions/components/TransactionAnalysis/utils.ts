@@ -63,13 +63,13 @@ export const calculatePercentile = (value: number, mean: number, std: number): n
 export const assignLetterGrades = (transactions: GradeTxn[]): GradeTxn[] => {
   if (transactions.length === 0) return transactions;
 
-  const vals = transactions.map(g => g.score);
+  const vals = transactions.map((g) => g.score);
   const n = vals.length;
   const mean = vals.reduce((a, b) => a + b, 0) / n;
   const variance = vals.reduce((a, b) => a + (b - mean) ** 2, 0) / Math.max(1, n - 1);
   const std = Math.sqrt(variance);
 
-  return transactions.map(txn => ({
+  return transactions.map((txn) => ({
     ...txn,
     grade: calculateLetterGrade(calculatePercentile(txn.score, mean, std)),
   }));
@@ -116,11 +116,7 @@ export const compareTransactions = (a: GradeTxn, b: GradeTxn, sortBy: SortBy): n
  * @example
  * sortTransactions(txns, 'score', 'desc')
  */
-export const sortTransactions = (
-  transactions: GradeTxn[],
-  sortBy: SortBy,
-  sortOrder: SortOrder,
-): GradeTxn[] => {
+export const sortTransactions = (transactions: GradeTxn[], sortBy: SortBy, sortOrder: SortOrder): GradeTxn[] => {
   return [...transactions].sort((a, b) => {
     const comparison = compareTransactions(a, b, sortBy);
     return sortOrder === 'desc' ? -comparison : comparison;
@@ -146,14 +142,9 @@ export const filterTransactions = (
     searchTerm?: string;
   },
 ): GradeTxn[] => {
-  const {
-    teamFilter = 'all',
-    leagueFilter = 'all',
-    gradeFilter = 'all',
-    searchTerm = '',
-  } = filters;
+  const { teamFilter = 'all', leagueFilter = 'all', gradeFilter = 'all', searchTerm = '' } = filters;
 
-  return transactions.filter(txn => {
+  return transactions.filter((txn) => {
     // Team filter
     if (teamFilter !== 'all' && txn.teamName !== teamFilter) return false;
 
@@ -164,11 +155,7 @@ export const filterTransactions = (
     if (gradeFilter !== 'all' && txn.grade !== gradeFilter) return false;
 
     // Search filter
-    if (
-      searchTerm &&
-      !txn.players.some(p => p.name.toLowerCase().includes(searchTerm.toLowerCase()))
-    )
-      return false;
+    if (searchTerm && !txn.players.some((p) => p.name.toLowerCase().includes(searchTerm.toLowerCase()))) return false;
 
     return true;
   });
@@ -184,12 +171,14 @@ export const filterTransactions = (
  * @example
  * getUniqueValues(txns, 'teamName') // ['Team A', 'Team B']
  */
-export const getUniqueValues = (
-  transactions: GradeTxn[],
-  field: 'teamName' | 'leagueName',
-): string[] => {
+export const getUniqueValues = (transactions: GradeTxn[], field: 'teamName' | 'leagueName'): string[] => {
   return Array.from(
-    new Set(transactions.map(txn => txn[field]).filter((value): value is string => Boolean(value))),
+    new Set(
+      transactions.flatMap((txn) => {
+        const value = txn[field];
+        return value ? [value] : [];
+      }),
+    ),
   ).sort();
 };
 
@@ -202,18 +191,11 @@ export const getUniqueValues = (
  * @example
  * calculateStats(txns) // { positive: 10, negative: 5, neutral: 2, total: 17 }
  */
-export const calculateTransactionStats = (
-  transactions: GradeTxn[],
-): {
-  positive: number;
-  negative: number;
-  neutral: number;
-  total: number;
-} => {
+export const calculateTransactionStats = (transactions: GradeTxn[]) => {
   return {
-    positive: transactions.filter(t => t.score > 0).length,
-    negative: transactions.filter(t => t.score < 0).length,
-    neutral: transactions.filter(t => t.score === 0).length,
+    positive: transactions.filter((t) => t.score > 0).length,
+    negative: transactions.filter((t) => t.score < 0).length,
+    neutral: transactions.filter((t) => t.score === 0).length,
     total: transactions.length,
   };
 };
@@ -228,7 +210,7 @@ export const calculateTransactionStats = (
  * calculateScoreRange(txns) // 25.5
  */
 export const calculateScoreRange = (transactions: GradeTxn[]): number => {
-  return Math.max(...transactions.map(t => Math.abs(t.score)), 1);
+  return Math.max(...transactions.map((t) => Math.abs(t.score)), 1);
 };
 
 /**
@@ -240,24 +222,17 @@ export const calculateScoreRange = (transactions: GradeTxn[]): number => {
  * @example
  * calculateScoreBreakdown(txn)
  */
-export const calculateScoreBreakdown = (
-  transaction: GradeTxn,
-): {
-  contribution: number;
-  selfHarm: number;
-  oppHarm: number;
-  totalPenalties: number;
-} => {
+export const calculateScoreBreakdown = (transaction: GradeTxn) => {
   const contribution = transaction.players
-    .filter(p => p.role === 'add' && p.forYou)
+    .filter((p) => p.role === 'add' && p.forYou)
     .reduce((s, p) => s + (p.forYou?.weightedPoints || 0), 0);
 
   const selfHarm = transaction.players
-    .filter(p => p.role === 'drop' && p.afterDrop)
+    .filter((p) => p.role === 'drop' && p.afterDrop)
     .reduce((s, p) => s + (p.afterDrop?.selfHarmWeighted || 0), 0);
 
   const oppHarm = transaction.players
-    .filter(p => p.role === 'drop' && p.afterDrop)
+    .filter((p) => p.role === 'drop' && p.afterDrop)
     .reduce((s, p) => s + (p.afterDrop?.oppHarmWeighted || 0), 0);
 
   return {

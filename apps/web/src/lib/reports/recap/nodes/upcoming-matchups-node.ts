@@ -29,9 +29,7 @@ import { debugLog } from '@/lib/debug-log';
  * @param state - Current state (must include week)
  * @returns Updated state with upcoming added
  */
-export const upcomingMatchupsNode = async (
-  state: RecapReportState,
-): Promise<Partial<RecapReportState>> => {
+export const upcomingMatchupsNode = async (state: RecapReportState): Promise<Partial<RecapReportState>> => {
   const { week } = state;
 
   if (!week) {
@@ -52,8 +50,7 @@ export const upcomingMatchupsNode = async (
       debugLog('   ⚠️  Next week matchups not available yet');
       return {
         upcoming:
-          upcomingData.message ||
-          `Week ${week + 1} matchups will be announced soon. Check back for the preview!`,
+          upcomingData.message || `Week ${week + 1} matchups will be announced soon. Check back for the preview!`,
       };
     }
 
@@ -63,31 +60,30 @@ export const upcomingMatchupsNode = async (
     // Create Gemini client
     const geminiClient = createGeminiClient();
 
+    const formatLeagueMatchups = (league: 'AFC' | 'NFC'): string =>
+      allMatchups
+        .flatMap((m) =>
+          m.league === league
+            ? [
+                `### ${m.team1.teamName} (${m.team1.record}) vs ${m.team2.teamName} (${m.team2.record})
+- **Managers**: ${m.team1.ownerName} vs ${m.team2.ownerName}
+- **Storyline**: ${m.storyline || 'Standard matchup'}`,
+              ]
+            : [],
+        )
+        .join('\n\n');
+
     // Build prompt with pre-fetched data injected
     const context = `
 Week ${week + 1} Upcoming Matchups:
 
 ## AFC Matchups
 
-${allMatchups
-  .filter(m => m.league === 'AFC')
-  .map(
-    m => `### ${m.team1.teamName} (${m.team1.record}) vs ${m.team2.teamName} (${m.team2.record})
-- **Managers**: ${m.team1.ownerName} vs ${m.team2.ownerName}
-- **Storyline**: ${m.storyline || 'Standard matchup'}`,
-  )
-  .join('\n\n')}
+${formatLeagueMatchups('AFC')}
 
 ## NFC Matchups
 
-${allMatchups
-  .filter(m => m.league === 'NFC')
-  .map(
-    m => `### ${m.team1.teamName} (${m.team1.record}) vs ${m.team2.teamName} (${m.team2.record})
-- **Managers**: ${m.team1.ownerName} vs ${m.team2.ownerName}
-- **Storyline**: ${m.storyline || 'Standard matchup'}`,
-  )
-  .join('\n\n')}
+${formatLeagueMatchups('NFC')}
 
 ${UPCOMING_PROMPT}
 
@@ -108,7 +104,7 @@ Now write the upcoming matchups preview based on this data. Focus on the 2-3 mos
       responseText = response.content;
     } else if (Array.isArray(response.content)) {
       responseText = response.content
-        .map(item => {
+        .map((item) => {
           if (typeof item === 'string') return item;
           if (typeof item === 'object' && 'text' in item) return item.text;
           return '';
@@ -121,8 +117,7 @@ Now write the upcoming matchups preview based on this data. Focus on the 2-3 mos
     try {
       // Remove markdown code blocks if present
       const jsonMatch =
-        responseText.match(/```json\s*([\s\S]*?)\s*```/) ||
-        responseText.match(/```\s*([\s\S]*?)\s*```/);
+        responseText.match(/```json\s*([\s\S]*?)\s*```/) || responseText.match(/```\s*([\s\S]*?)\s*```/);
       const jsonString = jsonMatch ? jsonMatch[1] : responseText;
 
       const parsedData = JSON.parse(jsonString);

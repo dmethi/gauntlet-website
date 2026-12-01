@@ -18,11 +18,7 @@ export type {
 } from '@gauntlet/types';
 
 // Re-export Prisma types
-export type {
-  LiveWinProbSample,
-  MatchupOddsHistory,
-  LeagueOddsHistory,
-} from '../../generated/prisma-historical';
+export type { LiveWinProbSample, MatchupOddsHistory, LeagueOddsHistory } from '../../generated/prisma-historical';
 
 // Re-export local types
 export type { RetryOptions } from './retry.js';

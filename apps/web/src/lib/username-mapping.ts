@@ -27,18 +27,10 @@ interface UsernameReference {
 const typedData = usernameData as UsernameReference;
 
 /**
- * Get real name from user ID
- */
-export const getRealNameByUserId = (userId: string): string | undefined => {
-  const user = typedData.users.find(u => u.userId === userId);
-  return user?.realName;
-};
-
-/**
  * Get real name from display name
  */
 export const getRealNameByDisplayName = (displayName: string): string | undefined => {
-  const user = typedData.users.find(u => u.displayName === displayName);
+  const user = typedData.users.find((u) => u.displayName === displayName);
   return user?.realName;
 };
 
@@ -46,7 +38,7 @@ export const getRealNameByDisplayName = (displayName: string): string | undefine
  * Get real name from roster ID and league ID
  */
 export const getRealNameByRoster = (leagueId: string, rosterId: number): string | undefined => {
-  const user = typedData.users.find(u => u.leagueId === leagueId && u.rosterId === rosterId);
+  const user = typedData.users.find((u) => u.leagueId === leagueId && u.rosterId === rosterId);
   return user?.realName;
 };
 
@@ -54,7 +46,7 @@ export const getRealNameByRoster = (leagueId: string, rosterId: number): string 
  * Get real name from team name
  */
 export const getRealNameByTeamName = (teamName: string): string | undefined => {
-  const user = typedData.users.find(u => u.teamName === teamName);
+  const user = typedData.users.find((u) => u.teamName === teamName);
   return user?.realName;
 };
 
@@ -70,24 +62,22 @@ export const getUserMapping = (identifier: {
   rosterId?: number;
 }): UserMapping | undefined => {
   if (identifier.userId) {
-    const user = typedData.users.find(u => u.userId === identifier.userId);
+    const user = typedData.users.find((u) => u.userId === identifier.userId);
     if (user) return user;
   }
 
   if (identifier.displayName) {
-    const user = typedData.users.find(u => u.displayName === identifier.displayName);
+    const user = typedData.users.find((u) => u.displayName === identifier.displayName);
     if (user) return user;
   }
 
   if (identifier.teamName) {
-    const user = typedData.users.find(u => u.teamName === identifier.teamName);
+    const user = typedData.users.find((u) => u.teamName === identifier.teamName);
     if (user) return user;
   }
 
   if (identifier.leagueId && identifier.rosterId !== undefined) {
-    const user = typedData.users.find(
-      u => u.leagueId === identifier.leagueId && u.rosterId === identifier.rosterId,
-    );
+    const user = typedData.users.find((u) => u.leagueId === identifier.leagueId && u.rosterId === identifier.rosterId);
     if (user) return user;
   }
 
@@ -98,24 +88,13 @@ export const getUserMapping = (identifier: {
  * Get all users for a specific league
  */
 export const getUsersByLeague = (leagueId: string): UserMapping[] => {
-  return typedData.users.filter(u => u.leagueId === leagueId);
-};
-
-/**
- * Get all user mappings
- */
-export const getAllUserMappings = (): UserMapping[] => {
-  return typedData.users;
+  return typedData.users.filter((u) => u.leagueId === leagueId);
 };
 
 /**
  * Get metadata about the mapping
  */
-export const getMappingMetadata = (): {
-  generatedAt: string;
-  season: string;
-  totalUsers: number;
-} => {
+export const getMappingMetadata = () => {
   return {
     generatedAt: typedData.generatedAt,
     season: typedData.season,
@@ -126,4 +105,4 @@ export const getMappingMetadata = (): {
 /**
  * Export types for use in other modules
  */
-export type { UserMapping, UsernameReference };
+export type { UserMapping };

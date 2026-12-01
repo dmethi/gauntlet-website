@@ -1,0 +1,12 @@
+[extend]
+useDefault = true
+
+# Generated or vendored output; tracked source is covered by the paths check.sh scans.
+[allowlist]
+paths = [
+  '''(^|/)node_modules/''',
+  '''(^|/)\.next/''',
+  '''(^|/)dist/''',
+  '''(^|/)\.turbo/''',
+  '''(^|/)generated/''',
+]

@@ -108,7 +108,7 @@ export interface MatchupNarrativeSection {
 /**
  * Team box score for a matchup.
  */
-export interface TeamBoxScore {
+interface TeamBoxScore {
   teamName: string;
   rosterId: number;
   leagueId: string;
@@ -180,7 +180,7 @@ export interface HallOfShameSection {
 /**
  * Individual player performance.
  */
-export interface PlayerPerformance {
+interface PlayerPerformance {
   playerName: string;
   playerId: string;
   position: string;
@@ -233,7 +233,7 @@ export interface StandingsSection {
 /**
  * Team standing information.
  */
-export interface TeamStanding {
+interface TeamStanding {
   rank: number;
   teamName: string;
   record: string;
@@ -263,92 +263,6 @@ export interface UpcomingMatchupsSection {
 export interface ClosingCommentarySection {
   narrative: string; // Markdown content
   generatedAt: string;
-}
-
-// ============================================================================
-// TOOL RESULT TYPES
-// ============================================================================
-
-/**
- * League statistics for a given week.
- */
-export interface LeagueStats {
-  week: number;
-  season: number;
-  totalGames: number;
-  totalPoints: number;
-  averageScore: number;
-  highestScore: number;
-  lowestScore: number;
-  medianScore: number;
-  blowouts: number;
-  closeGames: number;
-}
-
-/**
- * Matchup data with box scores.
- */
-export interface MatchupData {
-  matchupId: string;
-  leagueId: string;
-  week: number;
-  team1: TeamMatchupData;
-  team2: TeamMatchupData;
-  winner: 'team1' | 'team2' | 'tie';
-  margin: number;
-}
-
-/**
- * Team data within a matchup.
- */
-export interface TeamMatchupData {
-  rosterId: number;
-  teamName: string;
-  score: number;
-  projection: number;
-  record: string;
-  starters: PlayerInMatchup[];
-  bench: PlayerInMatchup[];
-}
-
-/**
- * Player within a matchup.
- */
-export interface PlayerInMatchup {
-  playerId: string;
-  playerName: string;
-  position: string;
-  nflTeam: string;
-  points: number;
-  projection: number;
-}
-
-/**
- * Game flow time-series data.
- */
-export interface GameFlowData {
-  matchupId: string;
-  dataPoints: GameFlowPoint[];
-  summary: {
-    leadChanges: number;
-    biggestLead: number;
-    excitementScore: number;
-    finalScore: {
-      team1: number;
-      team2: number;
-    };
-  };
-}
-
-/**
- * Single point in game flow time series.
- */
-export interface GameFlowPoint {
-  timestamp: string; // ISO timestamp
-  team1Score: number;
-  team2Score: number;
-  team1WinProbability: number;
-  gameMinute: number; // 0-180 for 3-hour game
 }
 
 // ============================================================================
@@ -387,13 +301,7 @@ export interface CompressedGameFlowPoint {
   teamBScore: number;
   teamAWinProbability: number;
   gameProgress: number; // 0.0-1.0
-  significance:
-    | 'game_start'
-    | 'lead_change'
-    | 'scoring_run'
-    | 'win_prob_swing'
-    | 'comeback'
-    | 'game_end';
+  significance: 'game_start' | 'lead_change' | 'scoring_run' | 'win_prob_swing' | 'comeback' | 'game_end';
   description: string; // Human-readable description
 }
 
@@ -609,13 +517,4 @@ export interface StandingsEntry {
   pointsAgainst: number;
   playoffSeed: number | null; // 1-6 for playoff teams, null for others
   division: number | null; // Division number (1, 2, 3)
-}
-
-/**
- * League standings with playoff picture.
- */
-export interface Standings {
-  league: string;
-  entries: StandingsEntry[];
-  playoffLine: number; // Number of teams that make playoffs (typically 6)
 }

@@ -8,6 +8,11 @@ import { logger } from '../lib/logger';
 
 const MAX_WEEKLY_VARIANCE_CHANGE = 0.2; // 20% threshold
 
+export interface VarianceValidation {
+  valid: boolean;
+  warnings: string[];
+}
+
 /**
  * Validate that variance changes are reasonable (not > 20% shift).
  *
@@ -31,12 +36,12 @@ const MAX_WEEKLY_VARIANCE_CHANGE = 0.2; // 20% threshold
  */
 export const validateVarianceChanges = (
   oldPositionVariance: PositionVarianceRecord[],
-  newPositionVariance: PositionVarianceRecord[]
-): { valid: boolean; warnings: string[] } => {
+  newPositionVariance: PositionVarianceRecord[],
+): VarianceValidation => {
   const warnings: string[] = [];
 
-  const oldMap = new Map(oldPositionVariance.map(r => [r.position, r]));
-  const newMap = new Map(newPositionVariance.map(r => [r.position, r]));
+  const oldMap = new Map(oldPositionVariance.map((r) => [r.position, r]));
+  const newMap = new Map(newPositionVariance.map((r) => [r.position, r]));
 
   for (const [position, newRecord] of newMap) {
     const oldRecord = oldMap.get(position);
@@ -59,7 +64,7 @@ export const validateVarianceChanges = (
           percentChange: percentChange * 100,
           threshold: MAX_WEEKLY_VARIANCE_CHANGE * 100,
         },
-        warning
+        warning,
       );
     }
   }
@@ -88,11 +93,11 @@ export const validateVarianceChanges = (
  */
 export const capVarianceChanges = (
   oldPositionVariance: PositionVarianceRecord[],
-  newPositionVariance: PositionVarianceRecord[]
+  newPositionVariance: PositionVarianceRecord[],
 ): PositionVarianceRecord[] => {
-  const oldMap = new Map(oldPositionVariance.map(r => [r.position, r]));
+  const oldMap = new Map(oldPositionVariance.map((r) => [r.position, r]));
 
-  return newPositionVariance.map(newRecord => {
+  return newPositionVariance.map((newRecord) => {
     const oldRecord = oldMap.get(newRecord.position);
     if (!oldRecord) return newRecord;
 
@@ -103,9 +108,7 @@ export const capVarianceChanges = (
     // Cap at ±20%
     if (Math.abs(percentChange) > MAX_WEEKLY_VARIANCE_CHANGE) {
       const cappedStdDev =
-        percentChange > 0
-          ? oldStdDev * (1 + MAX_WEEKLY_VARIANCE_CHANGE)
-          : oldStdDev * (1 - MAX_WEEKLY_VARIANCE_CHANGE);
+        percentChange > 0 ? oldStdDev * (1 + MAX_WEEKLY_VARIANCE_CHANGE) : oldStdDev * (1 - MAX_WEEKLY_VARIANCE_CHANGE);
 
       logger.info(
         {
@@ -115,7 +118,7 @@ export const capVarianceChanges = (
           requestedStdDev: newStdDev,
           cappedStdDev,
         },
-        `Capped ${newRecord.position} variance change to 20%`
+        `Capped ${newRecord.position} variance change to 20%`,
       );
 
       return {

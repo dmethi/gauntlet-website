@@ -70,12 +70,12 @@ const applyOutcomeToStandingsWinsOnly = (
   outcome: Map<number, 'team1' | 'team2'>,
 ): TeamStanding[] => {
   // Create mutable copy
-  const updated = standings.map(t => ({ ...t }));
+  const updated = standings.map((t) => ({ ...t }));
 
-  matchups.forEach(matchup => {
+  matchups.forEach((matchup) => {
     const winner = outcome.get(matchup.matchupId);
-    const team1 = updated.find(t => t.rosterId === matchup.team1RosterId);
-    const team2 = updated.find(t => t.rosterId === matchup.team2RosterId);
+    const team1 = updated.find((t) => t.rosterId === matchup.team1RosterId);
+    const team2 = updated.find((t) => t.rosterId === matchup.team2RosterId);
 
     if (!team1 || !team2) return;
 
@@ -102,12 +102,12 @@ const applyOutcomeToStandings = (
   distributions: Map<number, TeamScoringDistribution>,
 ): TeamStanding[] => {
   // Create mutable copy
-  const updated = standings.map(t => ({ ...t }));
+  const updated = standings.map((t) => ({ ...t }));
 
-  matchups.forEach(matchup => {
+  matchups.forEach((matchup) => {
     const winner = outcome.get(matchup.matchupId);
-    const team1 = updated.find(t => t.rosterId === matchup.team1RosterId);
-    const team2 = updated.find(t => t.rosterId === matchup.team2RosterId);
+    const team1 = updated.find((t) => t.rosterId === matchup.team1RosterId);
+    const team2 = updated.find((t) => t.rosterId === matchup.team2RosterId);
 
     if (!team1 || !team2) return;
 
@@ -144,14 +144,14 @@ const describeConditions = (
   targetRosterId: number,
   standings: TeamStanding[],
   distributions: Map<number, TeamScoringDistribution>,
-  targetSeed: number,
+  _targetSeed: number,
 ): ScenarioCondition[] => {
   const conditions: ScenarioCondition[] = [];
-  const targetTeam = standings.find(t => t.rosterId === targetRosterId);
+  const targetTeam = standings.find((t) => t.rosterId === targetRosterId);
   if (!targetTeam) return conditions;
 
   // First, add win/loss conditions for all matchups
-  matchups.forEach(matchup => {
+  matchups.forEach((matchup) => {
     const winner = outcome.get(matchup.matchupId);
     const isTeam1 = matchup.team1RosterId === targetRosterId;
     const isTeam2 = matchup.team2RosterId === targetRosterId;
@@ -179,16 +179,16 @@ const describeConditions = (
   // Now analyze if points tiebreaker matters
   // Calculate final standings for this outcome
   const updatedStandings = applyOutcomeToStandings(standings, matchups, outcome, distributions);
-  const targetUpdated = updatedStandings.find(t => t.rosterId === targetRosterId);
+  const targetUpdated = updatedStandings.find((t) => t.rosterId === targetRosterId);
   if (!targetUpdated) return conditions;
 
   // Find teams with same record that could affect seeding
   const sameRecordTeams = updatedStandings.filter(
-    t => t.rosterId !== targetRosterId && t.wins === targetUpdated.wins,
+    (t) => t.rosterId !== targetRosterId && t.wins === targetUpdated.wins,
   );
 
   // Check if any points tiebreaker matters for this seed
-  sameRecordTeams.forEach(competitor => {
+  sameRecordTeams.forEach((competitor) => {
     const pointsDiff = targetUpdated.pointsFor - competitor.pointsFor;
     const competitorDist = distributions.get(competitor.rosterId);
     const targetDist = distributions.get(targetRosterId);
@@ -230,12 +230,9 @@ const findRelevantMatchups = (
   const relevantMatchupIds = new Set<number>();
 
   // Find target team's matchup
-  const targetMatchup = matchups.find(
-    m => m.team1RosterId === targetRosterId || m.team2RosterId === targetRosterId,
-  );
 
   // Check ALL matchups (including target's) to see if they affect the seed
-  matchups.forEach(matchup => {
+  matchups.forEach((matchup) => {
     // Sample outcome pairs that differ only in this matchup
     let seedChanged = false;
 
@@ -276,15 +273,13 @@ const simplifyConditions = (
   const simplified: ScenarioCondition[] = [];
 
   // Find target team's matchup
-  const targetMatchup = matchups.find(
-    m => m.team1RosterId === targetRosterId || m.team2RosterId === targetRosterId,
-  );
+  const targetMatchup = matchups.find((m) => m.team1RosterId === targetRosterId || m.team2RosterId === targetRosterId);
 
   // Only include target team's win/loss condition if their matchup is relevant
   // (i.e., if their win/loss affects the seed)
   if (targetMatchup && relevantMatchupIds.has(targetMatchup.matchupId)) {
     const targetCondition = conditions.find(
-      c => c.rosterId === targetRosterId && (c.type === 'win' || c.type === 'lose'),
+      (c) => c.rosterId === targetRosterId && (c.type === 'win' || c.type === 'lose'),
     );
     if (targetCondition) {
       simplified.push(targetCondition);
@@ -292,12 +287,10 @@ const simplifyConditions = (
   }
 
   // Only include "other team wins" for matchups that affect the seed
-  conditions.forEach(c => {
+  conditions.forEach((c) => {
     if (c.type === 'other_team_wins') {
       // Find which matchup this condition refers to
-      const matchup = matchups.find(
-        m => m.team1RosterId === c.rosterId || m.team2RosterId === c.rosterId,
-      );
+      const matchup = matchups.find((m) => m.team1RosterId === c.rosterId || m.team2RosterId === c.rosterId);
       if (matchup && relevantMatchupIds.has(matchup.matchupId)) {
         simplified.push(c);
       }
@@ -410,7 +403,7 @@ const findTiebreakerCompetitors = (
   competitor: TeamStanding;
   marginInfo: { margin: number; achievable: boolean; description: string };
 }> => {
-  const target = updatedStandings.find(t => t.rosterId === targetRosterId);
+  const target = updatedStandings.find((t) => t.rosterId === targetRosterId);
   if (!target) return [];
 
   const competitors: Array<{
@@ -419,18 +412,16 @@ const findTiebreakerCompetitors = (
   }> = [];
 
   // Find teams with same record after applying outcome
-  const sameRecordTeams = updatedStandings.filter(
-    t => t.rosterId !== targetRosterId && t.wins === target.wins,
-  );
+  const sameRecordTeams = updatedStandings.filter((t) => t.rosterId !== targetRosterId && t.wins === target.wins);
 
   // For each same-record team, calculate if points tiebreaker matters
-  sameRecordTeams.forEach(competitor => {
+  sameRecordTeams.forEach((competitor) => {
     // Determine if target/competitor must win/lose their games
     const targetMatchup = matchups.find(
-      m => m.team1RosterId === targetRosterId || m.team2RosterId === targetRosterId,
+      (m) => m.team1RosterId === targetRosterId || m.team2RosterId === targetRosterId,
     );
     const competitorMatchup = matchups.find(
-      m => m.team1RosterId === competitor.rosterId || m.team2RosterId === competitor.rosterId,
+      (m) => m.team1RosterId === competitor.rosterId || m.team2RosterId === competitor.rosterId,
     );
 
     let targetMustWin = false;
@@ -439,15 +430,13 @@ const findTiebreakerCompetitors = (
     if (targetMatchup) {
       const winner = outcome.get(targetMatchup.matchupId);
       const targetIsTeam1 = targetMatchup.team1RosterId === targetRosterId;
-      targetMustWin =
-        (targetIsTeam1 && winner === 'team1') || (!targetIsTeam1 && winner === 'team2');
+      targetMustWin = (targetIsTeam1 && winner === 'team1') || (!targetIsTeam1 && winner === 'team2');
     }
 
     if (competitorMatchup) {
       const winner = outcome.get(competitorMatchup.matchupId);
       const competitorIsTeam1 = competitorMatchup.team1RosterId === competitor.rosterId;
-      competitorMustWin =
-        (competitorIsTeam1 && winner === 'team1') || (!competitorIsTeam1 && winner === 'team2');
+      competitorMustWin = (competitorIsTeam1 && winner === 'team1') || (!competitorIsTeam1 && winner === 'team2');
     }
 
     // Get ORIGINAL standings (before week 14) for points calculation
@@ -484,15 +473,12 @@ const buildPathConditions = (
   const updatedStandings = applyOutcomeToStandingsWinsOnly(originalStandings, matchups, outcome);
 
   // Add win/loss condition for target team
-  const targetMatchup = matchups.find(
-    m => m.team1RosterId === targetRosterId || m.team2RosterId === targetRosterId,
-  );
+  const targetMatchup = matchups.find((m) => m.team1RosterId === targetRosterId || m.team2RosterId === targetRosterId);
 
   if (targetMatchup) {
     const winner = outcome.get(targetMatchup.matchupId);
     const targetIsTeam1 = targetMatchup.team1RosterId === targetRosterId;
-    const targetWins =
-      (targetIsTeam1 && winner === 'team1') || (!targetIsTeam1 && winner === 'team2');
+    const targetWins = (targetIsTeam1 && winner === 'team1') || (!targetIsTeam1 && winner === 'team2');
 
     conditions.push({
       type: targetWins ? 'win' : 'lose',
@@ -504,7 +490,7 @@ const buildPathConditions = (
   }
 
   // Add conditions for other matchups that affect this seed
-  matchups.forEach(matchup => {
+  matchups.forEach((matchup) => {
     if (matchup.team1RosterId === targetRosterId || matchup.team2RosterId === targetRosterId) {
       return; // Skip target's matchup (already added)
     }
@@ -580,20 +566,18 @@ const buildAllPathsForTeam = (
     const baseSeed = seeds.get(rosterId) || 12;
 
     // Find tiebreaker competitors to determine seed range
-    const target = updatedStandings.find(t => t.rosterId === rosterId);
+    const target = updatedStandings.find((t) => t.rosterId === rosterId);
     if (!target) return;
 
     // Identify teams with same record
-    const sameRecordTeams = updatedStandings.filter(
-      t => t.rosterId !== rosterId && t.wins === target.wins,
-    );
+    const sameRecordTeams = updatedStandings.filter((t) => t.rosterId !== rosterId && t.wins === target.wins);
 
     // Calculate potential seed range based on tiebreakers
     // For each same-record team, determine if we can beat them on points
     let bestPossibleSeed = baseSeed;
     let worstPossibleSeed = baseSeed;
 
-    sameRecordTeams.forEach(competitor => {
+    sameRecordTeams.forEach((competitor) => {
       const currentDiff = target.pointsFor - competitor.pointsFor;
       const competitorSeed = seeds.get(competitor.rosterId) || 12;
 
@@ -660,13 +644,13 @@ const simplifyPaths = (
     // These are the "required" conditions
     const simplifiedPaths: SeedPath[] = [];
 
-    paths.forEach(path => {
+    paths.forEach((path) => {
       // Filter conditions to only include:
       // 1. Target team's win/loss (always include)
       // 2. Other results that differ between paths leading to different seeds
       // 3. Points margins that matter
 
-      const essentialConditions = path.conditions.filter(c => {
+      const essentialConditions = path.conditions.filter((c) => {
         // Always keep target's win/loss
         if ((c.type === 'win' || c.type === 'lose') && c.rosterId === targetRosterId) {
           return true;
@@ -702,7 +686,7 @@ const generatePathSummary = (
   paths: SeedPath[],
   targetRosterId: number,
   matchups: Week14Matchup[],
-  seed: number,
+  _seed: number,
 ): PathSummary => {
   const pathCount = paths.length;
 
@@ -718,12 +702,8 @@ const generatePathSummary = (
   }
 
   // Count win vs lose paths
-  const winPaths = paths.filter(p =>
-    p.conditions.some(c => c.type === 'win' && c.rosterId === targetRosterId),
-  );
-  const losePaths = paths.filter(p =>
-    p.conditions.some(c => c.type === 'lose' && c.rosterId === targetRosterId),
-  );
+  const winPaths = paths.filter((p) => p.conditions.some((c) => c.type === 'win' && c.rosterId === targetRosterId));
+  const losePaths = paths.filter((p) => p.conditions.some((c) => c.type === 'lose' && c.rosterId === targetRosterId));
 
   const winPathCount = winPaths.length;
   const losePathCount = losePaths.length;
@@ -733,9 +713,9 @@ const generatePathSummary = (
   // Since there are 6 matchups and 1 involves the target team,
   // there are 2^5 = 32 possible outcomes for each of win/lose
 
-  let requiresWin: boolean | null = null;
-  let description = '';
-  let type: 'guaranteed' | 'conditional' = 'conditional';
+  let requiresWin: boolean | null;
+  let description: string;
+  let type: 'guaranteed' | 'conditional';
   const additionalConditions: string[] = [];
 
   if (winPathCount === 32 && losePathCount === 0) {
@@ -795,8 +775,7 @@ const generatePathSummary = (
       }
 
       if (winConditions.length > 0) additionalConditions.push(`WIN: ${winConditions.join(', ')}`);
-      if (loseConditions.length > 0)
-        additionalConditions.push(`LOSE: ${loseConditions.join(', ')}`);
+      if (loseConditions.length > 0) additionalConditions.push(`LOSE: ${loseConditions.join(', ')}`);
     } else {
       description = `Multiple paths: ${losePathCount} with LOSE, ${winPathCount} with WIN`;
     }
@@ -820,16 +799,16 @@ const generatePathSummary = (
  */
 const findKeyDifferentiatingConditions = (
   paths: SeedPath[],
-  targetRosterId: number,
-  matchups: Week14Matchup[],
+  _targetRosterId: number,
+  _matchups: Week14Matchup[],
 ): string[] => {
   if (paths.length === 0) return [];
 
   // Count how often each "other team result" appears
   const conditionCounts = new Map<string, { count: number; teamName: string; wins: boolean }>();
 
-  paths.forEach(path => {
-    path.conditions.forEach(c => {
+  paths.forEach((path) => {
+    path.conditions.forEach((c) => {
       if (c.type === 'other_result' && c.wins !== undefined) {
         const key = `${c.rosterId}-${c.wins}`;
         if (!conditionCounts.has(key)) {
@@ -842,7 +821,7 @@ const findKeyDifferentiatingConditions = (
 
   // Find conditions that appear in ALL paths (100% required)
   const required: string[] = [];
-  conditionCounts.forEach((value, key) => {
+  conditionCounts.forEach((value) => {
     if (value.count === paths.length) {
       // This condition is required for ALL paths to this seed
       required.push(`${value.teamName} ${value.wins ? 'wins' : 'loses'}`);
@@ -872,13 +851,7 @@ const calculateScenarios = (
   const pathsBySeed = simplifyPaths(rawPathsBySeed, matchups, rosterId);
 
   // Find which matchups actually affect this team's seed
-  const relevantMatchupIds = findRelevantMatchups(
-    allOutcomes,
-    matchups,
-    standings,
-    distributions,
-    rosterId,
-  );
+  const relevantMatchupIds = findRelevantMatchups(allOutcomes, matchups, standings, distributions, rosterId);
 
   const scenariosBySeed = new Map<
     number,
@@ -890,7 +863,7 @@ const calculateScenarios = (
   >();
 
   // For each possible outcome, calculate resulting seed
-  allOutcomes.forEach(outcome => {
+  allOutcomes.forEach((outcome) => {
     const updatedStandings = applyOutcomeToStandings(standings, matchups, outcome, distributions);
     const seeds = calculatePlayoffSeeds(updatedStandings);
     const seed = seeds.get(rosterId) || 12;
@@ -899,22 +872,13 @@ const calculateScenarios = (
       scenariosBySeed.set(seed, []);
     }
 
-    const conditions = describeConditions(
-      outcome,
-      matchups,
-      rosterId,
-      standings,
-      distributions,
-      seed,
-    );
+    const conditions = describeConditions(outcome, matchups, rosterId, standings, distributions, seed);
     const simplified = simplifyConditions(conditions, relevantMatchupIds, matchups, rosterId);
     scenariosBySeed.get(seed)!.push({ outcome, conditions, simplified });
   });
 
   // Find target team's matchup for determining win/lose
-  const targetMatchup = matchups.find(
-    m => m.team1RosterId === rosterId || m.team2RosterId === rosterId,
-  );
+  const targetMatchup = matchups.find((m) => m.team1RosterId === rosterId || m.team2RosterId === rosterId);
   const isTeam1 = targetMatchup ? targetMatchup.team1RosterId === rosterId : false;
 
   // Helper to check if outcome is a win for target team
@@ -940,7 +904,7 @@ const calculateScenarios = (
       // Determine primary outcome (WIN or LOSE) for this seed
       let primaryIsWin = false;
       if (seedScenarios.length > 0 && targetMatchup) {
-        const winCount = seedScenarios.filter(s => isWinOutcome(s.outcome)).length;
+        const winCount = seedScenarios.filter((s) => isWinOutcome(s.outcome)).length;
         primaryIsWin = winCount > seedScenarios.length / 2;
       }
 
@@ -949,9 +913,7 @@ const calculateScenarios = (
       if (seedScenarios.length > 0) {
         // Instead of simplest, find one that has distinguishing info
         // Prefer scenarios with 2-4 conditions (enough context but not overwhelming)
-        const candidates = seedScenarios
-          .map(s => s.simplified)
-          .filter(c => c.length >= 1 && c.length <= 5);
+        const candidates = seedScenarios.map((s) => s.simplified).filter((c) => c.length >= 1 && c.length <= 5);
 
         if (candidates.length > 0) {
           // Pick the one with moderate complexity (2-3 conditions ideal)
@@ -962,9 +924,7 @@ const calculateScenarios = (
           });
         } else {
           // Fall back to simplest
-          const simplest = seedScenarios.reduce((a, b) =>
-            a.simplified.length <= b.simplified.length ? a : b,
-          );
+          const simplest = seedScenarios.reduce((a, b) => (a.simplified.length <= b.simplified.length ? a : b));
           bestConditions = simplest.simplified;
         }
       }
@@ -979,24 +939,20 @@ const calculateScenarios = (
   });
 
   // Second pass: ensure seeds with same primary outcome have distinguishing conditions
-  const scenarios: SeedScenario[] = rawScenarios.map(scenario => {
+  const scenarios: SeedScenario[] = rawScenarios.map((scenario) => {
     let finalConditions = scenario.conditions;
 
     // If conditions only have WIN or LOSE, find what distinguishes this seed from others
     if (finalConditions.length <= 1 && targetMatchup) {
       // Find other seeds with same primary outcome
-      const samePrimaryOutcome = rawScenarios.filter(
-        s => s.seed !== scenario.seed && s.isWin === scenario.isWin,
-      );
+      const samePrimaryOutcome = rawScenarios.filter((s) => s.seed !== scenario.seed && s.isWin === scenario.isWin);
 
       if (samePrimaryOutcome.length > 0) {
         // We need to add distinguishing conditions
         const seedScenarios = scenariosBySeed.get(scenario.seed) || [];
 
         // Find a scenario with more conditions that distinguishes this seed
-        const withMoreContext = seedScenarios
-          .filter(s => s.simplified.length >= 2)
-          .map(s => s.simplified);
+        const withMoreContext = seedScenarios.filter((s) => s.simplified.length >= 2).map((s) => s.simplified);
 
         if (withMoreContext.length > 0) {
           // Pick the one with best balance of info
@@ -1020,9 +976,9 @@ const calculateScenarios = (
 
           // Add other team results that matter
           firstScenario.conditions
-            .filter(c => c.type === 'other_team_wins' || c.type === 'points_margin')
+            .filter((c) => c.type === 'other_team_wins' || c.type === 'points_margin')
             .slice(0, 3) // Limit to top 3 most relevant
-            .forEach(c => fullConditions.push(c));
+            .forEach((c) => fullConditions.push(c));
 
           finalConditions = fullConditions;
         }
@@ -1039,13 +995,13 @@ const calculateScenarios = (
         // We need to figure out WHICH team's points matter for the tiebreaker
 
         const teamName = isTeam1 ? targetMatchup.team1Name : targetMatchup.team2Name;
-        const targetStanding = standings.find(s => s.rosterId === rosterId);
+        const targetStanding = standings.find((s) => s.rosterId === rosterId);
 
         // Find adjacent seed to compare against
         const adjacentSeed =
           scenario.seed <= 6
-            ? rawScenarios.find(s => s.seed === scenario.seed + 1)
-            : rawScenarios.find(s => s.seed === scenario.seed - 1);
+            ? rawScenarios.find((s) => s.seed === scenario.seed + 1)
+            : rawScenarios.find((s) => s.seed === scenario.seed - 1);
 
         if (adjacentSeed && targetStanding) {
           // Find teams with similar records who could be the tiebreaker
@@ -1053,12 +1009,10 @@ const calculateScenarios = (
           const projectedWins = targetStanding.wins + (scenario.isWin ? 1 : 0);
 
           // Look for teams with same projected wins (same record = tiebreaker)
-          const tiebreakerCandidates = standings.filter(s => {
+          const tiebreakerCandidates = standings.filter((s) => {
             if (s.rosterId === rosterId) return false;
             // Check if they could end up with same record
-            const theirMatchup = matchups.find(
-              m => m.team1RosterId === s.rosterId || m.team2RosterId === s.rosterId,
-            );
+            const theirMatchup = matchups.find((m) => m.team1RosterId === s.rosterId || m.team2RosterId === s.rosterId);
             if (!theirMatchup) return false;
             // Either winning or losing could give them same record
             const theirWinsIfWin = s.wins + 1;
@@ -1132,22 +1086,19 @@ const calculateScenarios = (
         }
       } else {
         // Check if both WIN and LOSE lead to this seed
-        const winOutcomes = seedScenarios.filter(s => isWinOutcome(s.outcome));
-        const loseOutcomes = seedScenarios.filter(s => !isWinOutcome(s.outcome));
+        const winOutcomes = seedScenarios.filter((s) => isWinOutcome(s.outcome));
+        const loseOutcomes = seedScenarios.filter((s) => !isWinOutcome(s.outcome));
 
         if (winOutcomes.length > 0 && loseOutcomes.length > 0) {
           // Both WIN and LOSE can lead to this seed
           // Find what conditions are COMMON across all outcomes for this seed
 
-          const allConditionSets = seedScenarios.map(s => s.conditions);
+          const allConditionSets = seedScenarios.map((s) => s.conditions);
 
           // Find conditions that appear in most/all scenarios
-          const conditionCounts = new Map<
-            string,
-            { count: number; condition: ScenarioCondition }
-          >();
-          allConditionSets.forEach(conditions => {
-            conditions.forEach(c => {
+          const conditionCounts = new Map<string, { count: number; condition: ScenarioCondition }>();
+          allConditionSets.forEach((conditions) => {
+            conditions.forEach((c) => {
               if (c.type === 'other_team_wins' || c.type === 'points_margin') {
                 const key = `${c.type}:${c.rosterId}`;
                 if (!conditionCounts.has(key)) {
@@ -1161,10 +1112,10 @@ const calculateScenarios = (
           // Get conditions that appear in at least 50% of scenarios
           const threshold = seedScenarios.length * 0.5;
           const commonConditions = Array.from(conditionCounts.values())
-            .filter(c => c.count >= threshold)
+            .filter((c) => c.count >= threshold)
             .sort((a, b) => b.count - a.count)
             .slice(0, 3) // Top 3 most common
-            .map(c => c.condition);
+            .map((c) => c.condition);
 
           if (commonConditions.length > 0) {
             finalConditions = commonConditions;
@@ -1207,7 +1158,7 @@ const calculateScenarios = (
 /**
  * Run seeding simulation for a single league
  */
-export const runSeedingSimulation = async (
+const runSeedingSimulation = async (
   leagueId: string,
   leagueName: string,
   throughWeek: number = 13,
@@ -1222,7 +1173,7 @@ export const runSeedingSimulation = async (
 
   // Initialize counters for each team
   const teamSeedCounts = new Map<number, Map<number, number>>();
-  standings.forEach(team => {
+  standings.forEach((team) => {
     const seedCounts = new Map<number, number>();
     for (let seed = 1; seed <= 12; seed++) {
       seedCounts.set(seed, 0);
@@ -1236,9 +1187,7 @@ export const runSeedingSimulation = async (
     const simulatedScores = new Map<number, number>();
     distributions.forEach((dist, rosterId) => {
       // Check if outcome is locked
-      const matchup = matchups.find(
-        m => m.team1RosterId === rosterId || m.team2RosterId === rosterId,
-      );
+      const matchup = matchups.find((m) => m.team1RosterId === rosterId || m.team2RosterId === rosterId);
       if (matchup && config.lockedOutcomes?.[matchup.matchupId]) {
         // For locked outcomes, use mean score (winner determined by lock, not score)
         simulatedScores.set(rosterId, dist.mean);
@@ -1249,7 +1198,7 @@ export const runSeedingSimulation = async (
 
     // Apply locked outcomes if any
     if (config.lockedOutcomes) {
-      matchups.forEach(matchup => {
+      matchups.forEach((matchup) => {
         const lockedWinner = config.lockedOutcomes![matchup.matchupId];
         if (lockedWinner) {
           // Adjust scores to ensure locked winner wins
@@ -1278,7 +1227,7 @@ export const runSeedingSimulation = async (
   }
 
   // Build results
-  const teamResults: TeamSeedingProbabilities[] = standings.map(team => {
+  const teamResults: TeamSeedingProbabilities[] = standings.map((team) => {
     const seedCounts = teamSeedCounts.get(team.rosterId)!;
     const seedProbabilities: Record<number, number> = {};
     let playoffProbability = 0;
@@ -1348,8 +1297,8 @@ export const runBothLeagueSimulations = async (
   // The 'AFC'/'NFC' string labels stay literal: useLeagueSummary.ts keys off
   // them against pre-generated static 2025 JSON, unrelated to this lookup.
   const scenarioLeagues = getLeaguesForSeason('2025');
-  const afcLeagueId = scenarioLeagues.find(l => l.conference === 'AFC')?.id ?? '';
-  const nfcLeagueId = scenarioLeagues.find(l => l.conference === 'NFC')?.id ?? '';
+  const afcLeagueId = scenarioLeagues.find((l) => l.conference === 'AFC')?.id ?? '';
+  const nfcLeagueId = scenarioLeagues.find((l) => l.conference === 'NFC')?.id ?? '';
 
   const [afcResults, nfcResults] = await Promise.all([
     runSeedingSimulation(afcLeagueId, 'AFC', throughWeek, config),
