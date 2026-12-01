@@ -30,9 +30,17 @@ import type { MockDraft } from '@/lib/draft-generator';
  * console.log(`Starters: ${starters.length}, Bench: ${bench.length}`);
  * ```
  */
-export const inferStarters = <T extends { actualPrice: number; player: { position: string } }>(
-  teamPicks: T[],
-): { starters: T[]; bench: T[] } => {
+interface PricedPick {
+  actualPrice: number;
+  player: { position: string };
+}
+
+interface StarterSplit<T extends PricedPick> {
+  starters: T[];
+  bench: T[];
+}
+
+export const inferStarters = <T extends PricedPick>(teamPicks: T[]): StarterSplit<T> => {
   const starters: T[] = [];
   const bench: T[] = [];
 
@@ -164,11 +172,12 @@ export const cosineSimilarity = (vecA: number[], vecB: number[]): number => {
  * console.log(`Cluster assignments: ${clusters}`);
  * ```
  */
-export const kMeansCluster = (
-  data: number[][],
-  k: number = 4,
-  maxIterations: number = 100,
-): { clusters: number[]; centroids: number[][] } => {
+interface KMeansResult {
+  clusters: number[];
+  centroids: number[][];
+}
+
+export const kMeansCluster = (data: number[][], k: number = 4, maxIterations: number = 100): KMeansResult => {
   if (data.length === 0) return { clusters: [], centroids: [] };
 
   const n = data.length;

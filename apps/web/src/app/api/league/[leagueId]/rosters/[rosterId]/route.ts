@@ -109,7 +109,7 @@ export const GET = async (
         avatar: owner?.avatar || null,
         metadata: owner?.metadata || {},
       },
-      players: ((roster.players || []) as string[]).map((playerId: string) => {
+      players: (roster.players || []).map((playerId: string) => {
         const player = getPlayerById(playerId);
         return {
           id: playerId,
