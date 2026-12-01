@@ -14,17 +14,19 @@ import { join } from 'node:path';
 import { getPreGeneratedDrafts } from '../lib/draft-generator';
 import { generateMockAnalytics } from '../features/draft-analysis/utils/analytics';
 import { generateManagerAnalytics } from '../lib/manager-analytics';
+import type { MockDraft } from '../lib/draft-generator';
+import type { DraftAnalytics, ManagerAnalytics } from '../features/draft-analysis/types';
 import { runScript } from './run-script';
 
 interface PrecomputedData {
   timestamp: string;
   version: string;
   drafts: {
-    draft1: any;
-    draft2: any;
+    draft1: MockDraft;
+    draft2: MockDraft;
   };
-  analytics: any;
-  managerAnalytics: any;
+  analytics: DraftAnalytics;
+  managerAnalytics: ManagerAnalytics;
   metadata: {
     generationTime: number;
     playerCount: number;
