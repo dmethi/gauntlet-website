@@ -20,9 +20,8 @@ type Roster = {
   id: string;
   rosterId: number;
   leagueId: string;
-  ownerId: string;
-  owner?: User | null;
-  starters?: string[];
+  ownerId: string | null;
+  starters?: string[] | null;
   players?: string[];
 };
 type SleeperMatchup = {
@@ -30,9 +29,9 @@ type SleeperMatchup = {
   leagueId: string;
   week: number;
   rosterId: number;
-  matchupId: number;
+  matchupId: number | null;
   points: number;
-  starters?: string[];
+  starters?: string[] | null;
   players?: string[];
   starterPoints?: number[] | Record<string, number>;
 };
@@ -147,8 +146,8 @@ export const GET = async (
       const [a, b] = group.length === 2 ? group.sort((x, y) => x.rosterId - y.rosterId) : [group[0], null];
       const rosterA: Roster | null = a ? (rostersById.get(a.rosterId) ?? null) : null;
       const rosterB: Roster | null = b ? (rostersById.get(b.rosterId) ?? null) : null;
-      const ownerA: User | null = rosterA ? (usersById.get(rosterA.ownerId) ?? null) : null;
-      const ownerB: User | null = rosterB ? (usersById.get(rosterB.ownerId) ?? null) : null;
+      const ownerA: User | null = rosterA ? (usersById.get(rosterA.ownerId ?? '') ?? null) : null;
+      const ownerB: User | null = rosterB ? (usersById.get(rosterB.ownerId ?? '') ?? null) : null;
       const liveMatchup = driveFFFeeds.get(mid)?.latest?.matchup;
       const isComplete = weekNumber <= completedWeeks || (liveMatchup?.gameProgress ?? 0) >= 1;
 

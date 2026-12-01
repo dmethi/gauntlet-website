@@ -3,7 +3,12 @@
  * Computes values directly from Sleeper API data without relying on database
  */
 
+import type { SleeperMatchup, SleeperRoster, SleeperUser } from '@gauntlet/types';
 import { REGULAR_SEASON_WEEKS } from '@/lib/constants';
+
+type StatsRoster = Pick<SleeperRoster, 'roster_id' | 'owner_id'>;
+type StatsMatchup = Pick<SleeperMatchup, 'roster_id' | 'matchup_id' | 'points'>;
+type StatsUser = Pick<SleeperUser, 'user_id' | 'display_name' | 'username' | 'metadata'>;
 
 interface TeamWeekResult {
   rosterId: number;
@@ -60,16 +65,16 @@ const calculateLuck = (won: boolean, expectedWins: number): number => {
  * Process matchups data to calculate expected wins and luck for all teams
  */
 export const calculateTeamStats = (
-  rosters: any[],
-  matchupsByWeek: Map<number, any[]>,
-  users: any[],
+  rosters: StatsRoster[],
+  matchupsByWeek: Map<number, StatsMatchup[]>,
+  users: StatsUser[],
 ): TeamSeasonStats[] => {
   const teamStats: Map<number, TeamSeasonStats> = new Map();
   const userMap = new Map(users.map((u) => [u.user_id, u]));
 
   // Initialize team stats
   rosters.forEach((roster) => {
-    const user = userMap.get(roster.owner_id);
+    const user = roster.owner_id == null ? undefined : userMap.get(roster.owner_id);
     const teamName = user?.metadata?.team_name || user?.display_name || user?.username || `Team ${roster.roster_id}`;
 
     teamStats.set(roster.roster_id, {
@@ -89,13 +94,14 @@ export const calculateTeamStats = (
     const weekMatchups = matchupsByWeek.get(week);
     if (!weekMatchups || weekMatchups.length === 0) continue;
 
-    // Group matchups by matchup_id to find opponents
-    const matchupGroups = new Map<number, any[]>();
+    // Group matchups by matchup_id to find opponents. A team with a null
+    // matchup_id has no opponent that week, so it joins no group.
+    const matchupGroups = new Map<number, StatsMatchup[]>();
     weekMatchups.forEach((m) => {
-      if (!matchupGroups.has(m.matchup_id)) {
-        matchupGroups.set(m.matchup_id, []);
-      }
-      matchupGroups.get(m.matchup_id)!.push(m);
+      if (m.matchup_id == null) return;
+      const group = matchupGroups.get(m.matchup_id);
+      if (group) group.push(m);
+      else matchupGroups.set(m.matchup_id, [m]);
     });
 
     // Get all scores for the week (for expected wins calculation)
@@ -110,7 +116,7 @@ export const calculateTeamStats = (
       team.totalPoints += points;
 
       // Find opponent
-      const matchupGroup = matchupGroups.get(matchup.matchup_id) || [];
+      const matchupGroup = (matchup.matchup_id == null ? undefined : matchupGroups.get(matchup.matchup_id)) ?? [];
       const opponent = matchupGroup.find((m) => m.roster_id !== matchup.roster_id);
       const opponentPoints = opponent?.points || 0;
       const won = points > opponentPoints;

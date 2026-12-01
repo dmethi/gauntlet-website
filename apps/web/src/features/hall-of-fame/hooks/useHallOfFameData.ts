@@ -275,7 +275,7 @@ export const createHallOfFameDataService = (): HallOfFameDataService => {
       if (!matchups || matchups.length === 0) continue;
 
       // Group by matchup_id
-      const matchupGroups = new Map<number, any[]>();
+      const matchupGroups = new Map<number | null, any[]>();
       matchups.forEach((m) => {
         if (!matchupGroups.has(m.matchup_id)) {
           matchupGroups.set(m.matchup_id, []);
@@ -309,7 +309,7 @@ export const createHallOfFameDataService = (): HallOfFameDataService => {
           starters_points: matchup.starters_points,
           players: matchup.players,
           players_points: matchup.players_points,
-          matchupId: matchup.matchup_id,
+          matchupId: matchup.matchup_id ?? undefined,
           isPlayoff: week >= 15,
           custom_points: matchup.custom_points,
         };

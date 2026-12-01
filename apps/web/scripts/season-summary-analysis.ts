@@ -190,7 +190,7 @@ const fetchTeamInfo = async (leagueId: string, leagueName: 'AFC' | 'NFC'): Promi
   const teamMap = new Map<string, TeamInfo>();
 
   rosters.forEach((roster: SleeperRoster) => {
-    const owner = userMap.get(roster.owner_id);
+    const owner = userMap.get(roster.owner_id ?? '');
     const key = createTeamKey(leagueId, roster.roster_id);
     teamMap.set(key, {
       rosterId: roster.roster_id,
@@ -262,11 +262,11 @@ const findWeeklyTopScorers = async (
 };
 
 interface SleeperPlayerLite {
-  full_name: string;
-  first_name: string;
-  last_name: string;
-  team: string;
-  position: string;
+  full_name?: string;
+  first_name?: string;
+  last_name?: string;
+  team?: string;
+  position?: string;
 }
 
 // Calculate playoff week scores (15-17)
@@ -314,8 +314,8 @@ const calculatePlayoffScores = async (
                 yetToPlay.push({
                   playerId,
                   name: player.full_name || `${player.first_name} ${player.last_name}`,
-                  team: player.team,
-                  position: player.position,
+                  team: player.team ?? null,
+                  position: player.position ?? '',
                 });
               }
             });

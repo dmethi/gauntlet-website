@@ -10,7 +10,7 @@ export interface TeamInfo {
   rosterId: number;
   teamName: string;
   managerName: string;
-  ownerId: string;
+  ownerId: string | null; // Null for an unclaimed roster
   avatar?: string;
 }
 
@@ -48,7 +48,7 @@ export const buildTeamInfoMap = ({
 
     // Build team info for each roster
     for (const roster of leagueRosters) {
-      const user = userMap.get(roster.owner_id);
+      const user = roster.owner_id == null ? undefined : userMap.get(roster.owner_id);
       const teamKey = `${league.id}-${roster.roster_id}`;
 
       teamInfoMap.set(teamKey, {

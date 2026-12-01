@@ -61,7 +61,7 @@ export interface SleeperLeague {
  */
 export interface SleeperUser {
   user_id: string;
-  username: string;
+  username?: string; // Absent from league-scoped user lists
   display_name: string;
   avatar?: string;
   metadata?: {
@@ -77,7 +77,7 @@ export interface SleeperUser {
  */
 export interface SleeperRoster {
   roster_id: number;
-  owner_id: string;
+  owner_id: string | null; // Null for an unclaimed (orphan) roster
   players: string[]; // Player IDs
   starters: string[] | null; // Player IDs in starting lineup; null until a lineup is submitted
   reserve?: string[]; // Player IDs on reserve/IR
@@ -107,7 +107,7 @@ export interface SleeperRoster {
  */
 export interface SleeperMatchup {
   roster_id: number;
-  matchup_id: number; // 1-6 typically, groups two teams
+  matchup_id: number | null; // Groups two teams; null when a team has no opponent that week
   points: number;
   custom_points?: number; // If custom scoring is used
   players: string[]; // All player IDs on roster

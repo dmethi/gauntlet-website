@@ -25,7 +25,7 @@ interface LeagueOverviewData {
     rosters: Array<{
       id: number;
       owner: {
-        id: string;
+        id: string | null;
         username: string;
         displayName: string;
         avatar: string;
@@ -37,7 +37,7 @@ interface LeagueOverviewData {
       matchups: Array<{
         week: number;
         points: number;
-        matchupId: number;
+        matchupId: number | null;
       }>;
     }>;
   };
@@ -71,8 +71,8 @@ const getRosterMatchups = async (
   leagueId: string,
   rosterIds: number[],
   weeks: number,
-): Promise<Map<number, Array<{ week: number; points: number; matchupId: number }>>> => {
-  const rosterMatchups = new Map<number, Array<{ week: number; points: number; matchupId: number }>>();
+): Promise<Map<number, Array<{ week: number; points: number; matchupId: number | null }>>> => {
+  const rosterMatchups = new Map<number, Array<{ week: number; points: number; matchupId: number | null }>>();
 
   // Initialize map
   rosterIds.forEach((id) => rosterMatchups.set(id, []));
@@ -140,7 +140,7 @@ export const useLeagueOverviewClient = (leagueId?: string): LeagueOverviewData =
 
       // Transform data to match expected format
       const transformedRosters = rosters.map((roster) => {
-        const user = userMap.get(roster.owner_id);
+        const user = userMap.get(roster.owner_id ?? '');
         const matchups = rosterMatchups.get(roster.roster_id) || [];
 
         return {

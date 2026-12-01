@@ -101,7 +101,7 @@ const convertToProcessedMatchup = async (
     players: matchup.players || [],
     players_points: matchup.players_points || {},
     playerData: playerDataMap,
-    matchupId: matchup.matchup_id,
+    matchupId: matchup.matchup_id ?? undefined,
     isPlayoff: false,
   };
 };
@@ -338,7 +338,7 @@ export const calculateTopPositionPerformersEnhanced: ReportTool<{ week: number }
           performanceMap.set(playerId, {
             playerId,
             name: `${player.first_name} ${player.last_name}`,
-            position: player.position,
+            position: player.position ?? '',
             points,
           });
         }

@@ -12,13 +12,13 @@ export const buildRecapTeamLabels = (
 
   return Object.fromEntries(
     rosters.map((roster) => {
-      const owner = usersById.get(roster.owner_id);
+      const owner = usersById.get(roster.owner_id ?? '');
       const rosterTeamName = roster.metadata?.team_name;
       const label = resolveRecapTeamLabel({
         rosterId: roster.roster_id,
         sleeperTeamName:
           owner?.metadata?.team_name ?? (typeof rosterTeamName === 'string' ? rosterTeamName : undefined),
-        profileName: profileNamesBySleeperId.get(roster.owner_id),
+        profileName: profileNamesBySleeperId.get(roster.owner_id ?? ''),
         sleeperDisplayName: owner?.display_name,
         sleeperUsername: owner?.username,
       });

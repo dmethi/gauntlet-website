@@ -108,6 +108,7 @@ const buildUpcomingMatchups = async (
   const processedMatchupIds = new Set<number>();
 
   for (const matchup of matchups) {
+    if (matchup.matchup_id == null) continue;
     if (processedMatchupIds.has(matchup.matchup_id)) continue;
     processedMatchupIds.add(matchup.matchup_id);
 

@@ -19,6 +19,7 @@
  */
 
 import { readFile } from 'node:fs/promises';
+import type { z } from 'zod';
 import { join } from 'node:path';
 import { BrowserSleeperClient, CLIENT_CONFIGS } from './browser-client';
 import type { RosterWithOwner } from './browser-client';
@@ -45,7 +46,7 @@ const isFixturesEnabled = (): boolean => {
   return true;
 };
 
-const readFixture = async <T>(endpoint: string): Promise<T> => {
+const readFixture = async <T>(endpoint: string, schema: z.ZodType<T>): Promise<T> => {
   const filePath = join(FIXTURES_DIR, `${endpoint.replace(/^\//, '')}.json`);
   let raw: string;
   try {
@@ -57,17 +58,23 @@ const readFixture = async <T>(endpoint: string): Promise<T> => {
       { cause: error },
     );
   }
+  let json: unknown;
   try {
-    return JSON.parse(raw) as T;
+    json = JSON.parse(raw);
   } catch (error) {
     throw new Error(`Fixture file is not valid JSON: ${filePath}`, { cause: error });
   }
+  const result = schema.safeParse(json);
+  if (!result.success) {
+    throw new Error(`Fixture ${filePath} does not match the Sleeper response schema`, { cause: result.error });
+  }
+  return result.data;
 };
 
 class UnifiedSleeperClient extends BrowserSleeperClient {
-  protected override async tryFixture<T>(endpoint: string): Promise<T | undefined> {
+  protected override async tryFixture<T>(endpoint: string, schema: z.ZodType<T>): Promise<T | undefined> {
     if (!isFixturesEnabled()) return undefined;
-    return readFixture<T>(endpoint);
+    return readFixture(endpoint, schema);
   }
 }
 

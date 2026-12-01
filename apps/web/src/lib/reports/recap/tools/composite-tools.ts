@@ -98,6 +98,7 @@ export const fetchLeagueOverviewTool: ReportTool<{ week: number }, LeagueOvervie
     const allMatchupPairs = leagues.flatMap((league, i) => {
       const matchupPairs = new Map<number, (typeof matchupsByLeague)[number]>();
       matchupsByLeague[i].forEach((m) => {
+        if (m.matchup_id == null) return;
         const existing = matchupPairs.get(m.matchup_id) || [];
         matchupPairs.set(m.matchup_id, [...existing, m]);
       });
@@ -259,13 +260,14 @@ export const fetchMatchupDataTool: ReportTool<
     ) => {
       const grouped = new Map<number, typeof matchups>();
       matchups.forEach((m) => {
+        if (m.matchup_id == null) return;
         const existing = grouped.get(m.matchup_id) || [];
         grouped.set(m.matchup_id, [...existing, m]);
       });
 
-      return Array.from(grouped.values())
-        .filter((pair) => pair.length === 2)
-        .map(([team1, team2]) => {
+      return Array.from(grouped.entries())
+        .filter(([, pair]) => pair.length === 2)
+        .map(([matchupId, [team1, team2]]) => {
           const roster1 = rosters.find((r) => r.roster_id === team1.roster_id)!;
           const roster2 = rosters.find((r) => r.roster_id === team2.roster_id)!;
 
@@ -297,7 +299,7 @@ export const fetchMatchupDataTool: ReportTool<
 
           return {
             league,
-            matchupId: team1.matchup_id,
+            matchupId,
             team1: {
               teamName: roster1.owner?.metadata?.team_name || team1Name,
               ownerName: team1Name,

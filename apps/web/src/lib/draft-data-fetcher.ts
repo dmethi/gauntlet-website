@@ -8,28 +8,32 @@
  */
 
 import { createBrowserDraftClient as createDraftClient } from './sleeper/browser-client';
-import { debugLog } from '@/lib/debug-log';
 import type {
-  SleeperDraft,
-  SleeperDraftPick,
-  SleeperLeague,
-  SleeperPlayer,
-  SleeperRoster,
-  SleeperUser,
-} from '@gauntlet/types';
+  SleeperDraftData,
+  SleeperDraftPickData,
+  SleeperLeagueData,
+  SleeperPlayerData,
+  SleeperPlayersById,
+  SleeperRosterData,
+  SleeperUserData,
+} from './sleeper/browser-client';
+import { debugLog } from '@/lib/debug-log';
 import type { DraftPick, MockDraft, Player, TeamRoster } from './mock-draft-data';
 
+const DRAFT_POSITIONS = ['QB', 'RB', 'WR', 'TE', 'DEF'] as const;
+type DraftPosition = (typeof DRAFT_POSITIONS)[number];
+
+const isDraftPosition = (value: string): value is DraftPosition =>
+  DRAFT_POSITIONS.some((position) => position === value);
+
 class DraftDataFetcher {
-  private transformPlayer(sleeperPlayer: SleeperPlayer, rank: number, aav: number = 0): Player {
+  private transformPlayer(sleeperPlayer: SleeperPlayerData, rank: number, aav: number = 0): Player {
+    // Kickers and other positions outside the draft board fall back to DEF, as before.
+    const position = sleeperPlayer.fantasy_positions?.[0] || sleeperPlayer.position || 'DEF';
     return {
       id: sleeperPlayer.player_id,
       name: sleeperPlayer.full_name || `${sleeperPlayer.first_name} ${sleeperPlayer.last_name}`,
-      position: (sleeperPlayer.fantasy_positions?.[0] || sleeperPlayer.position || 'DEF') as
-        | 'QB'
-        | 'RB'
-        | 'WR'
-        | 'TE'
-        | 'DEF',
+      position: isDraftPosition(position) ? position : 'DEF',
       team: sleeperPlayer.team || 'FA',
       aav, // Will be calculated based on draft position or auction price
       rank,
@@ -39,10 +43,10 @@ class DraftDataFetcher {
   /**
    * Calculate price based on draft type
    */
-  private calculatePrice(draftType: string, pick: SleeperDraftPick, _teamSize: number): number {
+  private calculatePrice(draftType: string, pick: SleeperDraftPickData, _teamSize: number): number {
     if (draftType === 'auction') {
       // For auction drafts, try to extract price from metadata
-      const raw = (pick.metadata as any)?.amount ?? (pick.metadata as any)?.price ?? (pick.metadata as any)?.cost;
+      const raw = pick.metadata.amount ?? pick.metadata.price ?? pick.metadata.cost;
       const parsed = typeof raw === 'string' ? Number(raw) : typeof raw === 'number' ? raw : Number.NaN;
       if (Number.isFinite(parsed) && parsed > 0) {
         return Math.floor(parsed);
@@ -68,12 +72,12 @@ class DraftDataFetcher {
    * Transform single draft data
    */
   private async transformDraftData(
-    draftInfo: SleeperDraft,
-    picks: SleeperDraftPick[],
-    league: SleeperLeague,
-    rosters: SleeperRoster[],
-    users: SleeperUser[],
-    allPlayers: Record<string, SleeperPlayer>,
+    draftInfo: SleeperDraftData,
+    picks: SleeperDraftPickData[],
+    league: SleeperLeagueData,
+    rosters: SleeperRosterData[],
+    users: SleeperUserData[],
+    allPlayers: SleeperPlayersById,
     draftName: string,
   ): Promise<MockDraft> {
     debugLog(`🔄 Transforming ${draftName} (${draftInfo.type} format)`);
@@ -92,12 +96,11 @@ class DraftDataFetcher {
     const sortedPicks = picks.sort((a, b) => a.pick_no - b.pick_no);
 
     // Group picks by roster_id to create teams
-    const teamPicksMap = new Map<number, SleeperDraftPick[]>();
+    const teamPicksMap = new Map<number, SleeperDraftPickData[]>();
     sortedPicks.forEach((pick) => {
-      if (!teamPicksMap.has(pick.roster_id)) {
-        teamPicksMap.set(pick.roster_id, []);
-      }
-      teamPicksMap.get(pick.roster_id)!.push(pick);
+      const teamPicks = teamPicksMap.get(pick.roster_id);
+      if (teamPicks) teamPicks.push(pick);
+      else teamPicksMap.set(pick.roster_id, [pick]);
     });
 
     // Transform to our format
@@ -105,7 +108,7 @@ class DraftDataFetcher {
 
     for (const [rosterId, teamPicks] of teamPicksMap.entries()) {
       const roster = rosterMap.get(rosterId);
-      const user = roster ? userMap.get(roster.owner_id) : null;
+      const user = roster?.owner_id == null ? null : userMap.get(roster.owner_id);
 
       const teamName = user?.display_name || user?.username || `Team ${rosterId}`;
       if (!user) {
@@ -167,8 +170,9 @@ class DraftDataFetcher {
 
       // Calculate total spent and warn if outside expected budget
       const totalSpent = transformedPicks.reduce((sum, pick) => sum + pick.actualPrice, 0);
+      const leagueBudget = league.settings.auction_budget;
       const expectedBudget =
-        (draftInfo.settings as any)?.auction_budget || (league.settings as any)?.auction_budget || 200;
+        draftInfo.settings.auction_budget || (typeof leagueBudget === 'number' ? leagueBudget : 0) || 200;
       if (totalSpent > expectedBudget * 1.2) {
         console.warn(
           `⚠️ Team ${teamName} spent $${totalSpent} in ${draftName}, expected around $${expectedBudget}. Check price parsing.`,

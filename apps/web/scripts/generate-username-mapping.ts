@@ -14,7 +14,7 @@ import { runScript } from '../src/scripts/run-script';
 
 interface UserMapping {
   userId: string;
-  username: string;
+  username?: string;
   displayName: string;
   realName: string;
   teamName?: string;
