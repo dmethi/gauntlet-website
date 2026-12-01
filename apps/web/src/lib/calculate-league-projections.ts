@@ -112,6 +112,17 @@ export interface ScoringSettings {
   st_tkl_solo?: number; // Points per special teams solo tackle
 }
 
+/**
+ * One player's raw Sleeper projection or stat line: stat key -> value,
+ * optionally tagged with a string `player_id`. Non-numeric stat values are ignored.
+ */
+export type RawProjection = Readonly<Record<string, number | string | null | undefined>>;
+
+const projectionPlayerId = (rawProjection: RawProjection): string | undefined => {
+  const playerId = rawProjection.player_id;
+  return typeof playerId === 'string' ? playerId : undefined;
+};
+
 export interface LeagueProjection {
   playerId: string;
   points: number;
@@ -121,9 +132,17 @@ export interface LeagueProjection {
 /**
  * Calculate fantasy points for a single player using league scoring settings
  */
-export const calculateLeagueProjection = (rawProjection: any, scoringSettings: ScoringSettings): LeagueProjection => {
+export const calculateLeagueProjection = (
+  rawProjection: RawProjection,
+  scoringSettings: ScoringSettings,
+): LeagueProjection => {
   const breakdown: Record<string, number> = {};
   let totalPoints = 0;
+
+  const stat = (key: string): number | undefined => {
+    const value = rawProjection[key];
+    return typeof value === 'number' ? value : undefined;
+  };
 
   // Use league-specific calculation instead of generic pts_half_ppr
 
@@ -138,104 +157,104 @@ export const calculateLeagueProjection = (rawProjection: any, scoringSettings: S
   };
 
   // Passing stats
-  addStat('pass_yd', 'pass_yd', rawProjection.pass_yd);
-  addStat('pass_td', 'pass_td', rawProjection.pass_td);
-  addStat('pass_int', 'pass_int', rawProjection.pass_int);
-  addStat('pass_2pt', 'pass_2pt', rawProjection.pass_2pt);
-  addStat('pass_cmp', 'pass_cmp', rawProjection.pass_cmp);
-  addStat('pass_inc', 'pass_inc', rawProjection.pass_inc);
-  addStat('pass_cmp_40p', 'pass_cmp_40p', rawProjection.pass_cmp_40p);
-  addStat('pass_fd', 'pass_fd', rawProjection.pass_fd);
+  addStat('pass_yd', 'pass_yd', stat('pass_yd'));
+  addStat('pass_td', 'pass_td', stat('pass_td'));
+  addStat('pass_int', 'pass_int', stat('pass_int'));
+  addStat('pass_2pt', 'pass_2pt', stat('pass_2pt'));
+  addStat('pass_cmp', 'pass_cmp', stat('pass_cmp'));
+  addStat('pass_inc', 'pass_inc', stat('pass_inc'));
+  addStat('pass_cmp_40p', 'pass_cmp_40p', stat('pass_cmp_40p'));
+  addStat('pass_fd', 'pass_fd', stat('pass_fd'));
 
   // Rushing stats
-  addStat('rush_yd', 'rush_yd', rawProjection.rush_yd);
-  addStat('rush_td', 'rush_td', rawProjection.rush_td);
-  addStat('rush_2pt', 'rush_2pt', rawProjection.rush_2pt);
-  addStat('rush_40p', 'rush_40p', rawProjection.rush_40p);
-  addStat('rush_fd', 'rush_fd', rawProjection.rush_fd);
+  addStat('rush_yd', 'rush_yd', stat('rush_yd'));
+  addStat('rush_td', 'rush_td', stat('rush_td'));
+  addStat('rush_2pt', 'rush_2pt', stat('rush_2pt'));
+  addStat('rush_40p', 'rush_40p', stat('rush_40p'));
+  addStat('rush_fd', 'rush_fd', stat('rush_fd'));
 
   // Receiving stats
-  addStat('rec_yd', 'rec_yd', rawProjection.rec_yd);
-  addStat('rec_td', 'rec_td', rawProjection.rec_td);
-  addStat('rec', 'rec', rawProjection.rec);
-  addStat('rec_2pt', 'rec_2pt', rawProjection.rec_2pt);
-  addStat('rec_40p', 'rec_40p', rawProjection.rec_40p);
-  addStat('rec_fd', 'rec_fd', rawProjection.rec_fd);
+  addStat('rec_yd', 'rec_yd', stat('rec_yd'));
+  addStat('rec_td', 'rec_td', stat('rec_td'));
+  addStat('rec', 'rec', stat('rec'));
+  addStat('rec_2pt', 'rec_2pt', stat('rec_2pt'));
+  addStat('rec_40p', 'rec_40p', stat('rec_40p'));
+  addStat('rec_fd', 'rec_fd', stat('rec_fd'));
 
   // Fumbles
-  addStat('fum', 'fum', rawProjection.fum);
-  addStat('fum_lost', 'fum_lost', rawProjection.fum_lost);
-  addStat('fum_rec', 'fum_rec', rawProjection.fum_rec);
-  addStat('fum_rec_td', 'fum_rec_td', rawProjection.fum_rec_td);
+  addStat('fum', 'fum', stat('fum'));
+  addStat('fum_lost', 'fum_lost', stat('fum_lost'));
+  addStat('fum_rec', 'fum_rec', stat('fum_rec'));
+  addStat('fum_rec_td', 'fum_rec_td', stat('fum_rec_td'));
 
   // Kicking stats
-  addStat('xpm', 'xpm', rawProjection.xpm);
-  addStat('xpmiss', 'xpmiss', rawProjection.xpmiss);
-  addStat('fgm_0_19', 'fgm_0_19', rawProjection.fgm_0_19);
-  addStat('fgm_20_29', 'fgm_20_29', rawProjection.fgm_20_29);
-  addStat('fgm_30_39', 'fgm_30_39', rawProjection.fgm_30_39);
-  addStat('fgm_40_49', 'fgm_40_49', rawProjection.fgm_40_49);
-  addStat('fgm_50_59', 'fgm_50_59', rawProjection.fgm_50_59);
-  addStat('fgm_60p', 'fgm_60p', rawProjection.fgm_60p);
-  addStat('fgmiss', 'fgmiss', rawProjection.fgmiss);
+  addStat('xpm', 'xpm', stat('xpm'));
+  addStat('xpmiss', 'xpmiss', stat('xpmiss'));
+  addStat('fgm_0_19', 'fgm_0_19', stat('fgm_0_19'));
+  addStat('fgm_20_29', 'fgm_20_29', stat('fgm_20_29'));
+  addStat('fgm_30_39', 'fgm_30_39', stat('fgm_30_39'));
+  addStat('fgm_40_49', 'fgm_40_49', stat('fgm_40_49'));
+  addStat('fgm_50_59', 'fgm_50_59', stat('fgm_50_59'));
+  addStat('fgm_60p', 'fgm_60p', stat('fgm_60p'));
+  addStat('fgmiss', 'fgmiss', stat('fgmiss'));
 
   // Defense stats - using Sleeper's actual keys
-  addStat('pts_allow_0', 'pts_allow_0', rawProjection.pts_allow_0);
-  addStat('pts_allow_1_6', 'pts_allow_1_6', rawProjection.pts_allow_1_6);
-  addStat('pts_allow_7_13', 'pts_allow_7_13', rawProjection.pts_allow_7_13);
-  addStat('pts_allow_14_20', 'pts_allow_14_20', rawProjection.pts_allow_14_20);
-  addStat('pts_allow_21_27', 'pts_allow_21_27', rawProjection.pts_allow_21_27);
-  addStat('pts_allow_28_34', 'pts_allow_28_34', rawProjection.pts_allow_28_34);
-  addStat('pts_allow_35p', 'pts_allow_35p', rawProjection.pts_allow_35p);
-  addStat('pts_allow', 'pts_allow', rawProjection.pts_allow); // General points allowed
+  addStat('pts_allow_0', 'pts_allow_0', stat('pts_allow_0'));
+  addStat('pts_allow_1_6', 'pts_allow_1_6', stat('pts_allow_1_6'));
+  addStat('pts_allow_7_13', 'pts_allow_7_13', stat('pts_allow_7_13'));
+  addStat('pts_allow_14_20', 'pts_allow_14_20', stat('pts_allow_14_20'));
+  addStat('pts_allow_21_27', 'pts_allow_21_27', stat('pts_allow_21_27'));
+  addStat('pts_allow_28_34', 'pts_allow_28_34', stat('pts_allow_28_34'));
+  addStat('pts_allow_35p', 'pts_allow_35p', stat('pts_allow_35p'));
+  addStat('pts_allow', 'pts_allow', stat('pts_allow')); // General points allowed
 
-  addStat('yds_allow_0_100', 'yds_allow_0_100', rawProjection.yds_allow_0_100);
-  addStat('yds_allow_100_199', 'yds_allow_100_199', rawProjection.yds_allow_100_199);
-  addStat('yds_allow_200_299', 'yds_allow_200_299', rawProjection.yds_allow_200_299);
-  addStat('yds_allow_300_349', 'yds_allow_300_349', rawProjection.yds_allow_300_349);
-  addStat('yds_allow_350_399', 'yds_allow_350_399', rawProjection.yds_allow_350_399);
-  addStat('yds_allow_400_449', 'yds_allow_400_449', rawProjection.yds_allow_400_449);
-  addStat('yds_allow_450_499', 'yds_allow_450_499', rawProjection.yds_allow_450_499);
-  addStat('yds_allow_500_549', 'yds_allow_500_549', rawProjection.yds_allow_500_549);
-  addStat('yds_allow_550p', 'yds_allow_550p', rawProjection.yds_allow_550p);
-  addStat('yds_allow', 'yds_allow', rawProjection.yds_allow); // General yards allowed
+  addStat('yds_allow_0_100', 'yds_allow_0_100', stat('yds_allow_0_100'));
+  addStat('yds_allow_100_199', 'yds_allow_100_199', stat('yds_allow_100_199'));
+  addStat('yds_allow_200_299', 'yds_allow_200_299', stat('yds_allow_200_299'));
+  addStat('yds_allow_300_349', 'yds_allow_300_349', stat('yds_allow_300_349'));
+  addStat('yds_allow_350_399', 'yds_allow_350_399', stat('yds_allow_350_399'));
+  addStat('yds_allow_400_449', 'yds_allow_400_449', stat('yds_allow_400_449'));
+  addStat('yds_allow_450_499', 'yds_allow_450_499', stat('yds_allow_450_499'));
+  addStat('yds_allow_500_549', 'yds_allow_500_549', stat('yds_allow_500_549'));
+  addStat('yds_allow_550p', 'yds_allow_550p', stat('yds_allow_550p'));
+  addStat('yds_allow', 'yds_allow', stat('yds_allow')); // General yards allowed
 
   // Sleeper uses these keys (not def_ prefixed)
-  addStat('int', 'int', rawProjection.int); // Interceptions
-  addStat('sack', 'sack', rawProjection.sack); // Sacks
-  addStat('fum_rec', 'def_st_fum_rec', rawProjection.fum_rec); // Fumble recoveries
-  addStat('ff', 'def_st_ff', rawProjection.ff); // Forced fumbles
-  addStat('def_td', 'def_td', rawProjection.def_td); // Defensive TDs
-  addStat('def_st_td', 'def_st_td', rawProjection.def_st_td); // Def/ST TDs
-  addStat('blk_kick', 'blk_kick', rawProjection.blk_kick); // Blocked kicks
-  addStat('def_2pt', 'def_2pt', rawProjection.def_2pt); // 2-point conversions
-  addStat('def_3_and_out', 'def_3_and_out', rawProjection.def_3_and_out); // 3 and outs
-  addStat('def_4_and_stop', 'def_4_and_stop', rawProjection.def_4_and_stop); // 4th down stops
+  addStat('int', 'int', stat('int')); // Interceptions
+  addStat('sack', 'sack', stat('sack')); // Sacks
+  addStat('fum_rec', 'def_st_fum_rec', stat('fum_rec')); // Fumble recoveries
+  addStat('ff', 'def_st_ff', stat('ff')); // Forced fumbles
+  addStat('def_td', 'def_td', stat('def_td')); // Defensive TDs
+  addStat('def_st_td', 'def_st_td', stat('def_st_td')); // Def/ST TDs
+  addStat('blk_kick', 'blk_kick', stat('blk_kick')); // Blocked kicks
+  addStat('def_2pt', 'def_2pt', stat('def_2pt')); // 2-point conversions
+  addStat('def_3_and_out', 'def_3_and_out', stat('def_3_and_out')); // 3 and outs
+  addStat('def_4_and_stop', 'def_4_and_stop', stat('def_4_and_stop')); // 4th down stops
 
   // Additional defense TDs and stats (avoid double-counting)
-  addStat('def_fum_td', 'fum_rec_td', rawProjection.def_fum_td); // Fumble recovery TD
-  addStat('pass_int_td', 'pass_int_td', rawProjection.pass_int_td); // Pick-six
-  addStat('tkl_loss', 'tkl_loss', rawProjection.tkl_loss); // Tackles for loss
+  addStat('def_fum_td', 'fum_rec_td', stat('def_fum_td')); // Fumble recovery TD
+  addStat('pass_int_td', 'pass_int_td', stat('pass_int_td')); // Pick-six
+  addStat('tkl_loss', 'tkl_loss', stat('tkl_loss')); // Tackles for loss
 
   // Individual defensive stats
-  addStat('idp_solo', 'idp_solo', rawProjection.idp_solo);
-  addStat('idp_asst', 'idp_asst', rawProjection.idp_asst);
-  addStat('idp_sack', 'idp_sack', rawProjection.idp_sack);
-  addStat('idp_int', 'idp_int', rawProjection.idp_int);
-  addStat('idp_fum_rec', 'idp_fum_rec', rawProjection.idp_fum_rec);
-  addStat('idp_pd', 'idp_pd', rawProjection.idp_pd);
-  addStat('idp_td', 'idp_td', rawProjection.idp_td);
-  addStat('idp_safety', 'idp_safety', rawProjection.idp_safety);
-  addStat('idp_block_kick', 'idp_block_kick', rawProjection.idp_block_kick);
+  addStat('idp_solo', 'idp_solo', stat('idp_solo'));
+  addStat('idp_asst', 'idp_asst', stat('idp_asst'));
+  addStat('idp_sack', 'idp_sack', stat('idp_sack'));
+  addStat('idp_int', 'idp_int', stat('idp_int'));
+  addStat('idp_fum_rec', 'idp_fum_rec', stat('idp_fum_rec'));
+  addStat('idp_pd', 'idp_pd', stat('idp_pd'));
+  addStat('idp_td', 'idp_td', stat('idp_td'));
+  addStat('idp_safety', 'idp_safety', stat('idp_safety'));
+  addStat('idp_block_kick', 'idp_block_kick', stat('idp_block_kick'));
 
   // Special teams individual
-  addStat('st_td', 'st_td', rawProjection.st_td);
-  addStat('st_ff', 'st_ff', rawProjection.st_ff);
-  addStat('st_fum_rec', 'st_fum_rec', rawProjection.st_fum_rec);
-  addStat('st_tkl_solo', 'st_tkl_solo', rawProjection.st_tkl_solo);
+  addStat('st_td', 'st_td', stat('st_td'));
+  addStat('st_ff', 'st_ff', stat('st_ff'));
+  addStat('st_fum_rec', 'st_fum_rec', stat('st_fum_rec'));
+  addStat('st_tkl_solo', 'st_tkl_solo', stat('st_tkl_solo'));
 
   return {
-    playerId: rawProjection.player_id || '',
+    playerId: projectionPlayerId(rawProjection) || '',
     points: totalPoints,
     breakdown,
   };
@@ -244,10 +263,13 @@ export const calculateLeagueProjection = (rawProjection: any, scoringSettings: S
 /**
  * Calculate projections for multiple players
  */
-export const calculateLeagueProjections = (rawProjections: any[], scoringSettings: ScoringSettings) =>
+export const calculateLeagueProjections = (
+  rawProjections: RawProjection[],
+  scoringSettings: ScoringSettings,
+): Record<string, LeagueProjection> =>
   Object.fromEntries(
     rawProjections.flatMap((rawProjection) => {
-      const playerId: string | undefined = rawProjection.player_id;
+      const playerId = projectionPlayerId(rawProjection);
       return playerId ? [[playerId, calculateLeagueProjection(rawProjection, scoringSettings)] as const] : [];
     }),
   );

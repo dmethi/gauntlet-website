@@ -15,11 +15,6 @@ import type { DraftAnalytics } from '@/features/draft-analysis/utils';
 import { generateMockAnalytics } from '@/features/draft-analysis/utils';
 import type { ManagerAnalytics } from '@/lib/manager-analytics';
 import { generateManagerAnalytics, inferStarters } from '@/lib/manager-analytics';
-import {
-  getPrecomputedAnalytics,
-  getPrecomputedDrafts,
-  getPrecomputedManagerAnalytics,
-} from '@/lib/precomputed-data-loader';
 import { PositionalCurvesChart } from '@/components/charts/positional-curves-chart';
 import { ManagerAnalysis } from '@/features/draft-analysis';
 import { InfoTooltip } from '@/components/ui/info-tooltip';
@@ -223,38 +218,7 @@ export default function DraftAnalysisPage(): JSX.Element {
         setIsLoadingDrafts(true);
         setError(null);
 
-        // First, check if we have precomputed data (much faster!)
-        debugLog('🔍 Checking for precomputed data...');
-        const precomputedDrafts = await getPrecomputedDrafts();
-        const precomputedLeagueAnalytics = await getPrecomputedAnalytics();
-        const precomputedManagerAnalytics = await getPrecomputedManagerAnalytics();
-
-        debugLog('📊 Precomputed drafts:', !!precomputedDrafts);
-        debugLog('📊 Precomputed league analytics:', !!precomputedLeagueAnalytics);
-        debugLog('📊 Precomputed manager analytics:', !!precomputedManagerAnalytics);
-
-        if (precomputedDrafts && precomputedLeagueAnalytics && precomputedManagerAnalytics) {
-          // Validate precomputed data sanity before using
-          const totalsOk = [...precomputedDrafts.draft1.teams, ...precomputedDrafts.draft2.teams].every(
-            (t) => t.totalSpent <= 250 && t.totalSpent >= 0,
-          );
-          const namesOk = precomputedManagerAnalytics.profiles.every((p) => !!p.manager);
-          if (totalsOk && namesOk) {
-            debugLog('⚡ Using precomputed data (instant load!)');
-            setDrafts([precomputedDrafts.draft1, precomputedDrafts.draft2]);
-            setAnalytics(precomputedLeagueAnalytics);
-            setManagerAnalytics(precomputedManagerAnalytics);
-            debugLog('✅ All precomputed data loaded successfully');
-            setIsLoadingDrafts(false);
-            return;
-          } else {
-            console.warn('⚠️ Precomputed data failed sanity checks. totalsOk=', totalsOk, 'namesOk=', namesOk);
-          }
-        }
-
-        // If no precomputed data, fetch real draft data from Sleeper API (slower)
-        debugLog('🔍 No precomputed data found, fetching from Sleeper API...');
-        debugLog('💡 This will be slower. Run: npm run precompute:real');
+        // Fetch real draft data from the Sleeper API.
         const { draft1, draft2 } = await getRealDrafts();
         setDrafts([draft1, draft2]);
 

@@ -30,9 +30,11 @@ import type { MockDraft } from '@/lib/draft-generator';
  * console.log(`Starters: ${starters.length}, Bench: ${bench.length}`);
  * ```
  */
-export const inferStarters = (teamPicks: any[]) => {
-  const starters: any[] = [];
-  const bench: any[] = [];
+export const inferStarters = <T extends { actualPrice: number; player: { position: string } }>(
+  teamPicks: T[],
+): { starters: T[]; bench: T[] } => {
+  const starters: T[] = [];
+  const bench: T[] = [];
 
   // Positional requirements for starters
   type PositionKey = 'QB' | 'RB' | 'WR' | 'TE' | 'DEF' | 'FLEX';
@@ -162,7 +164,11 @@ export const cosineSimilarity = (vecA: number[], vecB: number[]): number => {
  * console.log(`Cluster assignments: ${clusters}`);
  * ```
  */
-export const kMeansCluster = (data: number[][], k: number = 4, maxIterations: number = 100) => {
+export const kMeansCluster = (
+  data: number[][],
+  k: number = 4,
+  maxIterations: number = 100,
+): { clusters: number[]; centroids: number[][] } => {
   if (data.length === 0) return { clusters: [], centroids: [] };
 
   const n = data.length;
@@ -175,7 +181,7 @@ export const kMeansCluster = (data: number[][], k: number = 4, maxIterations: nu
     return [...data[pointIndex]];
   });
 
-  const assignments = new Array(n).fill(0);
+  const assignments = new Array<number>(n).fill(0);
 
   for (let iter = 0; iter < maxIterations; iter++) {
     // Assign points to closest centroid
