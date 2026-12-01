@@ -39,7 +39,7 @@ describe('ManagerRankings accessibility', () => {
   it('provides a named keyboard-scrollable rankings region', () => {
     render(<ManagerRankings transactions={transactions} allTeams={teams} />);
 
-    expect(screen.getByRole('region', { name: 'Manager rankings table' })).toHaveAttribute('tabindex', '0');
+    expect(screen.getByRole('region', { name: 'Manager rankings table' }).getAttribute('tabindex')).toBe('0');
   });
 
   it('opens manager details through a native keyboard-accessible control', async () => {
@@ -50,6 +50,6 @@ describe('ManagerRankings accessibility', () => {
     managerButton.focus();
     await user.keyboard('{Enter}');
 
-    expect(screen.getByRole('dialog')).toHaveTextContent('Details for Alpha Managers');
+    expect(screen.getByRole('dialog').textContent).toContain('Details for Alpha Managers');
   });
 });

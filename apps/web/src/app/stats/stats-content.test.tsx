@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
-import type { PlainStatsDataset } from '@/shared/utils/stats';
+import type { PlainStatsDataset } from '../../shared/utils/stats';
 import { StatsContent } from './stats-content';
 
 vi.mock('@/features/stats/components/TeamView', () => ({
@@ -71,21 +71,21 @@ describe('StatsContent navigation', () => {
     render(<StatsContent dataset={dataset} searchParams={{}} leagues={[]} />);
 
     const navigation = screen.getByRole('navigation', { name: 'Stats views' });
-    expect(navigation).toHaveAttribute('tabindex', '0');
-    expect(screen.getByRole('button', { name: 'Team Analysis' })).toHaveAttribute('aria-current', 'page');
-    expect(document.querySelector('[data-scroll-cue]')).toBeInTheDocument();
+    expect(navigation.getAttribute('tabindex')).toBe('0');
+    expect(screen.getByRole('button', { name: 'Team Analysis' }).getAttribute('aria-current')).toBe('page');
+    expect(document.querySelector('[data-scroll-cue]')).not.toBeNull();
 
     await user.click(screen.getByRole('button', { name: 'Trends' }));
 
-    expect(screen.getByRole('button', { name: 'Trends' })).toHaveAttribute('aria-current', 'page');
-    expect(screen.getByText('Trends view content')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Trends' }).getAttribute('aria-current')).toBe('page');
+    expect(screen.getByText('Trends view content')).not.toBeNull();
   });
 
   it('gives every view control a 44px minimum touch target', () => {
     render(<StatsContent dataset={dataset} searchParams={{}} leagues={[]} />);
 
     for (const button of screen.getAllByRole('button')) {
-      expect(button).toHaveClass('min-h-11');
+      expect(button.classList.contains('min-h-11')).toBe(true);
     }
   });
 });

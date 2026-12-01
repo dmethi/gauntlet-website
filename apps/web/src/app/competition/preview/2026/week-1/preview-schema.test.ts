@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import artifact from '@/data/reports/opening-2026/week-1-preview.json';
+import artifact from '../../../../../data/reports/opening-2026/week-1-preview.json';
 import { weeklyPreviewReportSchema } from './preview-schema';
 
 describe('weeklyPreviewReportSchema', () => {

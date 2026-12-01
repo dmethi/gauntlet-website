@@ -5,6 +5,22 @@ import { ReferenceLine, ResponsiveContainer, Scatter, ScatterChart, Tooltip, XAx
 import { colors } from '../../../../../../brand/colors';
 import type { TrackedPosition } from '@/shared/utils/stats';
 import { median } from '@/shared/utils/stats';
+import { z } from 'zod';
+
+// Recharts types the tooltip payload as `any`; read the hovered point through this schema.
+const scatterPointSchema = z.object({
+  teamName: z.string(),
+  leagueName: z.string(),
+  pointsFor: z.number(),
+  pointsAgainst: z.number(),
+  totalFor: z.number(),
+  totalAgainst: z.number(),
+});
+
+const hoveredPoint = (payload: ReadonlyArray<{ payload?: unknown }> | undefined) => {
+  const parsed = scatterPointSchema.safeParse(payload?.[0]?.payload);
+  return parsed.success ? parsed.data : null;
+};
 
 // Define proper types (matching LeagueView.tsx pattern)
 interface TeamInfo {
@@ -141,8 +157,8 @@ export const ScatterAnalysis = ({ allTeamEntries, positionsMap }: ScatterAnalysi
                 />
                 <Tooltip
                   content={({ active, payload }) => {
-                    if (active && payload && payload.length > 0) {
-                      const data = payload[0].payload;
+                    const data = hoveredPoint(payload);
+                    if (active && data) {
                       return (
                         <div
                           className="p-4 rounded-lg shadow-xl border min-w-[240px]"
@@ -427,8 +443,8 @@ export const ScatterAnalysis = ({ allTeamEntries, positionsMap }: ScatterAnalysi
                   />
                   <Tooltip
                     content={({ active, payload }) => {
-                      if (active && payload && payload.length > 0) {
-                        const data = payload[0].payload;
+                      const data = hoveredPoint(payload);
+                      if (active && data) {
                         return (
                           <div
                             className="p-4 rounded-lg shadow-xl border min-w-[280px]"

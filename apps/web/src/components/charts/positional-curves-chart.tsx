@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
+import { z } from 'zod';
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { Button } from '@/components/ui/button';
 // import { Badge } from '@/components/ui/badge';
@@ -16,11 +17,16 @@ interface PositionalCurvesChartProps {
 }
 
 // Generate positional ranking data
-const generatePositionalData = (draft1: MockDraft, draft2: MockDraft) => {
-  const positions = ['QB', 'RB', 'WR', 'TE', 'DEF'];
-  const positionData: { [position: string]: any[] } = {};
+const POSITIONS = ['QB', 'RB', 'WR', 'TE', 'DEF'] as const;
+type Position = (typeof POSITIONS)[number];
 
-  positions.forEach((position) => {
+// One x-axis point: the rank, plus a price and a player name per position and league.
+type ChartPoint = Record<string, string | number | null>;
+
+const generatePositionalData = (draft1: MockDraft, draft2: MockDraft) => {
+  const positionData: Partial<Record<Position, ChartPoint[]>> = {};
+
+  POSITIONS.forEach((position) => {
     // Get all players of this position from both leagues, sorted by price
     const league1Players = draft1.teams
       .flatMap((t) => t.picks)
@@ -37,7 +43,7 @@ const generatePositionalData = (draft1: MockDraft, draft2: MockDraft) => {
     const isLimitedPosition = position === 'QB' || position === 'TE' || position === 'DEF';
     const baseLength = Math.max(league1Players.length, league2Players.length);
     const maxLength = isSkillPosition ? Math.max(baseLength, 35) : Math.max(baseLength, isLimitedPosition ? 12 : 15);
-    const dataPoints = [];
+    const dataPoints: ChartPoint[] = [];
 
     for (let rank = 1; rank <= maxLength; rank++) {
       const league1Player = league1Players[rank - 1];
@@ -67,12 +73,32 @@ const POSITION_COLORS = {
   DEF: '#6B7280', // gray
 };
 
-const CustomTooltip = ({ active, payload, label }: any) => {
-  if (active && payload && payload.length) {
+// Recharts types the tooltip payload as `any[]`, so read the fields this tooltip uses through a schema.
+const tooltipEntriesSchema = z.array(
+  z.object({
+    dataKey: z.string(),
+    value: z.number().nullish(),
+    color: z.string().optional(),
+    payload: z.record(z.string(), z.union([z.string(), z.number(), z.null()])),
+  }),
+);
+
+const CustomTooltip = ({
+  active,
+  payload,
+  label,
+}: {
+  active?: boolean;
+  payload?: unknown;
+  label?: string | number;
+}) => {
+  const parsed = tooltipEntriesSchema.safeParse(payload);
+  const entries = parsed.success ? parsed.data : [];
+  if (active && entries.length) {
     return (
       <div className="p-3 rounded-lg border bg-background text-foreground border-border">
         <p className="font-semibold mb-2">Rank #{label}</p>
-        {payload.map((entry: any, index: number) => {
+        {entries.map((entry, index) => {
           const position = entry.dataKey.split('_')[0];
           const league = entry.dataKey.includes('AFC') ? 'AFC' : 'NFC';
           const playerNameKey = entry.dataKey.replace('AFC', 'AFC_Name').replace('NFC', 'NFC_Name');
@@ -102,8 +128,8 @@ export const PositionalCurvesChart: React.FC<PositionalCurvesChartProps> = ({
   analytics: _analytics,
   height = 500,
 }) => {
-  const [visiblePositions, setVisiblePositions] = useState<Set<string>>(new Set(['QB', 'RB', 'WR', 'TE', 'DEF']));
-  const [selectedPosition, setSelectedPosition] = useState<string | null>(null);
+  const [visiblePositions, setVisiblePositions] = useState<Set<Position>>(new Set(POSITIONS));
+  const [selectedPosition, setSelectedPosition] = useState<Position | null>(null);
 
   const positionData = generatePositionalData(draft1, draft2);
 
@@ -120,21 +146,18 @@ export const PositionalCurvesChart: React.FC<PositionalCurvesChartProps> = ({
     ? positionData[selectedPosition] || []
     : Array.from({ length: maxRankForChart }, (_, i) => {
         const rank = i + 1;
-        const dataPoint: any = { rank };
-
-        Array.from(visiblePositions).forEach((position) => {
-          if (positionData[position] && positionData[position][i]) {
-            dataPoint[`${position}_AFC`] = positionData[position][i][`${position}_AFC`];
-            dataPoint[`${position}_NFC`] = positionData[position][i][`${position}_NFC`];
-            dataPoint[`${position}_AFC_Name`] = positionData[position][i][`${position}_AFC_Name`];
-            dataPoint[`${position}_NFC_Name`] = positionData[position][i][`${position}_NFC_Name`];
-          }
+        const seriesValues = Array.from(visiblePositions).flatMap((position) => {
+          const point = positionData[position]?.[i];
+          if (!point) return [];
+          const keys = [`${position}_AFC`, `${position}_NFC`, `${position}_AFC_Name`, `${position}_NFC_Name`];
+          return keys.map((key): [string, string | number | null] => [key, point[key]]);
         });
 
-        return dataPoint;
+        const rankEntry: [string, number] = ['rank', rank];
+        return Object.fromEntries([rankEntry, ...seriesValues]);
       });
 
-  const togglePosition = (position: string) => {
+  const togglePosition = (position: Position) => {
     if (selectedPosition === position) {
       setSelectedPosition(null);
     } else {
@@ -142,7 +165,7 @@ export const PositionalCurvesChart: React.FC<PositionalCurvesChartProps> = ({
     }
   };
 
-  const toggleVisibility = (position: string) => {
+  const toggleVisibility = (position: Position) => {
     const newVisible = new Set(visiblePositions);
     if (newVisible.has(position)) {
       newVisible.delete(position);
@@ -158,7 +181,7 @@ export const PositionalCurvesChart: React.FC<PositionalCurvesChartProps> = ({
       <div className="flex flex-wrap gap-2">
         <div className="flex min-w-0 flex-wrap items-center gap-2">
           <span className="text-sm font-medium text-muted-foreground">Show positions:</span>
-          {['QB', 'RB', 'WR', 'TE', 'DEF'].map((position) => (
+          {POSITIONS.map((position) => (
             <Button
               key={position}
               variant={
@@ -171,7 +194,7 @@ export const PositionalCurvesChart: React.FC<PositionalCurvesChartProps> = ({
               <div
                 className="w-3 h-3 rounded-full"
                 style={{
-                  backgroundColor: POSITION_COLORS[position as keyof typeof POSITION_COLORS],
+                  backgroundColor: POSITION_COLORS[position],
                 }}
               />
               {position}
@@ -253,10 +276,10 @@ export const PositionalCurvesChart: React.FC<PositionalCurvesChartProps> = ({
                 <Line
                   type="monotone"
                   dataKey={`${position}_AFC`}
-                  stroke={POSITION_COLORS[position as keyof typeof POSITION_COLORS]}
+                  stroke={POSITION_COLORS[position]}
                   strokeWidth={selectedPosition === position ? 3 : 2}
                   dot={{
-                    fill: POSITION_COLORS[position as keyof typeof POSITION_COLORS],
+                    fill: POSITION_COLORS[position],
                     strokeWidth: 2,
                     r: 4,
                   }}
@@ -267,10 +290,10 @@ export const PositionalCurvesChart: React.FC<PositionalCurvesChartProps> = ({
                 <Line
                   type="monotone"
                   dataKey={`${position}_NFC`}
-                  stroke={POSITION_COLORS[position as keyof typeof POSITION_COLORS]}
+                  stroke={POSITION_COLORS[position]}
                   strokeWidth={selectedPosition === position ? 3 : 2}
                   dot={{
-                    fill: POSITION_COLORS[position as keyof typeof POSITION_COLORS],
+                    fill: POSITION_COLORS[position],
                     strokeWidth: 2,
                     r: 4,
                   }}
