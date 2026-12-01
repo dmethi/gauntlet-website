@@ -11,6 +11,7 @@ import { buildFacts } from '@/features/transactions/utils';
 import { computeTransactionGradesForStatsHub } from '@/app/stats/utils/computeTransactionGradesForStatsHub';
 import { assignLetterGrades } from './utils';
 import { debugLog } from '@/lib/debug-log';
+import { leagueTeamsResponseSchema, leagueTransactionsResponseSchema } from '@/features/transactions/api-schemas';
 
 /**
  * Transaction analysis model state
@@ -59,10 +60,10 @@ export const useTransactionAnalysisModel = (
         try {
           const teamsRes = await fetch(`/api/league/teams?season=${season}`);
           if (teamsRes.ok) {
-            const teamsResponse = await teamsRes.json();
+            const teamsResponse = leagueTeamsResponseSchema.parse(await teamsRes.json());
             const teams = teamsResponse.teams || [];
 
-            teams.forEach((team: any) => {
+            teams.forEach((team) => {
               const teamKey = `${team.leagueId}-${team.id}`;
               teamsData.set(teamKey, {
                 rosterId: team.id,
@@ -94,7 +95,7 @@ export const useTransactionAnalysisModel = (
               // Fetch transactions
               const txnRes = await fetch(`/api/league/${league.id}/transactions`);
               if (!txnRes.ok) return [];
-              const txnData = await txnRes.json();
+              const txnData = leagueTransactionsResponseSchema.parse(await txnRes.json());
               const transactions = txnData.data || [];
 
               // Build facts - dynamically use weeks 1 through current week

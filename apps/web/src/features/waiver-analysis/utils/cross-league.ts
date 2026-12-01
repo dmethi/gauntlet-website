@@ -37,17 +37,15 @@ export const buildCrossLeaguePlayerComparisons = (
   const nfcPlayerMap = new Map<string, WaiverTransaction[]>();
 
   afcWaivers.forEach((txn) => {
-    if (!afcPlayerMap.has(txn.playerId)) {
-      afcPlayerMap.set(txn.playerId, []);
-    }
-    afcPlayerMap.get(txn.playerId)!.push(txn);
+    const afcTxns = afcPlayerMap.get(txn.playerId) ?? [];
+    afcTxns.push(txn);
+    afcPlayerMap.set(txn.playerId, afcTxns);
   });
 
   nfcWaivers.forEach((txn) => {
-    if (!nfcPlayerMap.has(txn.playerId)) {
-      nfcPlayerMap.set(txn.playerId, []);
-    }
-    nfcPlayerMap.get(txn.playerId)!.push(txn);
+    const nfcTxns = nfcPlayerMap.get(txn.playerId) ?? [];
+    nfcTxns.push(txn);
+    nfcPlayerMap.set(txn.playerId, nfcTxns);
   });
 
   // Find players in both leagues

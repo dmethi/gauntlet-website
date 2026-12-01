@@ -18,6 +18,10 @@ import { CrossLeagueView } from './CrossLeagueView';
 import { ManagerView } from './ManagerView';
 import { PlayerMovementView } from './PlayerMovementView';
 
+const WAIVER_VIEWS = ['managers', 'cross-league', 'players'] as const;
+type WaiverView = (typeof WAIVER_VIEWS)[number];
+const isWaiverView = (value: string): value is WaiverView => WAIVER_VIEWS.some((view) => view === value);
+
 /**
  * Props for WaiverAnalysisHub component
  */
@@ -38,7 +42,7 @@ export interface WaiverAnalysisHubProps {
 export const WaiverAnalysisHub = memo<WaiverAnalysisHubProps>((props) => {
   const { currentWeek, season } = props;
   const { data, isLoading, isError, error } = useWaiverAnalytics(currentWeek, season);
-  const [currentView, setCurrentView] = useState<'managers' | 'cross-league' | 'players'>('cross-league');
+  const [currentView, setCurrentView] = useState<WaiverView>('cross-league');
 
   // Loading state
   if (isLoading) {
@@ -101,7 +105,9 @@ export const WaiverAnalysisHub = memo<WaiverAnalysisHubProps>((props) => {
         <CardContent>
           <Tabs
             value={currentView}
-            onValueChange={(value) => setCurrentView(value as 'managers' | 'cross-league' | 'players')}
+            onValueChange={(value) => {
+              if (isWaiverView(value)) setCurrentView(value);
+            }}
           >
             <TabsList className="grid h-auto w-full grid-cols-3">
               <TabsTrigger value="cross-league" className="min-h-11 gap-1.5 px-2 sm:gap-2">

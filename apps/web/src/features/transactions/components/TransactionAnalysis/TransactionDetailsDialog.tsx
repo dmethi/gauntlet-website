@@ -177,8 +177,8 @@ export const TransactionDetailsDialog = memo<TransactionDetailsDialogProps>((pro
                                 : 'bg-muted text-muted-foreground'
                             }`}
                             title={
-                              showVORP
-                                ? `Raw: ${week.points.toFixed(1)} pts\nReplacement: ${week.replacementLevel!.toFixed(1)}\nVORP: ${week.vorp!.toFixed(1)}`
+                              week.vorp !== undefined && week.replacementLevel !== undefined
+                                ? `Raw: ${week.points.toFixed(1)} pts\nReplacement: ${week.replacementLevel.toFixed(1)}\nVORP: ${week.vorp.toFixed(1)}`
                                 : `${week.points.toFixed(1)} pts`
                             }
                           >

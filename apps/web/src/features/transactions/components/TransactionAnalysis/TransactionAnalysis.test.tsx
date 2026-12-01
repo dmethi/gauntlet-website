@@ -35,7 +35,7 @@ describe('TransactionAnalysis', () => {
         leagueName: 'AFC',
         type: 'free_agent',
         players: [],
-      } as GradeTxn,
+      },
     ];
 
     vi.mocked(useTransactionAnalysisModel).mockReturnValue({
@@ -79,7 +79,7 @@ describe('TransactionAnalysis', () => {
           leagueName: 'AFC',
           type: 'free_agent',
           players: [],
-        } as GradeTxn,
+        },
       ];
 
       vi.mocked(useTransactionAnalysisModel).mockReturnValue({
@@ -106,7 +106,7 @@ describe('TransactionAnalysis', () => {
           leagueName: 'AFC',
           type: 'free_agent',
           players: [],
-        } as GradeTxn,
+        },
         {
           id: '2',
           score: -5,
@@ -116,7 +116,7 @@ describe('TransactionAnalysis', () => {
           leagueName: 'NFC',
           type: 'waiver',
           players: [],
-        } as GradeTxn,
+        },
       ];
 
       vi.mocked(useTransactionAnalysisModel).mockReturnValue({
@@ -145,7 +145,7 @@ describe('TransactionAnalysis', () => {
           leagueName: 'AFC',
           type: 'free_agent',
           players: [],
-        } as GradeTxn,
+        },
       ];
 
       vi.mocked(useTransactionAnalysisModel).mockReturnValue({
@@ -172,7 +172,7 @@ describe('TransactionAnalysis', () => {
           leagueName: 'AFC',
           type: 'waiver',
           players: [],
-        } as GradeTxn,
+        },
       ];
 
       vi.mocked(useTransactionAnalysisModel).mockReturnValue({
@@ -199,7 +199,7 @@ describe('TransactionAnalysis', () => {
           leagueName: 'AFC',
           type: 'trade',
           players: [],
-        } as GradeTxn,
+        },
       ];
 
       vi.mocked(useTransactionAnalysisModel).mockReturnValue({
@@ -227,7 +227,7 @@ describe('TransactionAnalysis', () => {
         leagueName: i % 2 === 0 ? 'AFC' : 'NFC',
         type: 'free_agent',
         players: [],
-      })) as GradeTxn[];
+      }));
 
       vi.mocked(useTransactionAnalysisModel).mockReturnValue({
         allData: mockData,
@@ -255,7 +255,7 @@ describe('TransactionAnalysis', () => {
         leagueName: 'AFC',
         type: 'free_agent',
         players: [],
-      } as GradeTxn,
+      },
     ];
 
     vi.mocked(useTransactionAnalysisModel).mockReturnValue({

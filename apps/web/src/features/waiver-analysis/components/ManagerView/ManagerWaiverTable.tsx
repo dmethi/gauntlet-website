@@ -31,15 +31,18 @@ interface ManagerWaiverTableProps {
   readonly allTransactions: WaiverTransaction[];
 }
 
-type SortField =
-  | 'teamName'
-  | 'totalSpent'
-  | 'remainingFAAB'
-  | 'percentSpent'
-  | 'avgFaabPerWaiver'
-  | 'totalTransactions'
-  | 'netExcessSpend'
-  | 'waiverSuccessRate';
+const SORT_FIELDS = [
+  'teamName',
+  'totalSpent',
+  'remainingFAAB',
+  'percentSpent',
+  'avgFaabPerWaiver',
+  'totalTransactions',
+  'netExcessSpend',
+  'waiverSuccessRate',
+] as const;
+type SortField = (typeof SORT_FIELDS)[number];
+const isSortField = (value: string): value is SortField => SORT_FIELDS.some((field) => field === value);
 
 export const ManagerWaiverTable = memo<ManagerWaiverTableProps>((props) => {
   const { managers, allTransactions } = props;
@@ -194,7 +197,12 @@ export const ManagerWaiverTable = memo<ManagerWaiverTableProps>((props) => {
         </div>
 
         <div className="grid grid-cols-[1fr_44px] gap-2 pt-3 sm:hidden">
-          <Select value={sortField} onValueChange={(value) => setSortField(value as SortField)}>
+          <Select
+            value={sortField}
+            onValueChange={(value) => {
+              if (isSortField(value)) setSortField(value);
+            }}
+          >
             <SelectTrigger className="h-11" aria-label="Sort manager waiver performance">
               <SelectValue />
             </SelectTrigger>

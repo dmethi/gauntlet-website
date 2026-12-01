@@ -2,18 +2,18 @@ import { describe, expect, it } from 'vitest';
 import type { SleeperTransaction } from '@gauntlet/types';
 import { processWaiverData } from './process-waiver-data';
 
-const transaction = (id: string, rosterId: number, playerId: string): SleeperTransaction =>
-  ({
-    transaction_id: id,
-    type: 'waiver',
-    status: 'complete',
-    adds: { [playerId]: rosterId },
-    drops: {},
-    roster_ids: [rosterId],
-    settings: { waiver_bid: 5 },
-    created: 1,
-    metadata: {},
-  }) as SleeperTransaction;
+const transaction = (id: string, rosterId: number, playerId: string): SleeperTransaction => ({
+  transaction_id: id,
+  type: 'waiver',
+  status: 'complete',
+  leg: 1,
+  adds: { [playerId]: rosterId },
+  drops: {},
+  roster_ids: [rosterId],
+  settings: { waiver_bid: 5 },
+  created: 1,
+  metadata: {},
+});
 
 describe('processWaiverData', () => {
   it('processes every league supplied by a three-league season', async () => {

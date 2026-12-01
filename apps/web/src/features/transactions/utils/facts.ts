@@ -1,22 +1,12 @@
 import type { TransactionFacts } from '@/features/transactions/types';
 import { median } from '@/shared/utils/stats';
 import { debugLog } from '@/lib/debug-log';
+import { weekMatchupsResponseSchema } from '@/features/transactions/api-schemas';
 
 /**
  * @deprecated Use TransactionFacts from '@/features/transactions/types' instead
  */
 export type Facts = TransactionFacts;
-
-type ApiMatchup = {
-  matchupId: number;
-  teams: Array<{
-    rosterId: number;
-    starters: string[];
-    players: string[];
-    playersPoints: Record<string, number>;
-    starterActualPoints?: Record<string, number>;
-  }>;
-};
 
 export const buildFacts = async (leagueId: string, seasonWeeks: number[]): Promise<TransactionFacts> => {
   const weekRosterPlayers = new Map<string, Set<string>>();
@@ -37,7 +27,7 @@ export const buildFacts = async (leagueId: string, seasonWeeks: number[]): Promi
           if (week <= 4) debugLog(`[buildFacts] Week ${week} failed: ${res.status}`);
           return;
         }
-        const json = (await res.json()) as { matchups: ApiMatchup[] };
+        const json = weekMatchupsResponseSchema.parse(await res.json());
 
         if (week <= 4) {
           debugLog(`[buildFacts] Week ${week} success:`, {
@@ -73,8 +63,9 @@ export const buildFacts = async (leagueId: string, seasonWeeks: number[]): Promi
               const points = Number(playerPoints[String(pid)] || 0);
               playerWeekPoints.set(`${week}:${String(pid)}`, points);
               const k = `${t.rosterId}:${String(pid)}`;
-              if (!rosterPlayerWeeks.has(k)) rosterPlayerWeeks.set(k, new Set<number>());
-              rosterPlayerWeeks.get(k)!.add(week);
+              const ownedWeeks = rosterPlayerWeeks.get(k) ?? new Set<number>();
+              ownedWeeks.add(week);
+              rosterPlayerWeeks.set(k, ownedWeeks);
 
               // Debug Drake Maye specifically
               if (String(pid) === '11564' && points > 0) {

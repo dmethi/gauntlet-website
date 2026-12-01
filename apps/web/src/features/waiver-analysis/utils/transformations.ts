@@ -100,10 +100,9 @@ export const enrichWithCompetingBids = (transactions: WaiverTransaction[]): Waiv
 
   transactions.forEach((txn) => {
     const key = `${txn.leagueId}-${txn.week}-${txn.playerId}`;
-    if (!playerWeekMap.has(key)) {
-      playerWeekMap.set(key, []);
-    }
-    playerWeekMap.get(key)!.push(txn);
+    const playerWeekTxns = playerWeekMap.get(key) ?? [];
+    playerWeekTxns.push(txn);
+    playerWeekMap.set(key, playerWeekTxns);
   });
 
   // Process each group
@@ -203,10 +202,9 @@ export const groupByPosition = (transactions: WaiverTransaction[]): Map<string, 
   const map = new Map<string, WaiverTransaction[]>();
 
   transactions.forEach((txn) => {
-    if (!map.has(txn.position)) {
-      map.set(txn.position, []);
-    }
-    map.get(txn.position)!.push(txn);
+    const group = map.get(txn.position) ?? [];
+    group.push(txn);
+    map.set(txn.position, group);
   });
 
   return map;
@@ -219,10 +217,9 @@ export const groupByWeek = (transactions: WaiverTransaction[]): Map<number, Waiv
   const map = new Map<number, WaiverTransaction[]>();
 
   transactions.forEach((txn) => {
-    if (!map.has(txn.week)) {
-      map.set(txn.week, []);
-    }
-    map.get(txn.week)!.push(txn);
+    const group = map.get(txn.week) ?? [];
+    group.push(txn);
+    map.set(txn.week, group);
   });
 
   return map;
@@ -235,10 +232,9 @@ export const groupByManager = (transactions: WaiverTransaction[]): Map<number, W
   const map = new Map<number, WaiverTransaction[]>();
 
   transactions.forEach((txn) => {
-    if (!map.has(txn.rosterId)) {
-      map.set(txn.rosterId, []);
-    }
-    map.get(txn.rosterId)!.push(txn);
+    const group = map.get(txn.rosterId) ?? [];
+    group.push(txn);
+    map.set(txn.rosterId, group);
   });
 
   return map;

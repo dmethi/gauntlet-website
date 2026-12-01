@@ -107,10 +107,7 @@ const processLeagueTransactions = (
       }
 
       // Extract player IDs from adds
-      const playerIds = Object.keys(txn.adds || {});
-
-      playerIds.forEach((playerId) => {
-        const rosterId = txn.adds![playerId];
+      Object.entries(txn.adds || {}).forEach(([playerId, rosterId]) => {
         const teamKey = `${leagueId}-${rosterId}`;
         const teamInfo = teamsMap.get(teamKey);
 
