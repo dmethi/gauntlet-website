@@ -46,30 +46,9 @@ const nextRules = [
   'typescript/triple-slash-reference',
 ];
 
-// Ratchet: remove a path once its findings are fixed; never add one.
-const ratchetPending = [
-];
-
-const ratchetRules = [
-  'typescript/no-explicit-any',
-  'typescript/no-unsafe-assignment',
-  'typescript/no-unsafe-member-access',
-  'typescript/no-unsafe-call',
-  'typescript/no-unsafe-return',
-  'typescript/no-unsafe-argument',
-  'typescript/no-unsafe-type-assertion',
-  'typescript/no-non-null-assertion',
-];
-
 const asErrors = (names: string[]) => Object.fromEntries(names.map((name) => [name, 'error' as const]));
 
 export default defineConfig({
-  overrides: [
-    {
-      files: ratchetPending,
-      rules: Object.fromEntries(ratchetRules.map((name) => [name, 'off' as const])),
-    },
-  ],
   extends: [cloudflare],
   plugins: [...(cloudflare.plugins ?? []), 'nextjs'],
   jsPlugins: [...(cloudflare.jsPlugins ?? []), ...landmines.jsPlugins],
