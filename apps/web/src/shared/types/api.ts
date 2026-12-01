@@ -927,13 +927,24 @@ const decisionDetailSchema = z.looseObject({
       source: z.enum(['bench', 'waiver']),
     }),
   ),
-  // `StartSitData` leaves the shapes below untyped (`any`), so they pass through unchecked.
-  optimalPlayer: z.unknown(),
+  optimalPlayer: decisionPlayerSchema.extend({
+    adjustedActualPoints: z.number(),
+    source: z.enum(['bench', 'waiver', 'selected']),
+  }),
   pointsLeft: z.number(),
   weight: z.number(),
   isRiskyDecision: z.boolean().optional(),
   projectionDifferential: z.number().optional(),
   actualOutcome: z.number().optional(),
+});
+
+/** A decision without its position weight (manager and roster-context lists). */
+const lineupDecisionSchema = decisionDetailSchema.omit({ weight: true });
+
+const rosterContextPlayerSchema = z.looseObject({
+  player: decisionPlayerSchema,
+  pointsScored: z.number(),
+  wasAlternativeFor: z.array(z.string()),
 });
 
 /**
@@ -957,7 +968,7 @@ export const startSitDataSchema = z.looseObject({
       managerId: z.string(),
       managerName: z.string(),
       leagueId: z.string(),
-      decisions: z.array(z.unknown()),
+      decisions: z.array(lineupDecisionSchema),
       overallDecisionRate: z.number(),
       overallEfficiencyRate: z.number(),
       weightedDecisionScore: z.number(),
@@ -974,10 +985,12 @@ export const startSitDataSchema = z.looseObject({
         managerName: z.string(),
         leagueId: z.string(),
         week: z.number(),
-        startingLineup: z.array(z.looseObject({ position: z.string(), player: z.unknown(), pointsScored: z.number() })),
-        benchPlayers: z.array(z.unknown()),
-        waiverAlternatives: z.array(z.unknown()),
-        decisions: z.array(z.unknown()),
+        startingLineup: z.array(
+          z.looseObject({ position: z.string(), player: decisionPlayerSchema, pointsScored: z.number() }),
+        ),
+        benchPlayers: z.array(rosterContextPlayerSchema),
+        waiverAlternatives: z.array(rosterContextPlayerSchema.extend({ adjustedPoints: z.number() })),
+        decisions: z.array(lineupDecisionSchema),
       }),
     )
     .optional(),

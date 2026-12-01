@@ -18,7 +18,7 @@ const decision = {
       rawProjection: { rec: 5 },
     },
   ],
-  optimalPlayer: null,
+  optimalPlayer: { playerId: 'p2', projectedPoints: 11, actualPoints: 20, adjustedActualPoints: 20, source: 'bench' },
   pointsLeft: 16,
   weight: 1,
   // Sent by the analysis, not declared by `StartSitData`.
