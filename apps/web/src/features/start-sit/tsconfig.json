@@ -1,0 +1,9 @@
+{
+  // apps/web/tsconfig.json excludes test files, so the type-aware linter would
+  // check this feature's tests without the app's paths and types. This config
+  // includes them. Delete it once the app tsconfig covers tests (STU-175).
+  "extends": "../../../tsconfig.json",
+  "compilerOptions": { "incremental": false },
+  "include": ["../../../next-env.d.ts", "**/*.ts", "**/*.tsx"],
+  "exclude": []
+}
