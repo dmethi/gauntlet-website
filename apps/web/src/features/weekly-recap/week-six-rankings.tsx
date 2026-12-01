@@ -170,7 +170,9 @@ export const WeekSixRankings = ({ labels }: Labels) => {
         <h3 id="auction-picks-title">Six Dollars Bought the Best Surplus</h3>
         <p>
           Both $6 Chuba Hubbard copies top the surplus ledger.{' '}
-          {purdy && <>Vinay’s $2 Brock Purdy has returned {number(purdy.vorpPerDollar!)} VORP per dollar. </>}
+          {purdy?.vorpPerDollar != null && (
+            <>Vinay’s $2 Brock Purdy has returned {number(purdy.vorpPerDollar)} VORP per dollar. </>
+          )}
           At the other end, expensive players with missed starts and thin production carry the largest shortfalls.
         </p>
         <div className={styles.columns}>

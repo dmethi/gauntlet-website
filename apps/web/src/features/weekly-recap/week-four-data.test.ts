@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { WEEK_FOUR_RECAP } from './week-four-data';
+import type { WeeklyRecapMatchup } from './types';
 
 describe('WEEK_FOUR_RECAP', () => {
-  const matchups = WEEK_FOUR_RECAP.leagues.flatMap((league) => league.matchups);
+  const matchups = WEEK_FOUR_RECAP.leagues.flatMap((league): readonly WeeklyRecapMatchup[] => league.matchups);
 
   it('covers each Week 4 matchup once and names the actual winner', () => {
     expect(WEEK_FOUR_RECAP.leagues.map((league) => league.matchups.length)).toEqual([6, 6, 6]);

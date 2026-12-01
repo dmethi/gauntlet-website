@@ -2,6 +2,7 @@ import { WEEK_SEVEN_ANALYSIS as analysis } from './week-seven-analysis';
 import source from './week-seven-source.json';
 import type { ResolvedTeamLabels } from './types';
 import styles from './week-seven-field-notes.module.css';
+import { findOrThrow } from './data-guards';
 
 const score = (value: number): string => value.toFixed(2);
 const signed = (value: number): string => `${value >= 0 ? '+' : '−'}${score(Math.abs(value))}`;
@@ -248,8 +249,12 @@ export const WeekSevenFieldNotes = ({ labels }: { labels: ResolvedTeamLabels }) 
         <h3 id="watch-title">The crowded tables get another test.</h3>
         <div className={styles.watchlist}>
           {watchlist.map((item) => {
-            const league = analysis.leagues.find((league) => league.shortName === item.legion)!;
-            const game = league.nextWeek.find((game) => game.matchupId === item.matchupId)!;
+            const league = findOrThrow(analysis.leagues, (league) => league.shortName === item.legion, item.legion);
+            const game = findOrThrow(
+              league.nextWeek,
+              (game) => game.matchupId === item.matchupId,
+              `${item.legion} matchup ${item.matchupId}`,
+            );
             return (
               <article key={item.legion}>
                 <p className={styles.eyebrow}>{item.legion}</p>

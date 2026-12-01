@@ -1,4 +1,5 @@
 import source from './week-seven-source.json';
+import { findOrThrow } from './data-guards';
 
 const average = (values: number[]): number => values.reduce((sum, value) => sum + value, 0) / values.length;
 
@@ -38,8 +39,8 @@ const leagues = source.leagues.map((league) => {
     })),
   );
   const starIndependentWins = league.matchups.flatMap((game) => {
-    const winner = game.teams.find((team) => team.rosterId === game.winnerRosterId)!;
-    const opponent = game.teams.find((team) => team.rosterId !== game.winnerRosterId)!;
+    const winner = findOrThrow(game.teams, (team) => team.rosterId === game.winnerRosterId, 'winner');
+    const opponent = findOrThrow(game.teams, (team) => team.rosterId !== game.winnerRosterId, 'opponent');
     const star = [...winner.starters].sort((a, b) => b.points - a.points)[0];
     const withoutStar = winner.score - star.points;
     return withoutStar > opponent.score
@@ -58,7 +59,9 @@ const leagues = source.leagues.map((league) => {
   });
   const nextWeek = league.nextWeek.map((game) => ({
     matchupId: game.matchupId,
-    teams: game.rosterIds.map((rosterId) => teams.find((team) => team.rosterId === rosterId)!),
+    teams: game.rosterIds.map((rosterId) =>
+      findOrThrow(teams, (team) => team.rosterId === rosterId, `${league.shortName} roster ${rosterId}`),
+    ),
   }));
   return { ...league, teams, scores, starIndependentWins, nextWeek };
 });
