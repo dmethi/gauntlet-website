@@ -25,8 +25,7 @@ export const StartSitEfficiency = memo(({ data }: StartSitEfficiencyProps) => {
     players,
     playersLoading,
     summaryMetrics,
-    selectedManager,
-  } = useStartSitEfficiencyModel(data);
+    } = useStartSitEfficiencyModel(data);
 
   return (
     <div className="mx-auto max-w-7xl space-y-5 py-4 sm:py-5 md:p-6">

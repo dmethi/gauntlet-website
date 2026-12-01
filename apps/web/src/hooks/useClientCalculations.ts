@@ -10,7 +10,7 @@ import {
   PositionalScoring,
   TeamSeasonStats,
 } from '@/shared/utils/calculations';
-import { CACHE_DURATIONS, CURRENT_SEASON } from '@/lib/constants';
+import { CACHE_DURATIONS } from '@/lib/constants';
 import { getCurrentLeagues } from '@/config/leagues';
 import { createBrowserStatsClient } from '@/lib/sleeper/browser-client';
 import { resolveCompletedWeeks } from '@/shared/utils/season-weeks';

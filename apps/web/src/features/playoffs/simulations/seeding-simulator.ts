@@ -144,7 +144,7 @@ const describeConditions = (
   targetRosterId: number,
   standings: TeamStanding[],
   distributions: Map<number, TeamScoringDistribution>,
-  targetSeed: number,
+  _targetSeed: number,
 ): ScenarioCondition[] => {
   const conditions: ScenarioCondition[] = [];
   const targetTeam = standings.find(t => t.rosterId === targetRosterId);
@@ -230,9 +230,7 @@ const findRelevantMatchups = (
   const relevantMatchupIds = new Set<number>();
 
   // Find target team's matchup
-  const targetMatchup = matchups.find(
-    m => m.team1RosterId === targetRosterId || m.team2RosterId === targetRosterId,
-  );
+  
 
   // Check ALL matchups (including target's) to see if they affect the seed
   matchups.forEach(matchup => {
@@ -702,7 +700,7 @@ const generatePathSummary = (
   paths: SeedPath[],
   targetRosterId: number,
   matchups: Week14Matchup[],
-  seed: number,
+  _seed: number,
 ): PathSummary => {
   const pathCount = paths.length;
 
@@ -820,8 +818,8 @@ const generatePathSummary = (
  */
 const findKeyDifferentiatingConditions = (
   paths: SeedPath[],
-  targetRosterId: number,
-  matchups: Week14Matchup[],
+  _targetRosterId: number,
+  _matchups: Week14Matchup[],
 ): string[] => {
   if (paths.length === 0) return [];
 
@@ -842,7 +840,7 @@ const findKeyDifferentiatingConditions = (
 
   // Find conditions that appear in ALL paths (100% required)
   const required: string[] = [];
-  conditionCounts.forEach((value, key) => {
+  conditionCounts.forEach((value) => {
     if (value.count === paths.length) {
       // This condition is required for ALL paths to this seed
       required.push(`${value.teamName} ${value.wins ? 'wins' : 'loses'}`);

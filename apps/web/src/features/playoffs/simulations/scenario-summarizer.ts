@@ -8,7 +8,7 @@
 
 import { ChatGoogleGenerativeAI } from '@langchain/google-genai';
 import { z } from 'zod';
-import type { SeedPath, SeedScenario, TeamStanding, Week14Matchup } from '../types';
+import type { SeedScenario, TeamStanding, Week14Matchup } from '../types';
 
 const MAX_PROVIDER_RESPONSE_BYTES = 8 * 1024;
 const summaryTextSchema = z.string().trim().min(1).max(500);

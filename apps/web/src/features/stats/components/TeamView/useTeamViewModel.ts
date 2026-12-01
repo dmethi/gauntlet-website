@@ -60,7 +60,6 @@ export const useTeamViewModel = ({
       calculateTeamTotals({
         teamEntry,
         allTeamEntries,
-        selectedTeamKey,
         fromWeek,
         toWeek,
         availableWeeks,

@@ -217,17 +217,6 @@ const organizeByTimeWindows = (matchups: PreviewMatchup[]) => {
 const afcSlates = organizeByTimeWindows(WEEK4_PREVIEW.afc);
 const nfcSlates = organizeByTimeWindows(WEEK4_PREVIEW.nfc);
 
-const getTimeWindowName = (window: string) => {
-  const names: { [key: string]: string } = {
-    thursdayNight: 'Thursday Night',
-    early: 'Early Sunday',
-    late: 'Late Sunday',
-    sundayNight: 'Sunday Night',
-    mondayNight: 'Monday Night',
-  };
-  return names[window] || window;
-};
-
 import type { BoxRow } from '@/shared/types/reports';
 
 const MiniBoxscore = ({ rows }: { rows: BoxRow[] | undefined }) => {

@@ -19,7 +19,7 @@ export const GET = async (request: NextRequest) => {
     ? new URL(request.url)
     : { searchParams: new URLSearchParams() };
   const leagueId = searchParams.get('leagueId') || '1263744209295245312'; // AFC
-  const debug = searchParams.has('debug');
+  
 
   try {
     const startTime = Date.now();

@@ -216,7 +216,6 @@ export const groupByPosition = <T extends { position: TrackedPosition }>(
 export const calculateTeamTotals = ({
   teamEntry,
   allTeamEntries,
-  selectedTeamKey,
   fromWeek,
   toWeek,
   availableWeeks,
@@ -224,7 +223,6 @@ export const calculateTeamTotals = ({
 }: {
   teamEntry?: TeamEntry;
   allTeamEntries: TeamEntry[];
-  selectedTeamKey: string;
   fromWeek: number;
   toWeek: number;
   availableWeeks: number[];

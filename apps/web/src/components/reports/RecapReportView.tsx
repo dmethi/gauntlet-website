@@ -9,11 +9,10 @@
 
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { PageHeader } from '@gauntlet/ui';
-import { AlertCircle, Award, Skull, Star, TrendingUp, Trophy } from 'lucide-react';
+import { AlertCircle, Skull, Star, TrendingUp, Trophy } from 'lucide-react';
 import type { WeeklyRecapReport } from '@/lib/reports/recap/types';
-import { getRankColor, getTextColor } from '@/shared/utils/colors';
+import { getTextColor } from '@/shared/utils/colors';
 import { ScoreChart, WinProbChart } from '@/components/matchup-charts';
 
 interface RecapReportViewProps {

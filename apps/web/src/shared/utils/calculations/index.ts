@@ -3,7 +3,7 @@
  * Computes values directly from Sleeper API data without relying on database
  */
 
-import { CACHE_DURATIONS, LEAGUE_IDS, REGULAR_SEASON_WEEKS } from '@/lib/constants';
+import { CACHE_DURATIONS, REGULAR_SEASON_WEEKS } from '@/lib/constants';
 
 export interface TeamWeekResult {
   rosterId: number;

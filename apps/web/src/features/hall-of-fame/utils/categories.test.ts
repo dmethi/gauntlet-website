@@ -134,7 +134,7 @@ describe('categories', () => {
 
     it('should have categories with required properties in each group', () => {
       const grouped = getCategoriesGrouped();
-      grouped.forEach((categories, groupName) => {
+      grouped.forEach((categories) => {
         expect(Array.isArray(categories)).toBe(true);
         categories.forEach(category => {
           expect(category).toHaveProperty('id');

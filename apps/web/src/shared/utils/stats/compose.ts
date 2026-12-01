@@ -7,11 +7,10 @@ import { aggregatePositionPoints, getStarterPositionPoints, TRACKED_POSITIONS } 
 import { aggregateTeamPoints, getTeamAndOpponentPoints } from './teams';
 import { rank, rankWithinLeagues } from './ranks';
 import { mean, median } from './medians';
-import { buildRosterLeagueMap, buildTeamInfoMap } from './join';
+import { buildTeamInfoMap } from './join';
 import { resolveCompletedWeeks } from '@/shared/utils/season-weeks';
 import type { SleeperMatchup, SleeperRoster, SleeperUser } from '@gauntlet/types';
-import type { PositionPoints, TrackedPosition } from './positions';
-import type { TeamWeekData } from './teams';
+import type { TrackedPosition } from './positions';
 import type { TeamInfo } from './join';
 
 export interface WeeklyDataPoint {
@@ -219,7 +218,7 @@ export const buildStatsDataset = async ({
     users: usersMap,
   });
 
-  const rosterLeagueMap = buildRosterLeagueMap(leaguesData, rostersMap);
+  
 
   // Real season/season_type for these leagues, straight from Sleeper's own
   // league object (already fetched above) — not hardcoded, so weekly player
@@ -403,7 +402,7 @@ export const buildStatsDataset = async ({
       continue;
     }
 
-    const rosterId = parseInt(teamKey.split('-')[1], 10);
+    
 
     // Build weekly data points
     const teamScores: WeeklyDataPoint[] = [];

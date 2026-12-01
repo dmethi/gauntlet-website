@@ -12,8 +12,6 @@ import {
   generateLuckNarrative,
   generatePositionalTrendNarrative,
   generateScatterOutlierNarrative,
-  generateStartSitNarrative,
-  generateTransactionNarrative,
   type Narrative,
 } from '../features/reports/utils/narratives.js';
 import { NARRATIVE_CONFIG } from '../config/narrative-thresholds.js';
@@ -23,7 +21,7 @@ import { NARRATIVE_CONFIG } from '../config/narrative-thresholds.js';
 // ============================================================================
 
 const WEEK = process.argv.find(arg => arg.startsWith('--week'))?.split('=')[1] || '4';
-const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
+
 
 console.log(`\n🔍 ============================================`);
 console.log(`📊 Generating Week ${WEEK} Enrichment Data`);
@@ -82,33 +80,6 @@ async function fetchStatsData() {
   }
 }
 
-async function fetchTransactionData() {
-  console.log('📥 Fetching transaction data...');
-
-  try {
-    // This would normally call the transactions API
-    // For now, we'll return empty array and you can populate later
-    console.log('⚠️  Transaction data not yet integrated - skipping');
-    return [];
-  } catch (error) {
-    console.warn('⚠️  Failed to fetch transaction data:', error);
-    return [];
-  }
-}
-
-async function fetchStartSitData() {
-  console.log('📥 Fetching start/sit efficiency data...');
-
-  try {
-    // This would call the start/sit API
-    console.log('⚠️  Start/sit data not yet integrated - skipping');
-    return null;
-  } catch (error) {
-    console.warn('⚠️  Failed to fetch start/sit data:', error);
-    return null;
-  }
-}
-
 // ============================================================================
 // PROCESS POSITIONAL TRENDS
 // ============================================================================
@@ -161,7 +132,7 @@ function processPositionalTrends(dataset: any): Narrative[] {
     });
 
     // Calculate previous average ranks
-    const numPreviousWeeks = currentWeekNum - 1;
+    
     const previousRanksByWeek: Map<number, Map<string, number>> = new Map();
 
     for (let week = 1; week < currentWeekNum; week++) {
@@ -423,8 +394,6 @@ async function generateEnrichment() {
   try {
     // Fetch all data
     const statsData = await fetchStatsData();
-    const transactionData = await fetchTransactionData();
-    const startSitData = await fetchStartSitData();
 
     // Process each section
     const positionalTrends = NARRATIVE_CONFIG.enabled.positionalTrends

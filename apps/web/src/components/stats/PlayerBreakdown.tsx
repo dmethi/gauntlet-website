@@ -70,7 +70,7 @@ export const PlayerBreakdownRow = ({ players, position }: PlayerBreakdownProps) 
 
   return (
     <div className="space-y-2 py-2 px-4 bg-muted/10 border-t">
-      {players.map((player, idx) => {
+      {players.map((player) => {
         const relevantStats = getRelevantStats(player.stats);
 
         return (

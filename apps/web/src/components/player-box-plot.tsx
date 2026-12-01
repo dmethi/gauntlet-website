@@ -111,7 +111,7 @@ export const PlayerBoxPlot = ({
       (distribution.median && distribution.p90 ? (distribution.median + distribution.p90) / 2 : 0),
   );
   const p90Percent = valueToPercent(distribution.p90 ?? 0);
-  const meanPercent = valueToPercent(distribution.mean ?? 0);
+  
   const projectionPercent = valueToPercent(projection);
 
   // Enhanced data source colors

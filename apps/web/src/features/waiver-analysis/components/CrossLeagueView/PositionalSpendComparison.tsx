@@ -32,7 +32,7 @@ export const PositionalSpendComparisonView = memo<PositionalSpendComparisonProps
           {comparisons.map(pos => {
             const afcPercent = (pos.afcSpend.total / maxTotal) * 100;
             const nfcPercent = (pos.nfcSpend.total / maxTotal) * 100;
-            const afcMoreActive = pos.afcSpend.count > pos.nfcSpend.count;
+            
 
             return (
               <div key={pos.position} className="space-y-2">

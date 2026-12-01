@@ -7,7 +7,7 @@ import {
   getRankEmoji,
   HALL_OF_FAME_CATEGORIES,
 } from './calculations';
-import type { HallOfFameCategory, ProcessedMatchup } from '@/features/hall-of-fame/types';
+import type { ProcessedMatchup } from '@/features/hall-of-fame/types';
 
 describe('calculations', () => {
   const mockMatchups: ProcessedMatchup[] = [

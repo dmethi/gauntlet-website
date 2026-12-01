@@ -2,16 +2,13 @@
 
 import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { getCurrentWeek } from '@gauntlet/lib';
 import { useSeasonAggregates as useSeasonalAggregatesImport } from '@/features/stats/hooks';
 import { createBrowserStatsClient } from '@/lib/sleeper/browser-client';
 import type {
   LeagueData,
   LeagueTransactionsResponse,
   Matchup,
-  MatchupData,
   MatchupsResponse,
-  MatchupTeam,
   PlayerInfo,
   PlayersResponse,
   PlayerStats,
@@ -21,24 +18,12 @@ import type {
   Roster,
   RosterDetailsResponse,
   RosterWeekAggregate,
-  SeasonalAggregatesResponse,
   SingleMatchupResponse,
-  SuperlativesResponse,
   TeamStats,
-  WeeklyMetric,
-  WeekRollupsResponse,
 } from '@/shared/types';
 
 // Re-export types for backwards compatibility
 export type { TeamStats, PlayerInfo, PlayerStats, LeagueTransactionsResponse };
-
-const getLeagueData = async (): Promise<LeagueData> => {
-  const res = await fetch('/api/league/overview');
-  if (!res.ok) {
-    throw new Error('Network response was not ok');
-  }
-  return res.json();
-};
 
 // useLeagueData moved to @/features/stats/hooks/useLeagueStats.ts
 // Re-exported at bottom of file for backwards compatibility

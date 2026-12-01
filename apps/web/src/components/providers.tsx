@@ -3,7 +3,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ReactQueryDevtools } from '@tanstack/react-query-devtools';
 import { ThemeProvider } from '@/components/theme-provider';
-import { useState } from 'react';
 
 // Enhanced React Query configuration for optimal caching
 const makeQueryClient = () => {

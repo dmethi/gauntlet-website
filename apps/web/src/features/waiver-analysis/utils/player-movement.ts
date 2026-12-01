@@ -40,9 +40,7 @@ export const buildPlayerMovement = (
 
   sortedAdds.forEach((addTxn, index) => {
     // Check if player was dropped later
-    const laterDrops = playerTxns.filter(
-      t => !t.isWinningBid && t.rosterId === addTxn.rosterId && t.week > addTxn.week,
-    );
+    
 
     // Check if player was added again by another team
     const nextAdd = sortedAdds[index + 1];

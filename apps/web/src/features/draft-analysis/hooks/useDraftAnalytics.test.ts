@@ -3,7 +3,6 @@ import { describe, expect, it, vi } from 'vitest';
 import { useDraftAnalytics } from './useDraftAnalytics';
 import { createWrapper } from '@/test/utils/test-wrapper';
 import type { MockDraft } from '@/lib/mock-draft-data';
-import type { ManagerAnalytics } from '../types';
 
 // Mock generateManagerAnalytics
 vi.mock('@/lib/manager-analytics', () => ({

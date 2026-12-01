@@ -79,7 +79,7 @@ describe('Data Flow Integration', () => {
         try {
           const response = await fetch(`https://api.sleeper.app/v1/league/${leagueId}`);
           return response.json();
-        } catch (error) {
+        } catch  {
           return null;
         }
       };
@@ -226,7 +226,7 @@ describe('Data Flow Integration', () => {
 
   describe('Matchup Data Flow', () => {
     it('processes matchups with composite keys', async () => {
-      const createMatchups = (leagueId: string) => {
+      const createMatchups = (_leagueId: string) => {
         return Array.from({ length: 12 }, (_, i) => ({
           matchup_id: Math.floor(i / 2) + 1,
           roster_id: i + 1,

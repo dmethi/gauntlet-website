@@ -44,7 +44,7 @@ export const fetchTeamScoringHistory = async (
   const allMatchups = await Promise.all(weekPromises);
 
   // Process each week's matchups
-  allMatchups.forEach((weekMatchups, weekIndex) => {
+  allMatchups.forEach((weekMatchups) => {
     if (!weekMatchups || weekMatchups.length === 0) return;
 
     weekMatchups.forEach(matchup => {

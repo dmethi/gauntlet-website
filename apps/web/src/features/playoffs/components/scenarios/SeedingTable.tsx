@@ -127,7 +127,7 @@ const TeamSeedingCard = memo<{
 }>(({ team, rank }) => {
   // Get seeds with probability > 0
   const activeSeedProbabilities = Object.entries(team.seedProbabilities)
-    .filter(([_, prob]) => prob > 0)
+    .filter(([, prob]) => prob > 0)
     .sort(([seedA], [seedB]) => parseInt(seedA) - parseInt(seedB));
 
   const playoffProb = team.playoffProbability;

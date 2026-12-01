@@ -5,7 +5,7 @@
  * Handles both AFC and NFC leagues with multi-league safe processing.
  */
 
-import { useQuery, type UseQueryResult } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import type { SleeperTransaction } from '@gauntlet/types';
 import { getLeaguesForSeason } from '@/config/leagues';
 import { createBrowserStatsClient } from '@/lib/sleeper/browser-client';

@@ -8,7 +8,7 @@ import * as hooksModule from '@/lib/hooks';
 
 // Mock the usePlayers hook
 vi.mock('@/lib/hooks', () => ({
-  usePlayers: vi.fn((playerIds: string[]) => ({
+  usePlayers: vi.fn((_playerIds: string[]) => ({
     data: {
       players: {
         player1: { full_name: 'Player One', position: 'RB' },

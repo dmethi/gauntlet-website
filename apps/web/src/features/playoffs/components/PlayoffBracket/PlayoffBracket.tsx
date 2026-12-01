@@ -1,7 +1,7 @@
 'use client';
 
 import { memo } from 'react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import type { PlayoffBracketProps } from '@/features/playoffs/types';
 import { buildBracketTeams, parseBracketStructure } from './utils';

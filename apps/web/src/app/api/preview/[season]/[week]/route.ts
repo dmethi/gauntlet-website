@@ -190,7 +190,7 @@ const groupGamesByWindow = (events: EspnEvent[]): GameWindow[] => {
 
 // Get player's NFL team abbreviation and names from Sleeper API
 const getPlayerData = async (
-  season: string,
+  _season: string,
 ): Promise<{
   teamMapping: Map<string, string>;
   playerNames: Map<string, string>;
@@ -234,11 +234,10 @@ export const GET = async (
     }
 
     // Fetch data in parallel
-    const [espnData, playerData, nflState, powerRankingsData, week1Report, week2Report] =
+    const [espnData, playerData, powerRankingsData, week1Report, week2Report] =
       await Promise.all([
         fetchEspnScoreboard(),
         getPlayerData(season),
-        sleeperClient.fetchNFLState(),
         fetch(`http://localhost:3002/api/reports/2025/2`)
           .then(r => r.json())
           .catch(() => ({ ok: false })),
@@ -268,11 +267,10 @@ export const GET = async (
 
     for (const league of GAUNTLET_LEAGUES) {
       try {
-        const [rosters, users, matchups, leagueData, rawProjections] = await Promise.all([
+        const [rosters, users, matchups, rawProjections] = await Promise.all([
           getRostersByLeague(league.id),
           getUsersByLeague(league.id),
           getMatchupsByWeek(league.id, weekNumber),
-          sleeperClient.fetchLeague(league.id),
           sleeperClient.fetchWeeklyProjections(weekNumber, season),
         ]);
 

@@ -65,7 +65,7 @@ export default function MatchupDetailPage(): JSX.Element {
   const { leagueId, week, matchupId } = params;
 
   const [matchup, setMatchup] = useState<MatchupDetails | null>(null);
-  const [simulationData, setSimulationData] = useState<any>(null);
+  const [,setSimulationData] = useState<any>(null);
   const [playerDistributions, setPlayerDistributions] = useState<Record<string, any>>({});
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);

@@ -523,7 +523,7 @@ export const calculatePlayerLevelAnalytics = (
   // TODO: Integrate real FantasyPros ADP once CSV loading is implemented
   const sortedByAAV = Array.from(playerData.entries()).sort((a, b) => b[1].aav - a[1].aav);
 
-  sortedByAAV.forEach(([playerId, _], index) => {
+  sortedByAAV.forEach(([playerId], index) => {
     realADPRanks.set(playerId, index + 1);
   });
 

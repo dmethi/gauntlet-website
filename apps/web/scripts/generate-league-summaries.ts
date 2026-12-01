@@ -12,7 +12,7 @@
 import { ChatGoogleGenerativeAI } from '@langchain/google-genai';
 import { config } from 'dotenv';
 import { resolve } from 'path';
-import { writeFileSync, readFileSync } from 'fs';
+import { writeFileSync } from 'fs';
 import { LEAGUE_IDS } from '../src/lib/constants';
 import { sleeperClient } from '../src/lib/sleeper/unified-client';
 

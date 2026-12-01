@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import {
   getAllTransactionsByLeague,
-  getCurrentWeek,
   getTransactionsByWeek,
 } from '@/lib/api-replacements';
 

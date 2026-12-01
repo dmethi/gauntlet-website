@@ -1,6 +1,5 @@
 import { NextResponse } from 'next/server';
 import {
-  getAllLeagues,
   getLeagueById,
   getMatchupsByWeek,
   getRostersByLeague,

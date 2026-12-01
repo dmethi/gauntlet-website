@@ -2,8 +2,6 @@
 
 import { PageHeader } from '@gauntlet/ui';
 import { useEffect, useState } from 'react';
-import { Badge } from '@/components/ui/badge';
-import { Callout } from '@/components/Callout';
 
 interface PlayerInfo {
   id: string;

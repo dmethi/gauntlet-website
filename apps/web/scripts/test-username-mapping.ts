@@ -4,13 +4,11 @@
  */
 
 import {
-  getRealNameByUserId,
   getRealNameByDisplayName,
   getRealNameByRoster,
   getRealNameByTeamName,
   getUserMapping,
   getUsersByLeague,
-  getAllUserMappings,
   getMappingMetadata,
 } from '../src/lib/username-mapping';
 import { LEAGUE_IDS } from '../src/lib/constants';

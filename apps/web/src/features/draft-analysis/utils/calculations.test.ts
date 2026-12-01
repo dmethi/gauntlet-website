@@ -453,7 +453,7 @@ describe('calculatePlayerLevelAnalytics', () => {
 
     const team = createMockTeam(
       'Team',
-      players.map((p, i) => createMockPick(p, 20)),
+      players.map((p) => createMockPick(p, 20)),
     );
 
     const draft1 = createMockDraft('AFC', [team]);

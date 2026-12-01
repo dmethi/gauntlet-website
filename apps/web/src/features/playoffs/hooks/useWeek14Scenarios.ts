@@ -11,7 +11,7 @@ import type { LockedOutcome, ScenarioBuilderState, Week14Matchup } from '../type
 /**
  * Hook for managing scenario builder state
  */
-export const useWeek14Scenarios = (matchups: readonly Week14Matchup[]) => {
+export const useWeek14Scenarios = (_matchups: readonly Week14Matchup[]) => {
   const [lockedOutcomes, setLockedOutcomes] = useState<Record<number, LockedOutcome>>({});
   const [isSimulating, setIsSimulating] = useState(false);
 

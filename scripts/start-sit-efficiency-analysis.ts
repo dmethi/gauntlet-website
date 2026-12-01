@@ -80,13 +80,6 @@ const POSITION_ELIGIBILITY = {
 // Roster structure: ["QB", "RB", "RB", "WR", "WR", "TE", "FLEX", "K", "DEF", "BN"...]
 const ROSTER_POSITIONS = ['QB', 'RB1', 'RB2', 'WR1', 'WR2', 'TE', 'FLEX', 'K', 'DEF'];
 
-interface PlayerData {
-  id: string;
-  name: string;
-  position: string;
-  team?: string;
-}
-
 interface PlayerProjection {
   playerId: string;
   projectedPoints: number;
@@ -204,37 +197,6 @@ async function getAllPlayers() {
  */
 function calculateFantasyPoints(stats: any, scoring: ScoringSettings): number {
   return calculateLeagueProjection(stats, scoring).points;
-}
-
-/**
- * Determine which position slot a player was started in
- */
-function determineStarterPosition(
-  playerId: string,
-  starters: string[],
-  playerPositions: Map<string, string>
-): string | null {
-  const starterIndex = starters.indexOf(playerId);
-  if (starterIndex === -1) return null;
-
-  const playerPos = playerPositions.get(playerId);
-  if (!playerPos) return null;
-
-  // Map starter index to roster position based on standard lineup
-  // ["QB", "RB", "RB", "WR", "WR", "TE", "FLEX", "K", "DEF"]
-  const positionMap: Record<number, string> = {
-    0: 'QB',
-    1: 'RB1',
-    2: 'RB2',
-    3: 'WR1',
-    4: 'WR2',
-    5: 'TE',
-    6: 'FLEX',
-    7: 'K',
-    8: 'DEF',
-  };
-
-  return positionMap[starterIndex] || null;
 }
 
 /**
@@ -419,7 +381,7 @@ function deduplicateManagerDecisions(managerDecisions: PositionDecision[]): Posi
 
     // Sort by points benefit (descending) and keep player in the position with highest benefit
     decisionsWithPlayer.sort((a, b) => b.pointsLeft - a.pointsLeft);
-    const bestPosition = decisionsWithPlayer[0];
+    
 
     // For other positions, find the next best alternative (excluding this player)
     for (let i = 1; i < decisionsWithPlayer.length; i++) {
@@ -617,7 +579,7 @@ function calculateManagerEfficiency(decisions: PositionDecision[]): ManagerEffic
   const positionMedians = new Map<string, number>();
   const positionManagerTotals = new Map<string, number[]>();
 
-  for (const [managerKey, positions] of managerPositionTotals) {
+  for (const [_managerKey, positions] of managerPositionTotals) {
     for (const [position, total] of positions) {
       if (!positionManagerTotals.has(position)) {
         positionManagerTotals.set(position, []);
@@ -634,7 +596,7 @@ function calculateManagerEfficiency(decisions: PositionDecision[]): ManagerEffic
 
   const results: ManagerEfficiency[] = [];
 
-  for (const [key, managerDecisionList] of managerDecisions) {
+  for (const [_key, managerDecisionList] of managerDecisions) {
     const firstDecision = managerDecisionList[0];
     const correctDecisions = managerDecisionList.filter(d => d.decisionCorrect).length;
     const totalEfficiency = managerDecisionList.reduce((sum, d) => sum + d.efficiencyRate, 0);
@@ -777,8 +739,8 @@ function getManagerRosterContext(decisions: PositionDecision[]): any[] {
 
   // Flatten into array
   const result = [];
-  for (const [managerKey, weeks] of managerWeeks) {
-    for (const [week, weekData] of weeks) {
+  for (const [_managerKey, weeks] of managerWeeks) {
+    for (const [_week, weekData] of weeks) {
       result.push(weekData);
     }
   }

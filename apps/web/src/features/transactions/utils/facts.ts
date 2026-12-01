@@ -1,5 +1,4 @@
 import type { TransactionFacts } from '@/features/transactions/types';
-import { playoffWeight } from '@/shared/utils/calculations';
 import { median } from '@/shared/utils/stats';
 import { debugLog } from '@/lib/debug-log';
 

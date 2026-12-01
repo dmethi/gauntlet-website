@@ -208,13 +208,13 @@ function processNarrativePatterns(fullData: any, currentWeek: number) {
 
     // Net positional balance
     const strengths = Object.entries(positionalAnalysis)
-      .filter(([_, data]: any) => data.advantageVsLeague > 3)
-      .sort(([_, a]: any, [__, b]: any) => b.advantageVsLeague - a.advantageVsLeague)
+      .filter(([, data]: any) => data.advantageVsLeague > 3)
+      .sort(([, a]: any, [, b]: any) => b.advantageVsLeague - a.advantageVsLeague)
       .map(([pos, data]) => ({ position: pos, data }));
 
     const weaknesses = Object.entries(positionalAnalysis)
-      .filter(([_, data]: any) => data.advantageVsLeague < -3)
-      .sort(([_, a]: any, [__, b]: any) => a.advantageVsLeague - b.advantageVsLeague)
+      .filter(([, data]: any) => data.advantageVsLeague < -3)
+      .sort(([, a]: any, [, b]: any) => a.advantageVsLeague - b.advantageVsLeague)
       .map(([pos, data]) => ({ position: pos, data }));
 
     const netAdvantage = Object.values(positionalAnalysis).reduce(
@@ -293,9 +293,7 @@ function processNarrativePatterns(fullData: any, currentWeek: number) {
 
     // Pattern 21: Counterfactual Win Odds (simplified without full projections)
     const counterfactualGames = teamWeeklyScores.map(game => {
-      const myAdvantageVsAvg =
-        game.myScore -
-        teamScores.reduce((sum: number, s: any) => sum + s.value, 0) / teamScores.length;
+      
       const oppAdvantageVsBaseline = game.oppScore - game.oppBaseline;
 
       // If opponent played to baseline instead of actual

@@ -9,7 +9,6 @@ import {
   calculateRemainingFAAB,
   filterFailedWaivers,
   filterSuccessfulWaivers,
-  groupByManager,
   groupByPosition,
   groupByWeek,
 } from './transformations';

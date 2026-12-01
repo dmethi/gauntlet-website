@@ -257,7 +257,6 @@ describe('TeamView utils', () => {
     const totals = calculateTeamTotals({
       teamEntry: entries[0],
       allTeamEntries: entries,
-      selectedTeamKey: teamKeyA,
       fromWeek: 1,
       toWeek: 3,
       availableWeeks: [1, 2, 3, 4],
@@ -274,7 +273,6 @@ describe('TeamView utils', () => {
     const totals = calculateTeamTotals({
       teamEntry: entries[0],
       allTeamEntries: entries,
-      selectedTeamKey: teamKeyA,
       fromWeek: 1,
       toWeek: 3,
       availableWeeks: [1, 2, 3],

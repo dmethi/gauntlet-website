@@ -2,7 +2,7 @@ import { sleeperClient } from '@/lib/sleeper/unified-client';
 import { getCurrentLeagues } from '@/config/leagues';
 import { getRealNameByRoster } from '@/lib/username-mapping';
 import type { ReportTool } from './base';
-import type { Standings, StandingsEntry } from '../types';
+import type { StandingsEntry } from '../types';
 
 /**
  * Standings Tool

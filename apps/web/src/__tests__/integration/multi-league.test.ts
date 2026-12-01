@@ -1,6 +1,6 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import type { SleeperLeague, SleeperMatchup, SleeperRoster } from '@gauntlet/types';
-import { MatchupFactory, TeamFactory } from '@/test';
+import { TeamFactory } from '@/test';
 import { CURRENT_LEAGUES, getLeaguesForSeason } from '@/config/leagues';
 
 /**
@@ -272,7 +272,7 @@ describe('Multi-League System Integration', () => {
 
       // Combine and rank
       const allTeams = [...afcRosters, ...nfcRosters]
-        .map((r, idx) => ({
+        .map((r) => ({
           rosterId: r.roster_id,
           leagueId: r.league_id,
           league: r.league_id.startsWith('afc') ? 'AFC' : 'NFC',

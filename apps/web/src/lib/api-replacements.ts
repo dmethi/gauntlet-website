@@ -4,7 +4,7 @@
  */
 
 import { sleeperClient } from './sleeper/unified-client';
-import { ALL_LEAGUES, getCurrentLeagues, getLeagueConfig } from '@/config/leagues';
+import { getCurrentLeagues, getLeagueConfig } from '@/config/leagues';
 import { debugLog } from '@/lib/debug-log';
 
 /**
@@ -366,17 +366,14 @@ export const calculateWinProbability = async (
  */
 export const computeWeeklyRollups = async (leagueId: string, week: number) => {
   // Fetch all required data from Sleeper API
-  const [matchups, league, rosters, users, projections] = await Promise.all([
+  const [matchups, rosters, projections] = await Promise.all([
     getMatchupsByWeek(leagueId, week),
-    sleeperClient.fetchLeague(leagueId),
     getRostersByLeague(leagueId),
-    getUsersByLeague(leagueId),
     sleeperClient.fetchWeeklyProjections(week, '2025').catch(() => ({})), // Gracefully handle projection failures
   ]);
 
   // Build lookup maps
   const rosterMap = new Map(rosters.map(r => [r.rosterId, r]));
-  const userMap = new Map(users.map(u => [u.id, u]));
 
   // League Week Summary calculations
   const rosterPoints = matchups.map(m => m.points || 0);
@@ -449,7 +446,7 @@ export const computeWeeklyRollups = async (leagueId: string, week: number) => {
   const rosterWeekAggregates = [];
   for (const matchup of matchups) {
     const roster = rosterMap.get(matchup.rosterId);
-    const owner = roster ? userMap.get(roster.ownerId) : null;
+    
 
     // Find opponent in this matchup
     const opponent = matchups.find(

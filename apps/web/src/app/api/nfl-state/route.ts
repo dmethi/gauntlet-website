@@ -4,7 +4,7 @@ import { sleeperClient } from '@/lib/sleeper/unified-client';
 
 export const dynamic = 'force-dynamic';
 
-export const GET = async (request: NextRequest) => {
+export const GET = async (_request: NextRequest) => {
   try {
     debugLog('🏈 [NFL STATE API] Fetching current NFL state from Sleeper...');
 

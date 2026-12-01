@@ -17,10 +17,9 @@ export const fetchCurrentStandings = async (
   leagueId: string,
   throughWeek: number,
 ): Promise<TeamStanding[]> => {
-  const [rosters, users, league] = await Promise.all([
+  const [rosters, users] = await Promise.all([
     sleeperClient.fetchRosters(leagueId),
     sleeperClient.fetchUsers(leagueId),
-    sleeperClient.fetchLeague(leagueId),
   ]);
 
   // Build user map for quick lookups

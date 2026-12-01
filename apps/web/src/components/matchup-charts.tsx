@@ -33,14 +33,6 @@ export interface ChartSeriesPoint {
 }
 
 /**
- * Game window type for NFL game slots
- */
-interface GameWindow {
-  label: string;
-  startTime: Date;
-}
-
-/**
  * Filter out consecutive duplicate data points to reduce noise
  * Keeps a point only if score or win probability has changed from the previous point
  */

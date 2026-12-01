@@ -10,7 +10,6 @@ import {
   filterTransactions,
   getUniqueValues,
   GRADE_ORDER,
-  type LetterGrade,
   sortTransactions,
 } from './utils';
 import type { GradeTxn } from '@/features/transactions/types';

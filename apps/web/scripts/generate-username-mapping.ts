@@ -7,7 +7,7 @@
 
 import { sleeperClient } from '../src/lib/sleeper/unified-client';
 import { LEAGUE_IDS } from '../src/lib/constants';
-import type { SleeperUser, SleeperRoster } from '@gauntlet/types';
+import type { SleeperUser } from '@gauntlet/types';
 import { writeFileSync } from 'fs';
 import { join } from 'path';
 

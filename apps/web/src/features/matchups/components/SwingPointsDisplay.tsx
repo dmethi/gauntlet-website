@@ -10,7 +10,7 @@ import { memo, useMemo } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Activity, TrendingDown, TrendingUp } from 'lucide-react';
+import { Activity, TrendingUp } from 'lucide-react';
 import type { TimeSeriesPoint } from '../hooks/useMatchupTimeSeries';
 import {
   detectAllSwings,
@@ -118,10 +118,8 @@ export const SwingPointsDisplay = memo<SwingPointsDisplayProps>(props => {
     teamAName,
     teamBName,
     teamARosterId,
-    teamBRosterId,
     rosterAIdFromDB,
-    rosterBIdFromDB,
-  } = props;
+    } = props;
 
   // Determine if we need to swap team names based on roster ID mapping
   const needsSwap = useMemo(() => {

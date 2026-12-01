@@ -67,7 +67,7 @@ export const createHallOfFameDataService = (): HallOfFameDataService => {
   /**
    * Set cache
    */
-  const setCache = (key: string, data: any, maxAge: number = CACHE_DURATIONS.ONE_HOUR): void => {
+  const setCache = (key: string, data: any, _maxAge: number = CACHE_DURATIONS.ONE_HOUR): void => {
     cache.set(key, { data, timestamp: Date.now() });
   };
 
@@ -177,8 +177,8 @@ export const createHallOfFameDataService = (): HallOfFameDataService => {
    * Get win probability data from database
    */
   const getWinProbabilityData = async (
-    leagueId: string,
-    week: number,
+    _leagueId: string,
+    _week: number,
   ): Promise<LiveWinProbSample[]> => {
     // Skip for now - would need server-side API or different approach
     // Win probability data would need to be fetched server-side

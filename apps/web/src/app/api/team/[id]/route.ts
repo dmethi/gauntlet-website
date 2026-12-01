@@ -34,7 +34,7 @@ export const GET = async (_req: NextRequest, props: { params: Promise<{ id: stri
             foundTeam = true;
             break;
           }
-        } catch (error) {
+        } catch  {
           continue; // Try next league
         }
       }

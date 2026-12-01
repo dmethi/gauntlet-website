@@ -4,7 +4,6 @@ import {
   simulateMatchupProbability,
   simulateMatchupProbabilitySafe,
 } from '../matchup';
-import { createMetrics } from '../../lib/metrics';
 import { isOk, isErr } from '../../lib/result';
 import { ValidationError } from '../../lib/validation';
 import type { LineupPlayer, Lineup } from '@gauntlet/types';

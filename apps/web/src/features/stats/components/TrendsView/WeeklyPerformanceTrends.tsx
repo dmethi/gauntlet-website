@@ -2,7 +2,6 @@ import { useMemo } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { getRankColor, getTextColor } from '@/shared/utils/colors';
 import { rank } from '@/shared/utils/stats';
-import { colors } from '@/lib/colors';
 import type { PlainStatsDataset } from '@/shared/utils/stats';
 import type { TeamData, TeamInfo, TrendsViewProps } from '@/features/stats';
 import { MobileTrendLedger, type TrendDirection, TrendSignal } from './MobileTrendLedger';

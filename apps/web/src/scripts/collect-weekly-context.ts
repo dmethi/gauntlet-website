@@ -270,7 +270,7 @@ function processLuckAndSchedule(dataset: any, currentWeek: number) {
     }
 
     // Get this team's record with their own schedule
-    const myRecord = scheduleMatrix.get(teamKey)?.get(teamKey);
+    
     const actualGames = actualWins + actualLosses;
 
     // Expected wins: average of what this team did vs all OTHER schedules
@@ -451,7 +451,7 @@ function processNarrativePatterns(dataset: any, currentWeek: number) {
 
   const teamsMap = new Map(dataset.teams);
   const positionsMap = new Map(dataset.positions);
-  const allTeamEntries = Array.from(dataset.teams) as any[];
+  
   const results: any[] = [];
 
   // Calculate league-wide position averages for each week
@@ -602,12 +602,12 @@ function processNarrativePatterns(dataset: any, currentWeek: number) {
 
     // Net positional balance
     const strengths = Object.entries(positionalAnalysis)
-      .filter(([_, data]: any) => data.advantageVsLeague > 3)
-      .sort(([_, a]: any, [__, b]: any) => b.advantageVsLeague - a.advantageVsLeague);
+      .filter(([, data]: any) => data.advantageVsLeague > 3)
+      .sort(([, a]: any, [, b]: any) => b.advantageVsLeague - a.advantageVsLeague);
 
     const weaknesses = Object.entries(positionalAnalysis)
-      .filter(([_, data]: any) => data.advantageVsLeague < -3)
-      .sort(([_, a]: any, [__, b]: any) => a.advantageVsLeague - b.advantageVsLeague);
+      .filter(([, data]: any) => data.advantageVsLeague < -3)
+      .sort(([, a]: any, [, b]: any) => a.advantageVsLeague - b.advantageVsLeague);
 
     const netAdvantage = Object.values(positionalAnalysis).reduce(
       (sum: number, data: any) => sum + data.advantageVsLeague,

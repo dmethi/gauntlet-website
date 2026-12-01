@@ -275,8 +275,8 @@ const determinePlayoffPlacements = (
 
 // Find weekly top scorers (weeks 1-14)
 const findWeeklyTopScorers = async (
-  afcTeams: Map<string, TeamInfo>,
-  nfcTeams: Map<string, TeamInfo>,
+  _afcTeams: Map<string, TeamInfo>,
+  _nfcTeams: Map<string, TeamInfo>,
 ): Promise<{ week: number; teamKey: string; points: number }[]> => {
   const topScorers: { week: number; teamKey: string; points: number }[] = [];
 

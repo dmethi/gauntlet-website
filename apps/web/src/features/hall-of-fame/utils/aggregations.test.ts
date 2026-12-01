@@ -3,7 +3,6 @@ import {
   calculateRollingWindows,
   calculateSeasonalData,
   calculateStreaks,
-  type EnhancedMatchup,
   findBestRollingWindows,
   findLongestStreaks,
   findSeasonalRecords,

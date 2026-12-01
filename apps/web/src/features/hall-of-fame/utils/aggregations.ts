@@ -102,7 +102,7 @@ export const calculateRollingWindows = (
   });
 
   // Calculate rolling windows for each team
-  teamMatchups.forEach((teamGames, key) => {
+  teamMatchups.forEach((teamGames) => {
     // Sort by week
     teamGames.sort((a, b) => a.week - b.week);
 

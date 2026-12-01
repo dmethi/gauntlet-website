@@ -1,7 +1,7 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { Badge } from '@/components/ui/badge';
-import { deltaTextClass, gradeBadgeClass, neutralBadgeClass } from '@/lib/stat-colors';
+import { gradeBadgeClass, neutralBadgeClass } from '@/lib/stat-colors';
 import type { DraftReport, DraftTeamGrade } from './draft-report';
 import { DraftLegacyAnalytics } from './DraftLegacyAnalytics';
 import { PlayerPortrait, TeamAvatar } from './OpeningReportMedia';

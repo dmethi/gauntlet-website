@@ -1,8 +1,4 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, screen, waitFor, within } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import type { ReactNode } from 'react';
 
 /**
  * Integration Tests: User Flows
@@ -17,25 +13,9 @@ import type { ReactNode } from 'react';
  */
 
 describe('User Flow Integration', () => {
-  let queryClient: QueryClient;
-
   beforeEach(() => {
-    queryClient = new QueryClient({
-      defaultOptions: {
-        queries: {
-          retry: false,
-          gcTime: 0,
-        },
-      },
-    });
     vi.clearAllMocks();
   });
-
-  const createWrapper = () => {
-    return ({ children }: { children: ReactNode }) => (
-      <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
-    );
-  };
 
   describe('Stats Page Flow', () => {
     it('loads teams from both leagues', async () => {

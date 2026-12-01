@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getAllLeagues, getRostersByLeague, getUsersByLeague } from '@/lib/api-replacements';
+import { getRostersByLeague, getUsersByLeague } from '@/lib/api-replacements';
 import { getCurrentLeagues, getLeaguesForSeason } from '@/config/leagues';
 
 export const dynamic = 'force-dynamic';

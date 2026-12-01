@@ -602,7 +602,7 @@ describe('Seeding Simulator', () => {
     });
 
     it('should group outcomes correctly by win/loss', () => {
-      const standings = createMockStandings();
+      
       const matchups = createMockMatchups();
       const outcomes = generateAllOutcomes(matchups);
       const targetRosterId = 3;

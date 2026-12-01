@@ -6,7 +6,7 @@ import { Badge } from '@/components/ui/badge';
 import type { BracketTeam, LeagueData } from '@/features/playoffs/types';
 import { BracketMatchup } from './BracketMatchup';
 import { BracketRound } from './BracketRound';
-import { getAdvancingTeam, getAdvancingTeamFromBye, getMatchupResult, roundToWeek } from './utils';
+import { getAdvancingTeam, getAdvancingTeamFromBye, getMatchupResult } from './utils';
 
 interface FallbackBracketProps {
   bracketTeams: BracketTeam[];
