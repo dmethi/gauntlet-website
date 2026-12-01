@@ -9,33 +9,13 @@ import { Calendar, ChevronDown, ChevronRight, ChevronUp, Swords, Target, Trophy,
 import Link from 'next/link';
 import { useLeagueOverviewClient } from '@/hooks/useLeagueOverviewClient';
 import { useState } from 'react';
+import { leaguesResponseSchema } from './leagues-schema';
+import type { LeaguesResponse } from './leagues-schema';
 
 type TeamStat = ReturnType<typeof useLeagueOverviewClient>['teamStats'][number];
-import { z } from 'zod';
 import { reportsResponseSchema } from '@/app/competition/reports/report-utils';
 import type { ReportsResponse } from '@/app/competition/reports/report-utils';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-
-// The fields of the `/api/leagues` response this page renders.
-const leaguesResponseSchema = z.object({
-  ok: z.boolean(),
-  data: z.array(
-    z.object({
-      id: z.string(),
-      name: z.string(),
-      season: z.union([z.string(), z.number()]),
-      totalRosters: z.number().optional(),
-      status: z.string(),
-      _count: z.object({
-        rosters: z.number(),
-        matchups: z.number(),
-        transactions: z.number(),
-      }),
-    }),
-  ),
-  count: z.number(),
-});
-type LeaguesResponse = z.output<typeof leaguesResponseSchema>;
 
 const fetchLeagues = async (): Promise<LeaguesResponse> => {
   const response = await fetch('/api/leagues');
