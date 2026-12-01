@@ -1,7 +1,7 @@
 'use client';
 
 import Image from 'next/image';
-import { use, useMemo, useState } from 'react';
+import { use, useState } from 'react';
 import { z } from 'zod';
 import {
   TeamExpectedPerformanceChart,
@@ -87,6 +87,9 @@ const formatOwners = (owners: string[]) => {
   return `Owners: ${owners.slice(0, -1).join(', ')} & ${owners.at(-1) ?? ''}`;
 };
 
+const isValidPosition = (position: string): position is (typeof VALID_POSITIONS)[number] =>
+  (VALID_POSITIONS as readonly string[]).includes(position);
+
 const getPositionColor = (position: string) => {
   const colors = {
     QB: 'bg-red-100 text-red-800 dark:bg-red-900/20 dark:text-red-400',
@@ -96,7 +99,8 @@ const getPositionColor = (position: string) => {
     K: 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900/20 dark:text-yellow-400',
     DEF: 'bg-gray-100 text-gray-800 dark:bg-gray-900/20 dark:text-gray-400',
   };
-  return colors[position as keyof typeof colors] || colors.DEF;
+  const isKnownPosition = (value: string): value is keyof typeof colors => Object.hasOwn(colors, value);
+  return isKnownPosition(position) ? colors[position] : colors.DEF;
 };
 
 export default function TeamPage(props: { params: Promise<{ id: string }> }) {
@@ -109,7 +113,6 @@ export default function TeamPage(props: { params: Promise<{ id: string }> }) {
   const { data: seasonal } = useSeasonalAggregates(leagueIdForHooks, seasonForHooks);
   const { data: rosterDetails } = useRosterDetails(leagueIdForHooks, rosterIdForHooks);
   const { data: tx } = useLeagueTransactions(leagueIdForHooks);
-  const allowedPositions = useMemo(() => VALID_POSITIONS, []);
   const [compareTeamId, setCompareTeamId] = useState<number | undefined>(undefined);
 
   if (loading) {
@@ -274,12 +277,12 @@ export default function TeamPage(props: { params: Promise<{ id: string }> }) {
                   const opp = r.opponentPositionalPoints || {};
                   for (const p of Object.keys(pos)) {
                     // Filter out unknown positions like 'UNK'
-                    if (!VALID_POSITIONS.includes(p as (typeof VALID_POSITIONS)[number])) continue;
+                    if (!isValidPosition(p)) continue;
                     if (!acc[p]) acc[p] = { team: 0, opponent: 0 };
                     acc[p].team += Number(pos[p] ?? 0);
                   }
                   for (const p of Object.keys(opp)) {
-                    if (!VALID_POSITIONS.includes(p as (typeof VALID_POSITIONS)[number])) continue;
+                    if (!isValidPosition(p)) continue;
                     if (!acc[p]) acc[p] = { team: 0, opponent: 0 };
                     acc[p].opponent += Number(opp[p] ?? 0);
                   }
@@ -297,7 +300,7 @@ export default function TeamPage(props: { params: Promise<{ id: string }> }) {
                 .forEach((r) => {
                   const pos = r.positionalPoints || {};
                   for (const p of Object.keys(pos)) {
-                    if (!VALID_POSITIONS.includes(p as (typeof VALID_POSITIONS)[number])) continue;
+                    if (!isValidPosition(p)) continue;
                     perRosterTotals[r.rosterId][p] = (perRosterTotals[r.rosterId][p] ?? 0) + Number(pos[p] ?? 0);
                   }
                 });
@@ -351,7 +354,7 @@ export default function TeamPage(props: { params: Promise<{ id: string }> }) {
                   .forEach((r) => {
                     const pos = r.positionalPoints || {};
                     for (const p of Object.keys(pos)) {
-                      if (!allowedPositions.includes(p as (typeof VALID_POSITIONS)[number])) continue;
+                      if (!isValidPosition(p)) continue;
                       compareTotals[p] = (compareTotals[p] ?? 0) + Number(pos[p] ?? 0);
                     }
                   });

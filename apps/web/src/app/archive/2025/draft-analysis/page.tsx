@@ -175,7 +175,8 @@ const getPositionColor = (position: string) => {
     TE: 'bg-purple-100 text-purple-800 dark:bg-purple-900/20 dark:text-purple-400',
     DEF: 'bg-gray-100 text-gray-800 dark:bg-gray-900/20 dark:text-gray-400',
   };
-  return colors[position as keyof typeof colors] || colors.DEF;
+  const isKnownPosition = (value: string): value is keyof typeof colors => Object.hasOwn(colors, value);
+  return isKnownPosition(position) ? colors[position] : colors.DEF;
 };
 
 export default function DraftAnalysisPage(): JSX.Element {

@@ -48,16 +48,6 @@ const nextRules = [
 
 // Ratchet: remove a path once its findings are fixed; never add one.
 const ratchetPending = [
-  'apps/web/src/app/archive/**',
-  'apps/web/src/app/competition/**',
-  'apps/web/src/app/draft/**',
-  'apps/web/src/app/league/**',
-  'apps/web/src/app/managers/**',
-  'apps/web/src/app/matchups/**',
-  'apps/web/src/app/stats/**',
-  'apps/web/src/app/team/**',
-  'apps/web/src/app/year-in-review/**',
-  'apps/web/src/components/charts/**',
   'apps/web/src/features/draft-analysis/**',
   'apps/web/src/features/hall-of-fame/**',
   'apps/web/src/features/matchups/**',

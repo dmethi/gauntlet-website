@@ -128,59 +128,12 @@ Notables: WR gap –20 vs. Luke; RB gap –16 vs. Luke; TE gap –12 vs. Luke.`,
 // Import Week 4 Preview Data
 import previewWeek4 from '@/data/preview-week4-2025.json';
 
-// Type the imported data
-interface PreviewPlayer {
-  name: string;
-  position: string;
-  team: string;
-  projection: number;
-  timeWindow: string;
-}
+const WEEK4_PREVIEW = previewWeek4;
+type PreviewMatchup = (typeof previewWeek4.afc)[number] | (typeof previewWeek4.nfc)[number];
 
-interface PreviewMatchup {
-  teamA: {
-    name: string;
-    record: string;
-    projection: number;
-    players: PreviewPlayer[];
-  };
-  teamB: {
-    name: string;
-    record: string;
-    projection: number;
-    players: PreviewPlayer[];
-  };
-  bettingOdds: {
-    favorite: 'teamA' | 'teamB';
-    spread: number;
-    moneylineA: number;
-    moneylineB: number;
-    total: number;
-    over: string;
-    under: string;
-  };
-  timeWindows: {
-    thursdayNight: { teamA: number; teamB: number };
-    early: { teamA: number; teamB: number };
-    late: { teamA: number; teamB: number };
-    sundayNight: { teamA: number; teamB: number };
-    mondayNight: { teamA: number; teamB: number };
-    other: { teamA: number; teamB: number };
-  };
-  narrative: string;
-}
-
-interface PreviewData {
-  week: number;
-  season: string;
-  overview: string;
-  afc: PreviewMatchup[];
-  nfc: PreviewMatchup[];
-  leagueOdds: any;
-  generatedAt: string;
-}
-
-const WEEK4_PREVIEW = previewWeek4 as PreviewData;
+const SLATES = ['thursdayNight', 'early', 'late', 'sundayNight', 'mondayNight'] as const;
+type Slate = (typeof SLATES)[number];
+const isSlate = (window: string): window is Slate => (SLATES as readonly string[]).includes(window);
 
 // Organize matchups by time window for slate-based display
 const organizeByTimeWindows = (matchups: PreviewMatchup[]) => {
@@ -205,8 +158,8 @@ const organizeByTimeWindows = (matchups: PreviewMatchup[]) => {
       }
     });
 
-    if (slates[primaryWindow as keyof typeof slates]) {
-      slates[primaryWindow as keyof typeof slates].push(matchup);
+    if (isSlate(primaryWindow)) {
+      slates[primaryWindow].push(matchup);
     }
   });
 
@@ -373,8 +326,8 @@ export default function Week3Report2025() {
       {/* Power Rankings */}
       <h2 className="text-lg font-semibold">Power Rankings</h2>
       <div className="space-y-2 text-sm">
-        {((data.data.powerRankings || []) as any[]).map((p: any) => {
-          const val = p.normalized as number;
+        {(data.data.powerRankings || []).map((p) => {
+          const val = p.normalized;
           const min = 80;
           const max = 120;
           const t = Math.max(0, Math.min(1, (val - min) / (max - min)));
@@ -431,9 +384,7 @@ export default function Week3Report2025() {
       <h2 className="text-lg font-semibold">League Power Rankings</h2>
       <div className="space-y-4">
         {data?.data?.leagues?.map((l) => {
-          const leagueRanks = ((data?.data?.powerRankings || []) as any[]).filter(
-            (p: any) => p.leagueId === l.leagueId,
-          );
+          const leagueRanks = (data?.data?.powerRankings || []).filter((p) => p.leagueId === l.leagueId);
           return (
             <div key={l.leagueId} className="mb-4">
               <h3 className="text-md font-semibold">{getConference(l.leagueName)}</h3>
@@ -465,15 +416,14 @@ export default function Week3Report2025() {
                   <div key={divName} className="space-y-2">
                     <h4 className="text-sm font-medium text-muted-foreground">{divName}</h4>
                     <div className="space-y-1">
-                      {teams.map((team: any) => (
+                      {teams.map((team) => (
                         <div key={team.rosterId} className="flex items-center justify-between">
                           <div className="truncate">
-                            {team.teamName || team.name}
+                            {team.teamName}
                             <span className="text-xs text-muted-foreground ml-2">
                               PR #
-                              {((data?.data?.powerRankings || []) as any[]).find(
-                                (p: any) =>
-                                  p.leagueId === league.leagueId && String(p.rosterId) === String(team.rosterId),
+                              {(data?.data?.powerRankings || []).find(
+                                (p) => p.leagueId === league.leagueId && String(p.rosterId) === String(team.rosterId),
                               )?.rank ?? '-'}
                             </span>
                           </div>
@@ -487,28 +437,6 @@ export default function Week3Report2025() {
                 ))}
               </div>
             ))}
-          </div>
-        </div>
-      )}
-
-      {/* Hall of Fame */}
-      {data?.ok && data.data?.hallOfFame && data.data.hallOfFame.length > 0 && (
-        <div className="space-y-4">
-          <h2 className="text-lg font-semibold">Week 3 Hall of Fame</h2>
-          <div className="space-y-2">
-            {data.data.hallOfFame.length > 0 ? (
-              data.data.hallOfFame.map((entry: any, idx) => (
-                <div key={idx} className="p-3 bg-yellow-50 border border-yellow-200 rounded">
-                  <div className="font-medium">{entry.category}</div>
-                  <div className="text-sm">{entry.description}</div>
-                  <div className="text-xs text-muted-foreground">
-                    {entry.player} ({entry.team}) - {entry.value}
-                  </div>
-                </div>
-              ))
-            ) : (
-              <div className="text-sm text-muted-foreground">No hall of fame entries yet.</div>
-            )}
           </div>
         </div>
       )}
@@ -707,7 +635,7 @@ export default function Week3Report2025() {
             <div>
               <h4 className="text-sm font-semibold mb-2 text-green-600">Highest Scorer</h4>
               <div className="space-y-1">
-                {WEEK4_PREVIEW.leagueOdds.highestScorer.slice(0, 6).map((team: any, index: number) => (
+                {WEEK4_PREVIEW.leagueOdds.highestScorer.slice(0, 6).map((team, index) => (
                   <div key={index} className="flex items-center justify-between text-xs">
                     <div>
                       <span className="font-medium">{team.team}</span>
@@ -728,7 +656,7 @@ export default function Week3Report2025() {
             <div>
               <h4 className="text-sm font-semibold mb-2 text-red-600">Lowest Scorer</h4>
               <div className="space-y-1">
-                {WEEK4_PREVIEW.leagueOdds.lowestScorer.slice(0, 6).map((team: any, index: number) => (
+                {WEEK4_PREVIEW.leagueOdds.lowestScorer.slice(0, 6).map((team, index) => (
                   <div key={index} className="flex items-center justify-between text-xs">
                     <div>
                       <span className="font-medium">{team.team}</span>
@@ -749,7 +677,7 @@ export default function Week3Report2025() {
             <div>
               <h4 className="text-sm font-semibold mb-2 text-yellow-600">Closest Matchup</h4>
               <div className="space-y-1">
-                {WEEK4_PREVIEW.leagueOdds.closestMatchup.slice(0, 6).map((matchup: any, index: number) => (
+                {WEEK4_PREVIEW.leagueOdds.closestMatchup.slice(0, 6).map((matchup, index) => (
                   <div key={index} className="flex items-center justify-between text-xs">
                     <div>
                       <span className="font-medium">
@@ -772,7 +700,7 @@ export default function Week3Report2025() {
             <div>
               <h4 className="text-sm font-semibold mb-2 text-purple-600">Biggest Blowout</h4>
               <div className="space-y-1">
-                {WEEK4_PREVIEW.leagueOdds.biggestBlowout.slice(0, 6).map((matchup: any, index: number) => (
+                {WEEK4_PREVIEW.leagueOdds.biggestBlowout.slice(0, 6).map((matchup, index) => (
                   <div key={index} className="flex items-center justify-between text-xs">
                     <div>
                       <span className="font-medium">
@@ -795,7 +723,7 @@ export default function Week3Report2025() {
             <div>
               <h4 className="text-sm font-semibold mb-2 text-blue-600">Highest Scoring</h4>
               <div className="space-y-1">
-                {WEEK4_PREVIEW.leagueOdds.highestScoringMatchup.slice(0, 6).map((matchup: any, index: number) => (
+                {WEEK4_PREVIEW.leagueOdds.highestScoringMatchup.slice(0, 6).map((matchup, index) => (
                   <div key={index} className="flex items-center justify-between text-xs">
                     <div>
                       <span className="font-medium">
@@ -818,7 +746,7 @@ export default function Week3Report2025() {
             <div>
               <h4 className="text-sm font-semibold mb-2 text-gray-600">Lowest Scoring</h4>
               <div className="space-y-1">
-                {WEEK4_PREVIEW.leagueOdds.lowestScoringMatchup.slice(0, 6).map((matchup: any, index: number) => (
+                {WEEK4_PREVIEW.leagueOdds.lowestScoringMatchup.slice(0, 6).map((matchup, index) => (
                   <div key={index} className="flex items-center justify-between text-xs">
                     <div>
                       <span className="font-medium">

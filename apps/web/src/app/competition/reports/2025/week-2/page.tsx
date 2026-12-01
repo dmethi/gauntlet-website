@@ -336,8 +336,8 @@ export default function Week2Report2025(): JSX.Element {
           {/* Power Rankings */}
           <h2 className="text-lg font-semibold">Power Rankings</h2>
           <div className="space-y-2 text-sm">
-            {((data.data.powerRankings || []) as any[]).map((p: any) => {
-              const val = p.normalized as number;
+            {(data.data.powerRankings || []).map((p) => {
+              const val = p.normalized;
               const min = 80;
               const max = 120;
               const t = Math.max(0, Math.min(1, (val - min) / (max - min)));
@@ -394,9 +394,7 @@ export default function Week2Report2025(): JSX.Element {
           <h2 className="text-lg font-semibold">League Power Rankings</h2>
           <div className="space-y-4">
             {data?.data?.leagues?.map((l) => {
-              const leagueRanks = ((data?.data?.powerRankings || []) as any[]).filter(
-                (p: any) => p.leagueId === l.leagueId,
-              );
+              const leagueRanks = (data?.data?.powerRankings || []).filter((p) => p.leagueId === l.leagueId);
               return (
                 <div key={l.leagueId} className="mb-4">
                   <h3 className="text-md font-semibold">{getConference(l.leagueName)}</h3>
@@ -425,18 +423,18 @@ export default function Week2Report2025(): JSX.Element {
                   <Badge variant="outline">{getConference(s.leagueName)}</Badge>
                 </div>
                 <div className="grid md:grid-cols-3 gap-4">
-                  {Object.entries(s.divisions || {}).map(([divName, teams]: any) => (
+                  {Object.entries(s.divisions || {}).map(([divName, teams]) => (
                     <div key={divName} className="space-y-2">
                       <div className="text-sm font-semibold">{divName}</div>
                       <div className="space-y-1 text-xs">
-                        {(teams as any[]).map((t) => (
+                        {teams.map((t) => (
                           <div key={t.rosterId} className="flex items-center justify-between">
                             <div className="truncate">
-                              {t.teamName || t.name}
+                              {t.teamName}
                               <span className="text-xs text-muted-foreground ml-2">
                                 PR #
-                                {((data?.data?.powerRankings || []) as any[]).find(
-                                  (p: any) => p.leagueId === s.leagueId && String(p.rosterId) === String(t.rosterId),
+                                {(data?.data?.powerRankings || []).find(
+                                  (p) => p.leagueId === s.leagueId && String(p.rosterId) === String(t.rosterId),
                                 )?.rank ?? '-'}
                               </span>
                             </div>
@@ -455,9 +453,9 @@ export default function Week2Report2025(): JSX.Element {
           </div>
 
           {/* Upcoming Matchups */}
-          <h2 className="text-lg font-semibold">Upcoming Matchups (Week {Number((data.data as any).week) + 1})</h2>
+          <h2 className="text-lg font-semibold">Upcoming Matchups (Week {Number(data.data.week) + 1})</h2>
           <div className="space-y-4">
-            {Object.entries((data.data as any).upcoming || {}).map(([leagueId, pairs]: any) => (
+            {Object.entries(data.data.upcomingMatchups).map(([leagueId, pairs]) => (
               <div key={leagueId} className="space-y-2">
                 <div className="flex items-center gap-2">
                   <Badge variant="outline">
@@ -467,7 +465,7 @@ export default function Week2Report2025(): JSX.Element {
                   </Badge>
                 </div>
                 <div className="grid md:grid-cols-2 gap-2 text-sm">
-                  {(pairs as any[]).map((p) => (
+                  {pairs.map((p) => (
                     <div key={`${leagueId}-${p.matchupId}`} className="flex items-center justify-start gap-2">
                       <div className="truncate">{p.teamAName}</div>
                       <div className="text-muted-foreground">vs</div>

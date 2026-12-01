@@ -2,10 +2,13 @@
 
 import { Suspense, useEffect, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
+import { z } from 'zod';
 import { PageHeaderHero, WarRoomLoader } from '@gauntlet/ui';
 import { GauntletLogo } from '@/components/gauntlet-logo';
 import { StatsContent } from '@/app/stats/stats-content';
-import type { PlainStatsDataset } from '@/shared/utils/stats';
+import { parseStatsResponse } from './stats-dataset-schema';
+import type { StatsResponse } from '@/shared/types/api';
+import { isViewKey } from './stats-content';
 import { getLeaguesForSeason } from '@/config/leagues';
 import type { SeasonId } from '@/config/leagues';
 
@@ -20,21 +23,18 @@ interface StatsSeasonViewProps {
 
 const CACHE_DURATION = 5 * 60 * 1000; // 5 minutes
 
-interface CachedData {
-  data: PlainStatsDataset;
-  timestamp: number;
-}
+const cachedDataSchema = z.object({ data: z.unknown(), timestamp: z.number() });
 
-const fetchStatsData = async (season: SeasonId): Promise<PlainStatsDataset & { startSitEfficiency?: any }> => {
+const fetchStatsData = async (season: SeasonId): Promise<StatsResponse> => {
   const cacheKey = `stats-data-cache-${season}`;
 
   try {
     const cached = sessionStorage.getItem(cacheKey);
     if (cached) {
-      const { data, timestamp }: CachedData = JSON.parse(cached);
+      const { data, timestamp } = cachedDataSchema.parse(JSON.parse(cached));
       if (Date.now() - timestamp < CACHE_DURATION) {
         console.log('[Stats] Using cached data');
-        return data;
+        return parseStatsResponse(data);
       }
     }
   } catch (error) {
@@ -50,10 +50,10 @@ const fetchStatsData = async (season: SeasonId): Promise<PlainStatsDataset & { s
     throw new Error('Failed to fetch stats data');
   }
 
-  const data = await response.json();
+  const data = parseStatsResponse(await response.json());
 
   try {
-    const cacheData: CachedData = {
+    const cacheData = {
       data,
       timestamp: Date.now(),
     };
@@ -67,22 +67,15 @@ const fetchStatsData = async (season: SeasonId): Promise<PlainStatsDataset & { s
 
 // Separate component for search params to avoid SSR issues
 const StatsSeasonViewContent = ({ season, searchParams }: StatsSeasonViewProps) => {
-  const [dataset, setDataset] = useState<PlainStatsDataset | null>(null);
+  const [dataset, setDataset] = useState<StatsResponse | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   const urlSearchParams = useSearchParams();
+  const urlView = urlSearchParams.get('view');
   const clientSearchParams = {
     team: urlSearchParams.get('team') || searchParams.team,
-    view:
-      (urlSearchParams.get('view') as
-        | 'team'
-        | 'league'
-        | 'schedule'
-        | 'trends'
-        | 'scatter'
-        | 'transactions'
-        | 'start-sit') || searchParams.view,
+    view: urlView && isViewKey(urlView) ? urlView : searchParams.view,
     week: urlSearchParams.get('week') || searchParams.week,
   };
 

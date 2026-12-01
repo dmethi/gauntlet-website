@@ -12,7 +12,6 @@ import {
   Trophy,
   Users,
 } from 'lucide-react';
-import type { PlainStatsDataset } from '@/shared/utils/stats';
 import { Card, CardContent } from '@/components/ui/card';
 import StartSitEfficiencyTab from '@/components/stats/StartSitEfficiencyTab';
 import { TransactionAnalysis } from '@/features/transactions/components/TransactionAnalysis';
@@ -23,11 +22,24 @@ import { TrendsView } from './components/TrendsView';
 import { TeamView } from '@/features/stats/components/TeamView';
 import { WaiverAnalysisHub } from '@/features/waiver-analysis/components';
 import { resolveStatsWeekRange } from './stats-week-range';
+import type { StatsResponse } from '@/shared/types/api';
 
-type ViewKey = 'team' | 'league' | 'schedule' | 'trends' | 'scatter' | 'transactions' | 'start-sit' | 'waiver-analysis';
+const VIEW_KEYS = [
+  'team',
+  'league',
+  'schedule',
+  'trends',
+  'scatter',
+  'transactions',
+  'start-sit',
+  'waiver-analysis',
+] as const;
+type ViewKey = (typeof VIEW_KEYS)[number];
+
+export const isViewKey = (value: string): value is ViewKey => (VIEW_KEYS as readonly string[]).includes(value);
 
 interface StatsContentProps {
-  dataset: PlainStatsDataset & { startSitEfficiency?: any };
+  dataset: StatsResponse;
   searchParams: {
     team?: string;
     view?: ViewKey;

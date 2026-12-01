@@ -184,11 +184,11 @@ export default function Week4Report2025() {
             <span>✨</span> Hall of Fame
           </h3>
           <div className="text-xs space-y-2">
-            {(weekRecords as any[])
-              .filter((r: any) => r.type === 'fame')
-              .sort((a: any, b: any) => a.rank - b.rank)
+            {weekRecords
+              .filter((r) => r.type === 'fame')
+              .sort((a, b) => a.rank - b.rank)
               .slice(0, 10) // Show top 10
-              .map((r: any, idx: number) => {
+              .map((r, idx) => {
                 const rankStr = ['1st', '2nd', '3rd', '4th', '5th'][r.rank - 1] || `${r.rank}th`;
                 return (
                   <div key={idx} className="flex items-start gap-2 p-2 rounded bg-gauntlet-gold/5">
@@ -210,11 +210,11 @@ export default function Week4Report2025() {
             <span>💀</span> Hall of Shame
           </h3>
           <div className="text-xs space-y-2">
-            {(weekRecords as any[])
-              .filter((r: any) => r.type === 'shame')
-              .sort((a: any, b: any) => a.rank - b.rank)
+            {weekRecords
+              .filter((r) => r.type === 'shame')
+              .sort((a, b) => a.rank - b.rank)
               .slice(0, 10) // Show top 10
-              .map((r: any, idx: number) => {
+              .map((r, idx) => {
                 const rankStr = ['1st', '2nd', '3rd', '4th', '5th'][r.rank - 1] || `${r.rank}th`;
                 return (
                   <div key={idx} className="flex items-start gap-2 p-2 rounded bg-gauntlet-crimson/5">
@@ -227,7 +227,7 @@ export default function Week4Report2025() {
                   </div>
                 );
               })}
-            {(weekRecords as any[]).filter((r: any) => r.type === 'shame').length === 0 && (
+            {weekRecords.filter((r) => r.type === 'shame').length === 0 && (
               <div className="text-muted-foreground italic p-2">No shame records this week!</div>
             )}
           </div>
@@ -318,8 +318,8 @@ export default function Week4Report2025() {
       <h2 className="text-lg font-semibold">Power Rankings</h2>
       {data?.data?.powerRankings && data.data.powerRankings.length > 0 ? (
         <div className="space-y-2 text-sm">
-          {((data.data.powerRankings || []) as any[]).map((p: any) => {
-            const val = p.normalized as number;
+          {(data.data.powerRankings || []).map((p) => {
+            const val = p.normalized;
             const min = 80;
             const max = 120;
             const t = Math.max(0, Math.min(1, (val - min) / (max - min)));
@@ -343,19 +343,6 @@ export default function Week4Report2025() {
               >
                 <div className="truncate">
                   #{p.rank} {p.name}
-                  {p.deltaLabel && (
-                    <span
-                      className={`ml-1 text-xs font-medium ${
-                        p.deltaLabel.startsWith('+')
-                          ? 'text-green-600'
-                          : p.deltaLabel.startsWith('-')
-                            ? 'text-red-600'
-                            : 'text-muted-foreground'
-                      }`}
-                    >
-                      ({p.deltaLabel})
-                    </span>
-                  )}
                   <Badge variant="outline" className="ml-2 text-xs">
                     {data?.data?.leagues?.find((l) => l.leagueId === p.leagueId)?.leagueName}
                   </Badge>
@@ -382,9 +369,7 @@ export default function Week4Report2025() {
       {data?.data?.leagues && data.data.leagues.length > 0 ? (
         <div className="space-y-4">
           {data?.data?.leagues?.map((l) => {
-            const leagueRanks = ((data?.data?.powerRankings || []) as any[]).filter(
-              (p: any) => p.leagueId === l.leagueId,
-            );
+            const leagueRanks = (data?.data?.powerRankings || []).filter((p) => p.leagueId === l.leagueId);
             return (
               <div key={l.leagueId} className="mb-4">
                 <h3 className="text-md font-semibold">{getConference(l.leagueName)}</h3>
@@ -421,15 +406,14 @@ export default function Week4Report2025() {
                   <div key={divName} className="space-y-2">
                     <h4 className="text-sm font-medium text-muted-foreground">{divName}</h4>
                     <div className="space-y-1">
-                      {teams.map((team: any) => (
+                      {teams.map((team) => (
                         <div key={team.rosterId} className="flex items-center justify-between">
                           <div className="truncate text-xs">
-                            {team.teamName || team.name}
+                            {team.teamName}
                             <span className="text-xs text-muted-foreground ml-2">
                               PR #
-                              {((data?.data?.powerRankings || []) as any[]).find(
-                                (p: any) =>
-                                  p.leagueId === league.leagueId && String(p.rosterId) === String(team.rosterId),
+                              {(data?.data?.powerRankings || []).find(
+                                (p) => p.leagueId === league.leagueId && String(p.rosterId) === String(team.rosterId),
                               )?.rank ?? '-'}
                             </span>
                           </div>
@@ -450,9 +434,9 @@ export default function Week4Report2025() {
       {/* Upcoming Matchups */}
       {data?.ok && data.data?.upcoming && Object.keys(data.data.upcoming).length > 0 && (
         <div className="space-y-4">
-          <h2 className="text-lg font-semibold">Upcoming Matchups (Week {Number((data.data as any).week) + 1})</h2>
+          <h2 className="text-lg font-semibold">Upcoming Matchups (Week {Number(data.data.week) + 1})</h2>
           <div className="space-y-4">
-            {Object.entries((data.data as any).upcoming || {}).map(([leagueId, pairs]: any) => (
+            {Object.entries(data.data.upcoming || {}).map(([leagueId, pairs]) => (
               <div key={leagueId} className="space-y-2">
                 <div className="flex items-center gap-2">
                   <Badge variant="outline">
@@ -462,7 +446,7 @@ export default function Week4Report2025() {
                   </Badge>
                 </div>
                 <div className="grid md:grid-cols-2 gap-2 text-sm">
-                  {(pairs as any[]).map((p) => (
+                  {pairs.map((p) => (
                     <div key={`${leagueId}-${p.matchupId}`} className="flex items-center justify-start gap-2">
                       <div className="truncate">
                         {p.teamAName}
@@ -1077,28 +1061,6 @@ export default function Week4Report2025() {
           </div>
         </div>
       </div>
-
-      {/* Hall of Fame */}
-      {data?.ok && data.data?.hallOfFame && data.data.hallOfFame.length > 0 && (
-        <div className="space-y-4">
-          <h2 className="text-lg font-semibold">Week 4 Hall of Fame</h2>
-          <div className="space-y-2">
-            {data.data.hallOfFame.length > 0 ? (
-              data.data.hallOfFame.map((entry: any, idx) => (
-                <div key={idx} className="p-3 bg-yellow-50 border border-yellow-200 rounded">
-                  <div className="font-medium">{entry.category}</div>
-                  <div className="text-sm">{entry.description}</div>
-                  <div className="text-xs text-muted-foreground">
-                    {entry.player} ({entry.team}) - {entry.value}
-                  </div>
-                </div>
-              ))
-            ) : (
-              <div className="text-sm text-muted-foreground">No hall of fame entries yet.</div>
-            )}
-          </div>
-        </div>
-      )}
 
       {/* Closing Note */}
       <div className="space-y-4">

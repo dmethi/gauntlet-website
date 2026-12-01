@@ -9,58 +9,20 @@ import { Calendar, ChevronDown, ChevronRight, ChevronUp, Swords, Target, Trophy,
 import Link from 'next/link';
 import { useLeagueOverviewClient } from '@/hooks/useLeagueOverviewClient';
 import { useState } from 'react';
+import { leaguesResponseSchema } from './leagues-schema';
+import type { LeaguesResponse } from './leagues-schema';
+
+type TeamStat = ReturnType<typeof useLeagueOverviewClient>['teamStats'][number];
+import { reportsResponseSchema } from '@/app/competition/reports/report-utils';
+import type { ReportsResponse } from '@/app/competition/reports/report-utils';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-
-interface League {
-  id: string;
-  name: string;
-  season: string;
-  totalRosters: number;
-  status: string;
-  rosters: Array<{
-    id: number;
-    owner?: {
-      displayName: string;
-      username: string;
-      avatar?: string;
-    };
-  }>;
-  _count: {
-    rosters: number;
-    matchups: number;
-    transactions: number;
-  };
-}
-
-interface LeaguesResponse {
-  ok: boolean;
-  data: League[];
-  count: number;
-}
-
-interface ReportListItem {
-  title: string;
-  href: string;
-  date: string;
-  week: number;
-  season: number;
-  tags: string[];
-  status: 'success' | 'partial' | 'failed';
-  description?: string;
-}
-
-interface ReportsResponse {
-  success: boolean;
-  count: number;
-  reports: ReportListItem[];
-}
 
 const fetchLeagues = async (): Promise<LeaguesResponse> => {
   const response = await fetch('/api/leagues');
   if (!response.ok) {
     throw new Error('Failed to fetch leagues');
   }
-  return response.json();
+  return leaguesResponseSchema.parse(await response.json());
 };
 
 const fetchReports = async (limit?: number): Promise<ReportsResponse> => {
@@ -69,7 +31,7 @@ const fetchReports = async (limit?: number): Promise<ReportsResponse> => {
   if (!response.ok) {
     throw new Error('Failed to fetch reports');
   }
-  return response.json();
+  return reportsResponseSchema.parse(await response.json());
 };
 
 // Component to display recent reports
@@ -206,9 +168,10 @@ const ReportsSection = () => {
   );
 };
 
-const winPct = (t: any) => (t.wins + t.losses > 0 ? t.wins / (t.wins + t.losses) : 0);
+const winPct = (t: Pick<TeamStat, 'wins' | 'losses'>) => (t.wins + t.losses > 0 ? t.wins / (t.wins + t.losses) : 0);
 
-const getDivisionName = (division: number) => {
+const getDivisionName = (division: number | undefined) => {
+  if (division === undefined) return 'N/A';
   const divisions = ['North', 'South', 'East', 'West'];
   return divisions[division - 1] || 'N/A';
 };
@@ -221,7 +184,8 @@ const getStatusBadge = (status: string) => {
     complete: { variant: 'destructive' as const, label: 'Complete' },
   };
 
-  const config = variants[status as keyof typeof variants] || variants.pre_draft;
+  const isKnownStatus = (value: string): value is keyof typeof variants => Object.hasOwn(variants, value);
+  const config = isKnownStatus(status) ? variants[status] : variants.pre_draft;
   return <Badge variant={config.variant}>{config.label}</Badge>;
 };
 
@@ -245,7 +209,7 @@ const LeagueStandingsSection = () => {
     }
   };
 
-  const getSortedTeamStats = (teamStats: any[]) => {
+  const getSortedTeamStats = (teamStats: TeamStat[]) => {
     const data = [...teamStats];
 
     data.sort((a, b) => {
@@ -364,7 +328,7 @@ const LeagueStandingsSection = () => {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {afcSortedStats.map((team: any) => (
+                {afcSortedStats.map((team) => (
                   <TableRow key={team.id} className="hover:bg-muted/50">
                     <TableCell>{team.canonicalRank}</TableCell>
                     <TableCell className="font-medium">{team.name}</TableCell>
@@ -399,7 +363,7 @@ const LeagueStandingsSection = () => {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {nfcSortedStats.map((team: any) => (
+                {nfcSortedStats.map((team) => (
                   <TableRow key={team.id} className="hover:bg-muted/50">
                     <TableCell>{team.canonicalRank}</TableCell>
                     <TableCell className="font-medium">{team.name}</TableCell>

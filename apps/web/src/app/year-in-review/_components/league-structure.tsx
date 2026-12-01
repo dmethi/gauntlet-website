@@ -1,42 +1,10 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { leagueStructureResponseSchema } from './schemas';
+import type { StructureData, TeamSlot } from '@/shared/types/api';
 
-interface TeamSlot {
-  name: string;
-  wins: number;
-  losses: number;
-  pts: number;
-  isOpen?: boolean;
-  isConfirmed?: boolean;
-  isDeclined?: boolean;
-  isPromoted?: boolean;
-  isRegistration?: boolean;
-  registrationPosition?: number;
-  slotLabel?: string;
-  divDest?: 1 | 2;
-}
-
-interface LeagueBox {
-  leagueName: string;
-  teams: TeamSlot[];
-}
-
-interface Zones {
-  divI: { relegation: number };
-  divII: { promotion: number; relegation: number };
-  divIII: { promotion: number };
-}
-
-interface StructureData {
-  year1: LeagueBox[];
-  year2: {
-    divisionI: LeagueBox;
-    divisionII: LeagueBox;
-    divisionIII: LeagueBox;
-    zones: Zones;
-  };
-}
+type LeagueBox = StructureData['year1'][number];
 
 // ─── shared ──────────────────────────────────────────────────────────────────
 
@@ -314,7 +282,10 @@ export const LeagueStructureVisual = () => {
       setLoading(true);
       void fetch('/api/year-in-review/league-structure', { cache: 'no-store' })
         .then((r) => r.json())
-        .then((d) => d.ok && setData(d.data))
+        .then((body: unknown) => {
+          const d = leagueStructureResponseSchema.parse(body);
+          if (d.ok) setData(d.data ?? null);
+        })
         .catch((error: unknown) => {
           console.error('[LeagueStructureVisual] failed to load structure', error);
         })

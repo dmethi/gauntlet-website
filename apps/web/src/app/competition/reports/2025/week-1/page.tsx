@@ -177,14 +177,16 @@ const EDITOR_CALLOUTS = new Map(
   }),
 );
 
-import type { ApiLeague, ApiResponse, BoxRow, SeriesPoint } from '@/shared/types/reports';
+import type { BoxRow } from '@/shared/types/reports';
+import { week1ReportResponseSchema } from './report-schema';
+import type { Week1League, Week1ReportResponse, Week1SeriesPoint } from './report-schema';
 
 const WinProbChart = ({
   series,
   teamAName,
   teamBName,
 }: {
-  series: SeriesPoint[] | undefined;
+  series: Week1SeriesPoint[] | null | undefined;
   teamAName: string;
   teamBName: string;
 }) => {
@@ -212,8 +214,8 @@ const WinProbChart = ({
             color: chartColors.tooltip.text,
             border: `1px solid ${chartColors.brandPrimary}`,
           }}
-          labelFormatter={(label: any) => data[label]?.t || ''}
-          formatter={(value: any, name: any) => [`${value}%`, name === 'A' ? teamAName : teamBName]}
+          labelFormatter={(label: number) => data[label]?.t || ''}
+          formatter={(value, name) => [`${String(value)}%`, name === 'A' ? teamAName : teamBName]}
         />
         <Legend verticalAlign="top" align="right" wrapperStyle={{ fontSize: 11 }} />
         <Line
@@ -242,7 +244,7 @@ const ScoreChart = ({
   teamAName,
   teamBName,
 }: {
-  series: SeriesPoint[] | undefined;
+  series: Week1SeriesPoint[] | null | undefined;
   teamAName: string;
   teamBName: string;
 }) => {
@@ -272,8 +274,8 @@ const ScoreChart = ({
             color: chartColors.tooltip.text,
             border: `1px solid ${chartColors.brandPrimary}`,
           }}
-          labelFormatter={(label: any) => data[label]?.t || ''}
-          formatter={(value: any, name: any) => [value, name === 'A' ? teamAName : teamBName]}
+          labelFormatter={(label: number) => data[label]?.t || ''}
+          formatter={(value, name) => [value, name === 'A' ? teamAName : teamBName]}
         />
         <Legend verticalAlign="top" align="right" wrapperStyle={{ fontSize: 11 }} />
         <Line
@@ -297,7 +299,7 @@ const ScoreChart = ({
   );
 };
 
-const MiniBoxscore = ({ rows }: { rows: BoxRow[] | undefined }) => {
+const MiniBoxscore = ({ rows }: { rows: BoxRow[] | null | undefined }) => {
   const items = (rows || []).slice(0, 9);
   if (!items.length) return <div className="text-xs text-muted-foreground">No starters</div>;
   return (
@@ -348,16 +350,16 @@ const extractScores = (line: string) => {
 const within = (x: number, y: number) => Number.isFinite(x) && Number.isFinite(y) && Math.abs(x - y) < 0.25;
 
 export default function Week1Report2025() {
-  const [data, setData] = useState<ApiResponse | null>(null);
+  const [data, setData] = useState<Week1ReportResponse | null>(null);
 
   useEffect(() => {
     fetch('/api/reports/2025/1', { cache: 'no-store' })
       .then((r) => r.json())
-      .then((json) => {
+      .then((json: unknown) => {
         console.log('[Week1Report] API response', json);
-        setData(json);
+        setData(week1ReportResponseSchema.parse(json));
       })
-      .catch(() => setData({ ok: false } as any));
+      .catch(() => setData({ ok: false }));
   }, []);
 
   useEffect(() => {
@@ -398,26 +400,26 @@ export default function Week1Report2025() {
   }, [data]);
   // Overlay helpers for hardcoded Week 1 narrative
   const augmentedLeagues = useMemo(() => {
-    if (!data?.ok || !data.data) return [] as ApiLeague[];
+    if (!data?.ok || !data.data) return [] as Week1League[];
     return (data.data.leagues || []).map((l) => {
       const isAFC = (l.leagueName || '').toLowerCase().includes('afc');
       const section = isAFC ? WEEK1_NARRATIVE.afc : WEEK1_NARRATIVE.nfc;
       const items = (section.matchups || []).map((m) => {
         const { a, b } = extractTeams(m.matchup);
         const { a: sa, b: sb } = extractScores(m.matchup);
-        return { a, b, sa, sb, recap: m.recap, odds: m.odds_and_ends || [] } as any;
+        return { a, b, sa, sb, recap: m.recap, odds: m.odds_and_ends || [] };
       });
       const matchups = (l.matchups || []).map((m) => {
         const a = normalize(m.teamAName || `Team ${m.rosterAId}`);
         const b = normalize(m.teamBName || `Team ${m.rosterBId}`);
-        let hit = items.find((it: any) => {
+        let hit = items.find((it) => {
           const na = normalize(it.a);
           const nb = normalize(it.b);
           return (a.includes(na) && b.includes(nb)) || (a.includes(nb) && b.includes(na));
         });
         if (!hit) {
           hit = items.find(
-            (it: any) =>
+            (it) =>
               (within(m.pointsA, it.sa) && within(m.pointsB, it.sb)) ||
               (within(m.pointsA, it.sb) && within(m.pointsB, it.sa)),
           );
@@ -608,8 +610,8 @@ export default function Week1Report2025() {
 
           <h2 className="text-lg font-semibold">Power Rankings</h2>
           <div className="space-y-2 text-sm">
-            {((data.data.powerRankings || []) as any[]).map((p: any) => {
-              const val = p.normalized as number;
+            {(data.data.powerRankings || []).map((p) => {
+              const val = p.normalized;
               // Normalize to 0..1 around 100 baseline, clamp to [-2, +2] z approx → [80,120]
               const min = 80;
               const max = 120;
@@ -654,9 +656,7 @@ export default function Week1Report2025() {
           <h2 className="text-lg font-semibold">League Power Rankings</h2>
           <div className="space-y-4">
             {data?.data?.leagues?.map((l) => {
-              const leagueRanks = ((data?.data?.powerRankings || []) as any[]).filter(
-                (p: any) => p.leagueId === l.leagueId,
-              );
+              const leagueRanks = (data?.data?.powerRankings || []).filter((p) => p.leagueId === l.leagueId);
               return (
                 <div key={l.leagueId} className="mb-4">
                   <h3 className="text-md font-semibold">{getConference(l.leagueName)}</h3>
@@ -684,18 +684,18 @@ export default function Week1Report2025() {
                   <Badge variant="outline">{getConference(s.leagueName)}</Badge>
                 </div>
                 <div className="grid md:grid-cols-3 gap-4">
-                  {Object.entries(s.divisions || {}).map(([divName, teams]: any) => (
+                  {Object.entries(s.divisions || {}).map(([divName, teams]) => (
                     <div key={divName} className="space-y-2">
                       <div className="text-sm font-semibold">{divName}</div>
                       <div className="space-y-1 text-xs">
-                        {(teams as any[]).map((t) => (
+                        {teams.map((t) => (
                           <div key={t.rosterId} className="flex items-center justify-between">
                             <div className="truncate">
                               {t.teamName || t.name}
                               <span className="text-xs text-muted-foreground ml-2">
                                 PR #
-                                {((data?.data?.powerRankings || []) as any[]).find(
-                                  (p: any) => p.leagueId === s.leagueId && String(p.rosterId) === String(t.rosterId),
+                                {(data?.data?.powerRankings || []).find(
+                                  (p) => p.leagueId === s.leagueId && String(p.rosterId) === String(t.rosterId),
                                 )?.rank ?? '-'}
                               </span>
                             </div>
@@ -713,9 +713,9 @@ export default function Week1Report2025() {
             ))}
           </div>
 
-          <h2 className="text-lg font-semibold">Upcoming Matchups (Week {Number((data.data as any).week) + 1})</h2>
+          <h2 className="text-lg font-semibold">Upcoming Matchups (Week {Number(data.data.week) + 1})</h2>
           <div className="space-y-4">
-            {Object.entries((data.data as any).upcoming || {}).map(([leagueId, pairs]: any) => (
+            {Object.entries(data.data.upcoming || {}).map(([leagueId, pairs]) => (
               <div key={leagueId} className="space-y-2">
                 <div className="flex items-center gap-2">
                   <Badge variant="outline">
@@ -725,7 +725,7 @@ export default function Week1Report2025() {
                   </Badge>
                 </div>
                 <div className="grid md:grid-cols-2 gap-2 text-sm">
-                  {(pairs as any[]).map((p) => (
+                  {pairs.map((p) => (
                     <div key={`${leagueId}-${p.matchupId}`} className="flex items-center justify-start gap-2">
                       <div className="truncate">{p.teamAName}</div>
                       <div className="text-muted-foreground">vs</div>
@@ -737,10 +737,10 @@ export default function Week1Report2025() {
             ))}
           </div>
           {/* Closing note */}
-          {WEEK1_NARRATIVE.closing_note || (data.data as any).closingNote ? (
+          {WEEK1_NARRATIVE.closing_note || data.data.closingNote ? (
             <div className="mt-8 text-sm leading-relaxed">
               <div className="font-semibold mb-1">Closing Note</div>
-              {WEEK1_NARRATIVE.closing_note || (data.data as any).closingNote}
+              {WEEK1_NARRATIVE.closing_note || data.data.closingNote}
             </div>
           ) : null}
         </div>

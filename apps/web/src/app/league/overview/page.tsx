@@ -14,6 +14,8 @@ import Image from 'next/image';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { TransactionList } from '@/components/transactions';
 import { useSearchParams } from 'next/navigation';
+import { leagueTransactionsResponseSchema } from '@/shared/types/api';
+import type { LeagueTransactionsResponse } from '@/shared/types/api';
 import {
   DataList,
   DataListDescription,
@@ -26,13 +28,19 @@ import {
   DataListTitle,
 } from '@/components/ui/data-list';
 
+type TransactionData = LeagueTransactionsResponse['data'][number];
+
+const SORT_KEYS = ['team', 'record', 'points', 'expectedWins', 'luck'] as const;
+type SortKey = (typeof SORT_KEYS)[number];
+const isSortKey = (value: string): value is SortKey => (SORT_KEYS as readonly string[]).includes(value);
+
 const LeagueOverviewContent = () => {
   const searchParams = useSearchParams();
   const leagueIdParam = searchParams.get('leagueId');
 
   // Use the new client-side calculation hook
   const { league, loading, teamStats, weeklyAverages } = useLeagueOverviewClient(leagueIdParam || undefined);
-  const [sortKey, setSortKey] = useState<'team' | 'record' | 'points' | 'expectedWins' | 'luck'>('points');
+  const [sortKey, setSortKey] = useState<SortKey>('points');
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('desc');
 
   const sortedTeamStats = useMemo(() => {
@@ -132,7 +140,10 @@ const LeagueOverviewContent = () => {
               Sort teams by
               <select
                 value={sortKey}
-                onChange={(event) => setSortKey(event.target.value as typeof sortKey)}
+                onChange={(event) => {
+                  const value = event.target.value;
+                  if (isSortKey(value)) setSortKey(value);
+                }}
                 className="mt-1 block min-h-11 w-full rounded-md border border-input bg-background px-3 text-base font-medium text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <option value="points">Points for</option>
@@ -352,27 +363,6 @@ export default function LeagueOverview() {
   );
 }
 
-interface TransactionPlayer {
-  fullName: string;
-}
-
-interface TransactionRosterData {
-  rosterId: number;
-  players: TransactionPlayer[];
-}
-
-interface TransactionData {
-  id: string;
-  type: string;
-  status?: string;
-  createdAt: string;
-  adds?: TransactionRosterData[];
-  drops?: TransactionRosterData[];
-  settings?: {
-    waiver_bid?: number;
-  };
-}
-
 interface TransactionPlayerDetail {
   player: string;
   rosterId: number;
@@ -404,8 +394,8 @@ const RecentTransactionsWidget = ({
     void (async () => {
       try {
         const res = await fetch(`/api/league/${String(league.id)}/transactions`);
-        const json = (await res.json()) as { ok: boolean; data?: TransactionData[] };
-        if (!cancelled && json.ok) setItems(json.data || []);
+        const parsed = leagueTransactionsResponseSchema.safeParse(await res.json());
+        if (!cancelled && parsed.success) setItems(parsed.data.data);
       } catch {
         if (!cancelled) setItems([]);
       } finally {
@@ -477,17 +467,15 @@ const RecentTransactionsWidget = ({
         >();
 
         rawAdds.forEach((add) => {
-          if (!playersByRoster.has(add.rosterId)) {
-            playersByRoster.set(add.rosterId, { adds: [], drops: [] });
-          }
-          playersByRoster.get(add.rosterId)!.adds.push(add);
+          const legs = playersByRoster.get(add.rosterId) ?? { adds: [], drops: [] };
+          legs.adds.push(add);
+          playersByRoster.set(add.rosterId, legs);
         });
 
         rawDrops.forEach((drop) => {
-          if (!playersByRoster.has(drop.rosterId)) {
-            playersByRoster.set(drop.rosterId, { adds: [], drops: [] });
-          }
-          playersByRoster.get(drop.rosterId)!.drops.push(drop);
+          const legs = playersByRoster.get(drop.rosterId) ?? { adds: [], drops: [] };
+          legs.drops.push(drop);
+          playersByRoster.set(drop.rosterId, legs);
         });
 
         // Reconstruct trade: if a player appears in both adds/drops for same roster, it's likely incorrect

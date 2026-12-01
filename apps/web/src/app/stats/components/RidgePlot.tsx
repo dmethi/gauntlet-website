@@ -3,9 +3,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { axisBottom, scaleLinear, select } from 'd3';
 import { colors } from '../../../../../../brand/colors';
+import type { RidgeTeamData } from '@/features/stats';
 
 interface RidgePlotProps {
-  data: any[];
+  data: RidgeTeamData[];
   domain: [number, number];
   height: number;
   title?: string;
@@ -14,7 +15,7 @@ interface RidgePlotProps {
 export const RidgePlot = ({ data, domain, height, title }: RidgePlotProps) => {
   const svgRef = useRef<SVGSVGElement | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
-  const [hoveredTeam, setHoveredTeam] = useState<any>(null);
+  const [hoveredTeam, setHoveredTeam] = useState<RidgeTeamData | null>(null);
   const [mousePos, setMousePos] = useState({ x: 0, y: 0 });
   const [containerWidth, setContainerWidth] = useState(800);
 
@@ -92,15 +93,12 @@ export const RidgePlot = ({ data, domain, height, title }: RidgePlotProps) => {
       const adjustedRidgeGap = isPositional ? 24 : ridgeGap;
 
       const baseY = 45 + idx * adjustedRidgeGap;
-      const pairs = team.densityPairs as [number, number][];
+      const pairs = team.densityPairs;
 
       if (!pairs?.length) return;
 
       // Create ridge path
-      const points = pairs.map(([x, y]: [number, number]) => [
-        xScale(x),
-        baseY - (y / team.maxDensity) * adjustedRidgeHeight,
-      ]);
+      const points = pairs.map(([x, y]) => [xScale(x), baseY - (y / team.maxDensity) * adjustedRidgeHeight]);
 
       // Build path string
       let pathData = `M ${points[0][0]} ${baseY}`;
@@ -157,11 +155,11 @@ export const RidgePlot = ({ data, domain, height, title }: RidgePlotProps) => {
         .attr('height', adjustedRidgeHeight + 10)
         .attr('fill', 'transparent')
         .style('cursor', 'pointer')
-        .on('mouseenter', (event) => {
+        .on('mouseenter', (event: MouseEvent) => {
           setHoveredTeam(team);
           setMousePos({ x: event.pageX, y: event.pageY });
         })
-        .on('mousemove', (event) => {
+        .on('mousemove', (event: MouseEvent) => {
           setMousePos({ x: event.pageX, y: event.pageY });
         })
         .on('mouseleave', () => {

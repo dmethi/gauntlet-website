@@ -11,6 +11,8 @@ import { MatchupSimulation } from '@/features/matchups/components/MatchupSimulat
 import { PlayerBoxPlot } from '@/components/player-box-plot';
 import type { PlayerDistribution } from '@/components/player-box-plot';
 import type { MatchupDetails, PlayerDetails, TeamRoster } from '@/features/matchups/types';
+import { matchupDetailResponseSchema } from '@/shared/types/api';
+import { simulationResponseSchema } from './matchup-schema';
 import { ScoreChart, WinProbChart } from '@/components/matchup-charts';
 import { useMatchupTimeSeries } from '@/features/matchups/hooks';
 import { SwingPointsDisplay } from '@/features/matchups/components/SwingPointsDisplay';
@@ -64,12 +66,10 @@ const Avatar = ({
 };
 
 export default function MatchupDetailPage(): JSX.Element {
-  const params = useParams();
   const router = useRouter();
-  const { leagueId, week, matchupId } = params;
+  const { leagueId, week, matchupId } = useParams<{ leagueId: string; week: string; matchupId: string }>();
 
   const [matchup, setMatchup] = useState<MatchupDetails | null>(null);
-  const [, setSimulationData] = useState<any>(null);
   const [playerDistributions, setPlayerDistributions] = useState<Map<string, PlayerDistribution>>(new Map());
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -79,11 +79,7 @@ export default function MatchupDetailPage(): JSX.Element {
     data: timeSeriesData,
     isLoading: timeSeriesLoading,
     isError: timeSeriesError,
-  } = useMatchupTimeSeries(
-    Array.isArray(leagueId) ? leagueId[0] : (leagueId as string),
-    Number.parseInt(Array.isArray(week) ? week[0] : (week as string)),
-    Number.parseInt(Array.isArray(matchupId) ? matchupId[0] : (matchupId as string)),
-  );
+  } = useMatchupTimeSeries(leagueId, Number.parseInt(week), Number.parseInt(matchupId));
 
   useEffect(() => {
     const fetchMatchupDetails = async () => {
@@ -103,101 +99,48 @@ export default function MatchupDetailPage(): JSX.Element {
           throw new Error('Failed to fetch matchup details');
         }
 
-        const data = await matchupResponse.json();
+        const rawData: unknown = await matchupResponse.json();
+        const data = matchupDetailResponseSchema.parse(rawData);
 
         // Handle simulation data
-        let simData = null;
         const distributions = new Map<string, PlayerDistribution>();
 
         if (simulationResponse.ok) {
-          simData = await simulationResponse.json();
+          const simData = simulationResponseSchema.parse(await simulationResponse.json());
 
           // Create a lookup map for player distributions
-          if (simData.playersDistributions) {
-            for (const playerDist of simData.playersDistributions) {
-              distributions.set(playerDist.playerId, {
-                p10: playerDist.p10,
-                p25: playerDist.p25,
-                median: playerDist.median,
-                p75: playerDist.p75,
-                p90: playerDist.p90,
-                mean: playerDist.mean,
-                sampleSize: 1000, // Default sample size
-                dataSource: playerDist.dataSource || 'projection',
-              });
-            }
+          for (const playerDist of simData.playersDistributions ?? []) {
+            distributions.set(playerDist.playerId, {
+              p10: playerDist.p10,
+              p25: playerDist.p25,
+              median: playerDist.median,
+              p75: playerDist.p75,
+              p90: playerDist.p90,
+              mean: playerDist.mean,
+              sampleSize: 1000, // Default sample size
+              dataSource: playerDist.dataSource || 'projection',
+            });
           }
         }
 
-        setSimulationData(simData);
         setPlayerDistributions(distributions);
 
-        console.log('🔍 [INDIVIDUAL MATCHUP] Raw API response:', data);
+        console.log('🔍 [INDIVIDUAL MATCHUP] Raw API response:', rawData);
 
         // The API returns {matchup: {...}, week: ..., leagueId: ...}
         const matchupData = data.matchup;
 
         // Transform the data to match our interface
         const transformedMatchup: MatchupDetails = {
-          matchupId: Number.parseInt(matchupId as string),
-          week: Number.parseInt(week as string),
-          leagueId: leagueId as string,
+          matchupId: Number.parseInt(matchupId),
+          week: Number.parseInt(week),
+          leagueId,
           leagueName: data.leagueName || 'The Gauntlet',
-          teams: matchupData.teams.map((team: any) => ({
-            rosterId: team.rosterId,
-            teamName: team.teamName || `Team ${team.rosterId}`,
-            ownerName: team.ownerName || 'Unknown',
-            points: team.points || 0,
-            projectedPoints: team.projectedPoints || 0,
-            projectionSource: team.projectionSource,
-            starters: (team.starters || []).map((player: any) => ({
-              id: player.id,
-              name: player.name || 'Unknown Player',
-              position: player.position || 'UNKNOWN',
-              team: player.team || '',
-              points: player.points || 0,
-              projectedPoints: player.projectedPoints || 0,
-              isStarter: true,
-              status: player.status || 'active',
-            })),
-            bench: (team.bench || []).map((player: any) => ({
-              id: player.id,
-              name: player.name || 'Unknown Player',
-              position: player.position || 'UNKNOWN',
-              team: player.team || '',
-              points: player.points || 0,
-              projectedPoints: player.projectedPoints || 0,
-              isStarter: false,
-              status: player.status || 'active',
-            })),
-            remainingPlayers: team.remainingPlayers || 0,
-            playersActive: team.playersActive || 0,
-            owner: team.owner || {
-              id: '',
-              username: 'unknown',
-              displayName: 'Unknown',
-              avatar: null,
-            },
-          })),
-          winner: data.winner
-            ? {
-                rosterId: data.winner.rosterId,
-                teamName: data.winner.teamName,
-                ownerName: data.winner.ownerName,
-                points: data.winner.points,
-                projectedPoints: data.winner.projectedPoints,
-                starters: [],
-                bench: [],
-                remainingPlayers: 0,
-                playersActive: 0,
-                owner: data.winner.owner,
-              }
-            : null,
-          isComplete:
-            data.gameStatus === 'final' ||
-            (matchupData.summary?.winnerRosterId !== null && matchupData.summary?.winnerRosterId !== undefined),
-          margin: data.margin || 0,
-          gameStatus: data.gameStatus || 'pre_game',
+          teams: matchupData.teams,
+          winner: matchupData.winner,
+          isComplete: data.gameStatus === 'final',
+          margin: matchupData.margin,
+          gameStatus: data.gameStatus,
         };
 
         setMatchup(transformedMatchup);

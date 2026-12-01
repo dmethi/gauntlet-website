@@ -1,14 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { screen } from '@testing-library/react';
-import { auth } from '@clerk/nextjs/server';
 import type { ManagerProfileDetails } from '@gauntlet/types';
-import { renderWithProviders as render } from '@/test/utils/test-wrapper';
+import { renderWithProviders as render } from '../../../test/utils/test-wrapper';
 import ManagerProfilePage from './page';
-import { getManagerProfilesBySleeperId } from '@/features/profiles/manager-profiles';
-import { getManagerHistory } from '@/lib/leagues/manager-history';
-import type { ManagerHistory } from '@/lib/leagues/manager-history';
+import { getManagerProfilesBySleeperId } from '../../../features/profiles/manager-profiles';
+import { getManagerHistory } from '../../../lib/leagues/manager-history';
+import type { ManagerHistory } from '../../../lib/leagues/manager-history';
 
-vi.mock('@clerk/nextjs/server', () => ({ auth: vi.fn() }));
+const mockAuth = vi.hoisted(() => vi.fn<() => Promise<{ userId: string | null }>>());
+vi.mock('@clerk/nextjs/server', () => ({ auth: mockAuth }));
 vi.mock('@/lib/leagues/manager-history', () => ({
   getManagerHistory: vi.fn(),
 }));
@@ -26,7 +26,6 @@ vi.mock('@/hooks/useHallOfFameEnhanced', () => ({
 }));
 
 const mockGetManagerHistory = vi.mocked(getManagerHistory);
-const mockAuth = vi.mocked(auth);
 const mockGetManagerProfiles = vi.mocked(getManagerProfilesBySleeperId);
 
 const HISTORY: ManagerHistory = {
@@ -84,43 +83,43 @@ describe('ManagerProfilePage', () => {
   beforeEach(() => vi.clearAllMocks());
 
   it('renders career record and season-by-season history for a known manager', async () => {
-    mockAuth.mockResolvedValue({ userId: null } as Awaited<ReturnType<typeof auth>>);
+    mockAuth.mockResolvedValue({ userId: null });
     mockGetManagerHistory.mockResolvedValue(HISTORY);
 
     const jsx = await ManagerProfilePage({ params: { ownerId: 'owner_42' } });
     render(jsx);
 
     expect(mockGetManagerHistory).toHaveBeenCalledWith('owner_42');
-    expect(screen.getByText('The Commish')).toBeInTheDocument();
-    expect(screen.getByText('16-12')).toBeInTheDocument();
-    expect(screen.getByText("Commish's Crew")).toBeInTheDocument();
-    expect(screen.getByText('9-5')).toBeInTheDocument();
-    expect(screen.getByText('7-7')).toBeInTheDocument();
+    expect(screen.getByText('The Commish')).not.toBeNull();
+    expect(screen.getByText('16-12')).not.toBeNull();
+    expect(screen.getByText("Commish's Crew")).not.toBeNull();
+    expect(screen.getByText('9-5')).not.toBeNull();
+    expect(screen.getByText('7-7')).not.toBeNull();
   });
 
   it('resolves a Promise-wrapped params object (Next.js async params)', async () => {
-    mockAuth.mockResolvedValue({ userId: null } as Awaited<ReturnType<typeof auth>>);
+    mockAuth.mockResolvedValue({ userId: null });
     mockGetManagerHistory.mockResolvedValue(HISTORY);
 
     const jsx = await ManagerProfilePage({ params: Promise.resolve({ ownerId: 'owner_42' }) });
     render(jsx);
 
     expect(mockGetManagerHistory).toHaveBeenCalledWith('owner_42');
-    expect(screen.getByText('The Commish')).toBeInTheDocument();
+    expect(screen.getByText('The Commish')).not.toBeNull();
   });
 
   it('renders a not-found state when the owner has no registered-league history', async () => {
-    mockAuth.mockResolvedValue({ userId: null } as Awaited<ReturnType<typeof auth>>);
+    mockAuth.mockResolvedValue({ userId: null });
     mockGetManagerHistory.mockResolvedValue(null);
 
     const jsx = await ManagerProfilePage({ params: { ownerId: 'unknown_owner' } });
     render(jsx);
 
-    expect(screen.getByText('Manager not found')).toBeInTheDocument();
+    expect(screen.getByText('Manager not found')).not.toBeNull();
   });
 
   it('renders best/worst season highlights and excludes unplayed (0-0) seasons from ranking', async () => {
-    mockAuth.mockResolvedValue({ userId: null } as Awaited<ReturnType<typeof auth>>);
+    mockAuth.mockResolvedValue({ userId: null });
     const historyWithUnplayedSeason: ManagerHistory = {
       ...HISTORY,
       seasons: [
@@ -144,15 +143,15 @@ describe('ManagerProfilePage', () => {
     const jsx = await ManagerProfilePage({ params: { ownerId: 'owner_42' } });
     render(jsx);
 
-    expect(screen.getByText('Best Season')).toBeInTheDocument();
-    expect(screen.getByText('Toughest Season')).toBeInTheDocument();
+    expect(screen.getByText('Best Season')).not.toBeNull();
+    expect(screen.getByText('Toughest Season')).not.toBeNull();
     // The unplayed 2026 season must never be marked best or worst.
     const badges = screen.getAllByText(/Best season|Toughest season/);
     expect(badges).toHaveLength(2);
   });
 
   it('shows no best/worst highlight when only one season has been played', async () => {
-    mockAuth.mockResolvedValue({ userId: null } as Awaited<ReturnType<typeof auth>>);
+    mockAuth.mockResolvedValue({ userId: null });
     const singlePlayedSeason: ManagerHistory = {
       ...HISTORY,
       seasons: [
@@ -168,7 +167,7 @@ describe('ManagerProfilePage', () => {
           pointsAgainst: 0,
           teamName: null,
         },
-        HISTORY.seasons[0]!,
+        HISTORY.seasons[0],
       ],
     };
     mockGetManagerHistory.mockResolvedValue(singlePlayedSeason);
@@ -176,33 +175,33 @@ describe('ManagerProfilePage', () => {
     const jsx = await ManagerProfilePage({ params: { ownerId: 'owner_42' } });
     render(jsx);
 
-    expect(screen.queryByText('Best Season')).not.toBeInTheDocument();
-    expect(screen.queryByText('Toughest Season')).not.toBeInTheDocument();
+    expect(screen.queryByText('Best Season')).toBeNull();
+    expect(screen.queryByText('Toughest Season')).toBeNull();
   });
 
   it('shows the matching personal profile to signed-in viewers', async () => {
-    mockAuth.mockResolvedValue({ userId: 'viewer-1' } as Awaited<ReturnType<typeof auth>>);
+    mockAuth.mockResolvedValue({ userId: 'viewer-1' });
     mockGetManagerHistory.mockResolvedValue(HISTORY);
     mockGetManagerProfiles.mockResolvedValue(new Map([['owner_42', PROFILE]]));
 
     const jsx = await ManagerProfilePage({ params: { ownerId: 'owner_42' } });
     render(jsx);
 
-    expect(screen.getByText('Dhruv Methi')).toBeInTheDocument();
-    expect(screen.getByText('Founder')).toBeInTheDocument();
-    expect(screen.getByText('New York')).toBeInTheDocument();
-    expect(screen.getByText('New York Jets')).toBeInTheDocument();
-    expect(screen.getByText('Garrett Wilson')).toBeInTheDocument();
+    expect(screen.getByText('Dhruv Methi')).not.toBeNull();
+    expect(screen.getByText('Founder')).not.toBeNull();
+    expect(screen.getByText('New York')).not.toBeNull();
+    expect(screen.getByText('New York Jets')).not.toBeNull();
+    expect(screen.getByText('Garrett Wilson')).not.toBeNull();
   });
 
   it('does not load personal profiles for signed-out viewers', async () => {
-    mockAuth.mockResolvedValue({ userId: null } as Awaited<ReturnType<typeof auth>>);
+    mockAuth.mockResolvedValue({ userId: null });
     mockGetManagerHistory.mockResolvedValue(HISTORY);
 
     const jsx = await ManagerProfilePage({ params: { ownerId: 'owner_42' } });
     render(jsx);
 
     expect(mockGetManagerProfiles).not.toHaveBeenCalled();
-    expect(screen.queryByText('Founder')).not.toBeInTheDocument();
+    expect(screen.queryByText('Founder')).toBeNull();
   });
 });

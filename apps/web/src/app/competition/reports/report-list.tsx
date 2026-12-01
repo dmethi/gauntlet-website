@@ -6,7 +6,7 @@ import { AlertCircle, Calendar, ChevronRight, FileText } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
-import { reportsForSeason } from './report-utils';
+import { reportsForSeason, reportsResponseSchema } from './report-utils';
 import type { ReportsResponse } from './report-utils';
 
 interface ReportListProps {
@@ -18,7 +18,7 @@ interface ReportListProps {
 const fetchReports = async (): Promise<ReportsResponse> => {
   const response = await fetch('/api/reports/list');
   if (!response.ok) throw new Error('Failed to fetch reports');
-  return response.json();
+  return reportsResponseSchema.parse(await response.json());
 };
 
 const getStatusBadge = (status: 'success' | 'partial' | 'failed') => {

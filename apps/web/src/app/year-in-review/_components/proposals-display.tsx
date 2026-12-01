@@ -1,15 +1,10 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { proposalsResponseSchema } from './schemas';
+import type { ProposalsResponse } from '@/shared/types/api';
 
-interface Proposal {
-  id: string;
-  name: string;
-  title: string;
-  description: string;
-  category: string | null;
-  createdAt: string;
-}
+type Proposal = ProposalsResponse['data'][number];
 
 const CATEGORY_COLORS = new Map(
   Object.entries({
@@ -29,8 +24,9 @@ export const ProposalsDisplay = () => {
   useEffect(() => {
     void fetch('/api/year-in-review/proposals')
       .then((r) => r.json())
-      .then((d) => {
-        if (d.ok) setProposals(d.data);
+      .then((body: unknown) => {
+        const d = proposalsResponseSchema.parse(body);
+        if (d.ok && d.data) setProposals(d.data);
       })
       .catch((error: unknown) => {
         console.error('[ProposalsDisplay] failed to load proposals', error);
