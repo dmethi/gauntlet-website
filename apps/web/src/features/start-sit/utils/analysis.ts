@@ -1,15 +1,18 @@
 import { sleeperClient } from '@/lib/sleeper/unified-client';
 import { calculateLeagueProjection } from '@/lib/calculate-league-projections';
-import type { ScoringSettings } from '@/lib/calculate-league-projections';
+import type { RawProjection, ScoringSettings } from '@/lib/calculate-league-projections';
 import { CURRENT_LEAGUES } from '@/config/leagues';
 import type { League } from '@/config/leagues';
 import { resolveCompletedWeeks } from '@/shared/utils/season-weeks';
+import type { SleeperMatchupData } from '@/lib/sleeper/schemas';
 import type {
   AlternativePlayer,
   ManagerEfficiencyDetailed as ManagerEfficiency,
   PlayerProjection,
   PositionBreakdownMetrics,
+  LineupDecision,
   PositionDecision,
+  RosterContext,
   StartSitDataDetailed as StartSitData,
 } from '@/features/start-sit/types';
 
@@ -43,7 +46,7 @@ const POSITION_ELIGIBILITY = new Map<string, string[]>([
 
 const ROSTER_POSITIONS = ['QB', 'RB1', 'RB2', 'WR1', 'WR2', 'TE', 'FLEX', 'K', 'DEF'];
 
-const calculateFantasyPoints = (stats: any, scoring: ScoringSettings): number => {
+const calculateFantasyPoints = (stats: RawProjection, scoring: ScoringSettings): number => {
   return calculateLeagueProjection(stats, scoring).points;
 };
 
@@ -111,7 +114,7 @@ const analyzePositionDecision = (
   selectedPlayer: PlayerProjection,
   alternatives: AlternativePlayer[],
 ): PositionDecision => {
-  const allOptions = [
+  const allOptions: PositionDecision['optimalPlayer'][] = [
     {
       ...selectedPlayer,
       source: 'selected' as const,
@@ -121,14 +124,14 @@ const analyzePositionDecision = (
   ];
 
   const optimalPlayer = allOptions.reduce((best, current) =>
-    current.adjustedActualPoints > (best as any).adjustedActualPoints ? current : best,
+    current.adjustedActualPoints > best.adjustedActualPoints ? current : best,
   );
 
-  const decisionCorrect = (optimalPlayer as any).playerId === selectedPlayer.playerId;
-  const pointsLeft = (optimalPlayer as any).adjustedActualPoints - selectedPlayer.actualPoints;
+  const decisionCorrect = optimalPlayer.playerId === selectedPlayer.playerId;
+  const pointsLeft = optimalPlayer.adjustedActualPoints - selectedPlayer.actualPoints;
   const efficiencyRate =
-    (optimalPlayer as any).adjustedActualPoints > 0
-      ? selectedPlayer.actualPoints / (optimalPlayer as any).adjustedActualPoints
+    optimalPlayer.adjustedActualPoints > 0
+      ? selectedPlayer.actualPoints / optimalPlayer.adjustedActualPoints
       : selectedPlayer.actualPoints >= 0
         ? 1
         : 0;
@@ -173,11 +176,10 @@ const deduplicateManagerDecisions = (managerDecisions: PositionDecision[]): Posi
 
   for (const decision of managerDecisions) {
     if (!decision.decisionCorrect && decision.pointsLeft > 0) {
-      const playerId = (decision.optimalPlayer as any).playerId;
-      if (!playerPositions.has(playerId)) {
-        playerPositions.set(playerId, []);
-      }
-      playerPositions.get(playerId)!.push(decision);
+      const playerId = decision.optimalPlayer.playerId;
+      const decisionsWithPlayer = playerPositions.get(playerId) ?? [];
+      decisionsWithPlayer.push(decision);
+      playerPositions.set(playerId, decisionsWithPlayer);
     }
   }
 
@@ -205,7 +207,7 @@ const deduplicateManagerDecisions = (managerDecisions: PositionDecision[]): Posi
             source: 'selected',
             adjustedActualPoints: decision.selectedPlayer.actualPoints,
           },
-        } as any;
+        };
       } else {
         const nextBest = otherAlternatives.reduce((best, current) =>
           current.adjustedActualPoints > best.adjustedActualPoints ? current : best,
@@ -250,14 +252,16 @@ const getBestRiskyDecisions = (decisions: PositionDecision[], count = 10) => {
     .map((d) => ({ ...d, weight: POSITION_WEIGHTS.get(d.position) || 0.5 }));
 };
 
-const getManagerRosterContext = (decisions: PositionDecision[]): any[] => {
-  const managerWeeks = new Map<string, Map<number, any>>();
+const getManagerRosterContext = (decisions: LineupDecision[]): RosterContext[] => {
+  const managerWeeks = new Map<string, Map<number, RosterContext>>();
 
   for (const decision of decisions) {
     const managerKey = `${decision.managerId}-${decision.leagueId}`;
-    if (!managerWeeks.has(managerKey)) managerWeeks.set(managerKey, new Map());
-    if (!managerWeeks.get(managerKey)!.has(decision.week)) {
-      managerWeeks.get(managerKey)!.set(decision.week, {
+    const weeks = managerWeeks.get(managerKey) ?? new Map<number, RosterContext>();
+    managerWeeks.set(managerKey, weeks);
+    let weekData = weeks.get(decision.week);
+    if (!weekData) {
+      weekData = {
         managerId: decision.managerId,
         managerName: decision.managerName,
         leagueId: decision.leagueId,
@@ -266,10 +270,10 @@ const getManagerRosterContext = (decisions: PositionDecision[]): any[] => {
         benchPlayers: [],
         waiverAlternatives: [],
         decisions: [],
-      });
+      };
+      weeks.set(decision.week, weekData);
     }
 
-    const weekData = managerWeeks.get(managerKey)!.get(decision.week)!;
     weekData.decisions.push(decision);
     weekData.startingLineup.push({
       position: decision.position,
@@ -279,34 +283,24 @@ const getManagerRosterContext = (decisions: PositionDecision[]): any[] => {
 
     for (const alt of decision.alternatives) {
       if (alt.source === 'bench') {
-        if (!weekData.benchPlayers.some((p: any) => p.playerId === alt.playerId)) {
-          weekData.benchPlayers.push({
-            player: alt,
-            pointsScored: alt.actualPoints,
-            wasAlternativeFor: [decision.position],
-          });
-        } else {
-          weekData.benchPlayers.find((p: any) => p.playerId === alt.playerId).wasAlternativeFor.push(decision.position);
-        }
+        weekData.benchPlayers.push({
+          player: alt,
+          pointsScored: alt.actualPoints,
+          wasAlternativeFor: [decision.position],
+        });
       }
       if (alt.source === 'waiver') {
-        if (!weekData.waiverAlternatives.some((p: any) => p.playerId === alt.playerId)) {
-          weekData.waiverAlternatives.push({
-            player: alt,
-            pointsScored: alt.actualPoints,
-            adjustedPoints: alt.adjustedActualPoints,
-            wasAlternativeFor: [decision.position],
-          });
-        } else {
-          weekData.waiverAlternatives
-            .find((p: any) => p.playerId === alt.playerId)
-            .wasAlternativeFor.push(decision.position);
-        }
+        weekData.waiverAlternatives.push({
+          player: alt,
+          pointsScored: alt.actualPoints,
+          adjustedPoints: alt.adjustedActualPoints,
+          wasAlternativeFor: [decision.position],
+        });
       }
     }
   }
 
-  const result: any[] = [];
+  const result: RosterContext[] = [];
   for (const [_managerKey, weeks] of managerWeeks) {
     for (const [_week, weekData] of weeks) result.push(weekData);
   }
@@ -320,16 +314,17 @@ const calculateManagerEfficiency = (decisions: PositionDecision[]): ManagerEffic
   const managerGroups = new Map<string, PositionDecision[]>();
   for (const decision of decisions) {
     const key = `${decision.leagueId}-${decision.managerId}`;
-    if (!managerGroups.has(key)) managerGroups.set(key, []);
-    managerGroups.get(key)!.push(decision);
+    const group = managerGroups.get(key) ?? [];
+    group.push(decision);
+    managerGroups.set(key, group);
   }
 
   // Manager totals per position
   const managerPositionTotals = new Map<string, Map<string, number>>();
   for (const decision of decisions) {
     const managerKey = `${decision.leagueId}-${decision.managerId}`;
-    if (!managerPositionTotals.has(managerKey)) managerPositionTotals.set(managerKey, new Map());
-    const m = managerPositionTotals.get(managerKey)!;
+    const m = managerPositionTotals.get(managerKey) ?? new Map<string, number>();
+    managerPositionTotals.set(managerKey, m);
     const cur = m.get(decision.position) || 0;
     m.set(decision.position, cur + Math.max(0, decision.pointsLeft));
   }
@@ -339,8 +334,9 @@ const calculateManagerEfficiency = (decisions: PositionDecision[]): ManagerEffic
   const positionManagerTotals = new Map<string, number[]>();
   for (const [_managerKey, positions] of managerPositionTotals) {
     for (const [position, total] of positions) {
-      if (!positionManagerTotals.has(position)) positionManagerTotals.set(position, []);
-      positionManagerTotals.get(position)!.push(total);
+      const totals = positionManagerTotals.get(position) ?? [];
+      totals.push(total);
+      positionManagerTotals.set(position, totals);
     }
   }
   for (const [position, totals] of positionManagerTotals) {
@@ -352,6 +348,7 @@ const calculateManagerEfficiency = (decisions: PositionDecision[]): ManagerEffic
   const results: ManagerEfficiency[] = [];
   for (const [_key, managerDecisionList] of managerGroups) {
     const first = managerDecisionList[0];
+    if (!first) continue;
     const correct = managerDecisionList.filter((d) => d.decisionCorrect).length;
     const totalEfficiency = managerDecisionList.reduce((sum, d) => sum + d.efficiencyRate, 0);
 
@@ -362,8 +359,9 @@ const calculateManagerEfficiency = (decisions: PositionDecision[]): ManagerEffic
 
     const positionGroups = new Map<string, PositionDecision[]>();
     for (const d of managerDecisionList) {
-      if (!positionGroups.has(d.position)) positionGroups.set(d.position, []);
-      positionGroups.get(d.position)!.push(d);
+      const group = positionGroups.get(d.position) ?? [];
+      group.push(d);
+      positionGroups.set(d.position, group);
     }
 
     for (const [position, group] of positionGroups) {
@@ -404,11 +402,10 @@ const calculateManagerEfficiency = (decisions: PositionDecision[]): ManagerEffic
   return results.sort((a, b) => b.weightedDecisionScore - a.weightedDecisionScore);
 };
 
-const getRosteredPlayers = (matchups: any[]): Set<string> => {
+const getRosteredPlayers = (matchups: SleeperMatchupData[]): Set<string> => {
   const rostered = new Set<string>();
   for (const m of matchups) {
-    const players = m.players || [];
-    for (const pid of players) rostered.add(String(pid));
+    for (const pid of m.players) rostered.add(pid);
   }
   return rostered;
 };
@@ -466,29 +463,22 @@ const processLeagueWeek = async (
     sleeperClient.fetchRosters(league.id),
   ]);
 
-  const userMap = new Map((users || []).map((u: any) => [u.user_id, u]));
-  const rosterToOwner = new Map((rosters || []).map((r: any) => [r.roster_id, r.owner_id]));
+  const userMap = new Map(users.map((u) => [u.user_id, u]));
+  const rosterToOwner = new Map(rosters.map((r) => [r.roster_id, r.owner_id]));
 
   // Build projections map with calculated points
   const allProjections = new Map<string, PlayerProjection>();
 
-  // Projections and stats can be an object keyed by playerId; convert while preserving IDs
-  const entries = projections
-    ? Array.isArray(projections)
-      ? projections.map((p: any) => [String(p.player_id), p] as const)
-      : Object.entries(projections)
-    : [];
-
-  for (const [playerId, rawProjection] of entries) {
-    const rawStat = (stats || ({} as any))[playerId];
-    if (!rawProjection || !rawStat) continue;
+  for (const [playerId, rawProjection] of Object.entries(projections)) {
+    const rawStat = stats[playerId];
+    if (!rawStat) continue;
 
     const projectedPoints = calculateFantasyPoints(rawProjection, scoringSettings);
     const actualPoints = calculateFantasyPoints(rawStat, scoringSettings);
     if (projectedPoints <= 0) continue;
 
-    allProjections.set(String(playerId), {
-      playerId: String(playerId),
+    allProjections.set(playerId, {
+      playerId,
       projectedPoints,
       actualPoints,
       rawProjection,
@@ -496,16 +486,16 @@ const processLeagueWeek = async (
     });
   }
 
-  const rosteredPlayers = getRosteredPlayers(matchups || []);
+  const rosteredPlayers = getRosteredPlayers(matchups);
   const weekDecisions: PositionDecision[] = [];
 
-  for (const matchup of matchups || []) {
+  for (const matchup of matchups) {
     const rosterId = matchup.roster_id;
     const ownerId = rosterToOwner.get(rosterId);
-    const user = userMap.get(ownerId);
+    const user = ownerId ? userMap.get(ownerId) : undefined;
     const managerName = user?.display_name || `Manager ${rosterId}`;
-    const starters: string[] = (matchup.starters || []).map(String);
-    const roster: string[] = (matchup.players || []).map(String);
+    const starters = matchup.starters;
+    const roster = matchup.players;
 
     const managerDecisions: PositionDecision[] = [];
     for (let i = 0; i < starters.length; i++) {
@@ -565,8 +555,8 @@ export const analyzeStartSitEfficiency = async (options?: {
 
   // Build positions map once
   const playerPositions = new Map<string, string>();
-  for (const [playerId, playerData] of Object.entries(allPlayers || {})) {
-    if (playerData?.position) {
+  for (const [playerId, playerData] of Object.entries(allPlayers)) {
+    if (playerData.position) {
       playerPositions.set(playerId, playerData.position);
     }
   }
@@ -576,7 +566,7 @@ export const analyzeStartSitEfficiency = async (options?: {
   await Promise.all(
     leagues.map(async (league) => {
       const leagueDetails = await sleeperClient.fetchLeague(league.id);
-      scoringSettingsByLeague.set(league.id, ((leagueDetails as any)?.scoring_settings as ScoringSettings) || {});
+      scoringSettingsByLeague.set(league.id, leagueDetails.scoring_settings);
     }),
   );
 
