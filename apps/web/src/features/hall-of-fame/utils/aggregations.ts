@@ -2,20 +2,9 @@
  * Aggregation functions for rolling windows and seasonal Hall of Fame calculations
  */
 
-import type { ProcessedMatchup } from '@/features/hall-of-fame/types';
+import type { EnhancedMatchup, ProcessedMatchup } from '@/features/hall-of-fame/types';
 
-// Import EnhancedMatchup type from data service hook
-export interface EnhancedMatchup extends ProcessedMatchup {
-  playerStats?: Map<string, any>;
-  playerProjections?: Map<string, any>;
-  winProbSamples?: any[];
-  maxWinProbSwing?: number;
-  excitementScore?: number;
-  topPerformer?: { playerId: string; points: number; position: string };
-  worstPerformer?: { playerId: string; points: number; position: string };
-  boomPlayers?: string[];
-  bustPlayers?: string[];
-}
+export type { EnhancedMatchup };
 
 export interface RollingWindowData {
   rosterId: number;
@@ -92,10 +81,9 @@ export const calculateRollingWindows = (matchups: ProcessedMatchup[], windowSize
 
   matchups.forEach((matchup) => {
     const key = `${matchup.leagueId}-${matchup.rosterId}-${matchup.season}`;
-    if (!teamMatchups.has(key)) {
-      teamMatchups.set(key, []);
-    }
-    teamMatchups.get(key)!.push(matchup);
+    const games = teamMatchups.get(key) ?? [];
+    games.push(matchup);
+    teamMatchups.set(key, games);
   });
 
   // Calculate rolling windows for each team
@@ -109,10 +97,9 @@ export const calculateRollingWindows = (matchups: ProcessedMatchup[], windowSize
 
     matchups.forEach((m) => {
       if (m.leagueId === teamGames[0].leagueId && m.season === teamGames[0].season) {
-        if (!allMatchupsByWeek.has(m.week)) {
-          allMatchupsByWeek.set(m.week, []);
-        }
-        allMatchupsByWeek.get(m.week)!.push(m.points);
+        const weekScores = allMatchupsByWeek.get(m.week) ?? [];
+        weekScores.push(m.points);
+        allMatchupsByWeek.set(m.week, weekScores);
       }
     });
 
@@ -169,10 +156,9 @@ export const calculateStreaks = (matchups: ProcessedMatchup[]): StreakData[] => 
   const teamMatchups = new Map<string, ProcessedMatchup[]>();
   matchups.forEach((matchup) => {
     const key = `${matchup.leagueId}-${matchup.rosterId}-${matchup.season}`;
-    if (!teamMatchups.has(key)) {
-      teamMatchups.set(key, []);
-    }
-    teamMatchups.get(key)!.push(matchup);
+    const games = teamMatchups.get(key) ?? [];
+    games.push(matchup);
+    teamMatchups.set(key, games);
   });
 
   // Calculate median for each week
@@ -404,7 +390,8 @@ export const calculateSeasonalData = (matchups: EnhancedMatchup[]): SeasonalData
       });
     }
 
-    const data = seasonalData.get(key)!;
+    const data = seasonalData.get(key);
+    if (!data) return;
 
     // Update basic stats
     data.totalPoints += matchup.points;
@@ -469,6 +456,8 @@ export const calculateSeasonalData = (matchups: EnhancedMatchup[]): SeasonalData
               break;
             case 'DEF':
               data.defPoints += points;
+              break;
+            default:
               break;
           }
         }
@@ -545,15 +534,19 @@ export const findLongestStreaks = (
 /**
  * Find seasonal records
  */
+type NumericSeasonalField = {
+  [K in keyof SeasonalData]: SeasonalData[K] extends number ? K : never;
+}[keyof SeasonalData];
+
 export const findSeasonalRecords = (
   seasonalData: SeasonalData[],
-  category: keyof SeasonalData,
+  category: NumericSeasonalField,
   type: 'highest' | 'lowest' = 'highest',
   limit: number = 5,
 ): SeasonalData[] => {
   const sorted = [...seasonalData].sort((a, b) => {
-    const aVal = a[category] as number;
-    const bVal = b[category] as number;
+    const aVal = a[category];
+    const bVal = b[category];
     return type === 'highest' ? bVal - aVal : aVal - bVal;
   });
 

@@ -106,14 +106,16 @@ export const calculateHallOfFameRecords = (
           },
         };
 
-        recordsByCategory.get(category.id)!.push(record);
+        const records = recordsByCategory.get(category.id) ?? [];
+        records.push(record);
+        recordsByCategory.set(category.id, records);
       }
     });
   });
 
   // Sort and limit to top/bottom 5 for each category
   categories.forEach((category) => {
-    const records = recordsByCategory.get(category.id)!;
+    const records = recordsByCategory.get(category.id) ?? [];
 
     if (category.type === 'highest') {
       records.sort((a, b) => b.value - a.value);
@@ -153,7 +155,7 @@ export const getCategoriesByGroup = (): Map<string, HallOfFameCategory[]> => {
 /**
  * Format a record for display
  */
-export const formatRecord = (record: HallOfFameRecord): string => {
+export const formatRecord = (record: Pick<HallOfFameRecord, 'category' | 'value'>): string => {
   const category = getCategoryInfo(record.category);
   if (!category) return `${record.value}`;
   return category.formatValue(record.value);

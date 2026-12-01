@@ -8,31 +8,18 @@ import { getAllSeasons, getLeaguesForSeason } from '@/config/leagues';
 import { createBrowserServiceClient as createServiceClient } from '@/lib/sleeper/browser-client';
 import type { PlayerStats } from '@/lib/sleeper/browser-client';
 import { resolveCompletedWeeks } from '@/shared/utils/season-weeks';
-import type { ProcessedMatchup } from '@/features/hall-of-fame/types';
-import type { EnhancedMatchup } from '../utils/aggregations';
-
-interface LiveWinProbSample {
-  id: string;
-  leagueId: string;
-  week: number;
-  matchupId: number;
-  rosterAId: number;
-  rosterBId: number;
-  timestamp: Date;
-  gameProgress: number;
-  winProbA: number;
-  winProbB: number;
-  projectedFinalA: number;
-  projectedFinalB: number;
-  currentScoreA: number;
-  currentScoreB: number;
-  spread: number;
-  total: number;
-}
+import type { EnhancedMatchup, LiveWinProbSample, ProcessedMatchup } from '@/features/hall-of-fame/types';
+import type { SleeperMatchupData } from '@/lib/sleeper/schemas';
 
 interface CacheEntry {
-  data: any;
+  data: EnhancedMatchup[];
   timestamp: number;
+}
+
+interface RosterOwnerInfo {
+  teamName: string;
+  userName: string;
+  avatar: string | undefined;
 }
 
 export interface HallOfFameDataService {
@@ -155,7 +142,7 @@ export const createHallOfFameDataService = (): HallOfFameDataService => {
   /**
    * Get from cache
    */
-  const getFromCache = (key: string): any | null => {
+  const getFromCache = (key: string): EnhancedMatchup[] | null => {
     const cached = cache.get(key);
     if (!cached) return null;
 
@@ -171,7 +158,7 @@ export const createHallOfFameDataService = (): HallOfFameDataService => {
   /**
    * Set cache
    */
-  const setCache = (key: string, data: any, _maxAge: number = CACHE_DURATIONS.ONE_HOUR): void => {
+  const setCache = (key: string, data: EnhancedMatchup[], _maxAge: number = CACHE_DURATIONS.ONE_HOUR): void => {
     cache.set(key, { data, timestamp: Date.now() });
   };
 
@@ -192,10 +179,9 @@ export const createHallOfFameDataService = (): HallOfFameDataService => {
     // Group matchups by week for efficient stat fetching
     const matchupsByWeek = new Map<number, ProcessedMatchup[]>();
     matchups.forEach((m) => {
-      if (!matchupsByWeek.has(m.week)) {
-        matchupsByWeek.set(m.week, []);
-      }
-      matchupsByWeek.get(m.week)!.push(m);
+      const weekMatchups = matchupsByWeek.get(m.week) ?? [];
+      weekMatchups.push(m);
+      matchupsByWeek.set(m.week, weekMatchups);
     });
 
     // Process each week
@@ -255,7 +241,7 @@ export const createHallOfFameDataService = (): HallOfFameDataService => {
   const fetchAllWeekMatchups = async (
     leagueId: string,
     weeks: number,
-    rosterToUser: Map<number, any>,
+    rosterToUser: Map<number, RosterOwnerInfo>,
     season: string,
   ): Promise<ProcessedMatchup[]> => {
     const allMatchups: ProcessedMatchup[] = [];
@@ -275,12 +261,11 @@ export const createHallOfFameDataService = (): HallOfFameDataService => {
       if (!matchups || matchups.length === 0) continue;
 
       // Group by matchup_id
-      const matchupGroups = new Map<number | null, any[]>();
+      const matchupGroups = new Map<number | null, SleeperMatchupData[]>();
       matchups.forEach((m) => {
-        if (!matchupGroups.has(m.matchup_id)) {
-          matchupGroups.set(m.matchup_id, []);
-        }
-        matchupGroups.get(m.matchup_id)!.push(m);
+        const group = matchupGroups.get(m.matchup_id) ?? [];
+        group.push(m);
+        matchupGroups.set(m.matchup_id, group);
       });
 
       // Process each matchup
@@ -344,9 +329,9 @@ export const createHallOfFameDataService = (): HallOfFameDataService => {
     const weeksToFetch = resolveCompletedWeeks(league, nflState);
 
     // Create roster/user mapping for team names
-    const rosterToUser = new Map<number, any>();
-    rosters.forEach((roster: any) => {
-      const user = users.find((u: any) => u.user_id === roster.owner_id);
+    const rosterToUser = new Map<number, RosterOwnerInfo>();
+    rosters.forEach((roster) => {
+      const user = users.find((u) => u.user_id === roster.owner_id);
       rosterToUser.set(roster.roster_id, {
         teamName: user?.metadata?.team_name || user?.display_name || `Team ${roster.roster_id}`,
         userName: user?.display_name || `Manager ${roster.roster_id}`,

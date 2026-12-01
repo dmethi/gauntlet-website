@@ -218,10 +218,11 @@ describe('createHallOfFameDataService', () => {
   it('handles missing matchup data gracefully', async () => {
     const mockClient = vi.mocked(createBrowserServiceClient);
 
-    mockClient.mockReturnValue({
-      ...mockClient(),
-      fetchMatchups: vi.fn().mockResolvedValue([]),
-    });
+    mockClient.mockReturnValue(
+      Object.assign(mockClient(), {
+        fetchMatchups: vi.fn().mockResolvedValue([]),
+      }),
+    );
 
     const testService = createHallOfFameDataService();
     const matchups = await testService.getLeagueSeasonMatchups('league123', '2024');
@@ -243,10 +244,11 @@ describe('createHallOfFameDataService', () => {
   it('fetches correct number of weeks based on current week', async () => {
     const mockClient = vi.mocked(createBrowserServiceClient);
 
-    mockClient.mockReturnValue({
-      ...mockClient(),
-      fetchNFLState: vi.fn().mockResolvedValue({ week: 3 }),
-    });
+    mockClient.mockReturnValue(
+      Object.assign(mockClient(), {
+        fetchNFLState: vi.fn().mockResolvedValue({ week: 3 }),
+      }),
+    );
 
     const testService = createHallOfFameDataService();
     await testService.getLeagueSeasonMatchups('league123', '2025');
@@ -259,25 +261,26 @@ describe('createHallOfFameDataService', () => {
   it('identifies playoff matchups correctly', async () => {
     const mockClient = vi.mocked(createBrowserServiceClient);
 
-    mockClient.mockReturnValue({
-      ...mockClient(),
-      fetchMatchups: vi.fn().mockImplementation((leagueId, week) => {
-        if (week >= 15) {
-          return Promise.resolve([
-            {
-              roster_id: 1,
-              matchup_id: 1,
-              points: 120.5,
-              starters: ['player1'],
-              starters_points: [25.5],
-              players: ['player1'],
-              players_points: [25.5],
-            },
-          ]);
-        }
-        return Promise.resolve([]);
+    mockClient.mockReturnValue(
+      Object.assign(mockClient(), {
+        fetchMatchups: vi.fn().mockImplementation((leagueId, week) => {
+          if (week >= 15) {
+            return Promise.resolve([
+              {
+                roster_id: 1,
+                matchup_id: 1,
+                points: 120.5,
+                starters: ['player1'],
+                starters_points: [25.5],
+                players: ['player1'],
+                players_points: [25.5],
+              },
+            ]);
+          }
+          return Promise.resolve([]);
+        }),
       }),
-    });
+    );
 
     const testService = createHallOfFameDataService();
     const matchups = await testService.getLeagueSeasonMatchups('league123', '2024');
@@ -301,10 +304,11 @@ describe('createHallOfFameDataService', () => {
 
     const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
 
-    mockClient.mockReturnValue({
-      ...mockClient(),
-      fetchLeague: vi.fn().mockRejectedValue(new Error('API Error')),
-    });
+    mockClient.mockReturnValue(
+      Object.assign(mockClient(), {
+        fetchLeague: vi.fn().mockRejectedValue(new Error('API Error')),
+      }),
+    );
 
     const testService = createHallOfFameDataService();
 
@@ -331,16 +335,17 @@ describe('createHallOfFameDataService', () => {
     const mockClient = vi.mocked(createBrowserServiceClient);
 
     let callCount = 0;
-    mockClient.mockReturnValue({
-      ...mockClient(),
-      fetchLeague: vi.fn().mockImplementation(() => {
-        callCount++;
-        if (callCount === 1) {
-          return Promise.reject(new Error('First league failed'));
-        }
-        return Promise.resolve({ name: 'Test League', season: '2024' });
+    mockClient.mockReturnValue(
+      Object.assign(mockClient(), {
+        fetchLeague: vi.fn().mockImplementation(() => {
+          callCount++;
+          if (callCount === 1) {
+            return Promise.reject(new Error('First league failed'));
+          }
+          return Promise.resolve({ name: 'Test League', season: '2024' });
+        }),
       }),
-    });
+    );
 
     const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
 
@@ -365,21 +370,22 @@ describe('createHallOfFameDataService', () => {
   it('processes custom points if available', async () => {
     const mockClient = vi.mocked(createBrowserServiceClient);
 
-    mockClient.mockReturnValue({
-      ...mockClient(),
-      fetchMatchups: vi.fn().mockResolvedValue([
-        {
-          roster_id: 1,
-          matchup_id: 1,
-          points: 120.5,
-          custom_points: 125.0,
-          starters: ['player1'],
-          starters_points: [25.5],
-          players: ['player1'],
-          players_points: [25.5],
-        },
-      ]),
-    });
+    mockClient.mockReturnValue(
+      Object.assign(mockClient(), {
+        fetchMatchups: vi.fn().mockResolvedValue([
+          {
+            roster_id: 1,
+            matchup_id: 1,
+            points: 120.5,
+            custom_points: 125.0,
+            starters: ['player1'],
+            starters_points: [25.5],
+            players: ['player1'],
+            players_points: [25.5],
+          },
+        ]),
+      }),
+    );
 
     const testService = createHallOfFameDataService();
     const matchups = await testService.getLeagueSeasonMatchups('league123', '2024');
