@@ -37,7 +37,7 @@
     "node": "22.x",
     "pnpm": ">=8.0.0"
   },
-  "packageManager": "pnpm@9.6.0",
+  "packageManager": "pnpm@10.34.9",
   "pnpm": {
     "overrides": {
       "vite": "^6.0.7",
