@@ -7,6 +7,7 @@ import { Annotation, END, START, StateGraph } from '@langchain/langgraph';
 import { matchupNarrativeNode } from '../src/lib/reports/recap/nodes/matchup-narrative-node';
 import type { MatchupNarrative, RecapReportState } from '../src/lib/reports/recap/state';
 import { LEAGUE_IDS } from '../src/lib/constants';
+import { runScript } from '../src/scripts/run-script';
 import '../src/lib/reports/recap/tools'; // Ensure tools are registered
 
 /**
@@ -31,18 +32,11 @@ const testMatchupNarrative = async (): Promise<void> => {
   console.log('='.repeat(60));
 
   // Create a simple graph with just the matchup narrative node
-  const workflow = new StateGraph(TestStateAnnotation);
-
-  workflow.addNode('matchup_narrative', matchupNarrativeNode);
-  // Note: TypeScript has trouble inferring node types with LangGraph 0.4.9
-  // eslint-disable-next-line @typescript-eslint/ban-ts-comment
-  // @ts-expect-error - LangGraph type inference limitation
-  workflow.addEdge(START, 'matchup_narrative');
-  // eslint-disable-next-line @typescript-eslint/ban-ts-comment
-  // @ts-expect-error - LangGraph type inference limitation
-  workflow.addEdge('matchup_narrative', END);
-
-  const app = workflow.compile();
+  const app = new StateGraph(TestStateAnnotation)
+    .addNode('matchup_narrative', matchupNarrativeNode)
+    .addEdge(START, 'matchup_narrative')
+    .addEdge('matchup_narrative', END)
+    .compile();
 
   // Test with Week 5, Matchup 1 from AFC
   const initialState: RecapReportState = {
@@ -71,7 +65,7 @@ const testMatchupNarrative = async (): Promise<void> => {
 
     if (result.errors && result.errors.length > 0) {
       console.log('\n⚠️  Errors:');
-      result.errors.forEach(err => console.log(`  - ${err}`));
+      result.errors.forEach((err) => console.log(`  - ${err}`));
     }
 
     console.log('\n✅ Test completed successfully!');
@@ -86,4 +80,4 @@ const testMatchupNarrative = async (): Promise<void> => {
 };
 
 // Run the test
-testMatchupNarrative();
+runScript(testMatchupNarrative);

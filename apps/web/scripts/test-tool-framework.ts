@@ -1,12 +1,12 @@
 import { toolRegistry } from '../src/lib/reports/recap/tools/registry';
 import { leagueStatsTool } from '../src/lib/reports/recap/tools/examples/league-stats-tool';
+import { runScript } from '../src/scripts/run-script';
 
 /**
  * Tests the tool integration framework.
  * Usage: tsx apps/web/scripts/test-tool-framework.ts
  */
 const testToolFramework = async (): Promise<void> => {
-  /* eslint-disable no-console */
   console.log('🚀 Testing Tool Integration Framework\n');
 
   try {
@@ -56,7 +56,6 @@ const testToolFramework = async (): Promise<void> => {
     console.error('❌ Tool framework test failed:', error);
     process.exit(1);
   }
-  /* eslint-enable no-console */
 };
 
-testToolFramework();
+runScript(testToolFramework);

@@ -25,7 +25,7 @@ program
   .option('-o, --output <path>', 'Output markdown file path', 'week-recap-output.md')
   .option('--save', 'Save report to file system (data/reports/recap/)', false)
   .option('--force', 'Force regeneration if report already exists', false)
-  .action(async options => {
+  .action(async (options) => {
     const week = Number.parseInt(options.week);
     const season = Number.parseInt(options.season);
     const outputPath = options.output;
@@ -111,65 +111,57 @@ program
 const buildMarkdownReport = (result: any): string => {
   const lines: string[] = [];
 
-  lines.push(`# Week ${result.week} Recap - ${result.season} Season`, '');
-  lines.push(`Generated: ${new Date(result.generatedAt).toLocaleString()}`, '');
-  lines.push('---', '');
+  lines.push(
+    `# Week ${result.week} Recap - ${result.season} Season`,
+    '',
+    `Generated: ${new Date(result.generatedAt).toLocaleString()}`,
+    '',
+    '---',
+    '',
+  );
 
   // League Overview
   if (result.leagueOverview) {
-    lines.push('## League Overview', '');
-    lines.push(result.leagueOverview, '');
-    lines.push('---', '');
+    lines.push('## League Overview', '', result.leagueOverview, '', '---', '');
   }
 
   // Hall of Fame
   if (result.hallOfFame) {
-    lines.push('## Hall of Fame', '');
-    lines.push(result.hallOfFame, '');
-    lines.push('---', '');
+    lines.push('## Hall of Fame', '', result.hallOfFame, '', '---', '');
   }
 
   // Hall of Shame
   if (result.hallOfShame) {
-    lines.push('## Hall of Shame', '');
-    lines.push(result.hallOfShame, '');
-    lines.push('---', '');
+    lines.push('## Hall of Shame', '', result.hallOfShame, '', '---', '');
   }
 
   // Power Rankings
   if (result.powerRankings) {
-    lines.push('## Power Rankings', '');
-    lines.push(result.powerRankings, '');
-    lines.push('---', '');
+    lines.push('## Power Rankings', '', result.powerRankings, '', '---', '');
   }
 
   // Standings
   if (result.standings) {
-    lines.push('## Standings & Playoff Picture', '');
-    lines.push(result.standings, '');
-    lines.push('---', '');
+    lines.push('## Standings & Playoff Picture', '', result.standings, '', '---', '');
   }
 
   // Matchup Narratives
   if (result.matchupNarratives && result.matchupNarratives.length > 0) {
     lines.push('## Matchup Narratives', '');
     result.matchupNarratives.forEach((narrative: any) => {
-      lines.push(`### ${narrative.matchupId}`, '');
-      lines.push(narrative.narrative || '_Failed to generate narrative_', '');
+      lines.push(`### ${narrative.matchupId}`, '', narrative.narrative || '_Failed to generate narrative_', '');
     });
     lines.push('---', '');
   }
 
   // Closing Commentary
   if (result.closing) {
-    lines.push('## Closing Commentary', '');
-    lines.push(result.closing, '');
+    lines.push('## Closing Commentary', '', result.closing, '');
   }
 
   // Errors
   if (result.errors && result.errors.length > 0) {
-    lines.push('---', '');
-    lines.push('## Generation Errors', '');
+    lines.push('---', '', '## Generation Errors', '');
     result.errors.forEach((err: string) => {
       lines.push(`- ${err}`);
     });

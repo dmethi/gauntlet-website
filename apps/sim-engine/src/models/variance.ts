@@ -5,15 +5,10 @@ import {
 } from '../data/variance-loader';
 import { logger } from '../lib/logger';
 import type { Metrics } from '@gauntlet/types';
-import type { Result} from '../lib/result';
+import type { Result } from '../lib/result';
 import { err, ok } from '../lib/result';
 import { SimulationError } from './matchup';
-import {
-  ValidationError,
-  validateGameProgress,
-  validatePosition,
-  validateProjection,
-} from '../lib/validation';
+import { ValidationError, validateGameProgress, validatePosition, validateProjection } from '../lib/validation';
 
 /**
  * Position-specific standard deviation values based on fantasy football research
@@ -25,17 +20,30 @@ import {
  * DST: High variance due to turnover and TD randomness
  */
 const getPositionStdDev = (position: string): number => {
-  const positionVariance: Record<string, number> = {
-    QB: 0.28, // Most consistent - high volume, predictable usage
-    RB: 0.48, // Highest variance - game script, injury, TD dependent
-    WR: 0.42, // High variance - target volatility, big plays
-    TE: 0.36, // More consistent than WR - less competition
-    K: 0.32, // Moderate - weather and game script dependent
-    DEF: 0.52, // Very high - turnovers and TDs are random
-    DST: 0.52, // Same as DEF
-  };
-
-  return positionVariance[position] || 0.4; // Default fallback
+  switch (position) {
+    case 'QB': {
+      return 0.28; // Most consistent - high volume, predictable usage
+    }
+    case 'RB': {
+      return 0.48; // Highest variance - game script, injury, TD dependent
+    }
+    case 'WR': {
+      return 0.42; // High variance - target volatility, big plays
+    }
+    case 'TE': {
+      return 0.36; // More consistent than WR - less competition
+    }
+    case 'K': {
+      return 0.32; // Moderate - weather and game script dependent
+    }
+    case 'DEF':
+    case 'DST': {
+      return 0.52; // Very high - turnovers and TDs are random
+    }
+    default: {
+      return 0.4; // Default fallback
+    }
+  }
 };
 
 // Cache historical distributions to avoid repeated DB hits
@@ -63,7 +71,7 @@ const playerOutcomeCache = new Map<
  */
 const getPositionDistribution = async (
   position: string,
-  metrics?: Metrics
+  metrics?: Metrics,
 ): Promise<{
   outcomes: number[]; // Relative outcomes (actual/projected)
   sampleSize: number;
@@ -100,7 +108,7 @@ const getPositionDistribution = async (
         position,
         error: error instanceof Error ? error.message : String(error),
       },
-      `Failed to get ${position} distribution, using defaults`
+      `Failed to get ${position} distribution, using defaults`,
     );
     // Return position-specific distribution with realistic variance
     const positionStdDev = getPositionStdDev(position);
@@ -127,7 +135,7 @@ const getPositionDistribution = async (
  */
 const getPlayerOutcomes = async (
   playerId: string,
-  metrics?: Metrics
+  metrics?: Metrics,
 ): Promise<{
   outcomes: number[]; // Relative outcomes (actual/projected)
   sampleSize: number;
@@ -164,7 +172,7 @@ const getPlayerOutcomes = async (
         playerId: playerId.slice(0, 8), // Truncate for log brevity
         error: error instanceof Error ? error.message : String(error),
       },
-      'Failed to get player outcomes, returning empty'
+      'Failed to get player outcomes, returning empty',
     );
     return { outcomes: [], sampleSize: 0 };
   }
@@ -207,7 +215,7 @@ export const simulatePlayerScore = async (
   playerId: string,
   position: string,
   projection: number,
-  gameProgress: number = 0
+  gameProgress: number = 0,
 ): Promise<number> => {
   // Validate inputs
   if (projection < 0) {
@@ -231,10 +239,7 @@ export const simulatePlayerScore = async (
   let relativeOutcome: number;
   if (usePlayerData) {
     // 70% weight to player-specific outcomes if we have enough data
-    relativeOutcome =
-      Math.random() < 0.7
-        ? randomSample(playerOutcomes.outcomes)
-        : randomSample(positionDist.outcomes);
+    relativeOutcome = Math.random() < 0.7 ? randomSample(playerOutcomes.outcomes) : randomSample(positionDist.outcomes);
   } else {
     // Use clean position distribution only
     relativeOutcome = randomSample(positionDist.outcomes);
@@ -276,7 +281,7 @@ export const simulatePlayerRange = async (
   playerId: string,
   position: string,
   projection: number,
-  iterations: number = 1000
+  iterations: number = 1000,
 ): Promise<{
   p10: number;
   p25: number;
@@ -339,7 +344,7 @@ export const simulatePlayerRange = async (
 export const getVarianceModel = async (
   playerId: string,
   position: string,
-  projection: number
+  projection: number,
 ): Promise<{
   p10: number;
   p25: number;
@@ -386,7 +391,7 @@ setInterval(
     positionDistributionCache.clear();
     playerOutcomeCache.clear();
   },
-  60 * 60 * 1000
+  60 * 60 * 1000,
 ); // Every hour
 
 /**
@@ -425,7 +430,7 @@ export type { SamplingContext };
 export const buildSamplingContext = async (
   playerIds: string[],
   positions: string[],
-  metrics?: Metrics
+  metrics?: Metrics,
 ): Promise<SamplingContext> => {
   // Validate inputs
   if (!Array.isArray(playerIds) || playerIds.length === 0) {
@@ -437,7 +442,7 @@ export const buildSamplingContext = async (
   }
 
   // Validate all positions
-  positions.forEach(pos => validatePosition(pos));
+  positions.forEach((pos) => validatePosition(pos));
 
   const startTime = Date.now();
 
@@ -451,20 +456,20 @@ export const buildSamplingContext = async (
 
   // Fetch position distributions with metrics
   await Promise.all(
-    uniquePositions.map(async pos => {
+    uniquePositions.map(async (pos) => {
       const dist = await getPositionDistribution(pos, metrics);
       positionToOutcomes.set(pos, dist.outcomes);
       positionSampleCounts.set(pos, dist.sampleSize);
-    })
+    }),
   );
 
   // Fetch player outcomes with metrics
   await Promise.all(
-    uniquePlayerIds.map(async id => {
+    uniquePlayerIds.map(async (id) => {
       const out = await getPlayerOutcomes(id, metrics);
       playerToOutcomes.set(id, out.outcomes);
       playerSampleCounts.set(id, out.sampleSize);
-    })
+    }),
   );
 
   // Track context build completion
@@ -513,7 +518,7 @@ export const samplePlayerScoreFromContext = (
   playerId: string,
   position: string,
   projection: number,
-  gameProgress: number = 0
+  gameProgress: number = 0,
 ): number => {
   // Use centralized validation
   validateProjection(projection, playerId);
@@ -571,7 +576,7 @@ export const samplePlayerScoreFromContext = (
 export const buildSamplingContextSafe = async (
   playerIds: string[],
   positions: string[],
-  metrics?: Metrics
+  metrics?: Metrics,
 ): Promise<Result<SamplingContext, SimulationError>> => {
   try {
     const context = await buildSamplingContext(playerIds, positions, metrics);

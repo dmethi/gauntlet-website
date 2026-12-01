@@ -66,7 +66,7 @@ export interface SleeperUser {
   avatar?: string;
   metadata?: {
     team_name?: string;
-    [key: string]: unknown;
+    avatar?: string;
   };
   is_owner?: boolean; // Present in league user responses (commissioner flag)
 }
@@ -96,7 +96,7 @@ export interface SleeperRoster {
     ppts?: number; // Potential points
     ppts_decimal?: number;
   };
-  metadata?: Record<string, unknown>;
+  metadata?: Record<string, string>;
   league_id?: string; // Not in API response, but useful for multi-league contexts
   co_owners?: string[]; // User IDs of co-owners
 }
@@ -201,7 +201,7 @@ export interface SleeperDraft {
   start_time?: number;
   draft_order?: Record<string, number> | null; // user_id -> draft slot
   slot_to_roster_id?: Record<string, number>; // draft slot -> roster_id
-  metadata?: Record<string, unknown>;
+  metadata?: Record<string, string>;
 }
 
 /**
@@ -226,7 +226,6 @@ export interface SleeperDraftPick {
     last_name?: string;
     injury_status?: string;
     first_name?: string;
-    [key: string]: unknown;
   };
   is_keeper?: boolean | null;
   draft_id: string;
@@ -276,7 +275,7 @@ export interface SleeperTransaction {
     receiver: number; // roster_id
     amount: number;
   }>;
-  metadata?: Record<string, unknown>;
+  metadata?: Record<string, string>;
 }
 
 /**
@@ -490,11 +489,6 @@ export type PlayerWeekKey = `${number}:${string}`;
 // ============================================================================
 // Utility Types
 // ============================================================================
-
-/**
- * League status enum
- */
-export type LeagueStatus = 'pre_draft' | 'drafting' | 'in_season' | 'complete';
 
 /**
  * Transaction types

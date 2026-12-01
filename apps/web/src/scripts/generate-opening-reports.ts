@@ -1,10 +1,30 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { getLeaguesForSeason } from '../config/leagues';
-import { buildDraftReport, buildScoringCurve, combineLeagueSlateSimulations, findDraftTeam, normalizeDraftPosition, parseYafsbAuctionSnapshot, prepareSlatePlayers, simulateOpeningSlate } from '../features/opening-reports';
-import type { AuctionBenchmarkInput, DraftLeagueInput, DraftReport, LeaguePreview, MarketAuctionSnapshot, PreviewTeam, PreviewWindow, SlateTeam, WeeklyPreviewReport } from '../features/opening-reports';
+import {
+  buildDraftReport,
+  buildScoringCurve,
+  combineLeagueSlateSimulations,
+  findDraftTeam,
+  normalizeDraftPosition,
+  parseYafsbAuctionSnapshot,
+  prepareSlatePlayers,
+  simulateOpeningSlate,
+} from '../features/opening-reports';
+import type {
+  AuctionBenchmarkInput,
+  DraftLeagueInput,
+  DraftReport,
+  LeaguePreview,
+  MarketAuctionSnapshot,
+  PreviewTeam,
+  PreviewWindow,
+  SlateTeam,
+  WeeklyPreviewReport,
+} from '../features/opening-reports';
 import { calculateLeagueProjections } from '../lib/calculate-league-projections';
 import type { ScoringSettings } from '../lib/calculate-league-projections';
+import { runScript } from './run-script';
 
 const SLEEPER_API = 'https://api.sleeper.app/v1';
 const YAFSB_AUCTION_URL = 'https://yafsb.com/fantasy-football/auction-draft-values/half-ppr/';
@@ -110,9 +130,7 @@ const fetchText = async (url: string): Promise<string> => {
   return response.text();
 };
 
-const getLeagueSnapshot = async (
-  config: ReturnType<typeof getLeaguesForSeason>[number],
-): Promise<LeagueSnapshot> => {
+const getLeagueSnapshot = async (config: ReturnType<typeof getLeaguesForSeason>[number]): Promise<LeagueSnapshot> => {
   const league = await fetchJson<SleeperLeague>(`${SLEEPER_API}/league/${config.id}`);
   const [draft, picks, rosters, users, matchups] = await Promise.all([
     fetchJson<SleeperDraft>(`${SLEEPER_API}/draft/${league.draft_id}`),
@@ -125,7 +143,7 @@ const getLeagueSnapshot = async (
 };
 
 const toDraftLeagueInput = (snapshot: LeagueSnapshot): DraftLeagueInput => {
-  const users = new Map(snapshot.users.map(user => [user.user_id, user]));
+  const users = new Map(snapshot.users.map((user) => [user.user_id, user]));
   return {
     leagueId: snapshot.config.id,
     leagueName: snapshot.config.name,
@@ -133,12 +151,9 @@ const toDraftLeagueInput = (snapshot: LeagueSnapshot): DraftLeagueInput => {
     logo: snapshot.config.logo,
     status: snapshot.draft.status,
     startedAt: new Date(snapshot.draft.start_time).toISOString(),
-    finishedAt:
-      snapshot.draft.status === 'complete'
-        ? new Date(snapshot.draft.last_picked).toISOString()
-        : null,
+    finishedAt: snapshot.draft.status === 'complete' ? new Date(snapshot.draft.last_picked).toISOString() : null,
     rosterSize: snapshot.draft.settings.rounds,
-    managers: snapshot.rosters.map(roster => {
+    managers: snapshot.rosters.map((roster) => {
       const user = users.get(roster.owner_id);
       return {
         rosterId: roster.roster_id,
@@ -148,13 +163,11 @@ const toDraftLeagueInput = (snapshot: LeagueSnapshot): DraftLeagueInput => {
         avatarUrl: sleeperAvatarUrl(user),
       };
     }),
-    picks: snapshot.picks.map(pick => ({
+    picks: snapshot.picks.map((pick) => ({
       pickNo: pick.pick_no,
       rosterId: pick.roster_id,
       playerId: pick.player_id,
-      playerName:
-        `${pick.metadata.first_name ?? ''} ${pick.metadata.last_name ?? ''}`.trim() ||
-        pick.player_id,
+      playerName: `${pick.metadata.first_name ?? ''} ${pick.metadata.last_name ?? ''}`.trim() || pick.player_id,
       position: normalizeDraftPosition(
         `${pick.metadata.first_name ?? ''} ${pick.metadata.last_name ?? ''}`.trim(),
         pick.metadata.position ?? 'UNKNOWN',
@@ -170,17 +183,17 @@ const buildBenchmark = (market: MarketAuctionSnapshot): AuctionBenchmarkInput =>
   url: YAFSB_AUCTION_URL,
   publishedAt: market.updatedAt,
   assumptions: `${market.sampleSize} most recent qualifying real Sleeper auctions; 12 teams, half-PPR and 1-QB. Average budget shares are converted to a $200 cap.`,
-  valuesByPlayerId: Object.fromEntries(market.values.map(value => [value.playerId, value.value])),
+  valuesByPlayerId: Object.fromEntries(market.values.map((value) => [value.playerId, value.value])),
 });
 
 const normalizeNflTeam = (team: string): string => (team === 'WSH' ? 'WAS' : team);
 
 const buildSchedule = (scoreboard: EspnScoreboard): PreviewWindow[] => {
   const byKickoff = new Map<string, PreviewWindow['games']>();
-  scoreboard.events.forEach(event => {
+  scoreboard.events.forEach((event) => {
     const competitors = event.competitions[0]?.competitors ?? [];
-    const home = competitors.find(team => team.homeAway === 'home')?.team;
-    const away = competitors.find(team => team.homeAway === 'away')?.team;
+    const home = competitors.find((team) => team.homeAway === 'home')?.team;
+    const away = competitors.find((team) => team.homeAway === 'away')?.team;
     if (!home || !away) return;
     const games = byKickoff.get(event.date) ?? [];
     games.push({
@@ -209,9 +222,7 @@ const buildSchedule = (scoreboard: EspnScoreboard): PreviewWindow[] => {
 const windowForTeam = (schedule: PreviewWindow[], nflTeam: string | undefined): string | null => {
   if (!nflTeam) return null;
   return (
-    schedule.find(window =>
-      window.games.some(game => game.home === nflTeam || game.away === nflTeam),
-    )?.id ?? null
+    schedule.find((window) => window.games.some((game) => game.home === nflTeam || game.away === nflTeam))?.id ?? null
   );
 };
 
@@ -250,7 +261,7 @@ const createPreviewTeam = ({
   schedule: PreviewWindow[];
 }): PreviewTeam => {
   const draftTeam = findDraftTeam(draftReport, slateTeam.leagueId, rosterId);
-  const projectedPlayers = slateTeam.players.map(player => ({
+  const projectedPlayers = slateTeam.players.map((player) => ({
     playerId: player.id,
     playerName:
       players[player.id]?.full_name ||
@@ -287,13 +298,13 @@ const createPreviewTeam = ({
     modeledAtZero: {
       openStarterSlots: slateTeam.lineupModeling?.openStarterSlots ?? 0,
       unresolvedPlayers: (slateTeam.lineupModeling?.unresolvedPlayerIds ?? []).map(
-        playerId =>
+        (playerId) =>
           players[playerId]?.full_name ||
           `${players[playerId]?.first_name ?? ''} ${players[playerId]?.last_name ?? ''}`.trim() ||
           playerId,
       ),
       zeroProjectionPlayers: (slateTeam.lineupModeling?.zeroProjectionPlayerIds ?? []).map(
-        playerId =>
+        (playerId) =>
           players[playerId]?.full_name ||
           `${players[playerId]?.first_name ?? ''} ${players[playerId]?.last_name ?? ''}`.trim() ||
           playerId,
@@ -322,31 +333,25 @@ const generateWeeklyPreview = async ({
   if (!firstKickoffAt) throw new Error('Week 1 schedule has no kickoff windows');
 
   const projectionArray = toProjectionArray(rawProjections);
-  const preparedLeagues = snapshots.map(snapshot => {
+  const preparedLeagues = snapshots.map((snapshot) => {
     if (snapshot.matchups.length !== 12) {
-      throw new Error(
-        `${snapshot.config.name} has ${snapshot.matchups.length}/12 Week 1 roster rows`,
-      );
+      throw new Error(`${snapshot.config.name} has ${snapshot.matchups.length}/12 Week 1 roster rows`);
     }
-    const users = new Map(snapshot.users.map(user => [user.user_id, user]));
-    const rosters = new Map(snapshot.rosters.map(roster => [roster.roster_id, roster]));
-    const projections = calculateLeagueProjections(
-      projectionArray,
-      snapshot.league.scoring_settings,
-    );
-    const slateTeams: SlateTeam[] = snapshot.matchups.map(matchup => {
+    const users = new Map(snapshot.users.map((user) => [user.user_id, user]));
+    const rosters = new Map(snapshot.rosters.map((roster) => [roster.roster_id, roster]));
+    const projections = calculateLeagueProjections(projectionArray, snapshot.league.scoring_settings);
+    const slateTeams: SlateTeam[] = snapshot.matchups.map((matchup) => {
       if (matchup.matchup_id === null) {
         throw new Error(`${snapshot.config.name} has a roster without a Week 1 matchup`);
       }
       const roster = rosters.get(matchup.roster_id);
       if (!roster) throw new Error(`Missing roster ${snapshot.config.id}:${matchup.roster_id}`);
       const user = users.get(roster.owner_id);
-      const teamName =
-        user?.metadata?.team_name || user?.display_name || `Team ${matchup.roster_id}`;
+      const teamName = user?.metadata?.team_name || user?.display_name || `Team ${matchup.roster_id}`;
       const preparedLineup = prepareSlatePlayers({
         starterIds: matchup.starters,
         expectedStarters: 9,
-        lookup: playerId => {
+        lookup: (playerId) => {
           const player = players[playerId];
           if (!player) return null;
           return {
@@ -372,7 +377,7 @@ const generateWeeklyPreview = async ({
   const positions = ['QB', 'RB', 'WR', 'TE', 'DEF'];
   const positionOutcomes = new Map(
     await Promise.all(
-      positions.map(async position => {
+      positions.map(async (position) => {
         const distribution = await getPositionDistribution(position);
         return [position, distribution.outcomes] as const;
       }),
@@ -392,10 +397,10 @@ const generateWeeklyPreview = async ({
     });
     simulations.push(simulation);
 
-    const matchups = simulation.matchups.map(matchup => {
+    const matchups = simulation.matchups.map((matchup) => {
       const buildTeam = (side: typeof matchup.teamA): PreviewTeam => {
-        const slateTeam = slateTeams.find(team => team.teamId === side.teamId);
-        const result = simulation.teams.find(team => team.teamId === side.teamId);
+        const slateTeam = slateTeams.find((team) => team.teamId === side.teamId);
+        const result = simulation.teams.find((team) => team.teamId === side.teamId);
         if (!slateTeam || !result) throw new Error(`Missing team result for ${side.teamId}`);
         const rosterId = Number(side.teamId.split(':').at(-1));
         const roster = rosters.get(rosterId);
@@ -454,8 +459,7 @@ const generateWeeklyPreview = async ({
         seed: BASE_SEED,
         projectionSource:
           'Sleeper Week 1 projections scored with each league settings; every team P50 is anchored to its lineup projection',
-        varianceSource:
-          '@gauntlet/sim-engine static position distributions, recentered to the Sleeper median anchor',
+        varianceSource: '@gauntlet/sim-engine static position distributions, recentered to the Sleeper median anchor',
       },
     },
     schedule,
@@ -471,8 +475,7 @@ const writeArtifact = async (filename: string, value: unknown): Promise<void> =>
 
 const main = async (): Promise<void> => {
   const configs = getLeaguesForSeason('2026');
-  if (configs.length !== 3)
-    throw new Error(`Expected 3 registered 2026 leagues, found ${configs.length}`);
+  if (configs.length !== 3) throw new Error(`Expected 3 registered 2026 leagues, found ${configs.length}`);
   const [snapshots, marketHtml, players, rawProjections, scoreboard] = await Promise.all([
     Promise.all(configs.map(getLeagueSnapshot)),
     fetchText(YAFSB_AUCTION_URL),
@@ -481,12 +484,10 @@ const main = async (): Promise<void> => {
     fetchJson<EspnScoreboard>(ESPN_WEEK_ONE_URL),
   ]);
 
-  snapshots.forEach(snapshot => {
+  snapshots.forEach((snapshot) => {
     const expectedPicks = snapshot.draft.settings.rounds * snapshot.draft.settings.teams;
     if (snapshot.draft.status !== 'complete' || snapshot.picks.length !== expectedPicks) {
-      throw new Error(
-        `${snapshot.config.name} draft is not complete (${snapshot.picks.length}/${expectedPicks})`,
-      );
+      throw new Error(`${snapshot.config.name} draft is not complete (${snapshot.picks.length}/${expectedPicks})`);
     }
   });
 
@@ -514,9 +515,10 @@ const main = async (): Promise<void> => {
   await writeArtifact('week-1-preview.json', weeklyPreview);
 };
 
-main()
-  .then(() => process.exit(0))
-  .catch(error => {
+runScript(main, {
+  onSuccess: () => process.exit(0),
+  onError: (error: unknown) => {
     process.stderr.write(`${error instanceof Error ? error.message : String(error)}\n`);
     process.exit(1);
-  });
+  },
+});

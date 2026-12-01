@@ -7,7 +7,7 @@ import {
   getVarianceModel,
   buildSamplingContextSafe,
 } from '../variance';
-import { isOk, isErr } from '../../lib/result';
+import { isOk, isErr, unwrap } from '../../lib/result';
 
 // Helper function for standard deviation
 const standardDeviation = (values: number[]): number => {
@@ -35,7 +35,7 @@ describe('buildSamplingContext', () => {
   it('should deduplicate player IDs and positions', async () => {
     const ctx = await buildSamplingContext(
       ['4866', '4866', '4866'], // Duplicates
-      ['QB', 'QB', 'QB']
+      ['QB', 'QB', 'QB'],
     );
 
     expect(ctx.positionToOutcomes.size).toBe(1);
@@ -67,11 +67,9 @@ describe('samplePlayerScoreFromContext', () => {
     const projection = 24.5;
 
     // Sample many times to check variance reduction
-    const scores0 = Array.from({ length: 100 }, () =>
-      samplePlayerScoreFromContext(ctx, '4866', 'QB', projection, 0)
-    );
+    const scores0 = Array.from({ length: 100 }, () => samplePlayerScoreFromContext(ctx, '4866', 'QB', projection, 0));
     const scores90 = Array.from({ length: 100 }, () =>
-      samplePlayerScoreFromContext(ctx, '4866', 'QB', projection, 0.9)
+      samplePlayerScoreFromContext(ctx, '4866', 'QB', projection, 0.9),
     );
 
     const stdDev0 = standardDeviation(scores0);
@@ -87,9 +85,7 @@ describe('samplePlayerScoreFromContext', () => {
 
   it('should throw error for invalid gameProgress', async () => {
     const ctx = await buildSamplingContext(['4866'], ['QB']);
-    expect(() => samplePlayerScoreFromContext(ctx, '4866', 'QB', 20, 1.5)).toThrow(
-      'must be between 0'
-    );
+    expect(() => samplePlayerScoreFromContext(ctx, '4866', 'QB', 20, 1.5)).toThrow('must be between 0');
   });
 
   it('should return zero for zero projection', async () => {
@@ -124,12 +120,10 @@ describe('samplePlayerScoreFromContext', () => {
     const projection = 24.5;
 
     // With full game progress, variance should be eliminated
-    const scores = Array.from({ length: 50 }, () =>
-      samplePlayerScoreFromContext(ctx, '4866', 'QB', projection, 1)
-    );
+    const scores = Array.from({ length: 50 }, () => samplePlayerScoreFromContext(ctx, '4866', 'QB', projection, 1));
 
     // All scores should be very close to projection
-    scores.forEach(score => {
+    scores.forEach((score) => {
       expect(Math.abs(score - projection)).toBeLessThan(0.1);
     });
   });
@@ -156,28 +150,24 @@ describe('samplePlayerScoreFromContext', () => {
     const ctx = await buildSamplingContext(['4866'], ['QB']);
     const projection = 24.5;
 
-    const scores = Array.from({ length: 20 }, () =>
-      samplePlayerScoreFromContext(ctx, '4866', 'QB', projection)
-    );
+    const scores = Array.from({ length: 20 }, () => samplePlayerScoreFromContext(ctx, '4866', 'QB', projection));
 
     // Not all scores should be identical (variance should exist)
     const uniqueScores = new Set(scores);
     expect(uniqueScores.size).toBeGreaterThan(1);
   });
 
-  it('should complete 10000 samples in reasonable time', () => {
-    const startTime = Date.now();
+  it('should draw 10000 finite samples from a built context', async () => {
+    const context = await buildSamplingContext(['4866'], ['QB']);
 
-    // Synchronous sampling should be fast
-    const ctx = buildSamplingContext(['4866'], ['QB']);
-    ctx.then(context => {
-      for (let i = 0; i < 10000; i++) {
-        samplePlayerScoreFromContext(context, '4866', 'QB', 24.5);
+    let finiteSamples = 0;
+    for (let i = 0; i < 10000; i++) {
+      if (Number.isFinite(samplePlayerScoreFromContext(context, '4866', 'QB', 24.5))) {
+        finiteSamples++;
       }
+    }
 
-      const duration = Date.now() - startTime;
-      expect(duration).toBeLessThan(200); // Should complete in <200ms
-    });
+    expect(finiteSamples).toBe(10000);
   });
 });
 
@@ -193,9 +183,7 @@ describe('simulatePlayerScore', () => {
   });
 
   it('should validate invalid gameProgress', async () => {
-    await expect(simulatePlayerScore('4866', 'QB', 20, 1.5)).rejects.toThrow(
-      'Invalid game progress'
-    );
+    await expect(simulatePlayerScore('4866', 'QB', 20, 1.5)).rejects.toThrow('Invalid game progress');
   });
 });
 
@@ -242,10 +230,9 @@ describe('buildSamplingContextSafe', () => {
     const result = await buildSamplingContextSafe(['4866', '7564'], ['QB', 'RB']);
 
     expect(isOk(result)).toBe(true);
-    if (result.ok) {
-      expect(result.value.positionToOutcomes.size).toBeGreaterThan(0);
-      expect(result.value.playerToOutcomes.size).toBeGreaterThan(0);
-    }
+    const ctx = unwrap(result);
+    expect(ctx.positionToOutcomes.size).toBeGreaterThan(0);
+    expect(ctx.playerToOutcomes.size).toBeGreaterThan(0);
   });
 
   it('should return Err result on failure', async () => {
@@ -254,20 +241,15 @@ describe('buildSamplingContextSafe', () => {
 
     // The safe wrapper catches ValidationError and returns Err
     expect(isErr(result)).toBe(true);
-    if (!result.ok) {
-      expect(result.error).toBeInstanceOf(Error);
-      expect(result.error.message).toContain('sampling context');
-    }
+    expect(() => unwrap(result)).toThrow(Error);
+    expect(() => unwrap(result)).toThrow('sampling context');
   });
 
   it('should allow functional composition with Result', async () => {
     const result = await buildSamplingContextSafe(['4866'], ['QB']);
 
     // Functional style error handling
-    const ctx = result.ok ? result.value : null;
-    expect(ctx).not.toBeNull();
-    if (ctx) {
-      expect(ctx.positionToOutcomes.size).toBeGreaterThan(0);
-    }
+    const ctx = isOk(result) ? result.value : undefined;
+    expect(ctx?.positionToOutcomes.size).toBeGreaterThan(0);
   });
 });

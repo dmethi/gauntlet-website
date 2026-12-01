@@ -5,6 +5,7 @@
 
 import { toolRegistry } from '../src/lib/reports/recap/tools';
 import { disconnect } from '@gauntlet/server';
+import { runScript } from '../src/scripts/run-script';
 
 const testToolRegistry = async (): Promise<void> => {
   console.log('🧪 Testing Game Flow Tool Registration\n');
@@ -24,7 +25,7 @@ const testToolRegistry = async (): Promise<void> => {
   // Get all tools to show what's available
   const allTools = toolRegistry.getAllTools();
   console.log(`\n📋 Total tools registered: ${allTools.length}`);
-  allTools.forEach(t => {
+  allTools.forEach((t) => {
     console.log(`   - ${t.name}`);
   });
 
@@ -78,11 +79,10 @@ const testToolRegistry = async (): Promise<void> => {
   console.log('═'.repeat(80));
 };
 
-testToolRegistry()
-  .catch(error => {
+runScript(testToolRegistry, {
+  onSuccess: disconnect,
+  onError: (error: unknown) => {
     console.error('❌ Error:', error);
     process.exit(1);
-  })
-  .finally(() => {
-    disconnect();
-  });
+  },
+});

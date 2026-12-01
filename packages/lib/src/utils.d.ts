@@ -33,7 +33,7 @@ export declare function deepClone<T>(obj: T): T;
 /**
  * Check if object is empty
  */
-export declare function isEmpty(obj: object): boolean;
+export declare function isEmpty<T extends object>(obj: T): boolean;
 /**
  * Generate UUID v4
  */

@@ -28,7 +28,16 @@ const DEFAULT_RETRY_OPTIONS: Required<RetryOptions> = {
 /**
  * Sleep for specified milliseconds
  */
-const sleep = (ms: number): Promise<void> => new Promise(resolve => setTimeout(resolve, ms));
+const sleep = (ms: number): Promise<void> =>
+  new Promise((resolve) => {
+    setTimeout(resolve, ms);
+  });
+
+/**
+ * Normalise a caught value into an Error
+ */
+const toError = (value: unknown, fallbackMessage: string): Error =>
+  value instanceof Error ? value : new Error(fallbackMessage, { cause: value });
 
 /**
  * Calculate exponential backoff delay
@@ -64,17 +73,10 @@ const isRetryableStatus = (status: number, retryableStatuses: number[]): boolean
 export const fetchWithRetry = async (
   url: string,
   options: RequestInit & RetryOptions = {},
-  metrics?: Metrics
+  metrics?: Metrics,
 ): Promise<Response> => {
-  const {
-    maxRetries,
-    initialDelayMs,
-    maxDelayMs,
-    backoffMultiplier,
-    retryableStatusCodes,
-    timeout,
-    ...fetchOptions
-  } = { ...DEFAULT_RETRY_OPTIONS, ...options };
+  const { maxRetries, initialDelayMs, maxDelayMs, backoffMultiplier, retryableStatusCodes, timeout, ...fetchOptions } =
+    { ...DEFAULT_RETRY_OPTIONS, ...options };
 
   const retryConfig = {
     maxRetries,
@@ -144,7 +146,7 @@ export const fetchWithRetry = async (
         await sleep(delayMs);
       }
     } catch (error) {
-      lastError = error as Error;
+      lastError = toError(error, String(error));
 
       // Don't retry on abort or certain errors
       if (error instanceof Error && error.name === 'AbortError') {
@@ -196,7 +198,7 @@ export const fetchWithRetry = async (
     error: lastError?.message,
   });
 
-  throw lastError || new Error('Fetch failed after all retries');
+  throw lastError ?? new Error('Fetch failed after all retries');
 };
 
 /**
@@ -218,24 +220,19 @@ export const fetchWithRetry = async (
 export const retryAsync = async <T>(
   fn: () => Promise<T>,
   options: Omit<RetryOptions, 'retryableStatusCodes' | 'timeout'> = {},
-  metrics?: Metrics
+  metrics?: Metrics,
 ): Promise<T> => {
-  const {
-    maxRetries = 3,
-    initialDelayMs = 1000,
-    maxDelayMs = 10000,
-    backoffMultiplier = 2,
-  } = options;
+  const { maxRetries = 3, initialDelayMs = 1000, maxDelayMs = 10000, backoffMultiplier = 2 } = options;
 
   const retryConfig = { maxRetries, initialDelayMs, maxDelayMs, backoffMultiplier };
 
-  let lastError: Error;
+  let lastError: Error | undefined;
 
   for (let attempt = 0; attempt <= maxRetries; attempt++) {
     try {
       return await fn();
     } catch (error) {
-      lastError = error as Error;
+      lastError = toError(error, String(error));
 
       if (attempt < maxRetries) {
         const delayMs = calculateDelay(attempt, {
@@ -259,5 +256,5 @@ export const retryAsync = async <T>(
   }
 
   metrics?.increment('retry.async.exhausted');
-  throw lastError!;
+  throw lastError ?? new Error('Retry failed after all attempts');
 };

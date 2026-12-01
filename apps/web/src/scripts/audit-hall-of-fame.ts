@@ -4,13 +4,10 @@
  */
 
 import { hallOfFameDataService } from '../lib/hall-of-fame-data-service';
-import {
-  calculateRollingWindows,
-  calculateSeasonalData,
-  calculateStreaks,
-} from '../lib/hall-of-fame-aggregations';
+import { calculateRollingWindows, calculateSeasonalData, calculateStreaks } from '../lib/hall-of-fame-aggregations';
 import { calculateHallOfFameRecords } from '../lib/hall-of-fame-calculations';
 import { getAllCategories } from '../lib/hall-of-fame-expanded-categories';
+import { runScript } from './run-script';
 
 async function auditHallOfFameData() {
   console.log('🔍 Starting Hall of Fame Data Audit...\n');
@@ -22,16 +19,10 @@ async function auditHallOfFameData() {
     console.log(`✅ Found ${allMatchups.length} total matchups`);
 
     // Analyze matchup data quality
-    const matchupsWithTeamNames = allMatchups.filter(
-      m => m.teamName && m.teamName !== `Team ${m.rosterId}`,
-    );
-    const matchupsWithPlayerData = allMatchups.filter(m => m.playerData && m.playerData.size > 0);
-    const matchupsWithWinProb = allMatchups.filter(
-      m => m.winProbSamples && m.winProbSamples.length > 0,
-    );
-    const matchupsWithPlayerStats = allMatchups.filter(
-      m => m.playerStats && m.playerStats.size > 0,
-    );
+    const matchupsWithTeamNames = allMatchups.filter((m) => m.teamName && m.teamName !== `Team ${m.rosterId}`);
+    const matchupsWithPlayerData = allMatchups.filter((m) => m.playerData && m.playerData.size > 0);
+    const matchupsWithWinProb = allMatchups.filter((m) => m.winProbSamples && m.winProbSamples.length > 0);
+    const matchupsWithPlayerStats = allMatchups.filter((m) => m.playerStats && m.playerStats.size > 0);
 
     console.log(
       `  - With proper team names: ${matchupsWithTeamNames.length} (${((matchupsWithTeamNames.length / allMatchups.length) * 100).toFixed(1)}%)`,
@@ -88,7 +79,7 @@ async function auditHallOfFameData() {
 
     if (categoriesEmpty.length > 0) {
       console.log('\n❌ Empty categories:');
-      categoriesEmpty.forEach(id => console.log(`  - ${id}`));
+      categoriesEmpty.forEach((id) => console.log(`  - ${id}`));
     }
 
     // Step 3: Test rolling windows
@@ -110,10 +101,10 @@ async function auditHallOfFameData() {
     // Step 4: Test streaks
     console.log('\n📊 Step 4: Testing streaks...');
     const allStreaks = calculateStreaks(allMatchups);
-    const winStreaks = allStreaks.filter(s => s.type === 'win');
-    const lossStreaks = allStreaks.filter(s => s.type === 'loss');
-    const hotStreaks = allStreaks.filter(s => s.type === 'above_median');
-    const coldStreaks = allStreaks.filter(s => s.type === 'below_median');
+    const winStreaks = allStreaks.filter((s) => s.type === 'win');
+    const lossStreaks = allStreaks.filter((s) => s.type === 'loss');
+    const hotStreaks = allStreaks.filter((s) => s.type === 'above_median');
+    const coldStreaks = allStreaks.filter((s) => s.type === 'below_median');
 
     console.log(`✅ Win streaks: ${winStreaks.length}`);
     console.log(`✅ Loss streaks: ${lossStreaks.length}`);
@@ -141,7 +132,7 @@ async function auditHallOfFameData() {
 
     // Check positional categories
     const positionalCategories = allCategories.filter(
-      c =>
+      (c) =>
         c.id.includes('_qb_') ||
         c.id.includes('_rb_') ||
         c.id.includes('_wr_') ||
@@ -150,16 +141,16 @@ async function auditHallOfFameData() {
     );
 
     console.log(`\n📊 Positional categories (${positionalCategories.length} total):`);
-    positionalCategories.forEach(cat => {
+    positionalCategories.forEach((cat) => {
       const records = weeklyRecords.get(cat.id);
       if (!records || records.length === 0) {
         // Try to calculate manually to debug
         const testResult = allMatchups
-          .map(m => ({
+          .map((m) => ({
             value: cat.calculateValue(m),
             matchup: m,
           }))
-          .filter(r => r.value !== null && r.value !== undefined);
+          .filter((r) => r.value !== null && r.value !== undefined);
 
         console.log(`  ❌ ${cat.id}: No records (${testResult.length} non-null values found)`);
         if (testResult.length > 0) {
@@ -172,11 +163,11 @@ async function auditHallOfFameData() {
 
     // Check player stats categories
     const playerStatsCategories = allCategories.filter(
-      c => c.id.includes('passing') || c.id.includes('rushing') || c.id.includes('receiving'),
+      (c) => c.id.includes('passing') || c.id.includes('rushing') || c.id.includes('receiving'),
     );
 
     console.log(`\n📊 Player stats categories (${playerStatsCategories.length} total):`);
-    playerStatsCategories.forEach(cat => {
+    playerStatsCategories.forEach((cat) => {
       const records = weeklyRecords.get(cat.id);
       console.log(`  ${records?.length ? '✅' : '❌'} ${cat.id}: ${records?.length || 0} records`);
     });
@@ -216,12 +207,13 @@ async function auditHallOfFameData() {
 }
 
 // Run the audit
-auditHallOfFameData()
-  .then(() => {
+runScript(auditHallOfFameData, {
+  onSuccess: () => {
     console.log('\nAudit finished. Exiting...');
     process.exit(0);
-  })
-  .catch(error => {
+  },
+  onError: (error: unknown) => {
     console.error('Fatal error:', error);
     process.exit(1);
-  });
+  },
+});

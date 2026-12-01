@@ -13,6 +13,14 @@ import { hexToRgb } from './helpers';
  */
 export const getTextColor = (backgroundColor: string): string => getTextColorForBg(backgroundColor);
 
+const relativeLuminance = ([red, green, blue]: number[]): number => {
+  const srgb = [red, green, blue].map((value) => {
+    const channel = value / 255;
+    return channel <= 0.03928 ? channel / 12.92 : Math.pow((channel + 0.055) / 1.055, 2.4);
+  });
+  return 0.2126 * srgb[0] + 0.7152 * srgb[1] + 0.0722 * srgb[2];
+};
+
 /**
  * Get accessible text color based on background luminance
  * Uses WCAG relative luminance formula for accurate contrast calculation
@@ -28,13 +36,6 @@ export const getTextColor = (backgroundColor: string): string => getTextColorFor
  */
 export const getTextColorForBg = (hex: string): string => {
   const { r, g, b } = hexToRgb(hex);
-  const relativeLuminance = ([red, green, blue]: number[]): number => {
-    const srgb = [red, green, blue].map(value => {
-      const channel = value / 255;
-      return channel <= 0.03928 ? channel / 12.92 : Math.pow((channel + 0.055) / 1.055, 2.4);
-    });
-    return 0.2126 * srgb[0] + 0.7152 * srgb[1] + 0.0722 * srgb[2];
-  };
   const backgroundLuminance = relativeLuminance([r, g, b]);
   const darkLuminance = relativeLuminance([17, 24, 39]);
   const darkContrast = (backgroundLuminance + 0.05) / (darkLuminance + 0.05);

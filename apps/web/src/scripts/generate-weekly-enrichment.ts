@@ -8,16 +8,20 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
-import { generateLuckNarrative, generatePositionalTrendNarrative, generateScatterOutlierNarrative } from '../features/reports/utils/narratives.js';
+import {
+  generateLuckNarrative,
+  generatePositionalTrendNarrative,
+  generateScatterOutlierNarrative,
+} from '../features/reports/utils/narratives.js';
 import type { Narrative } from '../features/reports/utils/narratives.js';
 import { NARRATIVE_CONFIG } from '../config/narrative-thresholds.js';
+import { runScript } from './run-script';
 
 // ============================================================================
 // CONFIGURATION
 // ============================================================================
 
-const WEEK = process.argv.find(arg => arg.startsWith('--week'))?.split('=')[1] || '4';
-
+const WEEK = process.argv.find((arg) => arg.startsWith('--week'))?.split('=')[1] || '4';
 
 console.log(`\n🔍 ============================================`);
 console.log(`📊 Generating Week ${WEEK} Enrichment Data`);
@@ -37,7 +41,7 @@ function median(values: number[]): number {
 function stdDev(values: number[]): number {
   if (values.length === 0) return 0;
   const avg = values.reduce((sum, val) => sum + val, 0) / values.length;
-  const squaredDiffs = values.map(val => Math.pow(val - avg, 2));
+  const squaredDiffs = values.map((val) => Math.pow(val - avg, 2));
   const variance = squaredDiffs.reduce((sum, val) => sum + val, 0) / values.length;
   return Math.sqrt(variance);
 }
@@ -52,13 +56,11 @@ async function fetchStatsData() {
   try {
     // Read from local API route (simulating what the frontend does)
     // In production, you'd call the actual API
-    const { buildStatsDataset, serializeStatsDataset } = await import(
-      '../shared/utils/stats/compose'
-    );
+    const { buildStatsDataset, serializeStatsDataset } = await import('../shared/utils/stats/compose');
     const { CURRENT_LEAGUES } = await import('../config/leagues');
 
-    const leagueIds = CURRENT_LEAGUES.map(l => l.id);
-    const labels = CURRENT_LEAGUES.map(l => l.name);
+    const leagueIds = CURRENT_LEAGUES.map((l) => l.id);
+    const labels = CURRENT_LEAGUES.map((l) => l.name);
 
     const dataset = await buildStatsDataset({
       leagueIds,
@@ -128,7 +130,7 @@ function processPositionalTrends(dataset: any): Narrative[] {
     });
 
     // Calculate previous average ranks
-    
+
     const previousRanksByWeek: Map<number, Map<string, number>> = new Map();
 
     for (let week = 1; week < currentWeekNum; week++) {
@@ -173,16 +175,13 @@ function processPositionalTrends(dataset: any): Narrative[] {
 
       if (!currentRank || !previousAvgRank) continue;
 
-      const previousAvgPoints =
-        scores.previous.reduce((sum, p) => sum + p, 0) / scores.previous.length;
+      const previousAvgPoints = scores.previous.reduce((sum, p) => sum + p, 0) / scores.previous.length;
 
       // Build week-by-week history
       const weekByWeek: Array<{ week: number; points: number; rank: number }> = [];
       for (let week = 1; week < currentWeekNum; week++) {
         const weekRanks = previousRanksByWeek.get(week);
-        const weekScore = (posTeamsMap.get(teamKey) as any)?.scores.find(
-          (s: any) => s.week === week,
-        );
+        const weekScore = (posTeamsMap.get(teamKey) as any)?.scores.find((s: any) => s.week === week);
 
         if (weekRanks && weekScore) {
           weekByWeek.push({
@@ -255,27 +254,25 @@ function processLuckAnalysis(dataset: any): Narrative[] {
 
     let expectedWins = 0;
     for (const teamScore of teamScores) {
-      const beatenTeams = allScoresInLeague.filter(s => teamScore.value > s).length;
+      const beatenTeams = allScoresInLeague.filter((s) => teamScore.value > s).length;
       expectedWins += beatenTeams / allScoresInLeague.length;
     }
 
     // Calculate schedule strength
-    const scheduleStrength =
-      opponentScores.reduce((sum: number, s: any) => sum + s.value, 0) / opponentScores.length;
+    const scheduleStrength = opponentScores.reduce((sum: number, s: any) => sum + s.value, 0) / opponentScores.length;
 
     // Calculate difficulty rank (simplified)
     const allScheduleStrengths: Array<{ teamKey: string; strength: number }> = [];
     for (const [key, team] of teamsMap.entries() as any) {
       const oppScores = team.opponentScores.filter((s: any) => s.value > 0);
       if (oppScores.length > 0) {
-        const strength =
-          oppScores.reduce((sum: number, s: any) => sum + s.value, 0) / oppScores.length;
+        const strength = oppScores.reduce((sum: number, s: any) => sum + s.value, 0) / oppScores.length;
         allScheduleStrengths.push({ teamKey: key, strength });
       }
     }
 
     allScheduleStrengths.sort((a, b) => b.strength - a.strength); // Hardest first
-    const difficultyRank = allScheduleStrengths.findIndex(item => item.teamKey === teamKey) + 1;
+    const difficultyRank = allScheduleStrengths.findIndex((item) => item.teamKey === teamKey) + 1;
 
     // Counterfactual analysis (simplified for now)
     const counterfactual = {
@@ -328,8 +325,7 @@ function processScatterOutliers(dataset: any): Narrative[] {
 
       if (teamScores.length === 0) continue;
 
-      const xValue =
-        teamScores.reduce((sum: number, s: any) => sum + s.value, 0) / teamScores.length;
+      const xValue = teamScores.reduce((sum: number, s: any) => sum + s.value, 0) / teamScores.length;
       const yValue = oppScores.reduce((sum: number, s: any) => sum + s.value, 0) / oppScores.length;
 
       dataPoints.push({
@@ -342,8 +338,8 @@ function processScatterOutliers(dataset: any): Narrative[] {
     }
 
     // Calculate statistics
-    const xValues = dataPoints.map(d => d.xValue);
-    const yValues = dataPoints.map(d => d.yValue);
+    const xValues = dataPoints.map((d) => d.xValue);
+    const yValues = dataPoints.map((d) => d.yValue);
 
     const xMedian = median(xValues);
     const yMedian = median(yValues);
@@ -382,6 +378,21 @@ function processScatterOutliers(dataset: any): Narrative[] {
   return narratives;
 }
 
+// Filter by severity and limit
+const filterAndLimit = (narratives: Narrative[], maxCount: number) => {
+  return narratives
+    .filter((n) => {
+      if (NARRATIVE_CONFIG.minSeverity === 'critical') return n.severity === 'critical';
+      if (NARRATIVE_CONFIG.minSeverity === 'moderate') return n.severity === 'critical' || n.severity === 'moderate';
+      return true;
+    })
+    .sort((a, b) => {
+      const severityOrder = { critical: 3, moderate: 2, minor: 1 };
+      return severityOrder[b.severity] - severityOrder[a.severity];
+    })
+    .slice(0, maxCount);
+};
+
 // ============================================================================
 // MAIN EXECUTION
 // ============================================================================
@@ -392,36 +403,14 @@ async function generateEnrichment() {
     const statsData = await fetchStatsData();
 
     // Process each section
-    const positionalTrends = NARRATIVE_CONFIG.enabled.positionalTrends
-      ? processPositionalTrends(statsData)
-      : [];
+    const positionalTrends = NARRATIVE_CONFIG.enabled.positionalTrends ? processPositionalTrends(statsData) : [];
 
-    const luckAnalysis = NARRATIVE_CONFIG.enabled.luckAnalysis
-      ? processLuckAnalysis(statsData)
-      : [];
+    const luckAnalysis = NARRATIVE_CONFIG.enabled.luckAnalysis ? processLuckAnalysis(statsData) : [];
 
-    const scatterOutliers = NARRATIVE_CONFIG.enabled.scatterOutliers
-      ? processScatterOutliers(statsData)
-      : [];
+    const scatterOutliers = NARRATIVE_CONFIG.enabled.scatterOutliers ? processScatterOutliers(statsData) : [];
 
     const transactions: Narrative[] = [];
     const startSit: Narrative[] = [];
-
-    // Filter by severity and limit
-    const filterAndLimit = (narratives: Narrative[], maxCount: number) => {
-      return narratives
-        .filter(n => {
-          if (NARRATIVE_CONFIG.minSeverity === 'critical') return n.severity === 'critical';
-          if (NARRATIVE_CONFIG.minSeverity === 'moderate')
-            return n.severity === 'critical' || n.severity === 'moderate';
-          return true;
-        })
-        .sort((a, b) => {
-          const severityOrder = { critical: 3, moderate: 2, minor: 1 };
-          return severityOrder[b.severity] - severityOrder[a.severity];
-        })
-        .slice(0, maxCount);
-    };
 
     const enrichment = {
       week: Number.parseInt(WEEK),
@@ -443,22 +432,10 @@ async function generateEnrichment() {
         },
       },
       narratives: {
-        positionalTrends: filterAndLimit(
-          positionalTrends,
-          NARRATIVE_CONFIG.maxNarrativesPerSection.positionalTrends,
-        ),
-        luckAnalysis: filterAndLimit(
-          luckAnalysis,
-          NARRATIVE_CONFIG.maxNarrativesPerSection.luckAnalysis,
-        ),
-        scatterOutliers: filterAndLimit(
-          scatterOutliers,
-          NARRATIVE_CONFIG.maxNarrativesPerSection.scatterOutliers,
-        ),
-        transactions: filterAndLimit(
-          transactions,
-          NARRATIVE_CONFIG.maxNarrativesPerSection.transactions,
-        ),
+        positionalTrends: filterAndLimit(positionalTrends, NARRATIVE_CONFIG.maxNarrativesPerSection.positionalTrends),
+        luckAnalysis: filterAndLimit(luckAnalysis, NARRATIVE_CONFIG.maxNarrativesPerSection.luckAnalysis),
+        scatterOutliers: filterAndLimit(scatterOutliers, NARRATIVE_CONFIG.maxNarrativesPerSection.scatterOutliers),
+        transactions: filterAndLimit(transactions, NARRATIVE_CONFIG.maxNarrativesPerSection.transactions),
         startSit: filterAndLimit(startSit, NARRATIVE_CONFIG.maxNarrativesPerSection.startSit),
       },
     };
@@ -507,4 +484,4 @@ async function generateEnrichment() {
   }
 }
 
-generateEnrichment();
+runScript(generateEnrichment);

@@ -10,6 +10,7 @@ import { LEAGUE_IDS } from '../src/lib/constants';
 import type { SleeperUser } from '@gauntlet/types';
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { runScript } from '../src/scripts/run-script';
 
 interface UserMapping {
   userId: string;
@@ -31,35 +32,37 @@ interface UsernameReference {
 // Initial mapping based on Week 5 report context
 // Maps displayName OR teamName to real name
 // This will be validated and can be corrected
-const KNOWN_NAME_MAPPINGS: Record<string, string> = {
-  // AFC League - by displayName
-  no14n: 'Nolan',
-  NielGetsCarried: 'Arpit & Yash',
-  nkjchamp: 'Neil',
-  achak7: 'Akhil',
-  lazy9669: 'Adam',
-  hunterzogg: 'Hunter',
-  anantjindani: 'Anant',
-  dparikh3: 'Darshan/Kyle',
-  benweinfeld: 'Ben',
-  scboom5: 'Shivang',
-  kanzelm3: 'Joel',
-  vchak: 'Vinay',
+const KNOWN_NAME_MAPPINGS = new Map(
+  Object.entries({
+    // AFC League - by displayName
+    no14n: 'Nolan',
+    NielGetsCarried: 'Arpit & Yash',
+    nkjchamp: 'Neil',
+    achak7: 'Akhil',
+    lazy9669: 'Adam',
+    hunterzogg: 'Hunter',
+    anantjindani: 'Anant',
+    dparikh3: 'Darshan/Kyle',
+    benweinfeld: 'Ben',
+    scboom5: 'Shivang',
+    kanzelm3: 'Joel',
+    vchak: 'Vinay',
 
-  // NFC League - by displayName
-  Bego60: 'Jeffrey',
-  ziyanp22: 'Ziyan',
-  YouSmellLikeDaal: 'Aman',
-  dmethi: 'Dhruv',
-  vayyala: 'Vinny',
-  RithikP: 'Rithik',
-  Akill13: 'Akhil C',
-  lukebowsh: 'Luke',
-  jr212121: 'Josh',
-  arnavmehta: 'Arnav',
-  cescott25: 'Christian',
-  lurski: 'Alex',
-};
+    // NFC League - by displayName
+    Bego60: 'Jeffrey',
+    ziyanp22: 'Ziyan',
+    YouSmellLikeDaal: 'Aman',
+    dmethi: 'Dhruv',
+    vayyala: 'Vinny',
+    RithikP: 'Rithik',
+    Akill13: 'Akhil C',
+    lukebowsh: 'Luke',
+    jr212121: 'Josh',
+    arnavmehta: 'Arnav',
+    cescott25: 'Christian',
+    lurski: 'Alex',
+  }),
+);
 
 const generateUsernameMapping = async (): Promise<void> => {
   console.log('🔍 Fetching league data from Sleeper API...\n');
@@ -86,11 +89,9 @@ const generateUsernameMapping = async (): Promise<void> => {
 
       const teamName = user.metadata?.team_name || 'Unknown Team';
       const realName =
-        KNOWN_NAME_MAPPINGS[user.display_name] ||
-        KNOWN_NAME_MAPPINGS[teamName] ||
-        user.display_name;
+        KNOWN_NAME_MAPPINGS.get(user.display_name) || KNOWN_NAME_MAPPINGS.get(teamName) || user.display_name;
 
-      const settings = (roster).settings;
+      const settings = roster.settings;
       const record = settings ? `${settings.wins}-${settings.losses}` : undefined;
 
       allUsers.push({
@@ -118,11 +119,9 @@ const generateUsernameMapping = async (): Promise<void> => {
 
       const teamName = user.metadata?.team_name || 'Unknown Team';
       const realName =
-        KNOWN_NAME_MAPPINGS[user.display_name] ||
-        KNOWN_NAME_MAPPINGS[teamName] ||
-        user.display_name;
+        KNOWN_NAME_MAPPINGS.get(user.display_name) || KNOWN_NAME_MAPPINGS.get(teamName) || user.display_name;
 
-      const settings = (roster).settings;
+      const settings = roster.settings;
       const record = settings ? `${settings.wins}-${settings.losses}` : undefined;
 
       allUsers.push({
@@ -174,4 +173,4 @@ const generateUsernameMapping = async (): Promise<void> => {
 };
 
 // Run the script
-generateUsernameMapping();
+runScript(generateUsernameMapping);

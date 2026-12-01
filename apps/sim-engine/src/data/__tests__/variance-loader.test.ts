@@ -34,17 +34,12 @@ describe('getPositionDistribution', () => {
     }
   });
 
-  it('should cache results', async () => {
-    const start = Date.now();
-    await getPositionDistribution('QB');
-    const firstCallTime = Date.now() - start;
+  it('should return a stable sample size across repeated calls', async () => {
+    const first = await getPositionDistribution('QB');
+    const second = await getPositionDistribution('QB');
 
-    const start2 = Date.now();
-    await getPositionDistribution('QB');
-    const secondCallTime = Date.now() - start2;
-
-    // Second call should be faster (cached)
-    expect(secondCallTime).toBeLessThan(firstCallTime + 10);
+    expect(second.sampleSize).toBe(first.sampleSize);
+    expect(second.outcomes).toHaveLength(first.outcomes.length);
   });
 
   it('should return outcomes around 1.0 mean', async () => {
@@ -75,36 +70,30 @@ describe('getPlayerOutcomes', () => {
   it('should normalize outcomes around 1.0', async () => {
     const result = await getPlayerOutcomes('4866');
 
-    if (result.outcomes.length > 0) {
-      const sorted = [...result.outcomes].sort((a, b) => a - b);
-      const median = sorted[Math.floor(sorted.length / 2)];
+    // Patrick Mahomes has 16 projection errors in the bundled data
+    expect(result.outcomes.length).toBeGreaterThan(0);
 
-      // Median should be close to 1.0 after normalization
-      expect(median).toBeGreaterThan(0.8);
-      expect(median).toBeLessThan(1.2);
-    }
+    const sorted = [...result.outcomes].sort((a, b) => a - b);
+    const median = sorted[Math.floor(sorted.length / 2)];
+
+    // Median should be close to 1.0 after normalization
+    expect(median).toBeGreaterThan(0.8);
+    expect(median).toBeLessThan(1.2);
   });
 
   it('should cache results', async () => {
-    const start = Date.now();
-    await getPlayerOutcomes('4866');
-    const firstCallTime = Date.now() - start;
+    const first = await getPlayerOutcomes('4866');
+    const second = await getPlayerOutcomes('4866');
 
-    const start2 = Date.now();
-    await getPlayerOutcomes('4866');
-    const secondCallTime = Date.now() - start2;
-
-    expect(secondCallTime).toBeLessThan(firstCallTime + 10);
+    // The cached record is returned as-is
+    expect(second).toBe(first);
   });
 
   it('should return sorted outcomes', async () => {
     const result = await getPlayerOutcomes('4866');
 
-    if (result.outcomes.length > 0) {
-      for (let i = 1; i < result.outcomes.length; i++) {
-        expect(result.outcomes[i]).toBeGreaterThanOrEqual(result.outcomes[i - 1]);
-      }
-    }
+    expect(result.outcomes.length).toBeGreaterThan(0);
+    expect(result.outcomes).toEqual([...result.outcomes].sort((a, b) => a - b));
   });
 });
 

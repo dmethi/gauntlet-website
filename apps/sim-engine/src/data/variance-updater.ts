@@ -3,11 +3,8 @@
  * Updates player and position variance models with weekly NFL data
  */
 
-import type {
-  PlayerVarianceRecord,
-  PositionVarianceRecord,
-  ProjectionErrorRecord,
-} from '@gauntlet/types';
+import { appendToGroup } from '../lib/collections';
+import type { PlayerVarianceRecord, PositionVarianceRecord, ProjectionErrorRecord } from '@gauntlet/types';
 
 interface SleeperStats {
   pts_half_ppr: number;
@@ -22,7 +19,7 @@ interface WeeklyStatsData {
 }
 
 const generateId = (): string => {
-  return `${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
+  return `${Date.now()}-${Math.random().toString(36).slice(2, 11)}`;
 };
 
 /**
@@ -67,10 +64,7 @@ export const getSeasonWeight = (season: number): number => {
  *   console.log(`Player scored ${(error * 100).toFixed(0)}% of projection`);
  * }
  */
-export const calculateProjectionError = (
-  stats: SleeperStats,
-  projection: SleeperStats
-): number | null => {
+export const calculateProjectionError = (stats: SleeperStats, projection: SleeperStats): number | null => {
   const actualPoints = stats?.pts_half_ppr || 0;
   const projectedPoints = projection?.pts_half_ppr || 0;
 
@@ -102,7 +96,7 @@ export const removeOutliers = (values: number[]): number[] => {
 
   const threshold = 3.5 * stdDev;
 
-  return values.filter(v => Math.abs(v - mean) <= threshold);
+  return values.filter((v) => Math.abs(v - mean) <= threshold);
 };
 
 /**
@@ -127,8 +121,8 @@ export const removeOutliers = (values: number[]): number[] => {
  */
 export const updateProjectionErrors = (
   existingErrors: ProjectionErrorRecord[],
-  weeklyData: WeeklyStatsData
-): { updated: ProjectionErrorRecord[]; newCount: number; outlierCount: number } => {
+  weeklyData: WeeklyStatsData,
+): ProjectionErrorUpdate => {
   const { season, week, stats, projections } = weeklyData;
   const newErrors: ProjectionErrorRecord[] = [];
   let outlierCount = 0;
@@ -142,9 +136,9 @@ export const updateProjectionErrors = (
     if (error === null) continue;
 
     // Check for outliers (>3σ from mean)
-    const playerHistory = existingErrors.filter(e => e.playerId === playerId);
+    const playerHistory = existingErrors.filter((e) => e.playerId === playerId);
     if (playerHistory.length >= 4) {
-      const historicalValues = playerHistory.map(e => e.actualPoints / e.projectedPoints);
+      const historicalValues = playerHistory.map((e) => e.actualPoints / e.projectedPoints);
       const cleanedValues = removeOutliers([...historicalValues, error]);
 
       if (cleanedValues.length < historicalValues.length + 1) {
@@ -174,10 +168,7 @@ export const updateProjectionErrors = (
   const playerErrorMap = new Map<string, ProjectionErrorRecord[]>();
 
   for (const error of allErrors) {
-    if (!playerErrorMap.has(error.playerId)) {
-      playerErrorMap.set(error.playerId, []);
-    }
-    playerErrorMap.get(error.playerId)!.push(error);
+    appendToGroup(playerErrorMap, error.playerId, error);
   }
 
   // Keep last 16 weeks per player, sorted by season/week desc
@@ -212,14 +203,19 @@ export const updateProjectionErrors = (
  */
 interface PlayerMetadata {
   position: string;
-  [key: string]: unknown;
+}
+
+export interface ProjectionErrorUpdate {
+  updated: ProjectionErrorRecord[];
+  newCount: number;
+  outlierCount: number;
 }
 
 export const updatePositionVariance = (
   projectionErrors: ProjectionErrorRecord[],
-  playerMetadata: Record<string, PlayerMetadata>
+  playerMetadata: Record<string, PlayerMetadata>,
 ): PositionVarianceRecord[] => {
-  const positionMap = new Map<string, { errors: { value: number; weight: number }[] }>();
+  const positionMap = new Map<string, { value: number; weight: number }[]>();
 
   // Group errors by position with seasonal weighting
   for (const error of projectionErrors) {
@@ -232,18 +228,13 @@ export const updatePositionVariance = (
 
     if (weight === 0) continue; // Skip old data
 
-    if (!positionMap.has(position)) {
-      positionMap.set(position, { errors: [] });
-    }
-
-    positionMap.get(position)!.errors.push({ value: relativeError, weight });
+    appendToGroup(positionMap, position, { value: relativeError, weight });
   }
 
   // Calculate weighted mean and std dev for each position
   const records: PositionVarianceRecord[] = [];
 
-  for (const [position, data] of positionMap) {
-    const { errors } = data;
+  for (const [position, errors] of positionMap) {
     if (errors.length < 10) continue; // Need minimum sample size
 
     // Weighted mean
@@ -252,8 +243,7 @@ export const updatePositionVariance = (
 
     // Weighted standard deviation
     const weightedVariance =
-      errors.reduce((sum, e) => sum + e.weight * Math.pow(e.value - weightedMean, 2), 0) /
-      totalWeight;
+      errors.reduce((sum, e) => sum + e.weight * Math.pow(e.value - weightedMean, 2), 0) / totalWeight;
     const weightedStdDev = Math.sqrt(weightedVariance);
 
     // Get latest season for this position
@@ -291,17 +281,12 @@ export const updatePositionVariance = (
  * const player = playerVariance.find(p => p.playerId === '4866');
  * console.log(`Player stdDev: ${player.stdDev.toFixed(3)} (${player.sampleSize} games)`);
  */
-export const updatePlayerVariance = (
-  projectionErrors: ProjectionErrorRecord[]
-): PlayerVarianceRecord[] => {
+export const updatePlayerVariance = (projectionErrors: ProjectionErrorRecord[]): PlayerVarianceRecord[] => {
   const playerMap = new Map<string, ProjectionErrorRecord[]>();
 
   // Group errors by player
   for (const error of projectionErrors) {
-    if (!playerMap.has(error.playerId)) {
-      playerMap.set(error.playerId, []);
-    }
-    playerMap.get(error.playerId)!.push(error);
+    appendToGroup(playerMap, error.playerId, error);
   }
 
   const records: PlayerVarianceRecord[] = [];
@@ -309,16 +294,15 @@ export const updatePlayerVariance = (
   for (const [playerId, errors] of playerMap) {
     if (errors.length < 4) continue; // Minimum 4 games required
 
-    const relativeErrors = errors.map(e => e.actualPoints / e.projectedPoints);
+    const relativeErrors = errors.map((e) => e.actualPoints / e.projectedPoints);
 
     // Calculate mean and std dev
     const mean = relativeErrors.reduce((sum, v) => sum + v, 0) / relativeErrors.length;
-    const variance =
-      relativeErrors.reduce((sum, v) => sum + Math.pow(v - mean, 2), 0) / relativeErrors.length;
+    const variance = relativeErrors.reduce((sum, v) => sum + Math.pow(v - mean, 2), 0) / relativeErrors.length;
     const stdDev = Math.sqrt(variance);
 
     // Get latest season
-    const latestSeason = Math.max(...errors.map(e => Number.parseInt(e.season)));
+    const latestSeason = Math.max(...errors.map((e) => Number.parseInt(e.season)));
     const now = new Date().toISOString();
 
     records.push({

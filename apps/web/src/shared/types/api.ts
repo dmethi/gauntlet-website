@@ -38,7 +38,6 @@ export interface Roster extends FantasyTeam {
   league: League;
   settings?: {
     division?: number;
-    [key: string]: any;
   };
   owner: {
     displayName: string;
@@ -225,8 +224,8 @@ export interface MatchupTeam {
   playersPoints: Record<string, number>;
   currentPoints?: number;
   projectedPoints?: number;
-  rosterSettings?: Record<string, unknown>;
-  rosterMetadata?: Record<string, unknown>;
+  rosterSettings?: Record<string, number>;
+  rosterMetadata?: Record<string, string>;
 }
 
 /**

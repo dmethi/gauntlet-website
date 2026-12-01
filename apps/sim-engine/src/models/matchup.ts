@@ -1,16 +1,6 @@
-import {
-  buildSamplingContext,
-  samplePlayerScoreFromContext,
-  simulatePlayerScore,
-} from './variance';
-import type {
-  Lineup,
-  LineupPlayer,
-  MatchupResult,
-  MatchupSimulationResult,
-  Metrics,
-} from '@gauntlet/types';
-import type { Result} from '../lib/result';
+import { buildSamplingContext, samplePlayerScoreFromContext, simulatePlayerScore } from './variance';
+import type { Lineup, LineupPlayer, MatchupResult, MatchupSimulationResult, Metrics } from '@gauntlet/types';
+import type { Result } from '../lib/result';
 import { err, ok } from '../lib/result';
 import { logger } from '../lib/logger';
 import { validateGameProgress, validateIterations, validateLineupPlayers } from '../lib/validation';
@@ -24,7 +14,7 @@ export type { LineupPlayer, Lineup, MatchupResult, MatchupSimulationResult };
 export class SimulationError extends Error {
   constructor(
     message: string,
-    public override readonly cause?: unknown
+    public override readonly cause?: unknown,
   ) {
     super(message);
     this.name = 'SimulationError';
@@ -35,11 +25,7 @@ export class SimulationError extends Error {
  * Simulate a single matchup between two lineups
  * @internal Reserved for future use
  */
-const _simulateMatchup = async (
-  team1: Lineup,
-  team2: Lineup,
-  gameProgress: number = 0
-): Promise<MatchupResult> => {
+const _simulateMatchup = async (team1: Lineup, team2: Lineup, gameProgress: number = 0): Promise<MatchupResult> => {
   // Validate no duplicate players
   const team1Players = new Set([
     team1.qb.id,
@@ -112,21 +98,23 @@ const probToMoneyLine = (probability: number): number => {
   }
 };
 
+interface BettingLines {
+  spread: number;
+  total: number;
+  team1MoneyLine: number;
+  team2MoneyLine: number;
+}
+
 /**
  * Calculate betting lines from simulation results
  */
 const calculateBettingLines = (
   results: MatchupResult[],
   team1Scores: number[],
-  team2Scores: number[]
-): {
-  spread: number;
-  total: number;
-  team1MoneyLine: number;
-  team2MoneyLine: number;
-} => {
+  team2Scores: number[],
+): BettingLines => {
   // Sort margins for median
-  const margins = results.map(r => (r.winner === 1 ? r.margin : -r.margin)).sort((a, b) => a - b);
+  const margins = results.map((r) => (r.winner === 1 ? r.margin : -r.margin)).sort((a, b) => a - b);
 
   // Get median margin
   const medianMargin = margins[Math.floor(margins.length / 2)];
@@ -135,15 +123,13 @@ const calculateBettingLines = (
   const spread = Math.round(medianMargin * 2) / 2;
 
   // Calculate over/under from median team scores
-  const medianTotal =
-    team1Scores[Math.floor(team1Scores.length / 2)] +
-    team2Scores[Math.floor(team2Scores.length / 2)];
+  const medianTotal = team1Scores[Math.floor(team1Scores.length / 2)] + team2Scores[Math.floor(team2Scores.length / 2)];
 
   // Round total to nearest 0.5
   const total = Math.round(medianTotal * 2) / 2;
 
   // Calculate money lines from win percentage
-  const team1Wins = results.filter(r => r.winner === 1).length;
+  const team1Wins = results.filter((r) => r.winner === 1).length;
   const team1WinPct = team1Wins / results.length;
 
   return {
@@ -230,7 +216,7 @@ export const simulateMatchupProbabilityFromPlayers = async (
   iterations: number = 10000,
   gameProgress: number = 0,
   liveNflTeams?: Set<string>,
-  metrics?: Metrics
+  metrics?: Metrics,
 ): Promise<MatchupSimulationResult> => {
   // Validate inputs before expensive operations
   validateLineupPlayers(team1Players, 'team1Players');
@@ -247,7 +233,7 @@ export const simulateMatchupProbabilityFromPlayers = async (
       iterations,
       gameProgress,
     },
-    'Input validation passed'
+    'Input validation passed',
   );
 
   const startTime = Date.now();
@@ -262,8 +248,8 @@ export const simulateMatchupProbabilityFromPlayers = async (
   const team1Scores: number[] = [];
   const team2Scores: number[] = [];
 
-  const playerIds = [...team1Players.map(p => p.id), ...team2Players.map(p => p.id)];
-  const positions = [...team1Players.map(p => p.position), ...team2Players.map(p => p.position)];
+  const playerIds = [...team1Players.map((p) => p.id), ...team2Players.map((p) => p.id)];
+  const positions = [...team1Players.map((p) => p.position), ...team2Players.map((p) => p.position)];
 
   const ctx = await buildSamplingContext(playerIds, positions, metrics);
 
@@ -274,7 +260,8 @@ export const simulateMatchupProbabilityFromPlayers = async (
     for (const player of team1Players) {
       // Determine if this player's NFL team is currently playing live
       const playerIsLive = liveNflTeams && player.nflTeam && liveNflTeams.has(player.nflTeam);
-      const hasActualStats = player.currentScore !== undefined && player.currentScore > 0;
+      const currentScore = player.currentScore ?? 0;
+      const hasActualStats = currentScore > 0;
 
       if (hasActualStats && playerIsLive) {
         // Live simulation: currentScore + simulate remaining projection
@@ -285,9 +272,9 @@ export const simulateMatchupProbabilityFromPlayers = async (
           player.id,
           player.position,
           remainingProjection,
-          0 // No additional gameProgress reduction for remaining portion
+          0, // No additional gameProgress reduction for remaining portion
         );
-        team1Total += (player.currentScore as number) + simulatedRemaining;
+        team1Total += currentScore + simulatedRemaining;
       } else if (hasActualStats && !playerIsLive) {
         // Post-game simulation: currentScore + minimal remaining projection (game likely over)
         const postGameProgress = 0.95; // Treat as 95% complete
@@ -297,9 +284,9 @@ export const simulateMatchupProbabilityFromPlayers = async (
           player.id,
           player.position,
           remainingProjection,
-          0
+          0,
         );
-        team1Total += (player.currentScore as number) + simulatedRemaining;
+        team1Total += currentScore + simulatedRemaining;
       } else {
         // Pre-game simulation: use full projection with appropriate progress
         const effectiveGameProgress = playerIsLive ? gameProgress : 0;
@@ -308,14 +295,15 @@ export const simulateMatchupProbabilityFromPlayers = async (
           player.id,
           player.position,
           player.projection,
-          effectiveGameProgress
+          effectiveGameProgress,
         );
       }
     }
     for (const player of team2Players) {
       // Determine if this player's NFL team is currently playing live
       const playerIsLive = liveNflTeams && player.nflTeam && liveNflTeams.has(player.nflTeam);
-      const hasActualStats = player.currentScore !== undefined && player.currentScore > 0;
+      const currentScore = player.currentScore ?? 0;
+      const hasActualStats = currentScore > 0;
 
       if (hasActualStats && playerIsLive) {
         // Live simulation: currentScore + simulate remaining projection
@@ -326,9 +314,9 @@ export const simulateMatchupProbabilityFromPlayers = async (
           player.id,
           player.position,
           remainingProjection,
-          0 // No additional gameProgress reduction for remaining portion
+          0, // No additional gameProgress reduction for remaining portion
         );
-        team2Total += (player.currentScore as number) + simulatedRemaining;
+        team2Total += currentScore + simulatedRemaining;
       } else if (hasActualStats && !playerIsLive) {
         // Post-game simulation: currentScore + minimal remaining projection (game likely over)
         const postGameProgress = 0.95; // Treat as 95% complete
@@ -338,9 +326,9 @@ export const simulateMatchupProbabilityFromPlayers = async (
           player.id,
           player.position,
           remainingProjection,
-          0
+          0,
         );
-        team2Total += (player.currentScore as number) + simulatedRemaining;
+        team2Total += currentScore + simulatedRemaining;
       } else {
         // Pre-game simulation: use full projection with appropriate progress
         const effectiveGameProgress = playerIsLive ? gameProgress : 0;
@@ -349,7 +337,7 @@ export const simulateMatchupProbabilityFromPlayers = async (
           player.id,
           player.position,
           player.projection,
-          effectiveGameProgress
+          effectiveGameProgress,
         );
       }
     }
@@ -367,12 +355,12 @@ export const simulateMatchupProbabilityFromPlayers = async (
   team2Scores.sort((a, b) => a - b);
 
   // Calculate win percentages
-  const team1Wins = results.filter(r => r.winner === 1).length;
+  const team1Wins = results.filter((r) => r.winner === 1).length;
   const team1WinPct = team1Wins / iterations;
   const team2WinPct = 1 - team1WinPct;
 
   // Calculate median margin
-  const margins = results.map(r => (r.winner === 1 ? r.margin : -r.margin)).sort((a, b) => a - b);
+  const margins = results.map((r) => (r.winner === 1 ? r.margin : -r.margin)).sort((a, b) => a - b);
   const medianMargin = margins[Math.floor(margins.length / 2)];
 
   // Calculate betting lines
@@ -404,6 +392,9 @@ export const simulateMatchupProbabilityFromPlayers = async (
     impliedOdds,
   };
 };
+
+const lineupToPlayers = (team: Lineup | LineupPlayer[]): LineupPlayer[] =>
+  'qb' in team ? [team.qb, team.rb1, team.rb2, team.wr1, team.wr2, team.wr3, team.te, team.flex] : team;
 
 /**
  * Simulate a matchup using Lineup objects or LineupPlayer arrays.
@@ -438,16 +429,11 @@ export const simulateMatchupProbability = async (
   team1: Lineup | LineupPlayer[],
   team2: Lineup | LineupPlayer[],
   iterations: number = 10000,
-  gameProgress: number = 0
+  gameProgress: number = 0,
 ): Promise<MatchupSimulationResult> => {
-  const team1Players: LineupPlayer[] = Array.isArray(team1) ? team1 : Object.values(team1);
-  const team2Players: LineupPlayer[] = Array.isArray(team2) ? team2 : Object.values(team2);
-  return simulateMatchupProbabilityFromPlayers(
-    team1Players,
-    team2Players,
-    iterations,
-    gameProgress
-  );
+  const team1Players = lineupToPlayers(team1);
+  const team2Players = lineupToPlayers(team2);
+  return simulateMatchupProbabilityFromPlayers(team1Players, team2Players, iterations, gameProgress);
 };
 
 /**
@@ -477,7 +463,7 @@ export const simulateMatchupProbabilitySafe = async (
   iterations: number = 10000,
   gameProgress: number = 0,
   liveNflTeams?: Set<string>,
-  metrics?: Metrics
+  metrics?: Metrics,
 ): Promise<Result<MatchupSimulationResult, SimulationError>> => {
   try {
     const result = await simulateMatchupProbabilityFromPlayers(
@@ -486,7 +472,7 @@ export const simulateMatchupProbabilitySafe = async (
       iterations,
       gameProgress,
       liveNflTeams,
-      metrics
+      metrics,
     );
     return ok(result);
   } catch (error) {

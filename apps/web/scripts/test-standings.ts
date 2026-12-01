@@ -1,4 +1,5 @@
 import { fetchStandingsTool } from '../src/lib/reports/recap/tools/standings';
+import { runScript } from '../src/scripts/run-script';
 
 const testStandings = async (): Promise<void> => {
   console.log('🧪 Testing Standings\n');
@@ -13,12 +14,9 @@ const testStandings = async (): Promise<void> => {
     console.log('='.repeat(80));
     console.log('AFC STANDINGS');
     console.log('='.repeat(80));
-    result.afc.allTeams.forEach(entry => {
+    result.afc.allTeams.forEach((entry) => {
       const seed = entry.playoffSeed ? `[${entry.playoffSeed}] ` : '    ';
-      const record =
-        entry.ties > 0
-          ? `${entry.wins}-${entry.losses}-${entry.ties}`
-          : `${entry.wins}-${entry.losses}`;
+      const record = entry.ties > 0 ? `${entry.wins}-${entry.losses}-${entry.ties}` : `${entry.wins}-${entry.losses}`;
       const divLabel = entry.division ? ` (Div ${entry.division})` : '';
       console.log(
         `${seed}${entry.rank}. ${entry.teamName.padEnd(25)} ${record.padEnd(8)} (${entry.winPct.toFixed(3)})${divLabel.padEnd(10)} | ${entry.pointsFor} PF`,
@@ -28,12 +26,9 @@ const testStandings = async (): Promise<void> => {
     console.log('\n' + '='.repeat(80));
     console.log('NFC STANDINGS');
     console.log('='.repeat(80));
-    result.nfc.allTeams.forEach(entry => {
+    result.nfc.allTeams.forEach((entry) => {
       const seed = entry.playoffSeed ? `[${entry.playoffSeed}] ` : '    ';
-      const record =
-        entry.ties > 0
-          ? `${entry.wins}-${entry.losses}-${entry.ties}`
-          : `${entry.wins}-${entry.losses}`;
+      const record = entry.ties > 0 ? `${entry.wins}-${entry.losses}-${entry.ties}` : `${entry.wins}-${entry.losses}`;
       const divLabel = entry.division ? ` (Div ${entry.division})` : '';
       console.log(
         `${seed}${entry.rank}. ${entry.teamName.padEnd(25)} ${record.padEnd(8)} (${entry.winPct.toFixed(3)})${divLabel.padEnd(10)} | ${entry.pointsFor} PF`,
@@ -50,4 +45,4 @@ const testStandings = async (): Promise<void> => {
   }
 };
 
-testStandings();
+runScript(testStandings);

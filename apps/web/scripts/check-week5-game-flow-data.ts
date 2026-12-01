@@ -8,6 +8,7 @@
  */
 
 import { getWeekWinProbSamples, getMatchupExcitementMetrics, disconnect } from '@gauntlet/server';
+import { runScript } from '../src/scripts/run-script';
 
 const checkWeek5Data = async (): Promise<void> => {
   console.log('🔍 Checking Week 5 Game Flow Data\n');
@@ -47,7 +48,7 @@ const checkWeek5Data = async (): Promise<void> => {
       console.log(`     • Samples: ${matchupSamples.length}`);
 
       if (matchupSamples.length > 0) {
-        const timestamps = matchupSamples.map(s => s.timestamp.getTime());
+        const timestamps = matchupSamples.map((s) => s.timestamp.getTime());
         const firstTime = new Date(Math.min(...timestamps));
         const lastTime = new Date(Math.max(...timestamps));
         const duration = (lastTime.getTime() - firstTime.getTime()) / (1000 * 60); // minutes
@@ -60,8 +61,7 @@ const checkWeek5Data = async (): Promise<void> => {
           const intervals = [];
           for (let i = 1; i < matchupSamples.length; i++) {
             const interval =
-              (matchupSamples[i].timestamp.getTime() - matchupSamples[i - 1].timestamp.getTime()) /
-              (1000 * 60);
+              (matchupSamples[i].timestamp.getTime() - matchupSamples[i - 1].timestamp.getTime()) / (1000 * 60);
             intervals.push(interval);
           }
           const avgInterval = intervals.reduce((a, b) => a + b, 0) / intervals.length;
@@ -80,7 +80,7 @@ const checkWeek5Data = async (): Promise<void> => {
 
         // Show score progression
         const firstSample = matchupSamples[0];
-        const lastSample = matchupSamples[matchupSamples.length - 1];
+        const lastSample = matchupSamples.at(-1) ?? firstSample;
         console.log(
           `     • Scores: ${firstSample.currentScoreA.toFixed(1)}-${firstSample.currentScoreB.toFixed(1)} → ${lastSample.currentScoreA.toFixed(1)}-${lastSample.currentScoreB.toFixed(1)}`,
         );
@@ -93,11 +93,10 @@ const checkWeek5Data = async (): Promise<void> => {
 };
 
 // Run the check
-checkWeek5Data()
-  .catch(error => {
+runScript(checkWeek5Data, {
+  onSuccess: disconnect,
+  onError: (error: unknown) => {
     console.error('❌ Error:', error);
     process.exit(1);
-  })
-  .finally(() => {
-    disconnect();
-  });
+  },
+});

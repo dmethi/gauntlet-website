@@ -13,21 +13,30 @@ export interface PositionalAdvantage {
   percentageAdvantage: number; // advantage as percentage of median
 }
 
+export interface PositionAdvantageDetail {
+  weeklyAverage: number;
+  leagueMedian: number;
+  advantage: number;
+  percentageAdvantage: number;
+}
+
+interface PositionAnalysis {
+  detail: PositionAdvantageDetail;
+  counted: boolean;
+}
+
 export interface TeamPositionalSummary {
   teamKey: string;
   teamName: string;
   leagueName: string;
-  positions: Record<
-    TrackedPosition,
-    {
-      weeklyAverage: number;
-      leagueMedian: number;
-      advantage: number;
-      percentageAdvantage: number;
-    }
-  >;
+  positions: Record<TrackedPosition, PositionAdvantageDetail>;
   totalAdvantage: number; // sum of all positional advantages
   averageAdvantage: number; // average advantage per position
+}
+
+export interface TopPositionalAdvantages {
+  topAdvantages: PositionalAdvantage[];
+  topDisadvantages: PositionalAdvantage[];
 }
 
 export interface PositionSummary {
@@ -64,9 +73,7 @@ export const calculatePositionalMedians = (
     const weeklyAverages: number[] = [];
 
     for (const [, teamPosData] of posTeamsMap.entries()) {
-      const validScores = teamPosData.scores.filter(
-        d => d.week >= weekRange.from && d.week <= weekRange.to,
-      );
+      const validScores = teamPosData.scores.filter((d) => d.week >= weekRange.from && d.week <= weekRange.to);
 
       if (validScores.length > 0) {
         const weeklyAverage = validScores.reduce((sum, d) => sum + d.value, 0) / validScores.length;
@@ -103,9 +110,7 @@ export const calculateAllPositionalAdvantages = (
       const teamInfo = teamsMap.get(teamKey);
       if (!teamInfo) continue;
 
-      const validScores = teamPosData.scores.filter(
-        d => d.week >= weekRange.from && d.week <= weekRange.to,
-      );
+      const validScores = teamPosData.scores.filter((d) => d.week >= weekRange.from && d.week <= weekRange.to);
 
       if (validScores.length > 0) {
         const weeklyAverage = validScores.reduce((sum, d) => sum + d.value, 0) / validScores.length;
@@ -145,50 +150,54 @@ export const getTeamPositionalSummary = (
   const teamInfo = teamsMap.get(teamKey);
   if (!teamInfo) return null;
 
-  const positionData: Record<TrackedPosition, any> = {} as any;
-  let totalAdvantage = 0;
-  let validPositions = 0;
-
-  for (const position of positions) {
+  const analyzePosition = (position: TrackedPosition): PositionAnalysis => {
     const posData = positionsMap.get(position);
     const posTeamsMap = new Map(posData?.teams || []);
     const teamPosData = posTeamsMap.get(teamKey);
     const leagueMedian = medians[position];
+    const missing: PositionAdvantageDetail = {
+      weeklyAverage: 0,
+      leagueMedian,
+      advantage: -leagueMedian,
+      percentageAdvantage: -100,
+    };
 
-    if (teamPosData) {
-      const validScores = teamPosData.scores.filter(
-        d => d.week >= weekRange.from && d.week <= weekRange.to,
-      );
+    if (!teamPosData) return { detail: missing, counted: false };
 
-      if (validScores.length > 0) {
-        const weeklyAverage = validScores.reduce((sum, d) => sum + d.value, 0) / validScores.length;
-        const advantage = weeklyAverage - leagueMedian;
-        const percentageAdvantage = leagueMedian > 0 ? (advantage / leagueMedian) * 100 : 0;
+    const validScores = teamPosData.scores.filter((d) => d.week >= weekRange.from && d.week <= weekRange.to);
+    if (validScores.length === 0) return { detail: missing, counted: false };
 
-        positionData[position] = {
-          weeklyAverage,
-          leagueMedian,
-          advantage,
-          percentageAdvantage,
-        };
+    const weeklyAverage = validScores.reduce((sum, d) => sum + d.value, 0) / validScores.length;
+    const advantage = weeklyAverage - leagueMedian;
+    const percentageAdvantage = leagueMedian > 0 ? (advantage / leagueMedian) * 100 : 0;
 
-        totalAdvantage += advantage;
-        validPositions++;
-      } else {
-        positionData[position] = {
-          weeklyAverage: 0,
-          leagueMedian,
-          advantage: -leagueMedian,
-          percentageAdvantage: -100,
-        };
-      }
-    } else {
-      positionData[position] = {
-        weeklyAverage: 0,
-        leagueMedian,
-        advantage: -leagueMedian,
-        percentageAdvantage: -100,
-      };
+    return {
+      detail: { weeklyAverage, leagueMedian, advantage, percentageAdvantage },
+      counted: true,
+    };
+  };
+
+  const analyzed = {
+    QB: analyzePosition('QB'),
+    RB: analyzePosition('RB'),
+    WR: analyzePosition('WR'),
+    TE: analyzePosition('TE'),
+    DEF: analyzePosition('DEF'),
+  };
+  const positionData = {
+    QB: analyzed.QB.detail,
+    RB: analyzed.RB.detail,
+    WR: analyzed.WR.detail,
+    TE: analyzed.TE.detail,
+    DEF: analyzed.DEF.detail,
+  };
+
+  let totalAdvantage = 0;
+  let validPositions = 0;
+  for (const position of positions) {
+    if (analyzed[position].counted) {
+      totalAdvantage += analyzed[position].detail.advantage;
+      validPositions++;
     }
   }
 
@@ -227,9 +236,7 @@ export const getPositionSummaries = (
       const teamInfo = teamsMap.get(teamKey);
       if (!teamInfo) continue;
 
-      const validScores = teamPosData.scores.filter(
-        d => d.week >= weekRange.from && d.week <= weekRange.to,
-      );
+      const validScores = teamPosData.scores.filter((d) => d.week >= weekRange.from && d.week <= weekRange.to);
 
       if (validScores.length > 0) {
         const weeklyAverage = validScores.reduce((sum, d) => sum + d.value, 0) / validScores.length;
@@ -271,20 +278,17 @@ export const getTopPositionalAdvantages = (
   dataset: PlainStatsDataset,
   weekRange: { from: number; to: number },
   topCount: number = 10,
-): {
-  topAdvantages: PositionalAdvantage[];
-  topDisadvantages: PositionalAdvantage[];
-} => {
+): TopPositionalAdvantages => {
   const allAdvantages = calculateAllPositionalAdvantages(dataset, weekRange);
 
   // Sort by advantage (descending for advantages, ascending for disadvantages)
   const topAdvantages = allAdvantages
-    .filter(a => a.advantage > 0)
+    .filter((a) => a.advantage > 0)
     .sort((a, b) => b.advantage - a.advantage)
     .slice(0, topCount);
 
   const topDisadvantages = allAdvantages
-    .filter(a => a.advantage < 0)
+    .filter((a) => a.advantage < 0)
     .sort((a, b) => a.advantage - b.advantage)
     .slice(0, topCount);
 

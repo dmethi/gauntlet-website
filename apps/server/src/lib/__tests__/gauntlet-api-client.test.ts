@@ -1,19 +1,40 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { createGauntletAPIClient, gauntletAPI } from '@/lib';
+import { createGauntletAPIClient, gauntletAPI } from '../index.js';
 
-// Mock global fetch
-global.fetch = vi.fn();
+const fetchMock = vi.fn<typeof fetch>();
+
+const jsonResponse = (body: unknown, init?: ResponseInit): Response => new Response(JSON.stringify(body), init);
+
+const errorResponse = (status: number, statusText = ''): Response => new Response(null, { status, statusText });
+
+/** Assert that a retrying call rejects, advancing the retry backoff timers without real waiting. */
+const expectRejectsAfterRetries = async (call: Promise<unknown>, message: string): Promise<void> => {
+  const assertion = expect(call).rejects.toThrow(message);
+  await vi.runAllTimersAsync();
+  await assertion;
+};
+
+/** Resolve a retrying call that ends in a handled failure, advancing backoff timers without real waiting. */
+const settle = async <T>(call: Promise<T>): Promise<T> => {
+  await vi.runAllTimersAsync();
+  return call;
+};
+
+const fetchCallUrl = (index: number): string => String(fetchMock.mock.calls[index]?.[0]);
 
 describe('GauntletAPIClient', () => {
   let client: ReturnType<typeof createGauntletAPIClient>;
 
   beforeEach(() => {
+    vi.stubGlobal('fetch', fetchMock);
+    vi.useFakeTimers();
     client = createGauntletAPIClient();
-    vi.clearAllMocks();
+    fetchMock.mockReset();
   });
 
   afterEach(() => {
-    vi.restoreAllMocks();
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
   });
 
   describe('constructor', () => {
@@ -33,41 +54,32 @@ describe('GauntletAPIClient', () => {
 
   describe('getCurrentWeek', () => {
     it('should fetch current NFL week successfully', async () => {
-      (global.fetch as any).mockResolvedValueOnce({
-        ok: true,
-        json: async () => ({ week: 5 }),
-      });
+      fetchMock.mockResolvedValueOnce(jsonResponse({ week: 5 }));
 
       const week = await client.getCurrentWeek();
       expect(week).toBe(5);
       // Verify fetch was called with URL (fetchWithRetry adds signal option)
-      const fetchCall = (global.fetch as any).mock.calls[0];
-      expect(fetchCall[0]).toBe('https://api.sleeper.app/v1/state/nfl');
-      expect(fetchCall[1]).toHaveProperty('signal');
+      const [url, init] = fetchMock.mock.calls[0] ?? [];
+      expect(url).toBe('https://api.sleeper.app/v1/state/nfl');
+      expect(init).toHaveProperty('signal');
     });
 
     it('should default to week 4 when API returns non-ok response', async () => {
-      (global.fetch as any).mockResolvedValueOnce({
-        ok: false,
-        status: 500,
-      });
+      fetchMock.mockImplementation(async () => errorResponse(500));
 
-      const week = await client.getCurrentWeek();
+      const week = await settle(client.getCurrentWeek());
       expect(week).toBe(4);
     });
 
     it('should default to week 4 when API throws error', async () => {
-      (global.fetch as any).mockRejectedValueOnce(new Error('Network error'));
+      fetchMock.mockRejectedValue(new Error('Network error'));
 
-      const week = await client.getCurrentWeek();
+      const week = await settle(client.getCurrentWeek());
       expect(week).toBe(4);
     });
 
     it('should default to week 4 when response has no week field', async () => {
-      (global.fetch as any).mockResolvedValueOnce({
-        ok: true,
-        json: async () => ({ season: '2025' }),
-      });
+      fetchMock.mockResolvedValueOnce(jsonResponse({ season: '2025' }));
 
       const week = await client.getCurrentWeek();
       expect(week).toBe(4);
@@ -83,60 +95,45 @@ describe('GauntletAPIClient', () => {
         ],
       };
 
-      (global.fetch as any).mockResolvedValueOnce({
-        ok: true,
-        json: async () => mockResponse,
-      });
+      fetchMock.mockResolvedValueOnce(jsonResponse(mockResponse));
 
       const odds = await client.fetchLeagueOdds(5);
       expect(odds).toEqual(mockResponse);
 
       // Verify cache-busting query parameter
-      const fetchCall = (global.fetch as any).mock.calls[0];
-      expect(fetchCall[0]).toMatch(/\/api\/matchups\/league-odds\/5\?t=\d+/);
-      expect(fetchCall[1].headers['Cache-Control']).toBe('no-cache');
-      expect(fetchCall[1].headers['Pragma']).toBe('no-cache');
+      expect(fetchCallUrl(0)).toMatch(/\/api\/matchups\/league-odds\/5\?t=\d+/);
+      const headers = new Headers(fetchMock.mock.calls[0]?.[1]?.headers);
+      expect(headers.get('Cache-Control')).toBe('no-cache');
+      expect(headers.get('Pragma')).toBe('no-cache');
     });
 
     it('should throw error when API returns non-ok response', async () => {
-      (global.fetch as any).mockResolvedValueOnce({
-        ok: false,
-        status: 404,
-        statusText: 'Not Found',
-      });
+      fetchMock.mockResolvedValueOnce(errorResponse(404, 'Not Found'));
 
-      await expect(client.fetchLeagueOdds(5)).rejects.toThrow(
-        'Failed to fetch league odds for week 5'
-      );
+      await expect(client.fetchLeagueOdds(5)).rejects.toThrow('Failed to fetch league odds for week 5');
     });
 
     it('should throw error on network failure', async () => {
       // Mock all retry attempts (initial + 3 retries = 4 total)
-      (global.fetch as any)
+      fetchMock
         .mockRejectedValueOnce(new Error('Network timeout'))
         .mockRejectedValueOnce(new Error('Network timeout'))
         .mockRejectedValueOnce(new Error('Network timeout'))
         .mockRejectedValueOnce(new Error('Network timeout'));
 
-      await expect(client.fetchLeagueOdds(5)).rejects.toThrow(
-        'Failed to fetch league odds for week 5'
-      );
-    }, 10000); // Increase timeout for retry delays
+      await expectRejectsAfterRetries(client.fetchLeagueOdds(5), 'Failed to fetch league odds for week 5');
+    });
 
     it('should respect custom baseUrl', async () => {
       const customClient = createGauntletAPIClient({
         baseUrl: 'https://custom.example.com',
       });
 
-      (global.fetch as any).mockResolvedValueOnce({
-        ok: true,
-        json: async () => ({ highestScorer: [] }),
-      });
+      fetchMock.mockResolvedValueOnce(jsonResponse({ highestScorer: [] }));
 
       await customClient.fetchLeagueOdds(5);
 
-      const fetchCall = (global.fetch as any).mock.calls[0];
-      expect(fetchCall[0]).toMatch(/^https:\/\/custom\.example\.com/);
+      expect(fetchCallUrl(0)).toMatch(/^https:\/\/custom\.example\.com/);
     });
   });
 
@@ -177,69 +174,60 @@ describe('GauntletAPIClient', () => {
     };
 
     it('should fetch matchup simulation successfully', async () => {
-      (global.fetch as any).mockResolvedValueOnce({
-        ok: true,
-        json: async () => mockSimulation,
-      });
+      fetchMock.mockResolvedValueOnce(jsonResponse(mockSimulation));
 
       const result = await client.fetchMatchupSimulation('1263744209295245312', 5, 1);
       expect(result).toEqual(mockSimulation);
       expect(result.success).toBe(true);
 
-      const fetchCall = (global.fetch as any).mock.calls[0];
-      expect(fetchCall[0]).toMatch(/\/api\/matchups\/1263744209295245312\/5\/1\/simulate$/);
+      expect(fetchCallUrl(0)).toMatch(/\/api\/matchups\/1263744209295245312\/5\/1\/simulate$/);
     });
 
     it('should throw error when API returns non-ok response', async () => {
       // Mock all retry attempts (initial + 3 retries = 4 total) for 500 error
-      (global.fetch as any)
-        .mockResolvedValueOnce({ ok: false, status: 500, statusText: 'Internal Server Error' })
-        .mockResolvedValueOnce({ ok: false, status: 500, statusText: 'Internal Server Error' })
-        .mockResolvedValueOnce({ ok: false, status: 500, statusText: 'Internal Server Error' })
-        .mockResolvedValueOnce({ ok: false, status: 500, statusText: 'Internal Server Error' });
+      fetchMock
+        .mockResolvedValueOnce(errorResponse(500, 'Internal Server Error'))
+        .mockResolvedValueOnce(errorResponse(500, 'Internal Server Error'))
+        .mockResolvedValueOnce(errorResponse(500, 'Internal Server Error'))
+        .mockResolvedValueOnce(errorResponse(500, 'Internal Server Error'));
 
-      await expect(client.fetchMatchupSimulation('1263744209295245312', 5, 1)).rejects.toThrow(
-        'Failed to fetch matchup simulation'
+      await expectRejectsAfterRetries(
+        client.fetchMatchupSimulation('1263744209295245312', 5, 1),
+        'Failed to fetch matchup simulation',
       );
-    }, 10000); // Increase timeout for retry delays
+    });
 
     it('should throw error when simulation returns unsuccessful response', async () => {
-      (global.fetch as any).mockResolvedValueOnce({
-        ok: true,
-        json: async () => ({ success: false, error: 'Simulation failed' }),
-      });
+      fetchMock.mockResolvedValueOnce(jsonResponse({ success: false, error: 'Simulation failed' }));
 
       await expect(client.fetchMatchupSimulation('1263744209295245312', 5, 1)).rejects.toThrow(
-        'Matchup simulation returned unsuccessful response'
+        'Matchup simulation returned unsuccessful response',
       );
     });
 
     it('should throw error on network failure', async () => {
       // Mock all retry attempts (initial + 3 retries = 4 total)
-      (global.fetch as any)
+      fetchMock
         .mockRejectedValueOnce(new Error('Timeout'))
         .mockRejectedValueOnce(new Error('Timeout'))
         .mockRejectedValueOnce(new Error('Timeout'))
         .mockRejectedValueOnce(new Error('Timeout'));
 
-      await expect(client.fetchMatchupSimulation('1263744209295245312', 5, 1)).rejects.toThrow(
-        'Failed to fetch matchup simulation'
+      await expectRejectsAfterRetries(
+        client.fetchMatchupSimulation('1263744209295245312', 5, 1),
+        'Failed to fetch matchup simulation',
       );
-    }, 10000); // Increase timeout for retry delays
+    });
 
     it('should respect custom timeout', async () => {
       const customClient = createGauntletAPIClient({ timeout: 5000 });
 
-      (global.fetch as any).mockResolvedValueOnce({
-        ok: true,
-        json: async () => mockSimulation,
-      });
+      fetchMock.mockResolvedValueOnce(jsonResponse(mockSimulation));
 
       await customClient.fetchMatchupSimulation('1263744209295245312', 5, 1);
 
       // Verify AbortSignal.timeout was called (implicitly through signal param)
-      const fetchCall = (global.fetch as any).mock.calls[0];
-      expect(fetchCall[1].signal).toBeDefined();
+      expect(fetchMock.mock.calls[0]?.[1]?.signal).toBeDefined();
     });
   });
 
@@ -270,15 +258,7 @@ describe('GauntletAPIClient', () => {
     ];
 
     it('should fetch team names successfully', async () => {
-      (global.fetch as any)
-        .mockResolvedValueOnce({
-          ok: true,
-          json: async () => mockUsers,
-        })
-        .mockResolvedValueOnce({
-          ok: true,
-          json: async () => mockRosters,
-        });
+      fetchMock.mockResolvedValueOnce(jsonResponse(mockUsers)).mockResolvedValueOnce(jsonResponse(mockRosters));
 
       const teamNames = await client.getTeamNames('1263744209295245312');
 
@@ -290,53 +270,34 @@ describe('GauntletAPIClient', () => {
     });
 
     it('should use parallel API calls', async () => {
-      (global.fetch as any)
-        .mockResolvedValueOnce({
-          ok: true,
-          json: async () => mockUsers,
-        })
-        .mockResolvedValueOnce({
-          ok: true,
-          json: async () => mockRosters,
-        });
+      fetchMock.mockResolvedValueOnce(jsonResponse(mockUsers)).mockResolvedValueOnce(jsonResponse(mockRosters));
 
       await client.getTeamNames('1263744209295245312');
 
       // Both calls should be made
-      expect(global.fetch).toHaveBeenCalledTimes(2);
-      expect((global.fetch as any).mock.calls[0][0]).toContain('/users');
-      expect((global.fetch as any).mock.calls[1][0]).toContain('/rosters');
+      expect(fetchMock).toHaveBeenCalledTimes(2);
+      expect(fetchCallUrl(0)).toContain('/users');
+      expect(fetchCallUrl(1)).toContain('/rosters');
     });
 
     it('should return empty map when users API fails', async () => {
-      (global.fetch as any).mockResolvedValueOnce({
-        ok: false,
-        status: 500,
-      });
+      fetchMock.mockImplementation(async () => errorResponse(500));
 
-      const teamNames = await client.getTeamNames('1263744209295245312');
+      const teamNames = await settle(client.getTeamNames('1263744209295245312'));
       expect(teamNames.size).toBe(0);
     });
 
     it('should return empty map when rosters API fails', async () => {
-      (global.fetch as any)
-        .mockResolvedValueOnce({
-          ok: true,
-          json: async () => mockUsers,
-        })
-        .mockResolvedValueOnce({
-          ok: false,
-          status: 500,
-        });
+      fetchMock.mockResolvedValueOnce(jsonResponse(mockUsers)).mockImplementation(async () => errorResponse(500));
 
-      const teamNames = await client.getTeamNames('1263744209295245312');
+      const teamNames = await settle(client.getTeamNames('1263744209295245312'));
       expect(teamNames.size).toBe(0);
     });
 
     it('should return empty map on network error', async () => {
-      (global.fetch as any).mockRejectedValueOnce(new Error('Network error'));
+      fetchMock.mockRejectedValue(new Error('Network error'));
 
-      const teamNames = await client.getTeamNames('1263744209295245312');
+      const teamNames = await settle(client.getTeamNames('1263744209295245312'));
       expect(teamNames.size).toBe(0);
     });
   });

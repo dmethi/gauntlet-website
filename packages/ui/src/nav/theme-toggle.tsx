@@ -1,6 +1,5 @@
 'use client';
 
-import * as React from 'react';
 import { Moon, Sun } from 'lucide-react';
 
 type Props = {
@@ -26,12 +25,13 @@ export function CompactThemeToggle({ isDark, onToggle, floating, className = '' 
 
   return (
     <button
+      type="button"
       onClick={onToggle}
       aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
       title={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
       className={`${base} ${className}`}
     >
-      {isDark ? <Sun className='w-4 h-4' /> : <Moon className='w-4 h-4' />}
+      {isDark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
     </button>
   );
 }

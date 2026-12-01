@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { runScript } from './run-script';
 
 const WEEK = Number.parseInt(process.argv[2]?.replace('--week=', '')) || 4;
 
@@ -49,10 +50,9 @@ function processNarrativePatterns(fullData: any, currentWeek: number) {
           const weekScore = teamPosData.scores.find((s: any) => s.week === week);
           return weekScore?.value || 0;
         })
-        .filter(score => score > 0);
+        .filter((score) => score > 0);
 
-      const avg =
-        weekScores.length > 0 ? weekScores.reduce((sum, s) => sum + s, 0) / weekScores.length : 0;
+      const avg = weekScores.length > 0 ? weekScores.reduce((sum, s) => sum + s, 0) / weekScores.length : 0;
 
       leagueAvgByPosWeek.set(`${position}-${week}`, avg);
     }
@@ -77,17 +77,17 @@ function processNarrativePatterns(fullData: any, currentWeek: number) {
         // Calculate rank for this week
         const allWeekScores = Array.from(teamsMap.values())
           .map((t: any) => t.teamScores.find((s: any) => s.week === week)?.value || 0)
-          .filter(s => s > 0)
+          .filter((s) => s > 0)
           .sort((a, b) => b - a);
 
-        const rank = allWeekScores.findIndex(s => s === weekScore.value) + 1;
+        const rank = allWeekScores.indexOf(weekScore.value) + 1;
         scoringRanks.push(rank);
         outcomes.push(weekScore.value > oppScore.value ? 'W' : 'L');
       }
     }
 
-    const topScoringWeeks = scoringRanks.filter(r => r <= 5).length;
-    const lowScoringWeeks = scoringRanks.filter(r => r > 12).length;
+    const topScoringWeeks = scoringRanks.filter((r) => r <= 5).length;
+    const lowScoringWeeks = scoringRanks.filter((r) => r > 12).length;
     const winsInTopScoring = outcomes.filter((o, i) => o === 'W' && scoringRanks[i] <= 5).length;
     const lossesInTopScoring = outcomes.filter((o, i) => o === 'L' && scoringRanks[i] <= 5).length;
 
@@ -103,15 +103,12 @@ function processNarrativePatterns(fullData: any, currentWeek: number) {
 
       if (!teamPosData) continue;
 
-      const validScores = teamPosData.scores.filter(
-        (s: any) => s.week >= 1 && s.week <= currentWeek && s.value > 0,
-      );
+      const validScores = teamPosData.scores.filter((s: any) => s.week >= 1 && s.week <= currentWeek && s.value > 0);
 
       if (validScores.length === 0) continue;
 
       // Calculate PPW and season rank
-      const ppw =
-        validScores.reduce((sum: number, s: any) => sum + s.value, 0) / validScores.length;
+      const ppw = validScores.reduce((sum: number, s: any) => sum + s.value, 0) / validScores.length;
 
       // Calculate vs league average
       let advantageVsLeague = 0;
@@ -129,20 +126,19 @@ function processNarrativePatterns(fullData: any, currentWeek: number) {
 
         const allWeekPosScores = Array.from(posTeamsMap.values())
           .map((tpd: any) => tpd.scores.find((s: any) => s.week === week)?.value || 0)
-          .filter(s => s > 0)
+          .filter((s) => s > 0)
           .sort((a, b) => b - a);
 
-        const rank = allWeekPosScores.findIndex(s => s === weekScore.value) + 1;
+        const rank = allWeekPosScores.indexOf(weekScore.value) + 1;
         weeklyRanks.push(rank);
       }
 
       // Consistency patterns (require MIN_WEEKS_FOR_CONSISTENCY)
-      const hasEnoughWeeksForConsistency =
-        weeklyRanks.length >= THRESHOLDS.MIN_WEEKS_FOR_CONSISTENCY;
-      const neverOutsideTop3 = hasEnoughWeeksForConsistency && weeklyRanks.every(r => r <= 3);
-      const neverOutsideTop5 = hasEnoughWeeksForConsistency && weeklyRanks.every(r => r <= 5);
-      const bottom3Count = weeklyRanks.filter(r => r >= 22).length;
-      const consecutiveBottom3 = bottom3Count >= 3 && weeklyRanks.slice(-3).every(r => r >= 22);
+      const hasEnoughWeeksForConsistency = weeklyRanks.length >= THRESHOLDS.MIN_WEEKS_FOR_CONSISTENCY;
+      const neverOutsideTop3 = hasEnoughWeeksForConsistency && weeklyRanks.every((r) => r <= 3);
+      const neverOutsideTop5 = hasEnoughWeeksForConsistency && weeklyRanks.every((r) => r <= 5);
+      const bottom3Count = weeklyRanks.filter((r) => r >= 22).length;
+      const consecutiveBottom3 = bottom3Count >= 3 && weeklyRanks.slice(-3).every((r) => r >= 22);
 
       // Detect #1 streaks (require MIN_WEEKS_FOR_STREAK)
       let currentFirstPlaceStreak = 0;
@@ -159,12 +155,11 @@ function processNarrativePatterns(fullData: any, currentWeek: number) {
       }
 
       // Recent trend
-      const recentWeekRank = weeklyRanks[weeklyRanks.length - 1] || 0;
-      const recentWeekPoints = validScores[validScores.length - 1]?.value || 0;
+      const recentWeekRank = weeklyRanks.at(-1) || 0;
+      const recentWeekPoints = validScores.at(-1)?.value || 0;
       const previousAvg =
         validScores.length > 1
-          ? validScores.slice(0, -1).reduce((sum: number, s: any) => sum + s.value, 0) /
-            (validScores.length - 1)
+          ? validScores.slice(0, -1).reduce((sum: number, s: any) => sum + s.value, 0) / (validScores.length - 1)
           : 0;
       const isBestOfSeason = recentWeekPoints === Math.max(...validScores.map((s: any) => s.value));
 
@@ -172,14 +167,11 @@ function processNarrativePatterns(fullData: any, currentWeek: number) {
         ppw: Math.round(ppw * 10) / 10,
         advantageVsLeague: Math.round(advantageVsLeague * 10) / 10,
         percentageEdge:
-          advantageVsLeague > 0
-            ? Math.round((advantageVsLeague / (ppw - advantageVsLeague)) * 1000) / 10
-            : 0,
+          advantageVsLeague > 0 ? Math.round((advantageVsLeague / (ppw - advantageVsLeague)) * 1000) / 10 : 0,
         weeklyRanks,
         avgRank:
           weeklyRanks.length > 0
-            ? Math.round((weeklyRanks.reduce((sum, r) => sum + r, 0) / weeklyRanks.length) * 10) /
-              10
+            ? Math.round((weeklyRanks.reduce((sum, r) => sum + r, 0) / weeklyRanks.length) * 10) / 10
             : 0,
         consistency: {
           neverOutsideTop3,
@@ -192,8 +184,7 @@ function processNarrativePatterns(fullData: any, currentWeek: number) {
           hasSignificantStreak:
             currentFirstPlaceStreak >= THRESHOLDS.MIN_WEEKS_FOR_STREAK ||
             currentBottom2Streak >= THRESHOLDS.MIN_WEEKS_FOR_STREAK,
-          hasSignificantConsistency:
-            hasEnoughWeeksForConsistency && (neverOutsideTop3 || neverOutsideTop5),
+          hasSignificantConsistency: hasEnoughWeeksForConsistency && (neverOutsideTop3 || neverOutsideTop5),
         },
         recentTrend: {
           weekRank: recentWeekRank,
@@ -287,13 +278,12 @@ function processNarrativePatterns(fullData: any, currentWeek: number) {
           : absTimingResidual >= THRESHOLDS.MODERATE_TIMING
             ? 'moderate'
             : 'weak',
-      weeklyResiduals: opponentTimingResiduals.map(r => Math.round(r * 10) / 10),
+      weeklyResiduals: opponentTimingResiduals.map((r) => Math.round(r * 10) / 10),
       sampleSize: opponentTimingResiduals.length,
     };
 
     // Pattern 21: Counterfactual Win Odds (simplified without full projections)
-    const counterfactualGames = teamWeeklyScores.map(game => {
-      
+    const counterfactualGames = teamWeeklyScores.map((game) => {
       const oppAdvantageVsBaseline = game.oppScore - game.oppBaseline;
 
       // If opponent played to baseline instead of actual
@@ -312,20 +302,18 @@ function processNarrativePatterns(fullData: any, currentWeek: number) {
       };
     });
 
-    const gamesFlippedByTiming = counterfactualGames.filter(g => g.resultFlip).length;
-    const lossesFlippedToWins = counterfactualGames.filter(
-      g => g.actualResult === 'L' && g.resultFlip,
-    ).length;
+    const gamesFlippedByTiming = counterfactualGames.filter((g) => g.resultFlip).length;
+    const lossesFlippedToWins = counterfactualGames.filter((g) => g.actualResult === 'L' && g.resultFlip).length;
 
     // Pattern 11: Clutch Factor (from margins)
-    const margins = teamWeeklyScores.map(g => Math.abs(g.myScore - g.oppScore));
+    const margins = teamWeeklyScores.map((g) => Math.abs(g.myScore - g.oppScore));
     const closeGames = teamWeeklyScores.filter((_, i) => margins[i] < 10);
     const tightGames = teamWeeklyScores.filter((_, i) => margins[i] < 5);
     const blowouts = teamWeeklyScores.filter((_, i) => margins[i] > 15);
 
-    const closeGameWins = closeGames.filter(g => g.myScore > g.oppScore).length;
-    const tightGameWins = tightGames.filter(g => g.myScore > g.oppScore).length;
-    const blowoutWins = blowouts.filter(g => g.myScore > g.oppScore).length;
+    const closeGameWins = closeGames.filter((g) => g.myScore > g.oppScore).length;
+    const tightGameWins = tightGames.filter((g) => g.myScore > g.oppScore).length;
+    const blowoutWins = blowouts.filter((g) => g.myScore > g.oppScore).length;
 
     // Pattern 11: Clutch Factor (with significance check)
     const hasEnoughCloseGames = closeGames.length >= THRESHOLDS.MIN_GAMES_FOR_CLUTCH;
@@ -333,8 +321,7 @@ function processNarrativePatterns(fullData: any, currentWeek: number) {
       closeGameRecord: { wins: closeGameWins, losses: closeGames.length - closeGameWins },
       tightGameRecord: { wins: tightGameWins, losses: tightGames.length - tightGameWins },
       blowoutRecord: { wins: blowoutWins, losses: blowouts.length - blowoutWins },
-      clutchRating:
-        closeGames.length > 0 ? Math.round((closeGameWins / closeGames.length) * 1000) / 10 : 0,
+      clutchRating: closeGames.length > 0 ? Math.round((closeGameWins / closeGames.length) * 1000) / 10 : 0,
       interpretation:
         hasEnoughCloseGames && closeGameWins / closeGames.length >= 0.7
           ? 'clutch'
@@ -405,8 +392,8 @@ function processNarrativePatterns(fullData: any, currentWeek: number) {
         winsInTopScoring,
         lossesInTopScoring,
         record: {
-          wins: outcomes.filter(o => o === 'W').length,
-          losses: outcomes.filter(o => o === 'L').length,
+          wins: outcomes.filter((o) => o === 'W').length,
+          losses: outcomes.filter((o) => o === 'L').length,
         },
       },
 
@@ -482,9 +469,7 @@ async function processContext() {
     if (narrativePatterns.length > 0) {
       const sample = narrativePatterns[0];
       console.log(`\n📋 Sample Team: ${sample.teamName}`);
-      console.log(
-        `   • Record: ${sample.winLossPattern.record.wins}-${sample.winLossPattern.record.losses}`,
-      );
+      console.log(`   • Record: ${sample.winLossPattern.record.wins}-${sample.winLossPattern.record.losses}`);
       console.log(`   • Top scoring weeks: ${sample.winLossPattern.topScoringWeeks}`);
       console.log(`   • Wins in top scoring: ${sample.winLossPattern.winsInTopScoring}`);
 
@@ -507,12 +492,8 @@ async function processContext() {
       console.log(
         `   • Opponent timing: ${sample.scheduleTimingLuck.avgOppTimingResidual > 0 ? '+' : ''}${sample.scheduleTimingLuck.avgOppTimingResidual}pts (${sample.scheduleTimingLuck.interpretation})`,
       );
-      console.log(
-        `   • Games flipped by timing: ${sample.counterfactualGames.gamesFlippedByTiming}`,
-      );
-      console.log(
-        `   • Losses → Wins if neutral timing: ${sample.counterfactualGames.lossesFlippedToWins}`,
-      );
+      console.log(`   • Games flipped by timing: ${sample.counterfactualGames.gamesFlippedByTiming}`);
+      console.log(`   • Losses → Wins if neutral timing: ${sample.counterfactualGames.lossesFlippedToWins}`);
       console.log(
         `   • Clutch rating: ${sample.clutchFactor.clutchRating}% in close games (${sample.clutchFactor.interpretation})`,
       );
@@ -527,4 +508,4 @@ async function processContext() {
   }
 }
 
-processContext();
+runScript(processContext);

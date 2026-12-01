@@ -9,10 +9,10 @@ import type {
   PlayerVarianceRecord,
   PositionVarianceRecord,
   ProjectionErrorRecord,
-  VarianceData,
 } from './variance-data.types';
+import { appendToGroup } from '../lib/collections';
 import { logger } from '../lib/logger';
-import type { Result} from '../lib/result';
+import type { Result } from '../lib/result';
 import { err, ok } from '../lib/result';
 import { SimulationError } from '../models/matchup';
 import { CURRENT_SCHEMA_VERSION, validateSchemaVersion } from './schema-version';
@@ -32,13 +32,28 @@ if (validation.requiresMigration) {
   throw new Error(`Variance data requires migration: ${validation.message}`);
 }
 
+export interface PositionOutcomes {
+  outcomes: number[];
+  sampleSize: number;
+}
+
+export interface VarianceDataInfo {
+  version: string;
+  schemaVersion: number;
+  exportedAt: string;
+  season: number;
+  weeksCovered: number[];
+  positionVarianceCount: number;
+  playerVarianceCount: number;
+  projectionErrorCount: number;
+  dataQuality: DataQualityMetrics;
+  initialized: boolean;
+}
+
 // In-memory caches
 const positionVarianceCache = new Map<string, PositionVarianceRecord>();
 const playerVarianceCache = new Map<string, PlayerVarianceRecord>();
-const playerOutcomeCache = new Map<
-  string,
-  { outcomes: number[]; sampleSize: number; lastUpdated: Date }
->();
+const playerOutcomeCache = new Map<string, { outcomes: number[]; sampleSize: number; lastUpdated: Date }>();
 let projectionErrorIndex: Map<string, ProjectionErrorRecord[]> | null = null;
 
 // Module-level state for lazy initialization
@@ -53,10 +68,7 @@ const buildProjectionErrorIndex = (): Map<string, ProjectionErrorRecord[]> => {
   const index = new Map<string, ProjectionErrorRecord[]>();
 
   for (const error of data.projectionErrors) {
-    if (!index.has(error.playerId)) {
-      index.set(error.playerId, []);
-    }
-    index.get(error.playerId)!.push(error);
+    appendToGroup(index, error.playerId, error);
   }
 
   // Sort each player's errors by season/week desc
@@ -108,7 +120,7 @@ const initializeCachesAsync = async (): Promise<void> => {
       projectionErrors: data.projectionErrors.length,
       projectionErrorIndexSize: projectionErrorIndex?.size || 0,
     },
-    'Variance caches built with indexes'
+    'Variance caches built with indexes',
   );
 };
 
@@ -152,7 +164,7 @@ const ensureInitialized = async (): Promise<void> => {
           memoryUsageMB: process.memoryUsage().heapUsed / 1024 / 1024,
           dataQuality: data.dataQuality,
         },
-        `Variance data initialized in ${duration}ms`
+        `Variance data initialized in ${duration}ms`,
       );
     } catch (error) {
       initialized = false;
@@ -183,7 +195,7 @@ const ensureInitialized = async (): Promise<void> => {
  * console.log(`Sample outcome: ${qbVariance.outcomes[0]}`); // e.g., 0.85 (15% under)
  */
 export const getPositionDistribution = async (
-  position: string
+  position: string,
 ): Promise<{
   outcomes: number[];
   sampleSize: number;
@@ -200,11 +212,7 @@ export const getPositionDistribution = async (
 
     if (record && record.sampleSize > 0) {
       // Generate synthetic outcomes based on mean and stdDev
-      const outcomes = generateNormalDistribution(
-        record.meanError,
-        record.stdDev,
-        record.sampleSize
-      );
+      const outcomes = generateNormalDistribution(record.meanError, record.stdDev, record.sampleSize);
       return { outcomes, sampleSize: record.sampleSize };
     }
   }
@@ -216,7 +224,7 @@ export const getPositionDistribution = async (
       position,
       seasonsAttempted: seasons,
     },
-    `No variance data found for ${position}, using default distribution`
+    `No variance data found for ${position}, using default distribution`,
   );
   return getDefaultPositionVariance(position);
 };
@@ -242,7 +250,7 @@ export const getPositionDistribution = async (
  * }
  */
 export const getPlayerOutcomes = async (
-  playerId: string
+  playerId: string,
 ): Promise<{
   outcomes: number[];
   sampleSize: number;
@@ -294,7 +302,7 @@ export const getPlayerOutcomes = async (
         playerId: playerId.slice(0, 8),
         error: error instanceof Error ? error.message : String(error),
       },
-      'Failed to get player outcomes'
+      'Failed to get player outcomes',
     );
     return { outcomes: [], sampleSize: 0 };
   }
@@ -324,19 +332,38 @@ const generateNormalDistribution = (mean: number, stdDev: number, sampleSize: nu
 /**
  * Default position variance for fallback
  */
-const getDefaultPositionVariance = (
-  position: string
-): { outcomes: number[]; sampleSize: number } => {
-  const defaults: Record<string, { mean: number; stdDev: number; sampleSize: number }> = {
-    QB: { mean: 0.05, stdDev: 0.25, sampleSize: 50 },
-    RB: { mean: 0.0, stdDev: 0.35, sampleSize: 50 },
-    WR: { mean: 0.0, stdDev: 0.4, sampleSize: 50 },
-    TE: { mean: 0.0, stdDev: 0.45, sampleSize: 50 },
-    K: { mean: 0.0, stdDev: 0.3, sampleSize: 50 },
-    DEF: { mean: 0.0, stdDev: 0.5, sampleSize: 50 },
-  };
+interface DefaultVarianceConfig {
+  mean: number;
+  stdDev: number;
+  sampleSize: number;
+}
 
-  const config = defaults[position] || defaults['RB'];
+const getDefaultVarianceConfig = (position: string): DefaultVarianceConfig => {
+  switch (position) {
+    case 'QB': {
+      return { mean: 0.05, stdDev: 0.25, sampleSize: 50 };
+    }
+    case 'WR': {
+      return { mean: 0.0, stdDev: 0.4, sampleSize: 50 };
+    }
+    case 'TE': {
+      return { mean: 0.0, stdDev: 0.45, sampleSize: 50 };
+    }
+    case 'K': {
+      return { mean: 0.0, stdDev: 0.3, sampleSize: 50 };
+    }
+    case 'DEF': {
+      return { mean: 0.0, stdDev: 0.5, sampleSize: 50 };
+    }
+    default: {
+      // RB and any unknown position
+      return { mean: 0.0, stdDev: 0.35, sampleSize: 50 };
+    }
+  }
+};
+
+const getDefaultPositionVariance = (position: string): PositionOutcomes => {
+  const config = getDefaultVarianceConfig(position);
   const outcomes = generateNormalDistribution(config.mean, config.stdDev, config.sampleSize);
 
   return { outcomes, sampleSize: config.sampleSize };
@@ -368,18 +395,7 @@ const getDefaultPositionVariance = (
  * console.log(`Players: ${info.playerVarianceCount}`);
  * console.log(`Data quality: ${info.dataQuality.playersWithVariance}/${info.dataQuality.totalPlayers} players with variance`);
  */
-export const getDataInfo = (): {
-  version: string;
-  schemaVersion: number;
-  exportedAt: string;
-  season: number;
-  weeksCovered: number[];
-  positionVarianceCount: number;
-  playerVarianceCount: number;
-  projectionErrorCount: number;
-  dataQuality: DataQualityMetrics;
-  initialized: boolean;
-} => {
+export const getDataInfo = (): VarianceDataInfo => {
   return {
     version: data.version,
     schemaVersion: data.schemaVersion,
@@ -439,7 +455,7 @@ export const prewarmVarianceData = async (): Promise<void> => {
  * }
  */
 export const getPositionDistributionSafe = async (
-  position: string
+  position: string,
 ): Promise<Result<{ outcomes: number[]; sampleSize: number }, SimulationError>> => {
   try {
     const distribution = await getPositionDistribution(position);
@@ -466,7 +482,7 @@ export const getPositionDistributionSafe = async (
  * }
  */
 export const getPlayerOutcomesSafe = async (
-  playerId: string
+  playerId: string,
 ): Promise<Result<{ outcomes: number[]; sampleSize: number }, SimulationError>> => {
   try {
     const outcomes = await getPlayerOutcomes(playerId);

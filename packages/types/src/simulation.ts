@@ -189,27 +189,3 @@ export interface SamplingContext {
   playerSampleCounts: Map<string, number>; // Player ID -> number of samples
   positionSampleCounts: Map<string, number>; // Position -> number of samples
 }
-
-// ============================================================================
-// Legacy/Deprecated Types (for backwards compatibility)
-// ============================================================================
-
-/**
- * @deprecated Use MatchupSimulationResult instead
- * Kept for backwards compatibility with old generic types
- */
-export interface SimulationResult {
-  matchupId: string;
-  week: number;
-  team1Score: number;
-  team2Score: number;
-  winner: string;
-  confidence: number;
-  playerProjections?: Array<{
-    playerId: string;
-    projectedPoints: number;
-    floor: number;
-    ceiling: number;
-    confidence: number;
-  }>;
-}

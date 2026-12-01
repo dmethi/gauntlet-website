@@ -176,20 +176,15 @@ export const buildStatsDataset = async ({
   // Stats are analytical, so only aggregate completed weeks. The live NFL
   // state applies to an active current-season league; archived leagues use
   // their own regular-season boundary instead.
-  const completedWeeksByLeague = leaguesData.map(({ league }) =>
-    resolveCompletedWeeks(league, nflState),
-  );
+  const completedWeeksByLeague = leaguesData.map(({ league }) => resolveCompletedWeeks(league, nflState));
   const completedWeek = completedWeeksByLeague.length > 0 ? Math.min(...completedWeeksByLeague) : 0;
   const referenceLeague = leaguesData[0]?.league;
   const nflSeason = nflState.league_season ?? nflState.season;
-  const isActiveCurrentSeason =
-    referenceLeague?.season === nflSeason && referenceLeague.status !== 'complete';
+  const isActiveCurrentSeason = referenceLeague?.season === nflSeason && referenceLeague.status !== 'complete';
   const stateWeek = Number(nflState.week);
   const hasValidStateWeek = Number.isFinite(stateWeek) && stateWeek >= 1 && stateWeek <= 18;
   const currentWeek =
-    isActiveCurrentSeason && hasValidStateWeek
-      ? Math.min(stateWeek, 18)
-      : Math.min(completedWeek + 1, 18);
+    isActiveCurrentSeason && hasValidStateWeek ? Math.min(stateWeek, 18) : Math.min(completedWeek + 1, 18);
   const currentSeason = referenceLeague?.season ?? nflSeason;
   const actualRange = {
     from: weekRange.from,
@@ -201,7 +196,7 @@ export const buildStatsDataset = async ({
   const usersMap = new Map<string, SleeperUser[]>();
 
   await Promise.all(
-    leagueIds.map(async leagueId => {
+    leagueIds.map(async (leagueId) => {
       const [rosters, users] = await Promise.all([
         statsClient.fetchRosters(leagueId),
         statsClient.fetchUsers(leagueId),
@@ -217,8 +212,6 @@ export const buildStatsDataset = async ({
     rosters: rostersMap,
     users: usersMap,
   });
-
-  
 
   // Real season/season_type for these leagues, straight from Sleeper's own
   // league object (already fetched above) — not hardcoded, so weekly player
@@ -236,8 +229,8 @@ export const buildStatsDataset = async ({
 
   const [matchupResults, weeklyPlayerStatsResults] = await Promise.all([
     Promise.all(
-      weeks.flatMap(week =>
-        leagueIds.map(async leagueId => ({
+      weeks.flatMap((week) =>
+        leagueIds.map(async (leagueId) => ({
           week,
           leagueId,
           matchups: await statsClient.fetchMatchups(leagueId, week),
@@ -250,7 +243,7 @@ export const buildStatsDataset = async ({
     // which would silently mismatch once these leagueIds are ever a
     // different season.
     Promise.all(
-      weeks.map(async week => ({
+      weeks.map(async (week) => ({
         week,
         playerStats: await statsClient.fetchWeeklyPlayerStats(week, statsSeason, statsSeasonType),
       })),
@@ -265,10 +258,9 @@ export const buildStatsDataset = async ({
     allMatchups.get(week)!.set(leagueId, matchups);
   }
 
-  const weeklyPlayerStatsMap = new Map<number, Record<string, any>>();
-  for (const { week, playerStats } of weeklyPlayerStatsResults) {
-    weeklyPlayerStatsMap.set(week, playerStats);
-  }
+  const weeklyPlayerStatsMap = new Map(
+    weeklyPlayerStatsResults.map(({ week, playerStats }) => [week, playerStats] as const),
+  );
 
   // 6. Calculate team and position points
   const teamWeeklyData = getTeamAndOpponentPoints({ matchups: allMatchups });
@@ -341,8 +333,8 @@ export const buildStatsDataset = async ({
     const weekTeamData = teamWeeklyData.get(week) || [];
     const weekPositionData = positionWeeklyData.get(week) || new Map();
 
-    const teamScores = weekTeamData.map(d => d.teamPoints);
-    const oppScores = weekTeamData.map(d => d.opponentPoints);
+    const teamScores = weekTeamData.map((d) => d.teamPoints);
+    const oppScores = weekTeamData.map((d) => d.opponentPoints);
 
     const positionMedians = new Map<TrackedPosition, number>();
     const positionAverages = new Map<TrackedPosition, number>();
@@ -381,7 +373,7 @@ export const buildStatsDataset = async ({
     teamTotalValues.set(teamKey, totals.teamTotal);
     totalsArray.push({ teamKey, value: totals.teamTotal });
   }
-  const allRanksArray = rank(totalsArray.map(t => t.value));
+  const allRanksArray = rank(totalsArray.map((t) => t.value));
   const allRanksMap = new Map<string, number>();
   totalsArray.forEach((t, i) => allRanksMap.set(t.teamKey, allRanksArray[i]));
 
@@ -402,25 +394,20 @@ export const buildStatsDataset = async ({
       continue;
     }
 
-    
-
     // Build weekly data points
     const teamScores: WeeklyDataPoint[] = [];
     const opponentScores: WeeklyDataPoint[] = [];
 
     for (let week = actualRange.from; week <= actualRange.to; week++) {
-      const weekData = teamWeeklyData
-        .get(week)
-        ?.find(d => `${d.leagueId}-${d.rosterId}` === teamKey);
+      const weekData = teamWeeklyData.get(week)?.find((d) => `${d.leagueId}-${d.rosterId}` === teamKey);
       if (weekData) {
         // Calculate week-specific ranks
-        const weekTeamScores = teamWeeklyData.get(week)?.map(d => d.teamPoints) || [];
-        const weekOppScores = teamWeeklyData.get(week)?.map(d => d.opponentPoints) || [];
+        const weekTeamScores = teamWeeklyData.get(week)?.map((d) => d.teamPoints) || [];
+        const weekOppScores = teamWeeklyData.get(week)?.map((d) => d.opponentPoints) || [];
         const teamWeekRanks = rank(weekTeamScores);
         const oppWeekRanks = rank(weekOppScores);
 
-        const teamIdx =
-          teamWeeklyData.get(week)?.findIndex(d => `${d.leagueId}-${d.rosterId}` === teamKey) || 0;
+        const teamIdx = teamWeeklyData.get(week)?.findIndex((d) => `${d.leagueId}-${d.rosterId}` === teamKey) || 0;
 
         teamScores.push({
           week,
@@ -587,11 +574,11 @@ export const serializeStatsDataset = (ds: StatsDataset): PlainStatsDataset => {
   const weeklyAveragesPlain: PlainStatsDataset['weeklyAverages'] = {};
   for (const [week, w] of ds.weeklyAverages.entries()) {
     const posVals: Record<TrackedPosition, number> = {
-      QB: 0 as number,
-      RB: 0 as number,
-      WR: 0 as number,
-      TE: 0 as number,
-      DEF: 0 as number,
+      QB: 0,
+      RB: 0,
+      WR: 0,
+      TE: 0,
+      DEF: 0,
     };
     for (const p of TRACKED_POSITIONS) {
       posVals[p] = w.positions.get(p) || 0;

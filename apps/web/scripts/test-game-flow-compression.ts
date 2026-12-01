@@ -11,6 +11,7 @@
 import { getMatchupWinProbTimeSeries, disconnect } from '@gauntlet/server';
 import { compressGameFlow } from '../src/lib/reports/recap/utils/compress-time-series';
 import type { LiveMatchupUpdate } from '../src/lib/reports/recap/types';
+import { runScript } from '../src/scripts/run-script';
 
 const testCompression = async (): Promise<void> => {
   console.log('🧪 Testing Game Flow Compression with Real Week 5 Data\n');
@@ -31,10 +32,10 @@ const testCompression = async (): Promise<void> => {
 
   console.log(`✅ Found ${rawSamples.length} raw samples`);
   console.log(`   First: ${rawSamples[0].timestamp.toISOString()}`);
-  console.log(`   Last: ${rawSamples[rawSamples.length - 1].timestamp.toISOString()}`);
+  console.log(`   Last: ${rawSamples.at(-1)?.timestamp.toISOString()}`);
 
   // Transform to our interface
-  const samples: LiveMatchupUpdate[] = rawSamples.map(s => ({
+  const samples: LiveMatchupUpdate[] = rawSamples.map((s) => ({
     timestamp: s.timestamp,
     week,
     matchupId,
@@ -54,7 +55,7 @@ const testCompression = async (): Promise<void> => {
 
   // Show in-game vs pre-game samples
   const inGameSamples = samples.filter(
-    s => s.currentScoreA > 0 || s.currentScoreB > 0 || (s.gameProgress > 0 && s.gameProgress < 1),
+    (s) => s.currentScoreA > 0 || s.currentScoreB > 0 || (s.gameProgress > 0 && s.gameProgress < 1),
   );
   console.log(`   In-game samples: ${inGameSamples.length}`);
   console.log(`   Pre/post-game samples: ${samples.length - inGameSamples.length}\n`);
@@ -67,9 +68,7 @@ const testCompression = async (): Promise<void> => {
   console.log('✅ Compression Results:');
   console.log(`   ${compressed.compressionRatio}`);
   console.log(`   Key moments: ${compressed.keyMoments.length}`);
-  console.log(
-    `   Final score: ${compressed.finalScore.teamA.toFixed(1)} - ${compressed.finalScore.teamB.toFixed(1)}`,
-  );
+  console.log(`   Final score: ${compressed.finalScore.teamA.toFixed(1)} - ${compressed.finalScore.teamB.toFixed(1)}`);
 
   console.log('\n📈 Excitement Metrics:');
   console.log(`   Lead changes: ${compressed.excitement.leadChanges}`);
@@ -111,11 +110,10 @@ const testCompression = async (): Promise<void> => {
 };
 
 // Run test
-testCompression()
-  .catch(error => {
+runScript(testCompression, {
+  onSuccess: disconnect,
+  onError: (error: unknown) => {
     console.error('❌ Error:', error);
     process.exit(1);
-  })
-  .finally(() => {
-    disconnect();
-  });
+  },
+});

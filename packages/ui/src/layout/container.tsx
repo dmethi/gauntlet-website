@@ -1,7 +1,7 @@
-import * as React from 'react';
+import type { ReactNode } from 'react';
 
 type Props = {
-  children: React.ReactNode;
+  children: ReactNode;
   className?: string;
   /** Remove this container's mobile gutter when an app shell already provides one. */
   flushOnMobile?: boolean;

@@ -1,7 +1,27 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { saveSnapshotIfChanged, hasSignificantChange } from '@/lib';
-import type { CompleteSnapshot, PreviousSnapshot } from '@/lib';
-import * as historicalData from '../historical-data.js';
+import { saveSnapshotIfChanged, hasSignificantChange } from '../index.js';
+import type { CompleteSnapshot, PreviousSnapshot } from '../index.js';
+import { getLastWinProbSample, saveLiveWinProbSample } from '../historical-data.js';
+import type { LiveWinProbSample } from '../../../generated/prisma-historical';
+
+const savedSample: LiveWinProbSample = {
+  id: 'sample-1',
+  leagueId: '1263744209295245312',
+  week: 5,
+  matchupId: 1,
+  rosterAId: 1,
+  rosterBId: 2,
+  timestamp: new Date('2025-10-06T13:00:00Z'),
+  gameProgress: 0,
+  winProbA: 0.65,
+  winProbB: 0.35,
+  projectedFinalA: 125.5,
+  projectedFinalB: 120.2,
+  currentScoreA: 100,
+  currentScoreB: 95,
+  spread: -3.5,
+  total: 245.7,
+};
 
 // Mock the historical data module using the same relative specifier
 // snapshot-validator.ts imports it with ('./historical-data.js'), so the
@@ -154,15 +174,15 @@ describe('snapshot-validator', () => {
     };
 
     it('should save snapshot when no previous exists', async () => {
-      vi.mocked(historicalData.getLastWinProbSample).mockResolvedValueOnce(null);
-      vi.mocked(historicalData.saveLiveWinProbSample).mockResolvedValueOnce({} as any);
+      vi.mocked(getLastWinProbSample).mockResolvedValueOnce(null);
+      vi.mocked(saveLiveWinProbSample).mockResolvedValueOnce(savedSample);
 
       const result = await saveSnapshotIfChanged(mockSnapshot);
 
       expect(result.saved).toBe(true);
       expect(result.reason).toBe('saved');
-      expect(historicalData.saveLiveWinProbSample).toHaveBeenCalledOnce();
-      expect(historicalData.saveLiveWinProbSample).toHaveBeenCalledWith({
+      expect(saveLiveWinProbSample).toHaveBeenCalledOnce();
+      expect(saveLiveWinProbSample).toHaveBeenCalledWith({
         leagueId: mockSnapshot.leagueId,
         week: mockSnapshot.week,
         matchupId: mockSnapshot.matchupId,
@@ -190,13 +210,13 @@ describe('snapshot-validator', () => {
         total: 245.7,
       };
 
-      vi.mocked(historicalData.getLastWinProbSample).mockResolvedValueOnce(previousSnapshot);
+      vi.mocked(getLastWinProbSample).mockResolvedValueOnce(previousSnapshot);
 
       const result = await saveSnapshotIfChanged(mockSnapshot);
 
       expect(result.saved).toBe(false);
       expect(result.reason).toBe('unchanged');
-      expect(historicalData.saveLiveWinProbSample).not.toHaveBeenCalled();
+      expect(saveLiveWinProbSample).not.toHaveBeenCalled();
     });
 
     it('should save when scores have changed significantly', async () => {
@@ -209,14 +229,14 @@ describe('snapshot-validator', () => {
         total: 245.7,
       };
 
-      vi.mocked(historicalData.getLastWinProbSample).mockResolvedValueOnce(previousSnapshot);
-      vi.mocked(historicalData.saveLiveWinProbSample).mockResolvedValueOnce({} as any);
+      vi.mocked(getLastWinProbSample).mockResolvedValueOnce(previousSnapshot);
+      vi.mocked(saveLiveWinProbSample).mockResolvedValueOnce(savedSample);
 
       const result = await saveSnapshotIfChanged(mockSnapshot);
 
       expect(result.saved).toBe(true);
       expect(result.reason).toBe('saved');
-      expect(historicalData.saveLiveWinProbSample).toHaveBeenCalledOnce();
+      expect(saveLiveWinProbSample).toHaveBeenCalledOnce();
     });
 
     it('should save when projections have changed significantly', async () => {
@@ -231,14 +251,14 @@ describe('snapshot-validator', () => {
         total: 245.7,
       };
 
-      vi.mocked(historicalData.getLastWinProbSample).mockResolvedValueOnce(previousSnapshot);
-      vi.mocked(historicalData.saveLiveWinProbSample).mockResolvedValueOnce({} as any);
+      vi.mocked(getLastWinProbSample).mockResolvedValueOnce(previousSnapshot);
+      vi.mocked(saveLiveWinProbSample).mockResolvedValueOnce(savedSample);
 
       const result = await saveSnapshotIfChanged(mockSnapshot);
 
       expect(result.saved).toBe(true);
       expect(result.reason).toBe('saved');
-      expect(historicalData.saveLiveWinProbSample).toHaveBeenCalledOnce();
+      expect(saveLiveWinProbSample).toHaveBeenCalledOnce();
     });
 
     it('should save when odds have changed significantly', async () => {
@@ -251,14 +271,14 @@ describe('snapshot-validator', () => {
         total: 250.0, // Changed from 245.7
       };
 
-      vi.mocked(historicalData.getLastWinProbSample).mockResolvedValueOnce(previousSnapshot);
-      vi.mocked(historicalData.saveLiveWinProbSample).mockResolvedValueOnce({} as any);
+      vi.mocked(getLastWinProbSample).mockResolvedValueOnce(previousSnapshot);
+      vi.mocked(saveLiveWinProbSample).mockResolvedValueOnce(savedSample);
 
       const result = await saveSnapshotIfChanged(mockSnapshot);
 
       expect(result.saved).toBe(true);
       expect(result.reason).toBe('saved');
-      expect(historicalData.saveLiveWinProbSample).toHaveBeenCalledOnce();
+      expect(saveLiveWinProbSample).toHaveBeenCalledOnce();
     });
 
     it('should handle player data in snapshot', async () => {
@@ -296,20 +316,18 @@ describe('snapshot-validator', () => {
         ],
       };
 
-      vi.mocked(historicalData.getLastWinProbSample).mockResolvedValueOnce(null);
-      vi.mocked(historicalData.saveLiveWinProbSample).mockResolvedValueOnce({} as any);
+      vi.mocked(getLastWinProbSample).mockResolvedValueOnce(null);
+      vi.mocked(saveLiveWinProbSample).mockResolvedValueOnce(savedSample);
 
       const result = await saveSnapshotIfChanged(snapshotWithPlayers);
 
       expect(result.saved).toBe(true);
-      expect(historicalData.saveLiveWinProbSample).toHaveBeenCalledOnce();
+      expect(saveLiveWinProbSample).toHaveBeenCalledOnce();
     });
 
     it('should return error result when database save fails', async () => {
-      vi.mocked(historicalData.getLastWinProbSample).mockResolvedValueOnce(null);
-      vi.mocked(historicalData.saveLiveWinProbSample).mockRejectedValueOnce(
-        new Error('Database connection failed')
-      );
+      vi.mocked(getLastWinProbSample).mockResolvedValueOnce(null);
+      vi.mocked(saveLiveWinProbSample).mockRejectedValueOnce(new Error('Database connection failed'));
 
       const result = await saveSnapshotIfChanged(mockSnapshot);
 
@@ -324,8 +342,8 @@ describe('snapshot-validator', () => {
         team2Name: undefined,
       };
 
-      vi.mocked(historicalData.getLastWinProbSample).mockResolvedValueOnce(null);
-      vi.mocked(historicalData.saveLiveWinProbSample).mockResolvedValueOnce({} as any);
+      vi.mocked(getLastWinProbSample).mockResolvedValueOnce(null);
+      vi.mocked(saveLiveWinProbSample).mockResolvedValueOnce(savedSample);
 
       const result = await saveSnapshotIfChanged(snapshotWithoutNames);
 

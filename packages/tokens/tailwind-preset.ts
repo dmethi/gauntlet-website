@@ -1,6 +1,7 @@
+import tailwindcssAnimate from 'tailwindcss-animate';
 import type { Config } from 'tailwindcss';
 
-const preset: Partial<Config> = {
+const preset = {
   darkMode: ['class'],
   theme: {
     extend: {
@@ -63,7 +64,7 @@ const preset: Partial<Config> = {
       },
     },
   },
-  plugins: [require('tailwindcss-animate')],
-};
+  plugins: [tailwindcssAnimate],
+} satisfies Partial<Config>;
 
-export default preset as Config;
+export default preset;

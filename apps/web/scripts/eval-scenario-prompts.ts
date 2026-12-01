@@ -11,6 +11,7 @@
 import { ChatGoogleGenerativeAI } from '@langchain/google-genai';
 import { config } from 'dotenv';
 import { resolve } from 'node:path';
+import { runScript } from '../src/scripts/run-script';
 
 // Load environment variables from root .env
 config({ path: resolve(__dirname, '../../../.env') });
@@ -139,10 +140,10 @@ const TEST_DATA = {
  */
 const buildMinimalPrompt = () => {
   const standingsStr = TEST_DATA.standings
-    .map(s => `${s.rank}. ${s.teamName} (${s.record}, ${s.points} pts, Div ${s.division})`)
+    .map((s) => `${s.rank}. ${s.teamName} (${s.record}, ${s.points} pts, Div ${s.division})`)
     .join('\n');
 
-  const matchupsStr = TEST_DATA.matchups.map(m => `${m.team1} vs ${m.team2}`).join('\n');
+  const matchupsStr = TEST_DATA.matchups.map((m) => `${m.team1} vs ${m.team2}`).join('\n');
 
   return `You are a fantasy football analyst. This is the FINAL week of the regular season (Week 14).
 
@@ -185,10 +186,10 @@ Format as JSON:
  */
 const buildFullPathPrompt = () => {
   const standingsStr = TEST_DATA.standings
-    .map(s => `${s.rank}. ${s.teamName} (${s.record}, ${s.points} pts, Div ${s.division})`)
+    .map((s) => `${s.rank}. ${s.teamName} (${s.record}, ${s.points} pts, Div ${s.division})`)
     .join('\n');
 
-  const matchupsStr = TEST_DATA.matchups.map(m => `${m.team1} vs ${m.team2}`).join('\n');
+  const matchupsStr = TEST_DATA.matchups.map((m) => `${m.team1} vs ${m.team2}`).join('\n');
 
   const pathsStr = Object.entries(TEST_DATA.scenarios)
     .map(([seed, data]) => {
@@ -305,7 +306,9 @@ const main = async () => {
   const result1 = await runPrompt('MINIMAL CONTEXT', buildMinimalPrompt());
 
   // Small delay between requests
-  await new Promise(r => setTimeout(r, 2000));
+  await new Promise<void>((r) => {
+    setTimeout(r, 2000);
+  });
 
   // Test Prompt 2: Full Path Context
   const result2 = await runPrompt('FULL PATH CONTEXT', buildFullPathPrompt());
@@ -330,4 +333,8 @@ const main = async () => {
   console.log('\n✅ Evaluation complete!');
 };
 
-main().catch(console.error);
+runScript(main, {
+  onError: (error: unknown) => {
+    console.error(error);
+  },
+});

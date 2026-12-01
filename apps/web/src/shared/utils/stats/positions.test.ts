@@ -52,26 +52,18 @@ describe('Position Stats Utilities', () => {
 
   describe('getStarterPositionPoints', () => {
     it('treats an unset Sleeper lineup as zero position points', () => {
-      const matchups: Map<number, Map<string, SleeperMatchup[]>> = new Map([
-        [
-          2,
-          new Map([
-            [
-              'afc',
-              [
-                {
-                  roster_id: 1,
-                  matchup_id: 1,
-                  points: 0,
-                  starters: null,
-                  players: ['player1'],
-                  players_points: { player1: 0 },
-                } as unknown as SleeperMatchup,
-              ],
-            ],
-          ]),
-        ],
-      ]);
+      const unsetLineup: SleeperMatchup = {
+        roster_id: 1,
+        matchup_id: 1,
+        points: 0,
+        starters: [],
+        players: ['player1'],
+        players_points: { player1: 0 },
+      };
+      // Sleeper sends `starters: null` until a lineup is submitted, which the declared
+      // type does not model; set it at runtime to exercise that path.
+      Reflect.set(unsetLineup, 'starters', null);
+      const matchups: Map<number, Map<string, SleeperMatchup[]>> = new Map([[2, new Map([['afc', [unsetLineup]]])]]);
 
       const result = getStarterPositionPoints({ matchups, playersIndex: mockPlayersIndex });
 
@@ -341,12 +333,7 @@ describe('Position Stats Utilities', () => {
       const team1 = week1?.get('afc-1');
 
       // Kicker points should not be included
-      const totalPoints =
-        (team1?.QB || 0) +
-        (team1?.RB || 0) +
-        (team1?.WR || 0) +
-        (team1?.TE || 0) +
-        (team1?.DEF || 0);
+      const totalPoints = (team1?.QB || 0) + (team1?.RB || 0) + (team1?.WR || 0) + (team1?.TE || 0) + (team1?.DEF || 0);
       expect(totalPoints).toBe(0);
     });
 
@@ -456,9 +443,7 @@ describe('Position Stats Utilities', () => {
     });
 
     it('initializes with zeros for new teams', () => {
-      const weeklyPoints = new Map([
-        [1, new Map([['afc-1', { QB: 20, RB: 30, WR: 25, TE: 10, DEF: 5 }]])],
-      ]);
+      const weeklyPoints = new Map([[1, new Map([['afc-1', { QB: 20, RB: 30, WR: 25, TE: 10, DEF: 5 }]])]]);
 
       const result = aggregatePositionPoints(weeklyPoints, { from: 1, to: 1 });
       const team1 = result.get('afc-1');
@@ -476,9 +461,7 @@ describe('Position Stats Utilities', () => {
     });
 
     it('handles week range with no data', () => {
-      const weeklyPoints = new Map([
-        [1, new Map([['afc-1', { QB: 20, RB: 30, WR: 25, TE: 10, DEF: 5 }]])],
-      ]);
+      const weeklyPoints = new Map([[1, new Map([['afc-1', { QB: 20, RB: 30, WR: 25, TE: 10, DEF: 5 }]])]]);
 
       const result = aggregatePositionPoints(weeklyPoints, { from: 5, to: 10 });
       expect(result.size).toBe(0);

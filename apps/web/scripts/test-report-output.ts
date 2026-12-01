@@ -13,6 +13,7 @@ import {
   isProductionReady,
 } from '../src/lib/reports/recap/output';
 import type { RecapReportState } from '../src/lib/reports/recap/state';
+import { runScript } from '../src/scripts/run-script';
 
 /**
  * Create a mock state for testing
@@ -309,4 +310,4 @@ const main = async () => {
   }
 };
 
-main();
+runScript(main);

@@ -93,8 +93,7 @@ const main = async (): Promise<void> => {
       const gaps: Array<{ from: Date; to: Date; minutes: number }> = [];
 
       for (let i = 0; i < recentSamples.length - 1; i++) {
-        const gapMs =
-          recentSamples[i].timestamp.getTime() - recentSamples[i + 1].timestamp.getTime();
+        const gapMs = recentSamples[i].timestamp.getTime() - recentSamples[i + 1].timestamp.getTime();
         const gapMinutes = gapMs / (1000 * 60);
 
         // Flag gaps > 12 minutes (expected: 10 min + 2 min buffer)
@@ -112,9 +111,7 @@ const main = async (): Promise<void> => {
         gaps.forEach((gap, i) => {
           if (i < 5) {
             // Show first 5 gaps
-            console.log(
-              `   ${gap.from.toLocaleString()} → ${gap.to.toLocaleString()} (${gap.minutes.toFixed(1)} min)`
-            );
+            console.log(`   ${gap.from.toLocaleString()} → ${gap.to.toLocaleString()} (${gap.minutes.toFixed(1)} min)`);
           }
         });
         if (gaps.length > 5) {
@@ -165,4 +162,4 @@ const main = async (): Promise<void> => {
   }
 };
 
-main();
+await main();

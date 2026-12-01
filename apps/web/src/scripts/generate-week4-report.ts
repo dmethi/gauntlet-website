@@ -15,6 +15,7 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
+import { runScript } from './run-script';
 
 const WEEK = 4;
 const SEASON = '2025';
@@ -92,20 +93,25 @@ interface ReportData {
   upcoming: Record<string, any[]>;
 }
 
+interface SleeperPlayerLite {
+  full_name?: string;
+  first_name?: string;
+  last_name?: string;
+  position?: string;
+}
+
 // Fetch all player data from Sleeper
-async function fetchPlayerNames(): Promise<Map<string, { name: string; position: string }>> {
+async function fetchPlayerNames(): Promise<Map<string, { name: string; position: string | null }>> {
   console.log('📥 Fetching player names from Sleeper API...');
   try {
     const response = await fetch('https://api.sleeper.app/v1/players/nfl');
-    const players: Record<string, any> = await response.json();
+    const players: Record<string, SleeperPlayerLite> = await response.json();
 
-    const playerMap = new Map<string, { name: string; position: string }>();
+    const playerMap = new Map<string, { name: string; position: string | null }>();
 
     for (const [playerId, playerData] of Object.entries(players)) {
       if (playerData.full_name || playerData.first_name) {
-        const name =
-          playerData.full_name ||
-          `${playerData.first_name || ''} ${playerData.last_name || ''}`.trim();
+        const name = playerData.full_name || `${playerData.first_name || ''} ${playerData.last_name || ''}`.trim();
         playerMap.set(playerId, {
           name,
           position: playerData.position || null,
@@ -121,6 +127,13 @@ async function fetchPlayerNames(): Promise<Map<string, { name: string; position:
   }
 }
 
+// Calculate z-scores
+const zscore = (arr: number[]) => {
+  const mu = arr.reduce((a, b) => a + b, 0) / (arr.length || 1);
+  const sd = Math.sqrt(arr.reduce((a, b) => a + Math.pow(b - mu, 2), 0) / Math.max(1, arr.length - 1) || 0);
+  return arr.map((v) => (sd === 0 ? 0 : (v - mu) / sd));
+};
+
 // Calculate power rankings using the official formula:
 // Power Rank = 0.5 * z(AvgPtsToDate) + 0.3 * z(ExpectedWinsCum) + 0.2 * z(RollingAvg3)
 async function calculatePowerRankings(week: number): Promise<PowerRanking[]> {
@@ -131,16 +144,14 @@ async function calculatePowerRankings(week: number): Promise<PowerRanking[]> {
     try {
       // Fetch data for all weeks up to current week
       const [rosters, users] = await Promise.all([
-        fetch(`https://api.sleeper.app/v1/league/${league.id}/rosters`).then(r => r.json()),
-        fetch(`https://api.sleeper.app/v1/league/${league.id}/users`).then(r => r.json()),
+        fetch(`https://api.sleeper.app/v1/league/${league.id}/rosters`).then((r) => r.json()),
+        fetch(`https://api.sleeper.app/v1/league/${league.id}/users`).then((r) => r.json()),
       ]);
 
       // Fetch all matchups up to current week
       const allMatchups = await Promise.all(
         Array.from({ length: week }, (_, i) =>
-          fetch(`https://api.sleeper.app/v1/league/${league.id}/matchups/${i + 1}`).then(r =>
-            r.json(),
-          ),
+          fetch(`https://api.sleeper.app/v1/league/${league.id}/matchups/${i + 1}`).then((r) => r.json()),
         ),
       );
 
@@ -175,9 +186,7 @@ async function calculatePowerRankings(week: number): Promise<PowerRanking[]> {
 
             // Calculate expected wins for this week
             const expectedWins =
-              weekMatchups.filter(
-                (m: any) => m.roster_id !== roster.roster_id && points > (m.points || 0),
-              ).length /
+              weekMatchups.filter((m: any) => m.roster_id !== roster.roster_id && points > (m.points || 0)).length /
               (weekMatchups.length - 1);
             totalExpectedWins += expectedWins;
 
@@ -194,10 +203,7 @@ async function calculatePowerRankings(week: number): Promise<PowerRanking[]> {
 
         const owner: any = usersMap.get(roster.owner_id);
         const teamName =
-          owner?.metadata?.team_name ||
-          owner?.display_name ||
-          owner?.username ||
-          `Team ${roster.roster_id}`;
+          owner?.metadata?.team_name || owner?.display_name || owner?.username || `Team ${roster.roster_id}`;
 
         // Calculate rolling 3-week average (or available weeks if < 3)
         const last3 = recentPoints.slice(-3);
@@ -214,18 +220,9 @@ async function calculatePowerRankings(week: number): Promise<PowerRanking[]> {
         });
       }
 
-      // Calculate z-scores
-      const zscore = (arr: number[]) => {
-        const mu = arr.reduce((a, b) => a + b, 0) / (arr.length || 1);
-        const sd = Math.sqrt(
-          arr.reduce((a, b) => a + Math.pow(b - mu, 2), 0) / Math.max(1, arr.length - 1) || 0,
-        );
-        return arr.map(v => (sd === 0 ? 0 : (v - mu) / sd));
-      };
-
-      const zA = zscore(metrics.map(m => m.avgPts));
-      const zE = zscore(metrics.map(m => m.expCum));
-      const zR = zscore(metrics.map(m => m.roll3));
+      const zA = zscore(metrics.map((m) => m.avgPts));
+      const zE = zscore(metrics.map((m) => m.expCum));
+      const zR = zscore(metrics.map((m) => m.roll3));
 
       // Apply power ranking formula
       for (let i = 0; i < metrics.length; i++) {
@@ -250,16 +247,14 @@ async function calculatePowerRankings(week: number): Promise<PowerRanking[]> {
 
   // Normalize scores to mean=100, std=10
   if (allRankings.length > 0) {
-    const scores = allRankings.map(r => r.normalized);
+    const scores = allRankings.map((r) => r.normalized);
     const mean = scores.reduce((a, b) => a + b, 0) / scores.length;
     const stdDev = Math.sqrt(scores.reduce((a, b) => a + Math.pow(b - mean, 2), 0) / scores.length);
 
     allRankings.forEach((ranking, index) => {
       ranking.rank = index + 1;
       ranking.normalized =
-        stdDev === 0
-          ? 100
-          : Math.round((100 + ((ranking.normalized - mean) / stdDev) * 10) * 100) / 100;
+        stdDev === 0 ? 100 : Math.round((100 + ((ranking.normalized - mean) / stdDev) * 10) * 100) / 100;
     });
   }
 
@@ -275,8 +270,8 @@ async function calculateStandings(): Promise<Standing[]> {
   for (const league of GAUNTLET_LEAGUES) {
     try {
       const [rosters, users] = await Promise.all([
-        fetch(`https://api.sleeper.app/v1/league/${league.id}/rosters`).then(r => r.json()),
-        fetch(`https://api.sleeper.app/v1/league/${league.id}/users`).then(r => r.json()),
+        fetch(`https://api.sleeper.app/v1/league/${league.id}/rosters`).then((r) => r.json()),
+        fetch(`https://api.sleeper.app/v1/league/${league.id}/users`).then((r) => r.json()),
       ]);
 
       const usersMap = new Map(users.map((u: any) => [u.user_id, u]));
@@ -285,10 +280,7 @@ async function calculateStandings(): Promise<Standing[]> {
       for (const roster of rosters) {
         const owner: any = usersMap.get(roster.owner_id);
         const teamName =
-          owner?.metadata?.team_name ||
-          owner?.display_name ||
-          owner?.username ||
-          `Team ${roster.roster_id}`;
+          owner?.metadata?.team_name || owner?.display_name || owner?.username || `Team ${roster.roster_id}`;
 
         const division = roster.settings?.division || 1;
         if (!divisions[division]) divisions[division] = [];
@@ -310,7 +302,7 @@ async function calculateStandings(): Promise<Standing[]> {
       const divisionNames = ['North', 'South', 'East', 'West'];
       const namedDivisions: Record<string, any[]> = {};
 
-      Object.keys(divisions).forEach(divisionKey => {
+      Object.keys(divisions).forEach((divisionKey) => {
         divisions[divisionKey].sort((a, b) => {
           if (b.wins !== a.wins) return b.wins - a.wins;
           return b.points - a.points;
@@ -344,11 +336,9 @@ async function calculateUpcomingMatchups(currentWeek: number): Promise<Record<st
   for (const league of GAUNTLET_LEAGUES) {
     try {
       const [rosters, users, nextWeekMatchups] = await Promise.all([
-        fetch(`https://api.sleeper.app/v1/league/${league.id}/rosters`).then(r => r.json()),
-        fetch(`https://api.sleeper.app/v1/league/${league.id}/users`).then(r => r.json()),
-        fetch(`https://api.sleeper.app/v1/league/${league.id}/matchups/${nextWeek}`).then(r =>
-          r.json(),
-        ),
+        fetch(`https://api.sleeper.app/v1/league/${league.id}/rosters`).then((r) => r.json()),
+        fetch(`https://api.sleeper.app/v1/league/${league.id}/users`).then((r) => r.json()),
+        fetch(`https://api.sleeper.app/v1/league/${league.id}/matchups/${nextWeek}`).then((r) => r.json()),
       ]);
 
       const usersMap = new Map(users.map((u: any) => [u.user_id, u]));
@@ -409,11 +399,9 @@ async function generateWeek4Report() {
 
     try {
       const [rosters, users, matchups] = await Promise.all([
-        fetch(`https://api.sleeper.app/v1/league/${league.id}/rosters`).then(r => r.json()),
-        fetch(`https://api.sleeper.app/v1/league/${league.id}/users`).then(r => r.json()),
-        fetch(`https://api.sleeper.app/v1/league/${league.id}/matchups/${WEEK}`).then(r =>
-          r.json(),
-        ),
+        fetch(`https://api.sleeper.app/v1/league/${league.id}/rosters`).then((r) => r.json()),
+        fetch(`https://api.sleeper.app/v1/league/${league.id}/users`).then((r) => r.json()),
+        fetch(`https://api.sleeper.app/v1/league/${league.id}/matchups/${WEEK}`).then((r) => r.json()),
       ]);
 
       const usersMap = new Map(users.map((u: any) => [u.user_id, u]));
@@ -523,4 +511,8 @@ async function generateWeek4Report() {
   console.log(``);
 }
 
-generateWeek4Report().catch(console.error);
+runScript(generateWeek4Report, {
+  onError: (error: unknown) => {
+    console.error(error);
+  },
+});

@@ -21,31 +21,33 @@ export function randomBetween(min, max) {
  * Sleep utility for async operations
  */
 export function sleep(ms) {
-  return new Promise(resolve => setTimeout(resolve, ms));
+  return new Promise((resolve) => {
+    setTimeout(resolve, ms);
+  });
 }
 /**
  * Capitalize first letter of each word
  */
 export function titleCase(str) {
-  return str.replaceAll(/\w\S*/g, txt => txt.charAt(0).toUpperCase() + txt.slice(1).toLowerCase());
+  return str.replaceAll(/\w\S*/g, (txt) => txt.charAt(0).toUpperCase() + txt.slice(1).toLowerCase());
 }
 /**
  * Convert snake_case to camelCase
  */
 export function toCamelCase(str) {
-  return str.replaceAll(/_([a-z])/g, g => g[1].toUpperCase());
+  return str.replaceAll(/_([a-z])/g, (g) => g[1].toUpperCase());
 }
 /**
  * Convert camelCase to snake_case
  */
 export function toSnakeCase(str) {
-  return str.replaceAll(/[A-Z]/g, letter => `_${letter.toLowerCase()}`);
+  return str.replaceAll(/[A-Z]/g, (letter) => `_${letter.toLowerCase()}`);
 }
 /**
  * Deep clone an object
  */
 export function deepClone(obj) {
-  return JSON.parse(JSON.stringify(obj));
+  return structuredClone(obj);
 }
 /**
  * Check if object is empty
@@ -59,7 +61,7 @@ export function isEmpty(obj) {
 export function generateId() {
   return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replaceAll(/[xy]/g, (c) => {
     const r = (Math.random() * 16) | 0;
-    const v = c == 'x' ? r : (r & 0x3) | 0x8;
+    const v = c === 'x' ? r : (r & 0x3) | 0x8;
     return v.toString(16);
   });
 }
@@ -80,7 +82,7 @@ export function calculateStdDev(values) {
   // Calculate mean
   const mean = values.reduce((a, b) => a + b, 0) / values.length;
   // Calculate sum of squared differences from mean
-  const squaredDiffs = values.map(x => Math.pow(x - mean, 2));
+  const squaredDiffs = values.map((x) => Math.pow(x - mean, 2));
   const sumSquaredDiffs = squaredDiffs.reduce((a, b) => a + b, 0);
   // Calculate variance and standard deviation
   const variance = sumSquaredDiffs / (values.length - 1); // Use n-1 for sample variance
@@ -107,10 +109,7 @@ export async function fetchNFLState() {
     const now = new Date();
     const seasonStart = new Date('2025-09-04'); // 2025 season start
     const weekMs = 7 * 24 * 60 * 60 * 1000;
-    const calculatedWeek = Math.max(
-      1,
-      Math.min(18, Math.floor((now.getTime() - seasonStart.getTime()) / weekMs) + 1)
-    );
+    const calculatedWeek = Math.max(1, Math.min(18, Math.floor((now.getTime() - seasonStart.getTime()) / weekMs) + 1));
     return {
       week: calculatedWeek,
       leg: 0,
@@ -140,10 +139,7 @@ export function getCurrentWeekSync() {
   const now = new Date();
   const seasonStart = new Date('2025-09-04'); // 2025 season start
   const weekMs = 7 * 24 * 60 * 60 * 1000;
-  return Math.max(
-    1,
-    Math.min(18, Math.floor((now.getTime() - seasonStart.getTime()) / weekMs) + 1)
-  );
+  return Math.max(1, Math.min(18, Math.floor((now.getTime() - seasonStart.getTime()) / weekMs) + 1));
 }
 /**
  * Check if current time is during NFL season
