@@ -35,16 +35,17 @@ export const GET = async () => {
 
 export const POST = async (request: Request) => {
   try {
-    const body = await request.json();
-    const data = submitSchema.parse(body);
+    const body: unknown = await request.json();
+    const parsed = submitSchema.safeParse(body);
+    if (!parsed.success) {
+      return NextResponse.json({ ok: false, error: parsed.error.issues }, { status: 400 });
+    }
+    const data = parsed.data;
 
     const record = await formDb.proposal.create({ data });
 
     return NextResponse.json({ ok: true, id: record.id });
   } catch (error) {
-    if (error instanceof z.ZodError) {
-      return NextResponse.json({ ok: false, error: error.issues }, { status: 400 });
-    }
     console.error('[proposals POST]', error);
     return NextResponse.json({ ok: false, error: 'Internal error' }, { status: 500 });
   }

@@ -8,16 +8,7 @@
 'use client';
 
 import { useMemo } from 'react';
-import {
-  CartesianGrid,
-  Legend,
-  Line,
-  LineChart,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from 'recharts';
+import { CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { useChartColors } from '@/shared/utils/colors';
 import { colors } from '@/lib/colors';
 
@@ -56,8 +47,9 @@ const filterConsecutiveDuplicates = (series: ChartSeriesPoint[]): ChartSeriesPoi
   }
 
   // Always keep last point if it's not already included
-  if (series.length > 1 && filtered[filtered.length - 1] !== series[series.length - 1]) {
-    filtered.push(series[series.length - 1]);
+  const lastSeriesPoint = series.at(-1);
+  if (series.length > 1 && lastSeriesPoint && filtered.at(-1) !== lastSeriesPoint) {
+    filtered.push(lastSeriesPoint);
   }
 
   return filtered;
@@ -134,8 +126,9 @@ const compressNonGameData = (series: ChartSeriesPoint[]): ChartSeriesPoint[] => 
       if (currentSegment.length > 0 && !isCurrentlyInGame) {
         // Keep first and last point of non-game segment
         compressed.push(currentSegment[0]);
-        if (currentSegment.length > 1) {
-          compressed.push(currentSegment[currentSegment.length - 1]);
+        const lastInSegment = currentSegment.at(-1);
+        if (currentSegment.length > 1 && lastInSegment) {
+          compressed.push(lastInSegment);
         }
         currentSegment = [];
       }
@@ -150,8 +143,9 @@ const compressNonGameData = (series: ChartSeriesPoint[]): ChartSeriesPoint[] => 
       if (segmentKey !== lastSegmentKey && currentSegment.length > 0) {
         // Keep first and last point of segment
         compressed.push(currentSegment[0]);
-        if (currentSegment.length > 1) {
-          compressed.push(currentSegment[currentSegment.length - 1]);
+        const lastInSegment = currentSegment.at(-1);
+        if (currentSegment.length > 1 && lastInSegment) {
+          compressed.push(lastInSegment);
         }
         currentSegment = [];
       }
@@ -165,8 +159,9 @@ const compressNonGameData = (series: ChartSeriesPoint[]): ChartSeriesPoint[] => 
   // Flush any remaining segment
   if (currentSegment.length > 0) {
     compressed.push(currentSegment[0]);
-    if (currentSegment.length > 1) {
-      compressed.push(currentSegment[currentSegment.length - 1]);
+    const lastInSegment = currentSegment.at(-1);
+    if (currentSegment.length > 1 && lastInSegment) {
+      compressed.push(lastInSegment);
     }
   }
 
@@ -186,8 +181,7 @@ const easternTimestampFormatter = new Intl.DateTimeFormat('en-US', {
 
 export const formatTimestampEastern = (timestamp: Date): string => {
   const parts = easternTimestampFormatter.formatToParts(timestamp);
-  const value = (type: Intl.DateTimeFormatPartTypes) =>
-    parts.find(part => part.type === type)?.value ?? '';
+  const value = (type: Intl.DateTimeFormatPartTypes) => parts.find((part) => part.type === type)?.value ?? '';
 
   return `${value('weekday')} ${value('hour')}${value('dayPeriod')}`;
 };
@@ -196,9 +190,7 @@ export const formatTimestampEastern = (timestamp: Date): string => {
  * Generate time-based tick marks for X-axis
  * Spreads ticks evenly across the timeline to show actual timestamps in EST
  */
-const generateTimeTicks = (
-  data: Array<{ idx: number; timestamp: Date }>,
-): Array<{ value: number; label: string }> => {
+const generateTimeTicks = (data: Array<{ idx: number; timestamp: Date }>): Array<{ value: number; label: string }> => {
   if (data.length === 0) return [];
 
   const ticks: Array<{ value: number; label: string }> = [];
@@ -222,10 +214,11 @@ const generateTimeTicks = (
   }
 
   // Always include last tick if we have more than one data point
-  if (data.length > 1) {
+  const lastDatum = data.at(-1);
+  if (data.length > 1 && lastDatum) {
     ticks.push({
-      value: data[data.length - 1].idx,
-      label: formatTimestampEastern(data[data.length - 1].timestamp),
+      value: lastDatum.idx,
+      label: formatTimestampEastern(lastDatum.timestamp),
     });
   }
 
@@ -283,9 +276,9 @@ export const WinProbChart = ({
             dataKey="idx"
             stroke={chartColors.axis}
             tick={{ fontSize: 10, fill: chartColors.axis }}
-            ticks={ticks.map(t => t.value)}
+            ticks={ticks.map((t) => t.value)}
             tickFormatter={(value: number) => {
-              const tick = ticks.find(t => t.value === value);
+              const tick = ticks.find((t) => t.value === value);
               return tick ? tick.label : '';
             }}
             height={40}
@@ -315,11 +308,7 @@ export const WinProbChart = ({
             labelFormatter={(label: number) => data[label]?.t || ''}
             formatter={(value: number, name: string) => [`${value}%`, name]}
           />
-          <Legend
-            verticalAlign="top"
-            align="right"
-            wrapperStyle={{ fontSize: 11, paddingBottom: 8 }}
-          />
+          <Legend verticalAlign="top" align="right" wrapperStyle={{ fontSize: 11, paddingBottom: 8 }} />
           <Line
             type="monotone"
             dataKey="teamA"
@@ -372,7 +361,7 @@ export const ScoreChart = ({
     const compressed = compressNonGameData(filtered);
 
     const chartData = compressed
-      .filter(p => p.team1Score != null && p.team2Score != null)
+      .filter((p) => p.team1Score != null && p.team2Score != null)
       .map((p, idx) => ({
         idx,
         t: new Date(p.timestamp).toLocaleString(),
@@ -397,9 +386,9 @@ export const ScoreChart = ({
             dataKey="idx"
             stroke={chartColors.axis}
             tick={{ fontSize: 10, fill: chartColors.axis }}
-            ticks={ticks.map(t => t.value)}
+            ticks={ticks.map((t) => t.value)}
             tickFormatter={(value: number) => {
-              const tick = ticks.find(t => t.value === value);
+              const tick = ticks.find((t) => t.value === value);
               return tick ? tick.label : '';
             }}
             height={40}
@@ -429,11 +418,7 @@ export const ScoreChart = ({
             labelFormatter={(label: number) => data[label]?.t || ''}
             formatter={(value: number, name: string) => [value.toFixed(1), name]}
           />
-          <Legend
-            verticalAlign="top"
-            align="right"
-            wrapperStyle={{ fontSize: 11, paddingBottom: 8 }}
-          />
+          <Legend verticalAlign="top" align="right" wrapperStyle={{ fontSize: 11, paddingBottom: 8 }} />
           <Line
             type="monotone"
             dataKey="teamA"

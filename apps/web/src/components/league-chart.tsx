@@ -30,18 +30,19 @@ const useResponsiveContainerMobileFix = () => {
   }, []);
 };
 
-const useWindowSizeKey = (): number => {
-  // Fast, zero-deps window size subscription to trigger remount on size changes
-  const subscribe = (cb: () => void) => {
-    window.addEventListener('resize', cb);
-    window.addEventListener('orientationchange', cb);
-    return () => {
-      window.removeEventListener('resize', cb);
-      window.removeEventListener('orientationchange', cb);
-    };
+// Fast, zero-deps window size subscription to trigger remount on size changes
+const subscribe = (cb: () => void) => {
+  window.addEventListener('resize', cb);
+  window.addEventListener('orientationchange', cb);
+  return () => {
+    window.removeEventListener('resize', cb);
+    window.removeEventListener('orientationchange', cb);
   };
-  const getSnapshot = () => (typeof window === 'undefined' ? 0 : window.innerWidth);
-  const getServerSnapshot = () => 0;
+};
+const getSnapshot = () => (typeof window === 'undefined' ? 0 : window.innerWidth);
+const getServerSnapshot = () => 0;
+
+const useWindowSizeKey = (): number => {
   const width = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
   return useMemo(() => width, [width]);
 };

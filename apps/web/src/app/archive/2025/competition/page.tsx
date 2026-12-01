@@ -5,27 +5,11 @@ import { useQuery } from '@tanstack/react-query';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import {
-  Calendar,
-  ChevronDown,
-  ChevronRight,
-  ChevronUp,
-  Swords,
-  Target,
-  Trophy,
-  Users,
-} from 'lucide-react';
+import { Calendar, ChevronDown, ChevronRight, ChevronUp, Swords, Target, Trophy, Users } from 'lucide-react';
 import Link from 'next/link';
 import { useLeagueOverviewClient } from '@/hooks/useLeagueOverviewClient';
 import { useState } from 'react';
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 
 interface League {
   id: string;
@@ -152,9 +136,7 @@ const ReportsSection = () => {
           <CardDescription>Weekly recaps and draft analysis</CardDescription>
         </CardHeader>
         <CardContent>
-          <p className="text-sm text-muted-foreground">
-            No reports available yet. Check back after Week 1!
-          </p>
+          <p className="text-sm text-muted-foreground">No reports available yet. Check back after Week 1!</p>
         </CardContent>
       </Card>
     );
@@ -195,7 +177,7 @@ const ReportsSection = () => {
           )}
 
           {/* Recent Reports */}
-          {recentReports.map(report => (
+          {recentReports.map((report) => (
             <Link
               key={report.href}
               href={report.href}
@@ -204,9 +186,7 @@ const ReportsSection = () => {
               <div className="flex items-center justify-between">
                 <div>
                   <div className="font-medium">{report.title}</div>
-                  <div className="text-sm text-muted-foreground mt-1">
-                    {report.description || 'Weekly recap'}
-                  </div>
+                  <div className="text-sm text-muted-foreground mt-1">{report.description || 'Weekly recap'}</div>
                 </div>
                 <ChevronRight className="h-4 w-4 text-muted-foreground flex-shrink-0 ml-2" />
               </div>
@@ -215,10 +195,7 @@ const ReportsSection = () => {
 
           {/* View All Link */}
           <div className="pt-2">
-            <Link
-              href="/competition/reports"
-              className="text-sm text-primary hover:underline inline-flex items-center"
-            >
+            <Link href="/competition/reports" className="text-sm text-primary hover:underline inline-flex items-center">
               View all reports
               <ChevronRight className="h-3 w-3 ml-1" />
             </Link>
@@ -229,30 +206,39 @@ const ReportsSection = () => {
   );
 };
 
+const winPct = (t: any) => (t.wins + t.losses > 0 ? t.wins / (t.wins + t.losses) : 0);
+
+const getDivisionName = (division: number) => {
+  const divisions = ['North', 'South', 'East', 'West'];
+  return divisions[division - 1] || 'N/A';
+};
+
+const getStatusBadge = (status: string) => {
+  const variants = {
+    pre_draft: { variant: 'outline' as const, label: 'Pre-Draft' },
+    drafting: { variant: 'default' as const, label: 'Drafting' },
+    in_season: { variant: 'secondary' as const, label: 'In Season' },
+    complete: { variant: 'destructive' as const, label: 'Complete' },
+  };
+
+  const config = variants[status as keyof typeof variants] || variants.pre_draft;
+  return <Badge variant={config.variant}>{config.label}</Badge>;
+};
+
 // Component to display league standings for both leagues
 const LeagueStandingsSection = () => {
   const afcLeagueId = '1263744209295245312';
   const nfcLeagueId = '1263740549504962561';
 
-  const {
-    league: afcLeague,
-    loading: afcLoading,
-    teamStats: afcTeamStats,
-  } = useLeagueOverviewClient(afcLeagueId);
-  const {
-    league: nfcLeague,
-    loading: nfcLoading,
-    teamStats: nfcTeamStats,
-  } = useLeagueOverviewClient(nfcLeagueId);
+  const { league: afcLeague, loading: afcLoading, teamStats: afcTeamStats } = useLeagueOverviewClient(afcLeagueId);
+  const { league: nfcLeague, loading: nfcLoading, teamStats: nfcTeamStats } = useLeagueOverviewClient(nfcLeagueId);
 
-  const [sortKey, setSortKey] = useState<'team' | 'record' | 'points' | 'expectedWins' | 'luck'>(
-    'points',
-  );
+  const [sortKey, setSortKey] = useState<'team' | 'record' | 'points' | 'expectedWins' | 'luck'>('points');
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('desc');
 
   const onSort = (key: typeof sortKey) => {
     if (sortKey === key) {
-      setSortDir(prev => (prev === 'asc' ? 'desc' : 'asc'));
+      setSortDir((prev) => (prev === 'asc' ? 'desc' : 'asc'));
     } else {
       setSortKey(key);
       setSortDir(key === 'team' ? 'asc' : 'desc');
@@ -261,11 +247,10 @@ const LeagueStandingsSection = () => {
 
   const getSortedTeamStats = (teamStats: any[]) => {
     const data = [...teamStats];
-    const winPct = (t: any) => (t.wins + t.losses > 0 ? t.wins / (t.wins + t.losses) : 0);
 
     data.sort((a, b) => {
-      let av: number | string = 0;
-      let bv: number | string = 0;
+      let av: number | string;
+      let bv: number | string;
       switch (sortKey) {
         case 'team':
           av = a.name;
@@ -298,11 +283,6 @@ const LeagueStandingsSection = () => {
       return sortDir === 'asc' ? diff : -diff;
     });
     return data;
-  };
-
-  const getDivisionName = (division: number) => {
-    const divisions = ['North', 'South', 'East', 'West'];
-    return divisions[division - 1] || 'N/A';
   };
 
   if (afcLoading || nfcLoading) {
@@ -346,48 +326,39 @@ const LeagueStandingsSection = () => {
                   <TableHead className="w-[60px]">Rank</TableHead>
                   <TableHead>
                     <button
+                      type="button"
                       className="flex items-center gap-1 px-1 py-0.5 -mx-1 -my-0.5 rounded hover:text-card-foreground hover:bg-muted/50 active:bg-muted/70 transition-all duration-200 ease-out motion-reduce:transition-none"
                       onClick={() => onSort('team')}
                       aria-label="Sort by Team"
                     >
                       <span>Team</span>
                       {sortKey === 'team' &&
-                        (sortDir === 'asc' ? (
-                          <ChevronUp className="h-3 w-3" />
-                        ) : (
-                          <ChevronDown className="h-3 w-3" />
-                        ))}
+                        (sortDir === 'asc' ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />)}
                     </button>
                   </TableHead>
                   <TableHead className="w-[80px]">Division</TableHead>
                   <TableHead>
                     <button
+                      type="button"
                       className="flex items-center gap-1 px-1 py-0.5 -mx-1 -my-0.5 rounded hover:text-card-foreground hover:bg-muted/50 active:bg-muted/70 transition-all duration-200 ease-out motion-reduce:transition-none"
                       onClick={() => onSort('record')}
                       aria-label="Sort by Record"
                     >
                       <span>Record</span>
                       {sortKey === 'record' &&
-                        (sortDir === 'asc' ? (
-                          <ChevronUp className="h-3 w-3" />
-                        ) : (
-                          <ChevronDown className="h-3 w-3" />
-                        ))}
+                        (sortDir === 'asc' ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />)}
                     </button>
                   </TableHead>
                   <TableHead>
                     <button
+                      type="button"
                       className="flex items-center gap-1 px-1 py-0.5 -mx-1 -my-0.5 rounded hover:text-card-foreground hover:bg-muted/50 active:bg-muted/70 transition-all duration-200 ease-out motion-reduce:transition-none"
                       onClick={() => onSort('points')}
                       aria-label="Sort by Points"
                     >
                       <span>Points</span>
                       {sortKey === 'points' &&
-                        (sortDir === 'asc' ? (
-                          <ChevronUp className="h-3 w-3" />
-                        ) : (
-                          <ChevronDown className="h-3 w-3" />
-                        ))}
+                        (sortDir === 'asc' ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />)}
                     </button>
                   </TableHead>
                 </TableRow>
@@ -471,7 +442,7 @@ export default function CompetitionPage(): JSX.Element {
       <Container flushOnMobile className="py-5 md:py-8">
         <PageHeader title="The Gauntlet Competition" subtitle="Loading leagues..." />
         <div className="grid gap-6 md:grid-cols-2">
-          {[1, 2].map(i => (
+          {[1, 2].map((i) => (
             <Card key={i} className="animate-pulse">
               <CardHeader>
                 <div className="h-6 bg-gray-200 rounded w-3/4"></div>
@@ -500,24 +471,9 @@ export default function CompetitionPage(): JSX.Element {
     );
   }
 
-  const getStatusBadge = (status: string) => {
-    const variants = {
-      pre_draft: { variant: 'outline' as const, label: 'Pre-Draft' },
-      drafting: { variant: 'default' as const, label: 'Drafting' },
-      in_season: { variant: 'secondary' as const, label: 'In Season' },
-      complete: { variant: 'destructive' as const, label: 'Complete' },
-    };
-
-    const config = variants[status as keyof typeof variants] || variants.pre_draft;
-    return <Badge variant={config.variant}>{config.label}</Badge>;
-  };
-
   return (
     <Container flushOnMobile className="py-5 md:py-8">
-      <PageHeader
-        title="The Gauntlet Competition"
-        subtitle="Two leagues, one ultimate championship"
-      />
+      <PageHeader title="The Gauntlet Competition" subtitle="Two leagues, one ultimate championship" />
 
       <div className="mb-8">
         <Card
@@ -529,9 +485,7 @@ export default function CompetitionPage(): JSX.Element {
               <Trophy className="h-5 w-5 text-gauntlet-gold" />
               The Gauntlet Format
             </CardTitle>
-            <CardDescription>
-              A unique two-league system with promotion and relegation
-            </CardDescription>
+            <CardDescription>A unique two-league system with promotion and relegation</CardDescription>
           </CardHeader>
           <CardContent>
             <div className="grid gap-4 md:grid-cols-3">
@@ -569,8 +523,7 @@ export default function CompetitionPage(): JSX.Element {
               </Badge>
             </CardTitle>
             <CardDescription>
-              Final week before playoffs! See your team&apos;s seeding odds and cross-league battle
-              predictions.
+              Final week before playoffs! See your team&apos;s seeding odds and cross-league battle predictions.
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -579,25 +532,18 @@ export default function CompetitionPage(): JSX.Element {
                 <Trophy className="h-8 w-8 text-gauntlet-gold" />
                 <div>
                   <div className="font-semibold">Seeding Probabilities</div>
-                  <div className="text-sm text-muted-foreground">
-                    What needs to happen for each playoff seed
-                  </div>
+                  <div className="text-sm text-muted-foreground">What needs to happen for each playoff seed</div>
                 </div>
               </div>
               <div className="flex items-center gap-3 p-3 rounded-lg bg-muted/30">
                 <Swords className="h-8 w-8 text-gauntlet-crimson" />
                 <div>
                   <div className="font-semibold">Cross-League Battle</div>
-                  <div className="text-sm text-muted-foreground">
-                    AFC vs NFC - $100/person championship
-                  </div>
+                  <div className="text-sm text-muted-foreground">AFC vs NFC - $100/person championship</div>
                 </div>
               </div>
             </div>
-            <Button
-              asChild
-              className="w-full bg-gauntlet-gold hover:bg-gauntlet-gold/90 text-black"
-            >
+            <Button asChild className="w-full bg-gauntlet-gold hover:bg-gauntlet-gold/90 text-black">
               <Link href="/competition/playoff-scenarios">
                 <span>View Playoff Scenarios</span>
                 <ChevronRight className="h-4 w-4 ml-2" />

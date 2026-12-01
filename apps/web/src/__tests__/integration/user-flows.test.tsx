@@ -1,4 +1,77 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { z } from 'zod';
+
+const statsTeamSchema = z.looseObject({ compositeId: z.string(), league: z.string() });
+
+const statsPayloadSchema = z.object({
+  afc: z.object({ teams: z.array(statsTeamSchema) }),
+  nfc: z.object({ teams: z.array(statsTeamSchema) }),
+  combined: z.object({ teams: z.array(statsTeamSchema) }),
+});
+
+interface LoadedData {
+  teams: string[];
+}
+
+interface WinnerMatchup {
+  compositeId: string;
+  teams: { roster_id: number; points: number; name: string }[];
+}
+
+interface FilterableTeam {
+  id: number;
+  league: string;
+  points: number;
+  wins: number;
+}
+
+const toError = (value: unknown): Error =>
+  typeof value === 'object' && value !== null && 'message' in value && typeof value.message === 'string'
+    ? new Error(value.message)
+    : new Error(String(value));
+
+const filterByLeague = <T extends { league: string }>(items: T[], league: string | null): T[] => {
+  if (!league) return items;
+  return items.filter((item) => item.league === league);
+};
+
+const calculateWinner = (matchup: WinnerMatchup) => {
+  const [team1, team2] = matchup.teams;
+  if (!team1 || !team2) return null;
+
+  return {
+    winner: team1.points > team2.points ? team1 : team2,
+    loser: team1.points > team2.points ? team2 : team1,
+    margin: Math.abs(team1.points - team2.points),
+  };
+};
+
+const parseCompositeId = (id: string) => {
+  const parts = id.split('-');
+  return {
+    leagueId: parts.slice(0, -1).join('-'),
+    rosterId: parts.at(-1),
+  };
+};
+
+const applyFilters = (teams: FilterableTeam[], filters: { league?: string; minPoints?: number; minWins?: number }) => {
+  let filtered = teams;
+
+  if (filters.league) {
+    filtered = filtered.filter((t) => t.league === filters.league);
+  }
+
+  const { minPoints, minWins } = filters;
+  if (minPoints) {
+    filtered = filtered.filter((t) => t.points >= minPoints);
+  }
+
+  if (minWins) {
+    filtered = filtered.filter((t) => t.wins >= minWins);
+  }
+
+  return filtered;
+};
 
 /**
  * Integration Tests: User Flows
@@ -56,7 +129,7 @@ describe('User Flow Integration', () => {
 
       // Simulate data fetch
       const response = await fetch('/api/stats');
-      const data = await response.json();
+      const data = statsPayloadSchema.parse(await response.json());
 
       // Verify data structure
       expect(data.afc.teams).toHaveLength(12);
@@ -64,7 +137,7 @@ describe('User Flow Integration', () => {
       expect(data.combined.teams).toHaveLength(24);
 
       // Verify composite IDs
-      data.combined.teams.forEach((team: { compositeId: string; league: string }) => {
+      data.combined.teams.forEach((team) => {
         expect(team.compositeId).toBeDefined();
         expect(team.compositeId).toContain(team.league === 'AFC' ? 'afc' : 'nfc');
       });
@@ -79,11 +152,6 @@ describe('User Flow Integration', () => {
       ];
 
       // Simulate filtering
-      const filterByLeague = (teams: typeof teams, league: string | null) => {
-        if (!league) return teams;
-        return teams.filter(t => t.league === league);
-      };
-
       const afcTeams = filterByLeague(teams, 'AFC');
       const nfcTeams = filterByLeague(teams, 'NFC');
       const allTeams = filterByLeague(teams, null);
@@ -92,8 +160,8 @@ describe('User Flow Integration', () => {
       expect(nfcTeams).toHaveLength(2);
       expect(allTeams).toHaveLength(4);
 
-      expect(afcTeams.every(t => t.league === 'AFC')).toBe(true);
-      expect(nfcTeams.every(t => t.league === 'NFC')).toBe(true);
+      expect(afcTeams.every((t) => t.league === 'AFC')).toBe(true);
+      expect(nfcTeams.every((t) => t.league === 'NFC')).toBe(true);
     });
 
     it('sorts teams by points correctly', async () => {
@@ -110,11 +178,11 @@ describe('User Flow Integration', () => {
 
       // Descending (highest first)
       expect(sortedDesc[0]?.points).toBe(1250);
-      expect(sortedDesc[sortedDesc.length - 1]?.points).toBe(1100);
+      expect(sortedDesc.at(-1)?.points).toBe(1100);
 
       // Ascending (lowest first)
       expect(sortedAsc[0]?.points).toBe(1100);
-      expect(sortedAsc[sortedAsc.length - 1]?.points).toBe(1250);
+      expect(sortedAsc.at(-1)?.points).toBe(1250);
     });
 
     it('maintains composite IDs through filtering and sorting', async () => {
@@ -125,17 +193,17 @@ describe('User Flow Integration', () => {
       ];
 
       // Add composite IDs
-      const teamsWithComposite = teams.map(t => ({
+      const teamsWithComposite = teams.map((t) => ({
         ...t,
         compositeId: `${t.leagueId}-${t.rosterId}`,
       }));
 
       // Filter and sort
-      const afcTeams = teamsWithComposite.filter(t => t.league === 'AFC');
+      const afcTeams = teamsWithComposite.filter((t) => t.league === 'AFC');
       const sorted = [...afcTeams].sort((a, b) => b.points - a.points);
 
       // Composite IDs should be preserved
-      sorted.forEach(team => {
+      sorted.forEach((team) => {
         expect(team.compositeId).toBeDefined();
         expect(team.compositeId).toContain(team.leagueId);
       });
@@ -154,8 +222,8 @@ describe('User Flow Integration', () => {
       };
 
       // Verify data structure
-      const afcManagers = mockManagerData.profiles.filter(m => m.league === 'AFC');
-      const nfcManagers = mockManagerData.profiles.filter(m => m.league === 'NFC');
+      const afcManagers = mockManagerData.profiles.filter((m) => m.league === 'AFC');
+      const nfcManagers = mockManagerData.profiles.filter((m) => m.league === 'NFC');
 
       expect(afcManagers).toHaveLength(2);
       expect(nfcManagers).toHaveLength(2);
@@ -168,14 +236,9 @@ describe('User Flow Integration', () => {
         { id: 3, name: 'Manager C', league: 'NFC', gini: 0.42 },
       ];
 
-      const filterByLeague = (managers: typeof managers, league: string | null) => {
-        if (!league) return managers;
-        return managers.filter(m => m.league === league);
-      };
-
       const afcOnly = filterByLeague(managers, 'AFC');
       expect(afcOnly).toHaveLength(2);
-      expect(afcOnly.every(m => m.league === 'AFC')).toBe(true);
+      expect(afcOnly.every((m) => m.league === 'AFC')).toBe(true);
     });
 
     it('sorts managers by metrics', async () => {
@@ -188,7 +251,7 @@ describe('User Flow Integration', () => {
       const sorted = [...managers].sort((a, b) => b.gini - a.gini);
 
       expect(sorted[0]?.gini).toBe(0.6);
-      expect(sorted[sorted.length - 1]?.gini).toBe(0.45);
+      expect(sorted.at(-1)?.gini).toBe(0.45);
     });
   });
 
@@ -210,7 +273,7 @@ describe('User Flow Integration', () => {
 
       // Verify structure
       expect(mockMatchups).toHaveLength(6);
-      mockMatchups.forEach(m => {
+      mockMatchups.forEach((m) => {
         expect(m.teams).toHaveLength(2);
         expect(m.compositeId).toContain(leagueId);
         expect(m.compositeId).toContain(String(week));
@@ -257,12 +320,12 @@ describe('User Flow Integration', () => {
 
       // Verify grouping
       expect(allGrouped).toHaveLength(12); // 6 per league
-      allGrouped.forEach(g => {
+      allGrouped.forEach((g) => {
         expect(g.teams).toHaveLength(2);
       });
 
       // Verify unique composite IDs
-      const ids = allGrouped.map(g => g.compositeId);
+      const ids = allGrouped.map((g) => g.compositeId);
       expect(new Set(ids).size).toBe(12);
     });
 
@@ -276,17 +339,6 @@ describe('User Flow Integration', () => {
       };
 
       // Calculate winner
-      const calculateWinner = (matchup: typeof matchup) => {
-        const [team1, team2] = matchup.teams;
-        if (!team1 || !team2) return null;
-
-        return {
-          winner: team1.points > team2.points ? team1 : team2,
-          loser: team1.points > team2.points ? team2 : team1,
-          margin: Math.abs(team1.points - team2.points),
-        };
-      };
-
       const result = calculateWinner(matchup);
 
       expect(result).toBeDefined();
@@ -309,9 +361,9 @@ describe('User Flow Integration', () => {
       const getTeamsForView = (teams: typeof allTeams, view: 'all' | 'afc' | 'nfc') => {
         switch (view) {
           case 'afc':
-            return teams.filter(t => t.league === 'AFC');
+            return teams.filter((t) => t.league === 'AFC');
           case 'nfc':
-            return teams.filter(t => t.league === 'NFC');
+            return teams.filter((t) => t.league === 'NFC');
           case 'all':
           default:
             return teams;
@@ -338,16 +390,12 @@ describe('User Flow Integration', () => {
 
       // Calculate league-specific rank
       const withLeagueRank = (teams: typeof withOverallRank) => {
-        const afcTeams = teams.filter(t => t.league === 'AFC');
-        const nfcTeams = teams.filter(t => t.league === 'NFC');
+        const afcTeams = teams.filter((t) => t.league === 'AFC');
+        const nfcTeams = teams.filter((t) => t.league === 'NFC');
 
-        const rankedAfc = afcTeams
-          .sort((a, b) => b.points - a.points)
-          .map((t, idx) => ({ ...t, leagueRank: idx + 1 }));
+        const rankedAfc = afcTeams.sort((a, b) => b.points - a.points).map((t, idx) => ({ ...t, leagueRank: idx + 1 }));
 
-        const rankedNfc = nfcTeams
-          .sort((a, b) => b.points - a.points)
-          .map((t, idx) => ({ ...t, leagueRank: idx + 1 }));
+        const rankedNfc = nfcTeams.sort((a, b) => b.points - a.points).map((t, idx) => ({ ...t, leagueRank: idx + 1 }));
 
         return [...rankedAfc, ...rankedNfc];
       };
@@ -355,8 +403,8 @@ describe('User Flow Integration', () => {
       const fullyRanked = withLeagueRank(withOverallRank);
 
       // Verify rankings
-      const team1 = fullyRanked.find(t => t.id === 1);
-      const team3 = fullyRanked.find(t => t.id === 3);
+      const team1 = fullyRanked.find((t) => t.id === 1);
+      const team3 = fullyRanked.find((t) => t.id === 3);
 
       expect(team1?.overallRank).toBe(2); // 2nd overall
       expect(team1?.leagueRank).toBe(1); // 1st in AFC
@@ -369,12 +417,14 @@ describe('User Flow Integration', () => {
   describe('Data Loading States', () => {
     it('handles loading state for async data', async () => {
       let isLoading = true;
-      let data: unknown = null;
+      let data: LoadedData | null = null;
 
       // Simulate async fetch
       const fetchData = async () => {
         isLoading = true;
-        await new Promise(resolve => setTimeout(resolve, 10));
+        await new Promise<void>((resolve) => {
+          setTimeout(resolve, 10);
+        });
         data = { teams: [] };
         isLoading = false;
       };
@@ -387,13 +437,13 @@ describe('User Flow Integration', () => {
 
     it('handles error state', async () => {
       let error: Error | null = null;
-      let data: unknown = null;
+      let data: LoadedData | null = null;
 
       const fetchData = async () => {
         try {
           throw new Error('API Error');
         } catch (error_) {
-          error = error_ as Error;
+          error = toError(error_);
           data = null;
         }
       };
@@ -436,14 +486,6 @@ describe('User Flow Integration', () => {
       expect(teamDetailUrl).toContain('afc-123-1');
 
       // Can parse composite ID back
-      const parseCompositeId = (id: string) => {
-        const parts = id.split('-');
-        return {
-          leagueId: parts.slice(0, -1).join('-'),
-          rosterId: parts[parts.length - 1],
-        };
-      };
-
       const parsed = parseCompositeId(selectedTeam.compositeId);
       expect(parsed.leagueId).toBe('afc-123');
       expect(parsed.rosterId).toBe('1');
@@ -458,27 +500,6 @@ describe('User Flow Integration', () => {
         { id: 3, league: 'NFC', points: 1250, wins: 6 },
         { id: 4, league: 'NFC', points: 1180, wins: 4 },
       ];
-
-      const applyFilters = (
-        teams: typeof teams,
-        filters: { league?: string; minPoints?: number; minWins?: number },
-      ) => {
-        let filtered = teams;
-
-        if (filters.league) {
-          filtered = filtered.filter(t => t.league === filters.league);
-        }
-
-        if (filters.minPoints) {
-          filtered = filtered.filter(t => t.points >= filters.minPoints);
-        }
-
-        if (filters.minWins) {
-          filtered = filtered.filter(t => t.wins >= filters.minWins);
-        }
-
-        return filtered;
-      };
 
       // AFC teams with at least 1180 points
       const result1 = applyFilters(teams, { league: 'AFC', minPoints: 1180 });

@@ -1,4 +1,4 @@
-import type { NextRequest} from 'next/server';
+import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 import { sleeperClient } from '@/lib/sleeper/unified-client';
 import { calculateLeagueProjections } from '@/lib/calculate-league-projections';
@@ -32,23 +32,19 @@ export const GET = async (
     const projectionSeason = String(leagueConfig?.season ?? new Date().getFullYear());
 
     // Fetch all required data
-    const [league, nflState, matchups, users, rosters, rawProjections, playersData, driveFFFeed] =
-      await Promise.all([
-        sleeperClient.fetchLeague(leagueId),
-        sleeperClient.fetchNFLState(),
-        sleeperClient.fetchMatchups(leagueId, weekNumber),
-        sleeperClient.fetchUsers(leagueId),
-        sleeperClient.fetchRosters(leagueId),
-        sleeperClient.fetchWeeklyProjections(weekNumber, projectionSeason),
-        sleeperClient.fetchAllPlayers(),
-        getDriveFFLiveOdds(leagueId, weekNumber, targetMatchupId).catch(error => {
-          console.warn(
-            `[MATCHUP API] driveFF unavailable for ${leagueId}/${weekNumber}/${targetMatchupId}`,
-            error,
-          );
-          return null;
-        }),
-      ]);
+    const [league, nflState, matchups, users, rosters, rawProjections, playersData, driveFFFeed] = await Promise.all([
+      sleeperClient.fetchLeague(leagueId),
+      sleeperClient.fetchNFLState(),
+      sleeperClient.fetchMatchups(leagueId, weekNumber),
+      sleeperClient.fetchUsers(leagueId),
+      sleeperClient.fetchRosters(leagueId),
+      sleeperClient.fetchWeeklyProjections(weekNumber, projectionSeason),
+      sleeperClient.fetchAllPlayers(),
+      getDriveFFLiveOdds(leagueId, weekNumber, targetMatchupId).catch((error: unknown) => {
+        console.warn(`[MATCHUP API] driveFF unavailable for ${leagueId}/${weekNumber}/${targetMatchupId}`, error);
+        return null;
+      }),
+    ]);
 
     const gameProgress = driveFFFeed?.latest?.matchup.gameProgress;
     const completedWeeks = resolveCompletedWeeks(league, nflState);
@@ -59,7 +55,7 @@ export const GET = async (
     }
 
     // Find the specific matchup
-    const targetMatchups = matchups.filter(m => m.matchup_id === targetMatchupId);
+    const targetMatchups = matchups.filter((m) => m.matchup_id === targetMatchupId);
     if (targetMatchups.length !== 2) {
       return NextResponse.json({ error: 'Matchup not found or incomplete' }, { status: 404 });
     }
@@ -68,22 +64,23 @@ export const GET = async (
     const rawProjectionsArray: any[] = Array.isArray(rawProjections)
       ? rawProjections
       : rawProjections
-        ? Object.entries(rawProjections).map(([playerId, projection]) => ({
-            ...(typeof projection === 'object' && projection !== null ? projection : {}),
-            player_id: playerId,
-          }))
+        ? Object.entries(rawProjections).map(([playerId, projection]) =>
+            Object.assign({}, typeof projection === 'object' && projection !== null ? projection : null, {
+              player_id: playerId,
+            }),
+          )
         : [];
 
-    const scoringSettings: ScoringSettings = (league?.scoring_settings) || {};
+    const scoringSettings: ScoringSettings = league?.scoring_settings || {};
     const leagueProjections = calculateLeagueProjections(rawProjectionsArray, scoringSettings);
     const projectionOf = (playerId: string): number => leagueProjections[playerId]?.points || 0;
 
     // Create lookup maps
-    const usersById = new Map<string, SleeperUser>(users.map(u => [u.user_id, u]));
-    const rostersById = new Map<number, SleeperRoster>(rosters.map(r => [r.roster_id, r]));
+    const usersById = new Map<string, SleeperUser>(users.map((u) => [u.user_id, u]));
+    const rostersById = new Map<number, SleeperRoster>(rosters.map((r) => [r.roster_id, r]));
 
     // Build team data
-    const teams: TeamRoster[] = targetMatchups.map(matchup => {
+    const teams: TeamRoster[] = targetMatchups.map((matchup) => {
       const roster = rostersById.get(matchup.roster_id);
       const owner = roster ? usersById.get(roster.owner_id) : null;
       const starters = matchup.starters || [];
@@ -165,10 +162,8 @@ export const GET = async (
         projectionSource: liveProjection === null ? 'sleeper' : 'driveff',
         starters: starterPlayers,
         bench: benchPlayers,
-        remainingPlayers: isComplete
-          ? 0
-          : starterPlayers.filter(player => player.points === 0).length,
-        playersActive: isComplete ? 0 : starterPlayers.filter(player => player.points > 0).length,
+        remainingPlayers: isComplete ? 0 : starterPlayers.filter((player) => player.points === 0).length,
+        playersActive: isComplete ? 0 : starterPlayers.filter((player) => player.points > 0).length,
         owner: {
           id: owner?.user_id || '',
           username: owner?.username || '',

@@ -30,7 +30,7 @@ export interface League {
 export type SeasonId = string;
 export type LeagueRegistry = Record<SeasonId, League[]>;
 
-export const LEAGUE_REGISTRY: LeagueRegistry = {
+export const LEAGUE_REGISTRY = {
   '2025': [
     {
       id: '1263744209295245312',
@@ -102,10 +102,11 @@ export const LEAGUE_REGISTRY: LeagueRegistry = {
       ],
     },
   ],
-};
+} satisfies LeagueRegistry;
 
 /** Leagues registered for a given season, or [] if that season isn't registered yet. */
-export const getLeaguesForSeason = (season: SeasonId): League[] => LEAGUE_REGISTRY[season] ?? [];
+export const getLeaguesForSeason = (season: SeasonId): League[] =>
+  Object.entries(LEAGUE_REGISTRY).find(([key]) => key === season)?.[1] ?? [];
 
 /** Every league across every registered season. */
 export const getAllLeagues = (): League[] => Object.values(LEAGUE_REGISTRY).flat();
@@ -121,12 +122,12 @@ export const ALL_LEAGUES: League[] = getAllLeagues();
  * Get league by ID without database
  */
 export const getLeagueConfig = (leagueId: string) => {
-  return ALL_LEAGUES.find(l => l.id === leagueId);
+  return ALL_LEAGUES.find((l) => l.id === leagueId);
 };
 
 /** Resolve the name and branding for a Sleeper division number. */
 export const getDivisionConfig = (leagueId: string, divisionId: number): Division | undefined => {
-  return getLeagueConfig(leagueId)?.divisions?.find(division => division.id === divisionId);
+  return getLeagueConfig(leagueId)?.divisions?.find((division) => division.id === divisionId);
 };
 
 /**

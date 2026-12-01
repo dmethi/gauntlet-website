@@ -13,15 +13,7 @@ interface StatsSeasonViewProps {
   season: SeasonId;
   searchParams: {
     team?: string;
-    view?:
-      | 'team'
-      | 'league'
-      | 'schedule'
-      | 'trends'
-      | 'scatter'
-      | 'transactions'
-      | 'start-sit'
-      | 'waiver-analysis';
+    view?: 'team' | 'league' | 'schedule' | 'trends' | 'scatter' | 'transactions' | 'start-sit' | 'waiver-analysis';
     week?: string;
   };
 }
@@ -33,9 +25,7 @@ interface CachedData {
   timestamp: number;
 }
 
-const fetchStatsData = async (
-  season: SeasonId,
-): Promise<PlainStatsDataset & { startSitEfficiency?: any }> => {
+const fetchStatsData = async (season: SeasonId): Promise<PlainStatsDataset & { startSitEfficiency?: any }> => {
   const cacheKey = `stats-data-cache-${season}`;
 
   try {
@@ -119,7 +109,7 @@ const StatsSeasonViewContent = ({ season, searchParams }: StatsSeasonViewProps) 
       }
     };
 
-    loadData();
+    void loadData();
 
     return () => {
       isMounted = false;
@@ -144,6 +134,7 @@ const StatsSeasonViewContent = ({ season, searchParams }: StatsSeasonViewProps) 
             </div>
             <p className="text-destructive/80 mt-2">{error}</p>
             <button
+              type="button"
               onClick={() => window.location.reload()}
               className="mt-4 px-4 py-2 bg-destructive text-destructive-foreground rounded-md hover:bg-destructive/90 transition-colors"
             >
@@ -153,11 +144,7 @@ const StatsSeasonViewContent = ({ season, searchParams }: StatsSeasonViewProps) 
         )}
 
         {!isLoading && !error && dataset && (
-          <StatsContent
-            dataset={dataset}
-            searchParams={clientSearchParams}
-            leagues={getLeaguesForSeason(season)}
-          />
+          <StatsContent dataset={dataset} searchParams={clientSearchParams} leagues={getLeaguesForSeason(season)} />
         )}
       </div>
     </div>

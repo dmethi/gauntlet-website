@@ -136,14 +136,16 @@ const WEEK3_NARRATIVES = {
 };
 
 const getTimeWindowDisplay = (window: string): string => {
-  const windowMap: Record<string, string> = {
-    thursday: 'Thu',
-    sundayEarly: 'Sun 1PM',
-    sundayLate: 'Sun 4PM',
-    sundayNight: 'Sun 8PM',
-    mondayNight: 'Mon 8PM',
-  };
-  return windowMap[window] || window;
+  const windowMap = new Map(
+    Object.entries({
+      thursday: 'Thu',
+      sundayEarly: 'Sun 1PM',
+      sundayLate: 'Sun 4PM',
+      sundayNight: 'Sun 8PM',
+      mondayNight: 'Mon 8PM',
+    }),
+  );
+  return windowMap.get(window) || window;
 };
 
 export default function Week3Preview2025() {
@@ -152,12 +154,12 @@ export default function Week3Preview2025() {
 
   useEffect(() => {
     fetch('/api/preview/2025/3', { cache: 'no-store' })
-      .then(r => r.json())
-      .then(json => {
+      .then((r) => r.json())
+      .then((json) => {
         console.log('[Week3Preview] API response', json);
         setData(json);
       })
-      .catch(error => {
+      .catch((error: unknown) => {
         console.error('[Week3Preview] Error:', error);
         setData({ ok: false });
       })
@@ -188,26 +190,21 @@ export default function Week3Preview2025() {
 
     // Get unique teams
     const allTeams = allMatchups
-      .flatMap(m => [m.teamA, m.teamB])
+      .flatMap((m) => [m.teamA, m.teamB])
       .filter(
         (team, index, arr) =>
-          arr.findIndex(t => t.rosterId === team.rosterId && t.leagueId === team.leagueId) ===
-          index,
+          arr.findIndex((t) => t.rosterId === team.rosterId && t.leagueId === team.leagueId) === index,
       );
 
     // Highest Scorers (by current projected points)
-    const highestScorers = allTeams
-      .sort((a, b) => b.projectedPoints - a.projectedPoints)
-      .slice(0, 5);
+    const highestScorers = allTeams.sort((a, b) => b.projectedPoints - a.projectedPoints).slice(0, 5);
 
     // Lowest Scorers (by current projected points)
-    const lowestScorers = allTeams
-      .sort((a, b) => a.projectedPoints - b.projectedPoints)
-      .slice(0, 5);
+    const lowestScorers = allTeams.sort((a, b) => a.projectedPoints - b.projectedPoints).slice(0, 5);
 
     // Closest Matchups (by projected margin)
     const closestMatchups = allMatchups
-      .map(m => ({
+      .map((m) => ({
         team1: m.teamA.teamName,
         team2: m.teamB.teamName,
         margin: Math.abs(m.teamA.projectedPoints - m.teamB.projectedPoints),
@@ -218,7 +215,7 @@ export default function Week3Preview2025() {
 
     // Biggest Blowouts (by projected margin)
     const biggestBlowouts = allMatchups
-      .map(m => ({
+      .map((m) => ({
         team1: m.teamA.teamName,
         team2: m.teamB.teamName,
         margin: Math.abs(m.teamA.projectedPoints - m.teamB.projectedPoints),
@@ -229,7 +226,7 @@ export default function Week3Preview2025() {
 
     // Highest Scoring Matchups (by total points)
     const highestScoringMatchups = allMatchups
-      .map(m => ({
+      .map((m) => ({
         team1: m.teamA.teamName,
         team2: m.teamB.teamName,
         total: m.teamA.projectedPoints + m.teamB.projectedPoints,
@@ -240,7 +237,7 @@ export default function Week3Preview2025() {
 
     // Lowest Scoring Matchups (by total points)
     const lowestScoringMatchups = allMatchups
-      .map(m => ({
+      .map((m) => ({
         team1: m.teamA.teamName,
         team2: m.teamB.teamName,
         total: m.teamA.projectedPoints + m.teamB.projectedPoints,
@@ -277,23 +274,19 @@ export default function Week3Preview2025() {
       <div className="space-y-6">
         <h2 className="text-lg font-semibold">NFC Matchups</h2>
         {data.data.matchups
-          .filter(m => getConference(m.leagueName) === 'NFC')
-          .map(matchup => (
+          .filter((m) => getConference(m.leagueName) === 'NFC')
+          .map((matchup) => (
             <div key={`${matchup.leagueId}-${matchup.matchupId}`} className="p-3 space-y-3">
               {/* Matchup Header */}
               <div className="rounded-md bg-gauntlet-crimson/10 px-3 py-2">
                 <div className="sm:hidden">
                   <div className="flex items-center justify-between text-base font-semibold mb-1">
                     <span className="truncate flex-1 mr-2">{matchup.teamA.teamName}</span>
-                    <span className="text-right font-mono">
-                      {matchup.teamA.projectedPoints.toFixed(1)}
-                    </span>
+                    <span className="text-right font-mono">{matchup.teamA.projectedPoints.toFixed(1)}</span>
                   </div>
                   <div className="flex items-center justify-between text-base font-semibold">
                     <span className="truncate flex-1 mr-2">{matchup.teamB.teamName}</span>
-                    <span className="text-right font-mono">
-                      {matchup.teamB.projectedPoints.toFixed(1)}
-                    </span>
+                    <span className="text-right font-mono">{matchup.teamB.projectedPoints.toFixed(1)}</span>
                   </div>
                 </div>
                 <div className="hidden sm:flex items-center justify-between text-base font-semibold">
@@ -310,8 +303,8 @@ export default function Week3Preview2025() {
               {/* Records and Rankings */}
               <div className="flex items-center gap-2 text-xs">
                 <span>
-                  Records: {matchup.teamA.record.wins}-{matchup.teamA.record.losses} vs{' '}
-                  {matchup.teamB.record.wins}-{matchup.teamB.record.losses}
+                  Records: {matchup.teamA.record.wins}-{matchup.teamA.record.losses} vs {matchup.teamB.record.wins}-
+                  {matchup.teamB.record.losses}
                 </span>
                 {matchup.teamA.powerRanking && matchup.teamB.powerRanking && (
                   <span>
@@ -323,10 +316,7 @@ export default function Week3Preview2025() {
               {/* Betting Info */}
               {matchup.bettingOdds && (
                 <div className="text-xs text-muted-foreground">
-                  Spread:{' '}
-                  {matchup.bettingOdds.favorite === 'teamA'
-                    ? matchup.teamA.teamName
-                    : matchup.teamB.teamName}{' '}
+                  Spread: {matchup.bettingOdds.favorite === 'teamA' ? matchup.teamA.teamName : matchup.teamB.teamName}{' '}
                   {matchup.bettingOdds.spread > 0 ? '+' : ''}
                   {matchup.bettingOdds.spread.toFixed(1)} • {matchup.bettingOdds.moneylineA}/
                   {matchup.bettingOdds.moneylineB}
@@ -354,12 +344,11 @@ export default function Week3Preview2025() {
                       let playerProj = 0;
 
                       Object.entries(matchup.slateBreakdown).forEach(([window, slate]) => {
-                        const player = slate.teamA.players.find(p => p.id === playerId);
+                        const player = slate.teamA.players.find((p) => p.id === playerId);
                         if (player) {
                           playerWindow = getTimeWindowDisplay(window);
                           // Use slate projection divided by number of players as rough estimate
-                          playerProj =
-                            slate.teamA.projectedPoints / Math.max(slate.teamA.players.length, 1);
+                          playerProj = slate.teamA.projectedPoints / Math.max(slate.teamA.players.length, 1);
                         }
                       });
 
@@ -388,12 +377,11 @@ export default function Week3Preview2025() {
                       let playerProj = 0;
 
                       Object.entries(matchup.slateBreakdown).forEach(([window, slate]) => {
-                        const player = slate.teamB.players.find(p => p.id === playerId);
+                        const player = slate.teamB.players.find((p) => p.id === playerId);
                         if (player) {
                           playerWindow = getTimeWindowDisplay(window);
                           // Use slate projection divided by number of players as rough estimate
-                          playerProj =
-                            slate.teamB.projectedPoints / Math.max(slate.teamB.players.length, 1);
+                          playerProj = slate.teamB.projectedPoints / Math.max(slate.teamB.players.length, 1);
                         }
                       });
 
@@ -423,23 +411,19 @@ export default function Week3Preview2025() {
       <div className="space-y-6">
         <h2 className="text-lg font-semibold">AFC Matchups</h2>
         {data.data.matchups
-          .filter(m => getConference(m.leagueName) === 'AFC')
-          .map(matchup => (
+          .filter((m) => getConference(m.leagueName) === 'AFC')
+          .map((matchup) => (
             <div key={`${matchup.leagueId}-${matchup.matchupId}`} className="p-3 space-y-3">
               {/* Same structure as NFC */}
               <div className="rounded-md bg-gauntlet-crimson/10 px-3 py-2">
                 <div className="sm:hidden">
                   <div className="flex items-center justify-between text-base font-semibold mb-1">
                     <span className="truncate flex-1 mr-2">{matchup.teamA.teamName}</span>
-                    <span className="text-right font-mono">
-                      {matchup.teamA.projectedPoints.toFixed(1)}
-                    </span>
+                    <span className="text-right font-mono">{matchup.teamA.projectedPoints.toFixed(1)}</span>
                   </div>
                   <div className="flex items-center justify-between text-base font-semibold">
                     <span className="truncate flex-1 mr-2">{matchup.teamB.teamName}</span>
-                    <span className="text-right font-mono">
-                      {matchup.teamB.projectedPoints.toFixed(1)}
-                    </span>
+                    <span className="text-right font-mono">{matchup.teamB.projectedPoints.toFixed(1)}</span>
                   </div>
                 </div>
                 <div className="hidden sm:flex items-center justify-between text-base font-semibold">
@@ -455,8 +439,8 @@ export default function Week3Preview2025() {
 
               <div className="flex items-center gap-2 text-xs">
                 <span>
-                  Records: {matchup.teamA.record.wins}-{matchup.teamA.record.losses} vs{' '}
-                  {matchup.teamB.record.wins}-{matchup.teamB.record.losses}
+                  Records: {matchup.teamA.record.wins}-{matchup.teamA.record.losses} vs {matchup.teamB.record.wins}-
+                  {matchup.teamB.record.losses}
                 </span>
                 {matchup.teamA.powerRanking && matchup.teamB.powerRanking && (
                   <span>
@@ -468,10 +452,7 @@ export default function Week3Preview2025() {
               {/* Betting Info */}
               {matchup.bettingOdds && (
                 <div className="text-xs text-muted-foreground">
-                  Spread:{' '}
-                  {matchup.bettingOdds.favorite === 'teamA'
-                    ? matchup.teamA.teamName
-                    : matchup.teamB.teamName}{' '}
+                  Spread: {matchup.bettingOdds.favorite === 'teamA' ? matchup.teamA.teamName : matchup.teamB.teamName}{' '}
                   {matchup.bettingOdds.spread > 0 ? '+' : ''}
                   {matchup.bettingOdds.spread.toFixed(1)} • {matchup.bettingOdds.moneylineA}/
                   {matchup.bettingOdds.moneylineB}
@@ -519,9 +500,7 @@ export default function Week3Preview2025() {
                   <div className="truncate">
                     #{idx + 1} {team.teamName}
                   </div>
-                  <div className="text-xs text-muted-foreground">
-                    {team.projectedPoints.toFixed(1)} pts
-                  </div>
+                  <div className="text-xs text-muted-foreground">{team.projectedPoints.toFixed(1)} pts</div>
                 </div>
               ))}
             </div>
@@ -536,9 +515,7 @@ export default function Week3Preview2025() {
                   <div className="truncate">
                     #{idx + 1} {team.teamName}
                   </div>
-                  <div className="text-xs text-muted-foreground">
-                    {team.projectedPoints.toFixed(1)} pts
-                  </div>
+                  <div className="text-xs text-muted-foreground">{team.projectedPoints.toFixed(1)} pts</div>
                 </div>
               ))}
             </div>
@@ -553,9 +530,7 @@ export default function Week3Preview2025() {
                   <div className="truncate">
                     #{idx + 1} {matchup.team1} vs {matchup.team2}
                   </div>
-                  <div className="text-xs text-muted-foreground">
-                    {matchup.margin.toFixed(1)} pt margin
-                  </div>
+                  <div className="text-xs text-muted-foreground">{matchup.margin.toFixed(1)} pt margin</div>
                 </div>
               ))}
             </div>
@@ -570,9 +545,7 @@ export default function Week3Preview2025() {
                   <div className="truncate">
                     #{idx + 1} {matchup.team1} vs {matchup.team2}
                   </div>
-                  <div className="text-xs text-muted-foreground">
-                    {matchup.margin.toFixed(1)} pt margin
-                  </div>
+                  <div className="text-xs text-muted-foreground">{matchup.margin.toFixed(1)} pt margin</div>
                 </div>
               ))}
             </div>
@@ -587,9 +560,7 @@ export default function Week3Preview2025() {
                   <div className="truncate">
                     #{idx + 1} {matchup.team1} vs {matchup.team2}
                   </div>
-                  <div className="text-xs text-muted-foreground">
-                    {matchup.total.toFixed(1)} pts total
-                  </div>
+                  <div className="text-xs text-muted-foreground">{matchup.total.toFixed(1)} pts total</div>
                 </div>
               ))}
             </div>
@@ -604,9 +575,7 @@ export default function Week3Preview2025() {
                   <div className="truncate">
                     #{idx + 1} {matchup.team1} vs {matchup.team2}
                   </div>
-                  <div className="text-xs text-muted-foreground">
-                    {matchup.total.toFixed(1)} pts total
-                  </div>
+                  <div className="text-xs text-muted-foreground">{matchup.total.toFixed(1)} pts total</div>
                 </div>
               ))}
             </div>
@@ -629,8 +598,7 @@ export default function Week3Preview2025() {
                     {game.awayTeam} @ {game.homeTeam}
                   </div>
                   <div className="text-xs text-muted-foreground">
-                    {game.awayAbbrev} @ {game.homeAbbrev} •{' '}
-                    {new Date(game.startTime).toLocaleString()}
+                    {game.awayAbbrev} @ {game.homeAbbrev} • {new Date(game.startTime).toLocaleString()}
                   </div>
                 </div>
               ))}
@@ -642,10 +610,9 @@ export default function Week3Preview2025() {
       {/* Closing Note */}
       <div className="mt-8 text-sm leading-relaxed">
         <div className="font-semibold mb-1">Closing Note</div>
-        Week 3 looks like the league's first inflection point. Will undefeateds hold serve? Will any
-        0–2s crawl out of the pit? The Scribe will be here, logging receipts, roasting benches, and
-        reminding you that Vegas odds mean nothing when Josh Allen decides to either save or ruin
-        your life on Thursday night.
+        Week 3 looks like the league&apos;s first inflection point. Will undefeateds hold serve? Will any 0–2s crawl out
+        of the pit? The Scribe will be here, logging receipts, roasting benches, and reminding you that Vegas odds mean
+        nothing when Josh Allen decides to either save or ruin your life on Thursday night.
       </div>
     </div>
   );

@@ -17,9 +17,17 @@ import { vi } from 'vitest';
  * });
  * ```
  */
-export const createMockAPIClient = (
-  overrides: Record<string, unknown> = {},
-): Record<string, unknown> => ({
+type MockFn = ReturnType<typeof vi.fn>;
+
+export interface MockAPIClient {
+  fetchLeague: MockFn;
+  fetchRosters: MockFn;
+  fetchMatchups: MockFn;
+  fetchPlayers: MockFn;
+  fetchNFLState: MockFn;
+}
+
+export const createMockAPIClient = (overrides: Partial<MockAPIClient> = {}): MockAPIClient => ({
   fetchLeague: vi.fn(),
   fetchRosters: vi.fn(),
   fetchMatchups: vi.fn(),
@@ -47,22 +55,13 @@ export const createMockAPIClient = (
  * });
  * ```
  */
-export const mockFetch = (responses: Record<string, unknown>): void => {
-  global.fetch = vi.fn((input: string | URL | Request) => {
-    const url =
-      typeof input === 'string'
-        ? input
-        : input instanceof URL
-          ? input.href
-          : (input).url;
-    const response = responses[url] || responses['*'];
+export type MockJsonValue = string | number | boolean | null | MockJsonValue[] | { [key: string]: MockJsonValue };
 
-    return Promise.resolve({
-      ok: true,
-      json: async (): Promise<unknown> => response,
-      text: async (): Promise<string> => JSON.stringify(response),
-      status: 200,
-      statusText: 'OK',
-    } as unknown as Response);
-  }) as typeof fetch;
+export const mockFetch = (responses: Record<string, MockJsonValue>): void => {
+  global.fetch = vi.fn((input: string | URL | Request) => {
+    const url = typeof input === 'string' ? input : 'href' in input ? input.href : input.url;
+    const response = responses[url] || responses['*'] || null;
+
+    return Promise.resolve(new Response(JSON.stringify(response), { status: 200, statusText: 'OK' }));
+  });
 };

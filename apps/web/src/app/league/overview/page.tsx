@@ -4,21 +4,14 @@ import { LeagueChart } from '@/components/league-chart';
 import { useLeagueOverviewClient } from '@/hooks/useLeagueOverviewClient';
 import { PageHeaderHero, WarRoomLoader } from '@gauntlet/ui';
 import { GauntletLogo } from '@/components/gauntlet-logo';
-import { Suspense, useMemo, useState } from 'react';
+import { Suspense, useEffect, useMemo, useState } from 'react';
 import { ChevronDown, ChevronRight, ChevronUp } from 'lucide-react';
 import Link from 'next/link';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { getLeagueConfig } from '@/config/leagues';
 import Image from 'next/image';
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { TransactionList } from '@/components/transactions';
 import { useSearchParams } from 'next/navigation';
 import {
@@ -38,21 +31,16 @@ const LeagueOverviewContent = () => {
   const leagueIdParam = searchParams.get('leagueId');
 
   // Use the new client-side calculation hook
-  const { league, loading, teamStats, weeklyAverages } = useLeagueOverviewClient(
-    leagueIdParam || undefined,
-  );
-  const [sortKey, setSortKey] = useState<'team' | 'record' | 'points' | 'expectedWins' | 'luck'>(
-    'points',
-  );
+  const { league, loading, teamStats, weeklyAverages } = useLeagueOverviewClient(leagueIdParam || undefined);
+  const [sortKey, setSortKey] = useState<'team' | 'record' | 'points' | 'expectedWins' | 'luck'>('points');
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('desc');
 
   const sortedTeamStats = useMemo(() => {
     const data = [...teamStats];
-    const winPct = (t: (typeof teamStats)[number]) =>
-      t.wins + t.losses > 0 ? t.wins / (t.wins + t.losses) : 0;
+    const winPct = (t: (typeof teamStats)[number]) => (t.wins + t.losses > 0 ? t.wins / (t.wins + t.losses) : 0);
     data.sort((a, b) => {
-      let av: number | string = 0;
-      let bv: number | string = 0;
+      let av: number | string;
+      let bv: number | string;
       switch (sortKey) {
         case 'team':
           av = a.name;
@@ -89,7 +77,7 @@ const LeagueOverviewContent = () => {
 
   const onSort = (key: typeof sortKey) => {
     if (sortKey === key) {
-      setSortDir(prev => (prev === 'asc' ? 'desc' : 'asc'));
+      setSortDir((prev) => (prev === 'asc' ? 'desc' : 'asc'));
     } else {
       setSortKey(key);
       setSortDir(key === 'team' ? 'asc' : 'desc');
@@ -127,14 +115,12 @@ const LeagueOverviewContent = () => {
             <h2 className="text-2xl font-bold">Team Rankings</h2>
             {divisionConfig.length > 0 ? (
               <div className="flex flex-wrap gap-2" aria-label="League divisions">
-                {divisionConfig.map(division => (
+                {divisionConfig.map((division) => (
                   <div
                     key={division.id}
                     className="flex items-center gap-2 rounded-md border border-border bg-card px-2 py-1 text-xs font-medium"
                   >
-                    {division.logo ? (
-                      <Image src={division.logo} alt="" width={28} height={28} />
-                    ) : null}
+                    {division.logo ? <Image src={division.logo} alt="" width={28} height={28} /> : null}
                     <span>{division.name}</span>
                   </div>
                 ))}
@@ -146,7 +132,7 @@ const LeagueOverviewContent = () => {
               Sort teams by
               <select
                 value={sortKey}
-                onChange={event => setSortKey(event.target.value as typeof sortKey)}
+                onChange={(event) => setSortKey(event.target.value as typeof sortKey)}
                 className="mt-1 block min-h-11 w-full rounded-md border border-input bg-background px-3 text-base font-medium text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <option value="points">Points for</option>
@@ -161,22 +147,17 @@ const LeagueOverviewContent = () => {
               variant="outline"
               size="icon"
               className="h-11 w-11 shrink-0"
-              onClick={() => setSortDir(direction => (direction === 'asc' ? 'desc' : 'asc'))}
+              onClick={() => setSortDir((direction) => (direction === 'asc' ? 'desc' : 'asc'))}
               aria-label={`Sort ${sortDir === 'asc' ? 'descending' : 'ascending'}`}
             >
-              {sortDir === 'asc' ? (
-                <ChevronUp className="h-4 w-4" />
-              ) : (
-                <ChevronDown className="h-4 w-4" />
-              )}
+              {sortDir === 'asc' ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
             </Button>
           </div>
 
           <DataList className="sm:hidden">
-            {sortedTeamStats.map(team => {
-              const division = divisionConfig.find(item => item.id === team.division);
-              const divisionLabel =
-                division?.name ?? (team.division ? `Division ${team.division}` : 'No division');
+            {sortedTeamStats.map((team) => {
+              const division = divisionConfig.find((item) => item.id === team.division);
+              const divisionLabel = division?.name ?? (team.division ? `Division ${team.division}` : 'No division');
 
               return (
                 <DataListItem key={team.id} interactive className="p-0">
@@ -203,10 +184,7 @@ const LeagueOverviewContent = () => {
                             {team.totalPoints.toFixed(1)}
                           </div>
                         </div>
-                        <ChevronRight
-                          className="h-4 w-4 text-muted-foreground"
-                          aria-hidden="true"
-                        />
+                        <ChevronRight className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
                       </div>
                     </DataListHeader>
                     <DataListMetrics>
@@ -231,97 +209,77 @@ const LeagueOverviewContent = () => {
             })}
           </DataList>
 
-          <Table
-            containerClassName="hidden sm:block"
-            surface="responsive"
-            scrollLabel="Team rankings"
-          >
+          <Table containerClassName="hidden sm:block" surface="responsive" scrollLabel="Team rankings">
             <TableHeader>
               <TableRow>
                 <TableHead className="w-[60px]">Rank</TableHead>
                 <TableHead>
                   <button
+                    type="button"
                     className="flex items-center gap-1 px-1 py-0.5 -mx-1 -my-0.5 rounded hover:text-card-foreground hover:bg-muted/50 active:bg-muted/70 transition-all duration-200 ease-out motion-reduce:transition-none"
                     onClick={() => onSort('team')}
                     aria-label="Sort by Team"
                   >
                     <span>Team</span>
                     {sortKey === 'team' &&
-                      (sortDir === 'asc' ? (
-                        <ChevronUp className="h-3 w-3" />
-                      ) : (
-                        <ChevronDown className="h-3 w-3" />
-                      ))}
+                      (sortDir === 'asc' ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />)}
                   </button>
                 </TableHead>
                 <TableHead className="w-[80px]">Division</TableHead>
                 <TableHead>
                   <button
+                    type="button"
                     className="flex items-center gap-1 px-1 py-0.5 -mx-1 -my-0.5 rounded hover:text-card-foreground hover:bg-muted/50 active:bg-muted/70 transition-all duration-200 ease-out motion-reduce:transition-none"
                     onClick={() => onSort('record')}
                     aria-label="Sort by Record"
                   >
                     <span>Record</span>
                     {sortKey === 'record' &&
-                      (sortDir === 'asc' ? (
-                        <ChevronUp className="h-3 w-3" />
-                      ) : (
-                        <ChevronDown className="h-3 w-3" />
-                      ))}
+                      (sortDir === 'asc' ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />)}
                   </button>
                 </TableHead>
                 <TableHead>
                   <button
+                    type="button"
                     className="flex items-center gap-1 px-1 py-0.5 -mx-1 -my-0.5 rounded hover:text-card-foreground hover:bg-muted/50 active:bg-muted/70 transition-all duration-200 ease-out motion-reduce:transition-none"
                     onClick={() => onSort('points')}
                     aria-label="Sort by Points For"
                   >
                     <span>Points For</span>
                     {sortKey === 'points' &&
-                      (sortDir === 'asc' ? (
-                        <ChevronUp className="h-3 w-3" />
-                      ) : (
-                        <ChevronDown className="h-3 w-3" />
-                      ))}
+                      (sortDir === 'asc' ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />)}
                   </button>
                 </TableHead>
                 <TableHead>
                   <button
+                    type="button"
                     className="flex items-center gap-1 px-1 py-0.5 -mx-1 -my-0.5 rounded hover:text-card-foreground hover:bg-muted/50 active:bg-muted/70 transition-all duration-200 ease-out motion-reduce:transition-none"
                     onClick={() => onSort('expectedWins')}
                     aria-label="Sort by Expected Wins"
                   >
                     <span>Expected Wins</span>
                     {sortKey === 'expectedWins' &&
-                      (sortDir === 'asc' ? (
-                        <ChevronUp className="h-3 w-3" />
-                      ) : (
-                        <ChevronDown className="h-3 w-3" />
-                      ))}
+                      (sortDir === 'asc' ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />)}
                   </button>
                 </TableHead>
                 <TableHead>
                   <button
+                    type="button"
                     className="flex items-center gap-1 px-1 py-0.5 -mx-1 -my-0.5 rounded hover:text-card-foreground hover:bg-muted/50 active:bg-muted/70 transition-all duration-200 ease-out motion-reduce:transition-none"
                     onClick={() => onSort('luck')}
                     aria-label="Sort by Luck"
                   >
                     <span>Luck</span>
                     {sortKey === 'luck' &&
-                      (sortDir === 'asc' ? (
-                        <ChevronUp className="h-3 w-3" />
-                      ) : (
-                        <ChevronDown className="h-3 w-3" />
-                      ))}
+                      (sortDir === 'asc' ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />)}
                   </button>
                 </TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
-              {sortedTeamStats.map(team => {
-                const division = divisionConfig.find(item => item.id === team.division);
-                const divisionLabel =
-                  division?.name ?? (team.division ? `Division ${team.division}` : 'N/A');
+              {sortedTeamStats.map((team) => {
+                const division = divisionConfig.find((item) => item.id === team.division);
+                const divisionLabel = division?.name ?? (team.division ? `Division ${team.division}` : 'N/A');
 
                 return (
                   <TableRow
@@ -441,9 +399,9 @@ const RecentTransactionsWidget = ({
   const [showAll, setShowAll] = useState(false);
   const INITIAL_DISPLAY_COUNT = 10; // Show more transactions by default
 
-  useMemo(() => {
+  useEffect(() => {
     let cancelled = false;
-    (async () => {
+    void (async () => {
       try {
         const res = await fetch(`/api/league/${String(league.id)}/transactions`);
         const json = (await res.json()) as { ok: boolean; data?: TransactionData[] };
@@ -465,12 +423,8 @@ const RecentTransactionsWidget = ({
 
   // Create mapping from both unique roster IDs and original Sleeper IDs (1-12)
   const rosterMap = new Map<number, string>();
-  (league?.rosters || []).forEach(r => {
-    const name =
-      r?.owner?.metadata?.team_name ||
-      r?.owner?.displayName ||
-      r?.owner?.username ||
-      `Team ${r.id}`;
+  (league?.rosters || []).forEach((r) => {
+    const name = r?.owner?.metadata?.team_name || r?.owner?.displayName || r?.owner?.username || `Team ${r.id}`;
     // Map unique roster ID (e.g., 1001, 2001)
     rosterMap.set(Number(r.id), name);
 
@@ -488,17 +442,17 @@ const RecentTransactionsWidget = ({
   });
   const rosterName = (rid: number) => rosterMap.get(Number(rid)) || `Team ${rid}`;
 
-  const adapted = (items || []).map(t => {
+  const adapted = (items || []).map((t) => {
     // Get raw adds and drops
-    const rawAdds: TransactionPlayerDetail[] = (t.adds || []).flatMap(a =>
-      a.players.map(p => ({
+    const rawAdds: TransactionPlayerDetail[] = (t.adds || []).flatMap((a) =>
+      a.players.map((p) => ({
         player: p.fullName,
         rosterId: a.rosterId,
         label: `${p.fullName} to ${rosterName(a.rosterId)}`,
       })),
     );
-    const rawDrops: TransactionPlayerDetail[] = (t.drops || []).flatMap(d =>
-      d.players.map(p => ({
+    const rawDrops: TransactionPlayerDetail[] = (t.drops || []).flatMap((d) =>
+      d.players.map((p) => ({
         player: p.fullName,
         rosterId: d.rosterId,
         label: `${p.fullName} from ${rosterName(d.rosterId)}`,
@@ -510,9 +464,9 @@ const RecentTransactionsWidget = ({
     let cleanedDrops = rawDrops;
 
     if (t.type === 'trade' && rawAdds.length > 0 && rawDrops.length > 0) {
-      const addPlayerNames = new Set(rawAdds.map(a => a.player));
-      const dropPlayerNames = new Set(rawDrops.map(d => d.player));
-      const duplicatePlayerNames = [...addPlayerNames].filter(name => dropPlayerNames.has(name));
+      const addPlayerNames = new Set(rawAdds.map((a) => a.player));
+      const dropPlayerNames = new Set(rawDrops.map((d) => d.player));
+      const duplicatePlayerNames = [...addPlayerNames].filter((name) => dropPlayerNames.has(name));
 
       // If we have duplicates, this suggests malformed trade data
       if (duplicatePlayerNames.length > 0) {
@@ -522,14 +476,14 @@ const RecentTransactionsWidget = ({
           { adds: TransactionPlayerDetail[]; drops: TransactionPlayerDetail[] }
         >();
 
-        rawAdds.forEach(add => {
+        rawAdds.forEach((add) => {
           if (!playersByRoster.has(add.rosterId)) {
             playersByRoster.set(add.rosterId, { adds: [], drops: [] });
           }
           playersByRoster.get(add.rosterId)!.adds.push(add);
         });
 
-        rawDrops.forEach(drop => {
+        rawDrops.forEach((drop) => {
           if (!playersByRoster.has(drop.rosterId)) {
             playersByRoster.set(drop.rosterId, { adds: [], drops: [] });
           }
@@ -542,15 +496,15 @@ const RecentTransactionsWidget = ({
         cleanedDrops = [];
 
         playersByRoster.forEach((data, _rosterId) => {
-          data.adds.forEach(add => {
-            const isAlsoDropped = data.drops.some(drop => drop.player === add.player);
+          data.adds.forEach((add) => {
+            const isAlsoDropped = data.drops.some((drop) => drop.player === add.player);
             if (!isAlsoDropped) {
               cleanedAdds.push(add);
             }
           });
 
-          data.drops.forEach(drop => {
-            const isAlsoAdded = data.adds.some(add => add.player === drop.player);
+          data.drops.forEach((drop) => {
+            const isAlsoAdded = data.adds.some((add) => add.player === drop.player);
             if (!isAlsoAdded) {
               cleanedDrops.push(drop);
             }
@@ -564,8 +518,8 @@ const RecentTransactionsWidget = ({
       type: t.type,
       status: t.status,
       createdAt: t.createdAt,
-      adds: cleanedAdds.map(a => ({ label: a.label })),
-      drops: cleanedDrops.map(d => ({ label: d.label })),
+      adds: cleanedAdds.map((a) => ({ label: a.label })),
+      drops: cleanedDrops.map((d) => ({ label: d.label })),
       waiverBid: t.settings?.waiver_bid ?? null,
     };
   });
@@ -578,6 +532,7 @@ const RecentTransactionsWidget = ({
       <TransactionList items={displayedItems} />
       {hasMore && !showAll && (
         <button
+          type="button"
           onClick={() => setShowAll(true)}
           className="w-full mt-2 px-4 py-2 text-sm text-blue-600 hover:text-blue-700 hover:bg-blue-50 rounded-md transition-colors"
         >
@@ -586,6 +541,7 @@ const RecentTransactionsWidget = ({
       )}
       {showAll && (
         <button
+          type="button"
           onClick={() => setShowAll(false)}
           className="w-full mt-2 px-4 py-2 text-sm text-gray-600 hover:text-gray-700 hover:bg-gray-50 rounded-md transition-colors"
         >

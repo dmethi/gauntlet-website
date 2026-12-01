@@ -5,7 +5,8 @@ import { StartSitEfficiency } from '@/features/start-sit/components/StartSitEffi
 import { Card, CardContent } from '@/components/ui/card';
 import { GauntletLogo } from '@/components/gauntlet-logo';
 import { PageHeaderHero, WarRoomLoader } from '@gauntlet/ui';
-import type { StartSitData } from '@/features/start-sit/types';
+import { requestStartSitData } from '@/components/stats/start-sit-request';
+import type { FetchOutcome } from '@/components/stats/start-sit-request';
 
 const ErrorMessage = ({ error, onRetry }: { error: string; onRetry: () => void }) => (
   <Card mobileFlat className="max-w-2xl mx-auto mt-8">
@@ -15,6 +16,7 @@ const ErrorMessage = ({ error, onRetry }: { error: string; onRetry: () => void }
         <p className="text-sm mt-2">{error}</p>
       </div>
       <button
+        type="button"
         onClick={onRetry}
         className="bg-primary text-primary-foreground px-4 py-2 rounded hover:opacity-90 transition-opacity"
       >
@@ -35,12 +37,9 @@ const LoadingScreen = () => (
           <p>Analyzing start/sit decisions...</p>
           <div className="text-xs bg-muted/40 p-3 rounded text-left">
             <strong className="text-foreground">What we&apos;re analyzing:</strong>
-            <br />
-            • Your start/sit decisions across all positions
-            <br />
-            • Available alternatives (bench + waiver wire)
-            <br />
-            • Position-weighted skill assessment
+            <br />• Your start/sit decisions across all positions
+            <br />• Available alternatives (bench + waiver wire)
+            <br />• Position-weighted skill assessment
             <br />• Points gained/lost vs league median
           </div>
         </CardContent>
@@ -52,64 +51,54 @@ const LoadingScreen = () => (
 );
 
 export default function StartSitPage() {
-  const [data, setData] = useState<StartSitData | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [outcome, setOutcome] = useState<FetchOutcome | null>(null);
+  // True while a user-triggered retry/refresh is in flight.
+  const [busy, setBusy] = useState(false);
+
+  const data = outcome?.data ?? null;
+  const error = outcome?.error ?? null;
+  const loading = busy || outcome === null;
 
   const fetchData = async () => {
-    setLoading(true);
-    setError(null);
-
-    try {
-      const response = await fetch('/api/start-sit-efficiency', {
-        method: 'GET',
-        headers: {
-          'Cache-Control': 'no-cache',
-        },
-      });
-
-      if (!response.ok) {
-        const errorData = await response.json().catch(() => ({}));
-        throw new Error(errorData.details || `HTTP ${response.status}: ${response.statusText}`);
-      }
-
-      const result = await response.json();
-      setData(result);
-    } catch (error_) {
-      console.error('Failed to fetch start/sit data:', error_);
-      setError(error_ instanceof Error ? error_.message : 'Unknown error occurred');
-    } finally {
-      setLoading(false);
-    }
+    setBusy(true);
+    setOutcome(null);
+    setOutcome(
+      await requestStartSitData(
+        '/api/start-sit-efficiency',
+        { method: 'GET', headers: { 'Cache-Control': 'no-cache' } },
+        'Failed to fetch start/sit data:',
+      ),
+    );
+    setBusy(false);
   };
 
   // Force refresh data (for manual refresh button)
   const forceRefresh = async () => {
-    setLoading(true);
-    setError(null);
-
-    try {
-      const response = await fetch('/api/start-sit-efficiency', {
-        method: 'POST', // POST forces fresh analysis
-      });
-
-      if (!response.ok) {
-        const errorData = await response.json().catch(() => ({}));
-        throw new Error(errorData.details || `HTTP ${response.status}: ${response.statusText}`);
-      }
-
-      const result = await response.json();
-      setData(result.data || result);
-    } catch (error_) {
-      console.error('Failed to refresh start/sit data:', error_);
-      setError(error_ instanceof Error ? error_.message : 'Unknown error occurred');
-    } finally {
-      setLoading(false);
-    }
+    setBusy(true);
+    setOutcome(null);
+    setOutcome(
+      await requestStartSitData(
+        '/api/start-sit-efficiency',
+        { method: 'POST' }, // POST forces fresh analysis
+        'Failed to refresh start/sit data:',
+      ),
+    );
+    setBusy(false);
   };
 
   useEffect(() => {
-    fetchData();
+    let cancelled = false;
+    void requestStartSitData(
+      '/api/start-sit-efficiency',
+      { method: 'GET', headers: { 'Cache-Control': 'no-cache' } },
+      'Failed to fetch start/sit data:',
+    ).then((result) => {
+      if (!cancelled) setOutcome(result);
+    });
+
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   if (loading) {
@@ -119,7 +108,7 @@ export default function StartSitPage() {
   if (error) {
     return (
       <div className="min-h-screen flex items-center justify-center">
-        <ErrorMessage error={error} onRetry={fetchData} />
+        <ErrorMessage error={error} onRetry={() => void fetchData()} />
       </div>
     );
   }
@@ -131,7 +120,8 @@ export default function StartSitPage() {
           <h2 className="text-xl font-semibold">No Data Available</h2>
           <p className="text-muted-foreground mt-2">Unable to load start/sit efficiency data</p>
           <button
-            onClick={fetchData}
+            type="button"
+            onClick={() => void fetchData()}
             className="mt-4 bg-primary text-primary-foreground px-4 py-2 rounded hover:opacity-90 transition-opacity"
           >
             Try Again
@@ -148,7 +138,8 @@ export default function StartSitPage() {
         crestSrc="/gauntlet_logo.svg"
         actions={
           <button
-            onClick={forceRefresh}
+            type="button"
+            onClick={() => void forceRefresh()}
             className="min-h-11 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground shadow-sm transition-opacity hover:opacity-90"
             disabled={loading}
           >

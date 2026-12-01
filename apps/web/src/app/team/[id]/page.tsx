@@ -1,6 +1,8 @@
 'use client';
 
+import Image from 'next/image';
 import { use, useMemo, useState } from 'react';
+import { z } from 'zod';
 import {
   TeamExpectedPerformanceChart,
   TeamPerformanceChart,
@@ -14,18 +16,11 @@ import {
   useSeasonalAggregates,
   useTeamData,
 } from '@/lib/hooks';
-import type { LeagueData, LeagueTransactionsResponse, Roster } from '@/shared/types';
+import type { LeagueData, Roster } from '@/shared/types';
 import { TeamTransactionsList } from '@/components/transactions';
 import { PageHeaderHero, WarRoomLoader } from '@gauntlet/ui';
 import { GauntletLogo } from '@/components/gauntlet-logo';
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { MatchupLink } from '@/components/matchup-link';
 import { VALID_POSITIONS } from '@/lib/constants';
 import Link from 'next/link';
@@ -40,6 +35,69 @@ import {
   DataListMetricValue,
   DataListTitle,
 } from '@/components/ui/data-list';
+
+const transactionPlayersSchema = z.array(
+  z.object({ rosterId: z.number(), players: z.array(z.object({ fullName: z.string() })) }),
+);
+
+const teamTransactionSchema = z.object({
+  id: z.string(),
+  type: z.string(),
+  status: z.string(),
+  createdAt: z.string(),
+  rosterIds: z.array(z.number()).optional(),
+  adds: transactionPlayersSchema.optional(),
+  drops: transactionPlayersSchema.optional(),
+  settings: z.object({ waiver_bid: z.number().optional() }).nullish(),
+});
+
+const getInitials = (name: string) => {
+  const parts = name.trim().split(/\s+/);
+  const first = parts[0]?.[0] ?? '';
+  const last = parts.length > 1 ? (parts.at(-1)?.[0] ?? '') : '';
+  return (first + last).toUpperCase() || name.slice(0, 2).toUpperCase();
+};
+
+// Get all owners for this team (primary + co-owners)
+const getAllOwners = (team: Roster) => {
+  const owners: string[] = [];
+
+  // Add primary owner
+  if (team.owner) {
+    const primaryOwner = team.owner.displayName || team.owner.username || 'Unknown';
+    owners.push(primaryOwner);
+  }
+
+  // Add co-owners
+  if (team.coOwnerDetails && team.coOwnerDetails.length > 0) {
+    team.coOwnerDetails.forEach((coOwner) => {
+      const coOwnerName = coOwner.displayName || coOwner.username || 'Unknown Co-owner';
+      owners.push(coOwnerName);
+    });
+  }
+
+  return owners;
+};
+
+// Format owners for display
+const formatOwners = (owners: string[]) => {
+  if (owners.length === 0) return 'Unknown';
+  if (owners.length === 1) return `Owner: ${owners[0]}`;
+  if (owners.length === 2) return `Owners: ${owners[0]} & ${owners[1]}`;
+  return `Owners: ${owners.slice(0, -1).join(', ')} & ${owners.at(-1) ?? ''}`;
+};
+
+const getPositionColor = (position: string) => {
+  const colors = {
+    QB: 'bg-red-100 text-red-800 dark:bg-red-900/20 dark:text-red-400',
+    RB: 'bg-green-100 text-green-800 dark:bg-green-900/20 dark:text-green-400',
+    WR: 'bg-blue-100 text-blue-800 dark:bg-blue-900/20 dark:text-blue-400',
+    TE: 'bg-purple-100 text-purple-800 dark:bg-purple-900/20 dark:text-purple-400',
+    K: 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900/20 dark:text-yellow-400',
+    DEF: 'bg-gray-100 text-gray-800 dark:bg-gray-900/20 dark:text-gray-400',
+  };
+  return colors[position as keyof typeof colors] || colors.DEF;
+};
 
 export default function TeamPage(props: { params: Promise<{ id: string }> }) {
   const params = use(props.params);
@@ -61,11 +119,7 @@ export default function TeamPage(props: { params: Promise<{ id: string }> }) {
   if (error) {
     return (
       <div className="max-w-7xl mx-auto">
-        <PageHeaderHero
-          title="Team not found"
-          subtitle="Failed to load team data"
-          crestSrc="/gauntlet_logo.svg"
-        />
+        <PageHeaderHero title="Team not found" subtitle="Failed to load team data" crestSrc="/gauntlet_logo.svg" />
       </div>
     );
   }
@@ -73,11 +127,7 @@ export default function TeamPage(props: { params: Promise<{ id: string }> }) {
   if (!team) {
     return (
       <div className="max-w-7xl mx-auto">
-        <PageHeaderHero
-          title="Team not found"
-          subtitle="No team data available"
-          crestSrc="/gauntlet_logo.svg"
-        />
+        <PageHeaderHero title="Team not found" subtitle="No team data available" crestSrc="/gauntlet_logo.svg" />
       </div>
     );
   }
@@ -86,46 +136,35 @@ export default function TeamPage(props: { params: Promise<{ id: string }> }) {
 
   const weeklyData = (team.weeklyMetrics ?? [])
     // Regular season only (Weeks 1–(playoffStart-1))
-    .filter(metric => metric.week >= 1 && metric.week < playoffStart)
-    .map(metric => ({
+    .filter((metric) => metric.week >= 1 && metric.week < playoffStart)
+    .map((metric) => ({
       week: metric.week,
       points: metric.totalPoints,
       expectedWins: metric.expectedWins,
       luckRating: metric.luckRating,
       opponentPoints: metric.opponentPoints,
-      leagueAverage: weeklyAverages.find(w => w.week === metric.week)?.averagePoints,
+      leagueAverage: weeklyAverages.find((w) => w.week === metric.week)?.averagePoints,
     }));
 
   const totalPoints = (team.matchups ?? []).reduce((sum, matchup) => sum + matchup.points, 0);
   const averagePoints = totalPoints / ((team.matchups ?? []).length || 1);
   // Compute regular-season record using dynamic playoff start if available
-  const regularSeasonWeeks = (team.weeklyMetrics ?? []).filter(
-    wm => wm.week >= 1 && wm.week < playoffStart,
-  );
-  const totalExpectedWins = regularSeasonWeeks.reduce(
-    (sum, metric) => sum + metric.expectedWins,
-    0,
-  );
+  const regularSeasonWeeks = (team.weeklyMetrics ?? []).filter((wm) => wm.week >= 1 && wm.week < playoffStart);
+  const totalExpectedWins = regularSeasonWeeks.reduce((sum, metric) => sum + metric.expectedWins, 0);
   const totalLuckRating = regularSeasonWeeks.reduce((sum, metric) => sum + metric.luckRating, 0);
-  const wins = regularSeasonWeeks.reduce(
-    (count, wm) => count + (wm.totalPoints > wm.opponentPoints ? 1 : 0),
-    0,
-  );
-  const losses = regularSeasonWeeks.reduce(
-    (count, wm) => count + (wm.totalPoints <= wm.opponentPoints ? 1 : 0),
-    0,
-  );
+  const wins = regularSeasonWeeks.reduce((count, wm) => count + (wm.totalPoints > wm.opponentPoints ? 1 : 0), 0);
+  const losses = regularSeasonWeeks.reduce((count, wm) => count + (wm.totalPoints <= wm.opponentPoints ? 1 : 0), 0);
 
   const getTeamName = () =>
-    team.owner?.metadata?.team_name ||
-    team.owner?.displayName ||
-    team.owner?.username ||
-    `Team ${team.id}`;
+    team.owner?.metadata?.team_name || team.owner?.displayName || team.owner?.username || `Team ${team.id}`;
 
   const getAvatarUrl = () => {
     // Prioritize team avatar from metadata over user avatar
-    const metadata = team.owner?.metadata as Record<string, unknown> | undefined;
-    const teamAvatar = metadata?.avatar as string | undefined;
+    const metadata: unknown = team.owner?.metadata;
+    const teamAvatar =
+      typeof metadata === 'object' && metadata !== null && 'avatar' in metadata && typeof metadata.avatar === 'string'
+        ? metadata.avatar
+        : undefined;
     const userAvatar = team.owner?.avatar;
 
     const avatar = teamAvatar || userAvatar;
@@ -134,43 +173,7 @@ export default function TeamPage(props: { params: Promise<{ id: string }> }) {
     return `https://sleepercdn.com/avatars/${avatar}`;
   };
 
-  const getInitials = (name: string) => {
-    const parts = name.trim().split(/\s+/);
-    const first = parts[0]?.[0] ?? '';
-    const last = parts.length > 1 ? (parts[parts.length - 1][0] ?? '') : '';
-    return (first + last).toUpperCase() || name.slice(0, 2).toUpperCase();
-  };
-
   // formatTransactionType moved to shared component
-
-  // Get all owners for this team (primary + co-owners)
-  const getAllOwners = (team: Roster) => {
-    const owners: string[] = [];
-
-    // Add primary owner
-    if (team.owner) {
-      const primaryOwner = team.owner.displayName || team.owner.username || 'Unknown';
-      owners.push(primaryOwner);
-    }
-
-    // Add co-owners
-    if (team.coOwnerDetails && team.coOwnerDetails.length > 0) {
-      team.coOwnerDetails.forEach(coOwner => {
-        const coOwnerName = coOwner.displayName || coOwner.username || 'Unknown Co-owner';
-        owners.push(coOwnerName);
-      });
-    }
-
-    return owners;
-  };
-
-  // Format owners for display
-  const formatOwners = (owners: string[]) => {
-    if (owners.length === 0) return 'Unknown';
-    if (owners.length === 1) return `Owner: ${owners[0]}`;
-    if (owners.length === 2) return `Owners: ${owners[0]} & ${owners[1]}`;
-    return `Owners: ${owners.slice(0, -1).join(', ')} & ${owners[owners.length - 1]}`;
-  };
 
   const name = getTeamName();
   const allOwners = getAllOwners(team);
@@ -178,17 +181,13 @@ export default function TeamPage(props: { params: Promise<{ id: string }> }) {
   const avatarUrl = getAvatarUrl();
   const initials = getInitials(name);
   const displayedMatchups = (team.matchups ?? [])
-    .filter(matchup => matchup.week >= 1 && matchup.week <= playoffStart + 2)
-    .map(matchup => {
-      const weekMetric = (team.weeklyMetrics ?? []).find(metric => metric.week === matchup.week);
+    .filter((matchup) => matchup.week >= 1 && matchup.week <= playoffStart + 2)
+    .map((matchup) => {
+      const weekMetric = (team.weeklyMetrics ?? []).find((metric) => metric.week === matchup.week);
       const opponentPoints = weekMetric?.opponentPoints;
-      const leagueAverage = weeklyAverages.find(week => week.week === matchup.week)?.averagePoints;
+      const leagueAverage = weeklyAverages.find((week) => week.week === matchup.week)?.averagePoints;
       const result =
-        opponentPoints == null || opponentPoints === 0
-          ? 'Bye'
-          : matchup.points > opponentPoints
-            ? 'Win'
-            : 'Loss';
+        opponentPoints == null || opponentPoints === 0 ? 'Bye' : matchup.points > opponentPoints ? 'Win' : 'Loss';
 
       return {
         ...matchup,
@@ -208,9 +207,12 @@ export default function TeamPage(props: { params: Promise<{ id: string }> }) {
         avatar={
           <div className="h-10 w-10 sm:h-12 sm:w-12 md:h-14 md:w-14 rounded-full bg-muted overflow-hidden flex items-center justify-center text-base font-semibold flex-shrink-0">
             {avatarUrl ? (
-              <img
+              <Image
                 src={avatarUrl}
                 alt={`${name} avatar`}
+                width={56}
+                height={56}
+                unoptimized
                 className="h-full w-full aspect-square object-cover rounded-full"
               />
             ) : (
@@ -220,11 +222,8 @@ export default function TeamPage(props: { params: Promise<{ id: string }> }) {
         }
         actions={
           team.ownerId && (
-            <Link
-              href={`/managers/${team.ownerId}`}
-              className="text-sm text-primary hover:underline whitespace-nowrap"
-            >
-              View manager's career history &rarr;
+            <Link href={`/managers/${team.ownerId}`} className="text-sm text-primary hover:underline whitespace-nowrap">
+              View manager&apos;s career history &rarr;
             </Link>
           )
         }
@@ -269,10 +268,7 @@ export default function TeamPage(props: { params: Promise<{ id: string }> }) {
           {seasonal?.ok ? (
             (() => {
               const rows = seasonal.data.rosterWeekAggregates
-                .filter(
-                  r =>
-                    r.rosterId === Number(team.id) && r.week >= 1 && r.week < Number(playoffStart),
-                )
+                .filter((r) => r.rosterId === Number(team.id) && r.week >= 1 && r.week < Number(playoffStart))
                 .reduce<Record<string, { team: number; opponent: number }>>((acc, r) => {
                   const pos = (r.positionalPoints as Record<string, number>) || {};
                   const opp = (r.opponentPositionalPoints as Record<string, number>) || {};
@@ -292,25 +288,22 @@ export default function TeamPage(props: { params: Promise<{ id: string }> }) {
 
               // League averages per position (average per roster across regular season)
               const rosterIds = Array.from(
-                new Set<number>(seasonal.data.rosterWeekAggregates.map(r => r.rosterId)).values(),
+                new Set<number>(seasonal.data.rosterWeekAggregates.map((r) => r.rosterId)).values(),
               );
               const perRosterTotals: Record<number, Record<string, number>> = {};
               for (const rid of rosterIds) perRosterTotals[rid] = {};
               seasonal.data.rosterWeekAggregates
-                .filter(r => r.week >= 1 && r.week < Number(playoffStart))
-                .forEach(r => {
+                .filter((r) => r.week >= 1 && r.week < Number(playoffStart))
+                .forEach((r) => {
                   const pos = (r.positionalPoints as Record<string, number>) || {};
                   for (const p of Object.keys(pos)) {
                     if (!VALID_POSITIONS.includes(p as (typeof VALID_POSITIONS)[number])) continue;
-                    perRosterTotals[r.rosterId][p] =
-                      (perRosterTotals[r.rosterId][p] ?? 0) + Number(pos[p] ?? 0);
+                    perRosterTotals[r.rosterId][p] = (perRosterTotals[r.rosterId][p] ?? 0) + Number(pos[p] ?? 0);
                   }
                 });
               const leagueAverages: Record<string, number> = {};
               const allPositions = Array.from(
-                new Set<string>(
-                  rosterIds.flatMap(rid => Object.keys(perRosterTotals[rid] || {})),
-                ).values(),
+                new Set<string>(rosterIds.flatMap((rid) => Object.keys(perRosterTotals[rid] || {}))).values(),
               );
               for (const p of allPositions) {
                 let sum = 0;
@@ -324,7 +317,7 @@ export default function TeamPage(props: { params: Promise<{ id: string }> }) {
                 leagueAverages[p] = count > 0 ? sum / count : 0;
               }
 
-              const positionalRows = VALID_POSITIONS.map(position => ({
+              const positionalRows = VALID_POSITIONS.map((position) => ({
                 position,
                 team: Number(rows[position]?.team ?? 0),
                 opponent: Number(rows[position]?.opponent ?? 0),
@@ -339,7 +332,7 @@ export default function TeamPage(props: { params: Promise<{ id: string }> }) {
                   perPositionTotalsForAll[p].push(perRosterTotals[rid][p] ?? 0);
                 }
               }
-              const radarData = positionalRows.map(row => {
+              const radarData = positionalRows.map((row) => {
                 const arr = perPositionTotalsForAll[row.position] ?? [0];
                 const min = Math.min(...arr);
                 const max = Math.max(...arr);
@@ -354,19 +347,15 @@ export default function TeamPage(props: { params: Promise<{ id: string }> }) {
               if (compareTeamId && rosterIds.includes(compareTeamId)) {
                 const compareTotals: Record<string, number> = {};
                 seasonal.data.rosterWeekAggregates
-                  .filter(
-                    r =>
-                      r.rosterId === compareTeamId && r.week >= 1 && r.week < Number(playoffStart),
-                  )
-                  .forEach(r => {
+                  .filter((r) => r.rosterId === compareTeamId && r.week >= 1 && r.week < Number(playoffStart))
+                  .forEach((r) => {
                     const pos = (r.positionalPoints as Record<string, number>) || {};
                     for (const p of Object.keys(pos)) {
-                      if (!allowedPositions.includes(p as (typeof VALID_POSITIONS)[number]))
-                        continue;
+                      if (!allowedPositions.includes(p as (typeof VALID_POSITIONS)[number])) continue;
                       compareTotals[p] = (compareTotals[p] ?? 0) + Number(pos[p] ?? 0);
                     }
                   });
-                const compData = positionalRows.map(row => {
+                const compData = positionalRows.map((row) => {
                   const arr = perPositionTotalsForAll[row.position] ?? [0];
                   const min = Math.min(...arr);
                   const max = Math.max(...arr);
@@ -374,17 +363,13 @@ export default function TeamPage(props: { params: Promise<{ id: string }> }) {
                   const value = max > min ? (raw - min) / (max - min) : 0;
                   return { position: row.position, value };
                 });
-                const compRoster = league?.rosters.find(
-                  r => Number(r.id) === Number(compareTeamId),
-                );
+                const compRoster = league?.rosters.find((r) => Number(r.id) === Number(compareTeamId));
                 const compName =
                   compRoster?.owner?.metadata?.team_name ||
                   compRoster?.owner?.displayName ||
                   compRoster?.owner?.username ||
                   `Team ${compareTeamId}`;
-                comparisons = [
-                  { name: String(compName), color: 'hsl(var(--chart-2))', data: compData },
-                ];
+                comparisons = [{ name: String(compName), color: 'hsl(var(--chart-2))', data: compData }];
               }
 
               return (
@@ -396,14 +381,12 @@ export default function TeamPage(props: { params: Promise<{ id: string }> }) {
                         <select
                           className="border border-border rounded px-2 py-1 bg-background"
                           value={compareTeamId ?? ''}
-                          onChange={e =>
-                            setCompareTeamId(e.target.value ? Number(e.target.value) : undefined)
-                          }
+                          onChange={(e) => setCompareTeamId(e.target.value ? Number(e.target.value) : undefined)}
                         >
                           <option value="">None</option>
                           {league.rosters
-                            .filter(r => r.id !== team.id)
-                            .map(r => {
+                            .filter((r) => r.id !== team.id)
+                            .map((r) => {
                               const nm =
                                 r.owner?.metadata?.team_name ||
                                 r.owner?.displayName ||
@@ -454,37 +437,21 @@ export default function TeamPage(props: { params: Promise<{ id: string }> }) {
                 </div>
                 <div className="p-4">
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-                    {rosterDetails.starters.map(pid => {
-                      const p = rosterDetails.players.find(pl => pl.id === pid);
+                    {rosterDetails.starters.map((pid) => {
+                      const p = rosterDetails.players.find((pl) => pl.id === pid);
                       if (!p) return null;
-
-                      const getPositionColor = (position: string) => {
-                        const colors = {
-                          QB: 'bg-red-100 text-red-800 dark:bg-red-900/20 dark:text-red-400',
-                          RB: 'bg-green-100 text-green-800 dark:bg-green-900/20 dark:text-green-400',
-                          WR: 'bg-blue-100 text-blue-800 dark:bg-blue-900/20 dark:text-blue-400',
-                          TE: 'bg-purple-100 text-purple-800 dark:bg-purple-900/20 dark:text-purple-400',
-                          K: 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900/20 dark:text-yellow-400',
-                          DEF: 'bg-gray-100 text-gray-800 dark:bg-gray-900/20 dark:text-gray-400',
-                        };
-                        return colors[position as keyof typeof colors] || colors.DEF;
-                      };
 
                       return (
                         <div
                           key={pid}
                           className="flex items-center gap-3 p-3 rounded-lg border border-border/50 bg-background/50 hover:bg-muted/50 transition-colors"
                         >
-                          <div
-                            className={`px-2 py-1 rounded text-xs font-medium ${getPositionColor(p.position)}`}
-                          >
+                          <div className={`px-2 py-1 rounded text-xs font-medium ${getPositionColor(p.position)}`}>
                             {p.position}
                           </div>
                           <div className="flex-1 min-w-0">
                             <div className="font-medium text-sm truncate">{p.fullName}</div>
-                            {p.team && (
-                              <div className="text-xs text-muted-foreground">{p.team}</div>
-                            )}
+                            {p.team && <div className="text-xs text-muted-foreground">{p.team}</div>}
                           </div>
                         </div>
                       );
@@ -498,46 +465,25 @@ export default function TeamPage(props: { params: Promise<{ id: string }> }) {
                 <div className="border-b border-border bg-muted/30 px-4 py-3">
                   <h3 className="text-lg font-semibold flex items-center gap-2">
                     <div className="h-2 w-2 bg-orange-500 rounded-full"></div>
-                    Bench (
-                    {
-                      rosterDetails.players.filter(pl => !rosterDetails.starters.includes(pl.id))
-                        .length
-                    }
-                    )
+                    Bench ({rosterDetails.players.filter((pl) => !rosterDetails.starters.includes(pl.id)).length})
                   </h3>
                 </div>
                 <div className="p-4">
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                     {rosterDetails.players
-                      .filter(pl => !rosterDetails.starters.includes(pl.id))
-                      .map(p => {
-                        const getPositionColor = (position: string) => {
-                          const colors = {
-                            QB: 'bg-red-100 text-red-800 dark:bg-red-900/20 dark:text-red-400',
-                            RB: 'bg-green-100 text-green-800 dark:bg-green-900/20 dark:text-green-400',
-                            WR: 'bg-blue-100 text-blue-800 dark:bg-blue-900/20 dark:text-blue-400',
-                            TE: 'bg-purple-100 text-purple-800 dark:bg-purple-900/20 dark:text-purple-400',
-                            K: 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900/20 dark:text-yellow-400',
-                            DEF: 'bg-gray-100 text-gray-800 dark:bg-gray-900/20 dark:text-gray-400',
-                          };
-                          return colors[position as keyof typeof colors] || colors.DEF;
-                        };
-
+                      .filter((pl) => !rosterDetails.starters.includes(pl.id))
+                      .map((p) => {
                         return (
                           <div
                             key={p.id}
                             className="flex items-center gap-3 p-3 rounded-lg border border-border/50 bg-background/50 hover:bg-muted/50 transition-colors opacity-75"
                           >
-                            <div
-                              className={`px-2 py-1 rounded text-xs font-medium ${getPositionColor(p.position)}`}
-                            >
+                            <div className={`px-2 py-1 rounded text-xs font-medium ${getPositionColor(p.position)}`}>
                               {p.position}
                             </div>
                             <div className="flex-1 min-w-0">
                               <div className="font-medium text-sm truncate">{p.fullName}</div>
-                              {p.team && (
-                                <div className="text-xs text-muted-foreground">{p.team}</div>
-                              )}
+                              {p.team && <div className="text-xs text-muted-foreground">{p.team}</div>}
                             </div>
                           </div>
                         );
@@ -550,13 +496,9 @@ export default function TeamPage(props: { params: Promise<{ id: string }> }) {
               <div className="rounded-md border border-border bg-card p-4">
                 <h3 className="text-lg font-semibold mb-3">Roster Breakdown</h3>
                 <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4 text-center">
-                  {['QB', 'RB', 'WR', 'TE', 'K', 'DEF'].map(position => {
-                    const positionPlayers = rosterDetails.players.filter(
-                      p => p.position === position,
-                    );
-                    const starters = positionPlayers.filter(p =>
-                      rosterDetails.starters.includes(p.id),
-                    ).length;
+                  {['QB', 'RB', 'WR', 'TE', 'K', 'DEF'].map((position) => {
+                    const positionPlayers = rosterDetails.players.filter((p) => p.position === position);
+                    const starters = positionPlayers.filter((p) => rosterDetails.starters.includes(p.id)).length;
                     const bench = positionPlayers.length - starters;
 
                     return (
@@ -585,7 +527,7 @@ export default function TeamPage(props: { params: Promise<{ id: string }> }) {
             Click on a week to view the full matchup breakdown with player details and analytics.
           </p>
           <DataList className="sm:hidden">
-            {displayedMatchups.map(matchup => (
+            {displayedMatchups.map((matchup) => (
               <DataListItem key={`mobile-${matchup.week}`}>
                 <DataListHeader>
                   <div className="min-w-0">
@@ -598,9 +540,7 @@ export default function TeamPage(props: { params: Promise<{ id: string }> }) {
                         className="inline-flex min-h-11 items-center rounded-sm font-semibold underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                       />
                     </DataListTitle>
-                    <DataListDescription>
-                      {matchup.isPlayoff ? 'Playoffs' : 'Regular season'}
-                    </DataListDescription>
+                    <DataListDescription>{matchup.isPlayoff ? 'Playoffs' : 'Regular season'}</DataListDescription>
                   </div>
                   <div className="shrink-0 text-right">
                     <div className="text-xs font-semibold uppercase tracking-[0.06em] text-muted-foreground">
@@ -626,26 +566,18 @@ export default function TeamPage(props: { params: Promise<{ id: string }> }) {
                   </DataListMetric>
                   <DataListMetric>
                     <DataListMetricLabel>Opponent</DataListMetricLabel>
-                    <DataListMetricValue>
-                      {matchup.opponentPoints?.toFixed(2) ?? '—'}
-                    </DataListMetricValue>
+                    <DataListMetricValue>{matchup.opponentPoints?.toFixed(2) ?? '—'}</DataListMetricValue>
                   </DataListMetric>
                   <DataListMetric className="text-right">
                     <DataListMetricLabel>League average</DataListMetricLabel>
-                    <DataListMetricValue>
-                      {matchup.leagueAverage?.toFixed(2) ?? '—'}
-                    </DataListMetricValue>
+                    <DataListMetricValue>{matchup.leagueAverage?.toFixed(2) ?? '—'}</DataListMetricValue>
                   </DataListMetric>
                 </DataListMetrics>
               </DataListItem>
             ))}
           </DataList>
 
-          <Table
-            containerClassName="hidden sm:block"
-            surface="responsive"
-            scrollLabel="Weekly matchups"
-          >
+          <Table containerClassName="hidden sm:block" surface="responsive" scrollLabel="Weekly matchups">
             <TableHeader>
               <TableRow>
                 <TableHead>Week</TableHead>
@@ -657,8 +589,8 @@ export default function TeamPage(props: { params: Promise<{ id: string }> }) {
             </TableHeader>
             <TableBody>
               {displayedMatchups
-                .filter(matchup => !matchup.isPlayoff)
-                .map(matchup => (
+                .filter((matchup) => !matchup.isPlayoff)
+                .map((matchup) => (
                   <TableRow key={`reg-${matchup.week}`} className="hover:bg-muted/50">
                     <TableCell>
                       <MatchupLink
@@ -676,7 +608,7 @@ export default function TeamPage(props: { params: Promise<{ id: string }> }) {
                   </TableRow>
                 ))}
 
-              {displayedMatchups.some(matchup => matchup.isPlayoff) && (
+              {displayedMatchups.some((matchup) => matchup.isPlayoff) && (
                 <TableRow>
                   <TableCell colSpan={5} className="bg-muted/40 text-xs uppercase tracking-wider">
                     Playoffs (Weeks {playoffStart}–{playoffStart + 2})
@@ -685,8 +617,8 @@ export default function TeamPage(props: { params: Promise<{ id: string }> }) {
               )}
 
               {displayedMatchups
-                .filter(matchup => matchup.isPlayoff)
-                .map(matchup => (
+                .filter((matchup) => matchup.isPlayoff)
+                .map((matchup) => (
                   <TableRow key={`po-${matchup.week}`} className="hover:bg-muted/50">
                     <TableCell>
                       <MatchupLink
@@ -722,17 +654,18 @@ export default function TeamPage(props: { params: Promise<{ id: string }> }) {
                   originalId = teamId; // Fallback
                 }
 
-                const filteredTransactions = tx.data
-                  .filter((t: LeagueTransactionsResponse['data'][number]) => {
+                // The API returns the view shape below (the shared
+                // LeagueTransactionsResponse type is out of date), so parse it here.
+                const parsedTransactions = z.array(teamTransactionSchema).safeParse(tx.data);
+                const filteredTransactions = (parsedTransactions.success ? parsedTransactions.data : [])
+                  .filter((t) => {
                     // Handle both unique roster IDs and original Sleeper IDs (1-12)
                     if (!Array.isArray(t.rosterIds)) return false;
 
                     // Check if transaction includes this team's unique ID or original Sleeper ID
                     return t.rosterIds.includes(teamId) || t.rosterIds.includes(originalId);
                   })
-                  .slice(0, 20) as unknown as Parameters<
-                  typeof TeamTransactionsList
-                >[0]['transactions'];
+                  .slice(0, 20);
 
                 return (
                   <TeamTransactionsList

@@ -43,13 +43,10 @@ const getTeamColor = (teamName: string): string => {
   // Fantasy theme-based colors
   if (name.includes('fire') || name.includes('flame') || name.includes('burn')) return '#DC2626';
   if (name.includes('ice') || name.includes('frost') || name.includes('snow')) return '#0EA5E9';
-  if (name.includes('thunder') || name.includes('storm') || name.includes('lightning'))
-    return '#7C3AED';
+  if (name.includes('thunder') || name.includes('storm') || name.includes('lightning')) return '#7C3AED';
   if (name.includes('gold') || name.includes('golden')) return '#F59E0B';
-  if (name.includes('green') || name.includes('forest') || name.includes('emerald'))
-    return '#059669';
-  if (name.includes('red') || name.includes('crimson') || name.includes('scarlet'))
-    return '#DC2626';
+  if (name.includes('green') || name.includes('forest') || name.includes('emerald')) return '#059669';
+  if (name.includes('red') || name.includes('crimson') || name.includes('scarlet')) return '#DC2626';
   if (name.includes('blue') || name.includes('navy') || name.includes('royal')) return '#2563EB';
   if (name.includes('purple') || name.includes('violet')) return '#7C3AED';
   if (name.includes('orange') || name.includes('amber')) return '#EA580C';
@@ -89,11 +86,7 @@ interface TeamDistributionChartProps {
   matchupId: number;
 }
 
-export const TeamDistributionChart = ({
-  leagueId,
-  week,
-  matchupId,
-}: TeamDistributionChartProps) => {
+export const TeamDistributionChart = ({ leagueId, week, matchupId }: TeamDistributionChartProps) => {
   const [data, setData] = useState<DistributionData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -102,9 +95,7 @@ export const TeamDistributionChart = ({
     const fetchDistributionData = async () => {
       try {
         setLoading(true);
-        const response = await fetch(
-          `/api/matchups/${leagueId}/${week}/${matchupId}/distributions`,
-        );
+        const response = await fetch(`/api/matchups/${leagueId}/${week}/${matchupId}/distributions`);
 
         if (!response.ok) {
           throw new Error('Failed to fetch distribution data');
@@ -120,7 +111,7 @@ export const TeamDistributionChart = ({
       }
     };
 
-    fetchDistributionData();
+    void fetchDistributionData();
   }, [leagueId, week, matchupId]);
 
   if (loading) {
@@ -149,9 +140,7 @@ export const TeamDistributionChart = ({
           </CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="text-center py-8 text-muted-foreground">
-            {error || 'Unable to load distribution data'}
-          </div>
+          <div className="text-center py-8 text-muted-foreground">{error || 'Unable to load distribution data'}</div>
         </CardContent>
       </Card>
     );
@@ -168,8 +157,7 @@ export const TeamDistributionChart = ({
       // Full range (P10-P90)
       rangeStart: data.team1.p10 || data.team1.mean || 0,
       rangeEnd: data.team1.p90 || data.team1.mean || 0,
-      rangeWidth:
-        (data.team1.p90 || data.team1.mean || 0) - (data.team1.p10 || data.team1.mean || 0),
+      rangeWidth: (data.team1.p90 || data.team1.mean || 0) - (data.team1.p10 || data.team1.mean || 0),
 
       // IQR box (P25-P75)
       boxStart: data.team1.p25 || data.team1.mean || 0,
@@ -186,8 +174,7 @@ export const TeamDistributionChart = ({
       // Full range (P10-P90)
       rangeStart: data.team2.p10 || data.team2.mean || 0,
       rangeEnd: data.team2.p90 || data.team2.mean || 0,
-      rangeWidth:
-        (data.team2.p90 || data.team2.mean || 0) - (data.team2.p10 || data.team2.mean || 0),
+      rangeWidth: (data.team2.p90 || data.team2.mean || 0) - (data.team2.p10 || data.team2.mean || 0),
 
       // IQR box (P25-P75)
       boxStart: data.team2.p25 || data.team2.mean || 0,
@@ -239,8 +226,8 @@ export const TeamDistributionChart = ({
                     const leftMargin = 100;
 
                     // Calculate positions
-                    const xMin = Math.min(...chartData.map(t => t.rangeStart)) - 10;
-                    const xMax = Math.max(...chartData.map(t => t.rangeEnd)) + 10;
+                    const xMin = Math.min(...chartData.map((t) => t.rangeStart)) - 10;
+                    const xMax = Math.max(...chartData.map((t) => t.rangeEnd)) + 10;
                     const scale = (chartWidth - leftMargin - 40) / (xMax - xMin);
 
                     const toX = (value: number) => leftMargin + (value - xMin) * scale;
@@ -343,12 +330,12 @@ export const TeamDistributionChart = ({
 
                       {/* X-axis labels */}
                       {[
-                        Math.min(...chartData.map(t => t.rangeStart)) - 5,
-                        Math.max(...chartData.map(t => t.mean)),
-                        Math.max(...chartData.map(t => t.rangeEnd)) + 5,
+                        Math.min(...chartData.map((t) => t.rangeStart)) - 5,
+                        Math.max(...chartData.map((t) => t.mean)),
+                        Math.max(...chartData.map((t) => t.rangeEnd)) + 5,
                       ].map((value, i) => {
-                        const xMin = Math.min(...chartData.map(t => t.rangeStart)) - 10;
-                        const xMax = Math.max(...chartData.map(t => t.rangeEnd)) + 10;
+                        const xMin = Math.min(...chartData.map((t) => t.rangeStart)) - 10;
+                        const xMax = Math.max(...chartData.map((t) => t.rangeEnd)) + 10;
                         const scale = (chartWidth - leftMargin - 40) / (xMax - xMin);
                         const x = leftMargin + (value - xMin) * scale;
 

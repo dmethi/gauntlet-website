@@ -59,11 +59,7 @@ export default function LivePage() {
     const currentWeek = data?.currentWeek || getCurrentWeekSync();
     return (
       <div className="max-w-7xl mx-auto">
-        <PageHeaderHero
-          title="Live Scores"
-          subtitle={`Week ${currentWeek}`}
-          crestSrc="/gauntlet_logo.svg"
-        />
+        <PageHeaderHero title="Live Scores" subtitle={`Week ${currentWeek}`} crestSrc="/gauntlet_logo.svg" />
         <div className="py-5 md:px-6 md:py-8">
           <Card mobileFlat>
             <CardContent className="pt-6 text-center">
@@ -81,11 +77,7 @@ export default function LivePage() {
 
   return (
     <div className="max-w-7xl mx-auto">
-      <PageHeaderHero
-        title="Live Scores"
-        subtitle={`Week ${currentWeek}`}
-        crestSrc="/gauntlet_logo.svg"
-      />
+      <PageHeaderHero title="Live Scores" subtitle={`Week ${currentWeek}`} crestSrc="/gauntlet_logo.svg" />
 
       <div className="space-y-6 py-5 md:px-6 md:py-8">
         <div className="text-sm text-muted-foreground">
@@ -93,10 +85,8 @@ export default function LivePage() {
         </div>
 
         <div className="grid gap-6 md:grid-cols-2">
-          {liveScores.matchups.map(matchup => {
-            const winProb = winProbs?.winProbabilities?.find(
-              wp => wp.roster_id === matchup.roster_id,
-            );
+          {liveScores.matchups.map((matchup) => {
+            const winProb = winProbs?.winProbabilities?.find((wp) => wp.roster_id === matchup.roster_id);
 
             return (
               <Card key={matchup.roster_id}>
@@ -152,7 +142,7 @@ export default function LivePage() {
                       {Object.entries(matchup.livePoints || {}).map(([playerId, points]) => (
                         <div key={playerId} className="flex justify-between">
                           <span className="text-muted-foreground">Player {playerId.slice(-4)}</span>
-                          <span>{(points).toFixed(1)}</span>
+                          <span>{points.toFixed(1)}</span>
                         </div>
                       ))}
                     </div>
@@ -165,7 +155,8 @@ export default function LivePage() {
 
         <div className="text-center">
           <button
-            onClick={() => refetch()}
+            type="button"
+            onClick={() => void refetch()}
             className="bg-primary text-primary-foreground hover:opacity-90 font-bold py-2 px-4 rounded transition-opacity"
           >
             Refresh Data

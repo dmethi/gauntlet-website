@@ -6,7 +6,14 @@
 import { useQuery } from '@tanstack/react-query';
 import { CACHE_DURATIONS } from '@/lib/constants';
 import { hallOfFameDataService } from '@/features/hall-of-fame/hooks/useHallOfFameData';
-import { calculateRollingWindows, calculateSeasonalData, calculateStreaks, findBestRollingWindows, findLongestStreaks, findSeasonalRecords } from '@/features/hall-of-fame/utils';
+import {
+  calculateRollingWindows,
+  calculateSeasonalData,
+  calculateStreaks,
+  findBestRollingWindows,
+  findLongestStreaks,
+  findSeasonalRecords,
+} from '@/features/hall-of-fame/utils';
 import type { EnhancedMatchup, RollingWindowData, SeasonalData, StreakData } from '@/features/hall-of-fame/utils';
 import { calculateHallOfFameRecords, formatRecord } from '@/features/hall-of-fame/utils';
 import type { HallOfFameRecord } from '@/features/hall-of-fame/utils';
@@ -30,21 +37,42 @@ export interface PositionalDifferenceRecord {
   matchupId?: number;
 }
 
+const POSITIONS = ['QB', 'RB', 'WR', 'TE', 'K', 'DEF'] as const;
+
+type Position = (typeof POSITIONS)[number];
+
+export type PositionalDifferences = Record<Position, PositionalDifferenceRecord[]>;
+
+const isPosition = (value: unknown): value is Position => POSITIONS.some((pos) => pos === value);
+
+const positionOf = (player: unknown): Position | null => {
+  if (typeof player !== 'object' || player === null || !('position' in player)) return null;
+  return isPosition(player.position) ? player.position : null;
+};
+
+/**
+ * Sum starter points by position for one side of a matchup
+ */
+const sumStarterPointsByPosition = (team: EnhancedMatchup): Map<Position, number> => {
+  const totals = new Map<Position, number>(POSITIONS.map((pos) => [pos, 0]));
+  const { starters, starters_points: startersPoints, playerData } = team;
+  if (!starters || !startersPoints || !playerData) return totals;
+
+  starters.forEach((playerId, idx) => {
+    const points = startersPoints[idx] || 0;
+    const position = positionOf(playerData.get(playerId));
+    if (position) {
+      totals.set(position, (totals.get(position) || 0) + points);
+    }
+  });
+  return totals;
+};
+
 /**
  * Calculate positional scoring differences for each matchup
  */
-const calculatePositionalDifferences = (
-  matchups: EnhancedMatchup[],
-): {
-  QB: PositionalDifferenceRecord[];
-  RB: PositionalDifferenceRecord[];
-  WR: PositionalDifferenceRecord[];
-  TE: PositionalDifferenceRecord[];
-  K: PositionalDifferenceRecord[];
-  DEF: PositionalDifferenceRecord[];
-} => {
-  const positions = ['QB', 'RB', 'WR', 'TE', 'K', 'DEF'] as const;
-  const recordsByPosition: Record<string, PositionalDifferenceRecord[]> = {
+const calculatePositionalDifferences = (matchups: EnhancedMatchup[]): PositionalDifferences => {
+  const recordsByPosition: PositionalDifferences = {
     QB: [],
     RB: [],
     WR: [],
@@ -56,60 +84,28 @@ const calculatePositionalDifferences = (
   // Group matchups by week and matchupId within each league
   const matchupPairs = new Map<string, EnhancedMatchup[]>();
 
-  matchups.forEach(matchup => {
+  matchups.forEach((matchup) => {
     if (!matchup.matchupId) return;
     const key = `${matchup.leagueId}-${matchup.week}-${matchup.matchupId}`;
-    if (!matchupPairs.has(key)) {
-      matchupPairs.set(key, []);
+    const group = matchupPairs.get(key);
+    if (group) {
+      group.push(matchup);
+    } else {
+      matchupPairs.set(key, [matchup]);
     }
-    matchupPairs.get(key)!.push(matchup);
   });
 
   // Process each matchup pair
-  matchupPairs.forEach(pair => {
+  matchupPairs.forEach((pair) => {
     if (pair.length !== 2) return; // Must be exactly 2 teams
 
     const [team1, team2] = pair;
 
-    // Calculate position totals for each team
-    const team1PosTotals = new Map<string, number>();
-    const team2PosTotals = new Map<string, number>();
-
-    positions.forEach(pos => {
-      team1PosTotals.set(pos, 0);
-      team2PosTotals.set(pos, 0);
-    });
-
-    // Calculate team1 position totals
-    if (team1.starters && team1.starters_points && team1.playerData) {
-      team1.starters.forEach((playerId, idx) => {
-        const points = team1.starters_points![idx] || 0;
-        const player = team1.playerData!.get(playerId);
-        if (!player) return;
-
-        const position = player.position as string;
-        if (positions.includes(position as (typeof positions)[number])) {
-          team1PosTotals.set(position, (team1PosTotals.get(position) || 0) + points);
-        }
-      });
-    }
-
-    // Calculate team2 position totals
-    if (team2.starters && team2.starters_points && team2.playerData) {
-      team2.starters.forEach((playerId, idx) => {
-        const points = team2.starters_points![idx] || 0;
-        const player = team2.playerData!.get(playerId);
-        if (!player) return;
-
-        const position = player.position as string;
-        if (positions.includes(position as (typeof positions)[number])) {
-          team2PosTotals.set(position, (team2PosTotals.get(position) || 0) + points);
-        }
-      });
-    }
+    const team1PosTotals = sumStarterPointsByPosition(team1);
+    const team2PosTotals = sumStarterPointsByPosition(team2);
 
     // Calculate differences for each position
-    positions.forEach(position => {
+    POSITIONS.forEach((position) => {
       const team1Score = team1PosTotals.get(position) || 0;
       const team2Score = team2PosTotals.get(position) || 0;
       const diff = Math.abs(team1Score - team2Score);
@@ -118,9 +114,7 @@ const calculatePositionalDifferences = (
 
       // Determine which team had the higher score
       const [winningTeam, losingTeam, winningScore, losingScore] =
-        team1Score > team2Score
-          ? [team1, team2, team1Score, team2Score]
-          : [team2, team1, team2Score, team1Score];
+        team1Score > team2Score ? [team1, team2, team1Score, team2Score] : [team2, team1, team2Score, team1Score];
 
       const record: PositionalDifferenceRecord = {
         position,
@@ -145,19 +139,12 @@ const calculatePositionalDifferences = (
   });
 
   // Sort each position by difference (descending) and take top 5
-  positions.forEach(position => {
+  POSITIONS.forEach((position) => {
     recordsByPosition[position].sort((a, b) => b.difference - a.difference);
     recordsByPosition[position] = recordsByPosition[position].slice(0, 5);
   });
 
-  return recordsByPosition as {
-    QB: PositionalDifferenceRecord[];
-    RB: PositionalDifferenceRecord[];
-    WR: PositionalDifferenceRecord[];
-    TE: PositionalDifferenceRecord[];
-    K: PositionalDifferenceRecord[];
-    DEF: PositionalDifferenceRecord[];
-  };
+  return recordsByPosition;
 };
 
 export interface ComprehensiveHallOfFameData {
@@ -232,7 +219,7 @@ export interface ManagerHallOfFameBadge {
 }
 
 const holdsRecord = (rosterKeys: ManagerRosterKey[], leagueId: string, rosterId: number): boolean =>
-  rosterKeys.some(k => k.leagueId === leagueId && k.rosterId === rosterId);
+  rosterKeys.some((k) => k.leagueId === leagueId && k.rosterId === rosterId);
 
 /** Index (0-based) of the first entry belonging to any of the manager's rosters, or null. */
 const findRank = <T>(
@@ -240,7 +227,7 @@ const findRank = <T>(
   rosterKeys: ManagerRosterKey[],
   getLeagueAndRoster: (record: T) => { leagueId: string; rosterId: number },
 ): number | null => {
-  const index = records.findIndex(record => {
+  const index = records.findIndex((record) => {
     const { leagueId, rosterId } = getLeagueAndRoster(record);
     return holdsRecord(rosterKeys, leagueId, rosterId);
   });
@@ -263,7 +250,7 @@ export const findManagerHallOfFameBadges = (
 
   for (const category of getAllCategories()) {
     const records = data.weeklyRecords.get(category.id) ?? [];
-    const rank = findRank(records, rosterKeys, r => ({ leagueId: r.leagueId, rosterId: r.teamId }));
+    const rank = findRank(records, rosterKeys, (r) => ({ leagueId: r.leagueId, rosterId: r.teamId }));
     if (rank !== null) {
       const record = records[rank - 1];
       badges.push({
@@ -278,44 +265,28 @@ export const findManagerHallOfFameBadges = (
   }
 
   const streakEntries: [string, StreakData[], (s: StreakData) => string][] = [
-    ['Longest Win Streak', data.streaks.winStreaks, s => `${s.length} weeks`],
-    ['Longest Losing Streak', data.streaks.lossStreaks, s => `${s.length} weeks`],
+    ['Longest Win Streak', data.streaks.winStreaks, (s) => `${s.length} weeks`],
+    ['Longest Losing Streak', data.streaks.lossStreaks, (s) => `${s.length} weeks`],
   ];
 
   const rollingEntries: [string, RollingWindowData[], (w: RollingWindowData) => string][] = [
-    [
-      'Best 3-Week Run',
-      data.rollingWindows.threeWeek.highest,
-      w => `${w.totalPoints.toFixed(2)} pts`,
-    ],
-    [
-      'Worst 3-Week Run',
-      data.rollingWindows.threeWeek.lowest,
-      w => `${w.totalPoints.toFixed(2)} pts`,
-    ],
-    [
-      'Best 5-Week Run',
-      data.rollingWindows.fiveWeek.highest,
-      w => `${w.totalPoints.toFixed(2)} pts`,
-    ],
-    [
-      'Worst 5-Week Run',
-      data.rollingWindows.fiveWeek.lowest,
-      w => `${w.totalPoints.toFixed(2)} pts`,
-    ],
+    ['Best 3-Week Run', data.rollingWindows.threeWeek.highest, (w) => `${w.totalPoints.toFixed(2)} pts`],
+    ['Worst 3-Week Run', data.rollingWindows.threeWeek.lowest, (w) => `${w.totalPoints.toFixed(2)} pts`],
+    ['Best 5-Week Run', data.rollingWindows.fiveWeek.highest, (w) => `${w.totalPoints.toFixed(2)} pts`],
+    ['Worst 5-Week Run', data.rollingWindows.fiveWeek.lowest, (w) => `${w.totalPoints.toFixed(2)} pts`],
   ];
 
   const seasonalEntries: [string, SeasonalData[], (s: SeasonalData) => string][] = [
-    ['Most Wins (Season)', data.seasonal.mostWins, s => `${s.wins} wins`],
-    ['Most Points (Season)', data.seasonal.mostPoints, s => `${s.totalPoints.toFixed(2)} pts`],
-    ['Luckiest Team', data.seasonal.luckiest, s => `+${s.luckDelta.toFixed(2)} luck`],
-    ['Unluckiest Team', data.seasonal.unluckiest, s => `${s.luckDelta.toFixed(2)} luck`],
-    ['Most Donuts', data.seasonal.mostDonuts, s => `${s.totalDonuts} donuts`],
-    ['Most Blowout Wins', data.seasonal.mostBlowouts, s => `${s.blowoutWins} blowouts`],
+    ['Most Wins (Season)', data.seasonal.mostWins, (s) => `${s.wins} wins`],
+    ['Most Points (Season)', data.seasonal.mostPoints, (s) => `${s.totalPoints.toFixed(2)} pts`],
+    ['Luckiest Team', data.seasonal.luckiest, (s) => `+${s.luckDelta.toFixed(2)} luck`],
+    ['Unluckiest Team', data.seasonal.unluckiest, (s) => `${s.luckDelta.toFixed(2)} luck`],
+    ['Most Donuts', data.seasonal.mostDonuts, (s) => `${s.totalDonuts} donuts`],
+    ['Most Blowout Wins', data.seasonal.mostBlowouts, (s) => `${s.blowoutWins} blowouts`],
   ];
 
   for (const [label, streaks, formatFn] of streakEntries) {
-    const rank = findRank(streaks, rosterKeys, s => ({
+    const rank = findRank(streaks, rosterKeys, (s) => ({
       leagueId: s.leagueId,
       rosterId: s.rosterId,
     }));
@@ -333,7 +304,7 @@ export const findManagerHallOfFameBadges = (
   }
 
   for (const [label, windows, formatFn] of rollingEntries) {
-    const rank = findRank(windows, rosterKeys, w => ({
+    const rank = findRank(windows, rosterKeys, (w) => ({
       leagueId: w.leagueId,
       rosterId: w.rosterId,
     }));
@@ -351,7 +322,7 @@ export const findManagerHallOfFameBadges = (
   }
 
   for (const [label, records, formatFn] of seasonalEntries) {
-    const rank = findRank(records, rosterKeys, s => ({
+    const rank = findRank(records, rosterKeys, (s) => ({
       leagueId: s.leagueId,
       rosterId: s.rosterId,
     }));
@@ -420,12 +391,7 @@ export const useHallOfFameEnhanced = () => {
           unluckiest: findSeasonalRecords(seasonalData, 'luckDelta', 'lowest', 5),
           mostDonuts: findSeasonalRecords(seasonalData, 'totalDonuts', 'highest', 5),
           longestWinStreak: findSeasonalRecords(seasonalData, 'longestWinStreak', 'highest', 5),
-          longestLosingStreak: findSeasonalRecords(
-            seasonalData,
-            'longestLosingStreak',
-            'highest',
-            5,
-          ),
+          longestLosingStreak: findSeasonalRecords(seasonalData, 'longestLosingStreak', 'highest', 5),
           mostBlowouts: findSeasonalRecords(seasonalData, 'blowoutWins', 'highest', 5),
           strongestSchedule: findSeasonalRecords(seasonalData, 'scheduleStrength', 'highest', 5),
         };
@@ -434,8 +400,8 @@ export const useHallOfFameEnhanced = () => {
         const positionalDifferences = calculatePositionalDifferences(allMatchups);
 
         // Calculate metadata
-        const uniqueSeasons = new Set(allMatchups.map(m => m.season));
-        const uniqueLeagues = new Set(allMatchups.map(m => m.leagueId));
+        const uniqueSeasons = new Set(allMatchups.map((m) => m.season));
+        const uniqueLeagues = new Set(allMatchups.map((m) => m.leagueId));
 
         const data = {
           weeklyRecords,
@@ -451,7 +417,6 @@ export const useHallOfFameEnhanced = () => {
 
         return data;
       } catch (error) {
-        // eslint-disable-next-line no-console
         console.error('🚨 ENHANCED HOOK ERROR:', error);
         throw error;
       }
@@ -502,18 +467,13 @@ export const useTeamHallOfFameEnhanced = (leagueId: string, rosterId: number) =>
           unluckiest: findSeasonalRecords(seasonalData, 'luckDelta', 'lowest', 5),
           mostDonuts: findSeasonalRecords(seasonalData, 'totalDonuts', 'highest', 5),
           longestWinStreak: findSeasonalRecords(seasonalData, 'longestWinStreak', 'highest', 5),
-          longestLosingStreak: findSeasonalRecords(
-            seasonalData,
-            'longestLosingStreak',
-            'highest',
-            5,
-          ),
+          longestLosingStreak: findSeasonalRecords(seasonalData, 'longestLosingStreak', 'highest', 5),
           mostBlowouts: findSeasonalRecords(seasonalData, 'blowoutWins', 'highest', 5),
           strongestSchedule: findSeasonalRecords(seasonalData, 'scheduleStrength', 'highest', 5),
         },
         totalMatchups: allMatchups.length,
-        totalSeasons: new Set(allMatchups.map(m => m.season)).size,
-        totalLeagues: new Set(allMatchups.map(m => m.leagueId)).size,
+        totalSeasons: new Set(allMatchups.map((m) => m.season)).size,
+        totalLeagues: new Set(allMatchups.map((m) => m.leagueId)).size,
         lastUpdated: new Date().toISOString(),
       };
 
@@ -521,9 +481,7 @@ export const useTeamHallOfFameEnhanced = (leagueId: string, rosterId: number) =>
       const teamRecords: Map<string, HallOfFameRecord[]> = new Map();
 
       allData.weeklyRecords.forEach((records, category) => {
-        const teamCategoryRecords = records.filter(
-          r => r.teamId === rosterId && r.leagueId === leagueId,
-        );
+        const teamCategoryRecords = records.filter((r) => r.teamId === rosterId && r.leagueId === leagueId);
         if (teamCategoryRecords.length > 0) {
           teamRecords.set(category, teamCategoryRecords);
         }
@@ -532,29 +490,23 @@ export const useTeamHallOfFameEnhanced = (leagueId: string, rosterId: number) =>
       // Find team's rolling windows
       const teamWindows = {
         threeWeek: allData.rollingWindows.threeWeek.highest.filter(
-          w => w.rosterId === rosterId && w.leagueId === leagueId,
+          (w) => w.rosterId === rosterId && w.leagueId === leagueId,
         ),
         fiveWeek: allData.rollingWindows.fiveWeek.highest.filter(
-          w => w.rosterId === rosterId && w.leagueId === leagueId,
+          (w) => w.rosterId === rosterId && w.leagueId === leagueId,
         ),
       };
 
       // Find team's streaks
       const teamStreaks = {
-        winStreaks: allData.streaks.winStreaks.filter(
-          s => s.rosterId === rosterId && s.leagueId === leagueId,
-        ),
-        lossStreaks: allData.streaks.lossStreaks.filter(
-          s => s.rosterId === rosterId && s.leagueId === leagueId,
-        ),
+        winStreaks: allData.streaks.winStreaks.filter((s) => s.rosterId === rosterId && s.leagueId === leagueId),
+        lossStreaks: allData.streaks.lossStreaks.filter((s) => s.rosterId === rosterId && s.leagueId === leagueId),
         hotStreaks: [], // Removed per requirements
         coldStreaks: [], // Removed per requirements
       };
 
       // Find team's seasonal records
-      const teamSeasonal = allData.seasonal.mostWins.filter(
-        s => s.rosterId === rosterId && s.leagueId === leagueId,
-      );
+      const teamSeasonal = allData.seasonal.mostWins.filter((s) => s.rosterId === rosterId && s.leagueId === leagueId);
 
       return {
         records: teamRecords,
@@ -579,10 +531,7 @@ export const useLeagueHallOfFameEnhanced = (leagueId: string) => {
     queryFn: async () => {
       // Get league-specific matchups
       const currentSeason = new Date().getFullYear().toString();
-      const leagueMatchups = await hallOfFameDataService.getLeagueSeasonMatchups(
-        leagueId,
-        currentSeason,
-      );
+      const leagueMatchups = await hallOfFameDataService.getLeagueSeasonMatchups(leagueId, currentSeason);
 
       // Calculate all records for this league
       const allCategories = getAllCategories();
@@ -644,15 +593,15 @@ export const useCategoryRecords = (
 
       // Apply filters
       if (leagueId) {
-        records = records.filter(r => r.leagueId === leagueId);
+        records = records.filter((r) => r.leagueId === leagueId);
       }
 
       if (season) {
-        records = records.filter(r => r.season === season);
+        records = records.filter((r) => r.season === season);
       }
 
       if (scope) {
-        records = records.filter(r => r.scope === scope);
+        records = records.filter((r) => r.scope === scope);
       }
 
       return {

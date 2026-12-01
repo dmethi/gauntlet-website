@@ -47,18 +47,19 @@ const useResponsiveContainerMobileFix = () => {
   }, []);
 };
 
-const useWindowSizeKey = (): number => {
-  // Fast, zero-deps window size subscription to trigger remount on size changes
-  const subscribe = (cb: () => void) => {
-    window.addEventListener('resize', cb);
-    window.addEventListener('orientationchange', cb);
-    return () => {
-      window.removeEventListener('resize', cb);
-      window.removeEventListener('orientationchange', cb);
-    };
+// Fast, zero-deps window size subscription to trigger remount on size changes
+const subscribe = (cb: () => void) => {
+  window.addEventListener('resize', cb);
+  window.addEventListener('orientationchange', cb);
+  return () => {
+    window.removeEventListener('resize', cb);
+    window.removeEventListener('orientationchange', cb);
   };
-  const getSnapshot = () => (typeof window === 'undefined' ? 0 : window.innerWidth);
-  const getServerSnapshot = () => 0;
+};
+const getSnapshot = () => (typeof window === 'undefined' ? 0 : window.innerWidth);
+const getServerSnapshot = () => 0;
+
+const useWindowSizeKey = (): number => {
   const width = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
   return useMemo(() => width, [width]);
 };
@@ -86,10 +87,7 @@ const useElementSize = <T extends HTMLElement>() => {
   return { elementRef, size } as const;
 };
 
-export const TeamPerformanceChart = ({
-  weeklyData,
-  teamId,
-}: TeamChartsProps & { teamId?: string }) => {
+export const TeamPerformanceChart = ({ weeklyData, teamId }: TeamChartsProps & { teamId?: string }) => {
   useResponsiveContainerMobileFix();
   const { elementRef, size } = useElementSize<HTMLDivElement>();
   const chartColors = useChartColors();
@@ -142,7 +140,7 @@ export const TeamPerformanceChart = ({
               name="League Average"
               dot={false}
               strokeDasharray="5 5"
-              hide={!weeklyData.some(d => typeof d.leagueAverage === 'number')}
+              hide={!weeklyData.some((d) => typeof d.leagueAverage === 'number')}
               isAnimationActive={false}
             />
           </LineChart>
@@ -152,10 +150,7 @@ export const TeamPerformanceChart = ({
   );
 };
 
-export const TeamExpectedPerformanceChart = ({
-  weeklyData,
-  teamId,
-}: TeamChartsProps & { teamId?: string }) => {
+export const TeamExpectedPerformanceChart = ({ weeklyData, teamId }: TeamChartsProps & { teamId?: string }) => {
   useResponsiveContainerMobileFix();
   const { elementRef, size } = useElementSize<HTMLDivElement>();
   const chartColors = useChartColors();
@@ -216,13 +211,7 @@ export interface PositionalScoringRow {
   leagueAverage: number;
 }
 
-export const TeamPositionalBarChart = ({
-  data,
-  teamId,
-}: {
-  data: PositionalScoringRow[];
-  teamId?: string;
-}) => {
+export const TeamPositionalBarChart = ({ data, teamId }: { data: PositionalScoringRow[]; teamId?: string }) => {
   useResponsiveContainerMobileFix();
   const { elementRef, size } = useElementSize<HTMLDivElement>();
   const chartColors = useChartColors();
@@ -247,12 +236,7 @@ export const TeamPositionalBarChart = ({
             <Tooltip />
             <Legend />
             <Bar dataKey="team" name="Team" fill={teamColor} isAnimationActive={false} />
-            <Bar
-              dataKey="opponent"
-              name="Opponent"
-              fill={chartColors.opponent}
-              isAnimationActive={false}
-            />
+            <Bar dataKey="opponent" name="Opponent" fill={chartColors.opponent} isAnimationActive={false} />
             <Bar
               dataKey="leagueAverage"
               name="League Average"
@@ -294,17 +278,20 @@ export const TeamPositionalRadarChart = ({
   if (!data || data.length === 0) {
     return <div>No data available</div>;
   }
+  const chartData = data.map((d) => ({
+    ...d,
+    ...Object.fromEntries(
+      (comparisons ?? []).map((series) => [
+        series.name,
+        series.data.find((s) => s.position === d.position)?.value ?? 0,
+      ]),
+    ),
+  }));
   return (
     <div className="h-64 sm:h-80 md:h-96 w-full min-w-0">
       <div ref={elementRef} className="h-full w-full">
         {size.width > 0 && size.height > 0 ? (
-          <RadarChart
-            key={key}
-            data={data}
-            outerRadius="70%"
-            width={size.width}
-            height={size.height}
-          >
+          <RadarChart key={key} data={chartData} outerRadius="70%" width={size.width} height={size.height}>
             <PolarGrid />
             <PolarAngleAxis dataKey="position" />
             <PolarRadiusAxis domain={[0, 1]} tick={false} tickCount={6} />
@@ -317,25 +304,17 @@ export const TeamPositionalRadarChart = ({
               fillOpacity={0.3}
               isAnimationActive={false}
             />
-            {comparisons?.map(series => {
-              const merged = data.map(d => {
-                const found = series.data.find(s => s.position === d.position)?.value ?? 0;
-                return { ...d, [series.name]: found };
-              });
-              return (
-                <Radar
-                  key={series.name}
-                  name={series.name}
-                  dataKey={series.name}
-                  stroke={series.color}
-                  fill={series.color}
-                  fillOpacity={0.15}
-                  // @ts-expect-error recharts accepts data prop on Radar when nested in RadarChart
-                  data={merged}
-                  isAnimationActive={false}
-                />
-              );
-            })}
+            {comparisons?.map((series) => (
+              <Radar
+                key={series.name}
+                name={series.name}
+                dataKey={series.name}
+                stroke={series.color}
+                fill={series.color}
+                fillOpacity={0.15}
+                isAnimationActive={false}
+              />
+            ))}
           </RadarChart>
         ) : null}
       </div>

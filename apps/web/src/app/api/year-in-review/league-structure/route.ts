@@ -51,11 +51,7 @@ const pts = (roster: SleeperRoster) => {
   return (roster.settings.fpts || 0) + (roster.settings.fpts_decimal || 0) / 100;
 };
 
-const resolveTeamName = (
-  userId: string | null,
-  userMap: Map<string, SleeperUser>,
-  rosterId: number,
-) => {
+const resolveTeamName = (userId: string | null, userMap: Map<string, SleeperUser>, rosterId: number) => {
   if (!userId) return `Team ${rosterId}`;
 
   const user = userMap.get(userId);
@@ -157,7 +153,7 @@ export const GET = async () => {
         .findMany({
           select: { name: true, team: true },
         })
-        .catch(error => {
+        .catch((error: unknown) => {
           console.warn('[league-structure] return confirmations unavailable', error);
           return [];
         }),
@@ -166,14 +162,14 @@ export const GET = async () => {
           orderBy: { createdAt: 'asc' },
           select: { name: true },
         })
-        .catch(error => {
+        .catch((error: unknown) => {
           console.warn('[league-structure] registrations unavailable', error);
-          return FALLBACK_PREREGISTRATION_NAMES.map(name => ({ name }));
+          return FALLBACK_PREREGISTRATION_NAMES.map((name) => ({ name }));
         }),
     ]);
 
     const confirmedTeams = new Set(
-      confirmedEntries.flatMap(entry => [
+      confirmedEntries.flatMap((entry) => [
         normalizeTeamName(entry.name),
         ...(entry.team ? [normalizeTeamName(entry.team)] : []),
       ]),
@@ -182,15 +178,15 @@ export const GET = async () => {
     // This computes the real historical Year-1-to-Year-2 promotion/relegation
     // structure from the actual 2 Year-1 (2025) leagues — pin explicitly.
     const leagueData = await Promise.all(
-      getLeaguesForSeason('2025').map(async league => {
+      getLeaguesForSeason('2025').map(async (league) => {
         const [rosters, users] = await Promise.all([
           sleeperClient.fetchRosters(league.id, ISR_REVALIDATE),
           sleeperClient.fetchUsers(league.id, ISR_REVALIDATE),
         ]);
 
-        const userMap = new Map(users.map(user => [user.user_id, user]));
+        const userMap = new Map(users.map((user) => [user.user_id, user]));
         const teams: TeamSlot[] = rosters
-          .map(roster => {
+          .map((roster) => {
             const teamName = resolveTeamName(roster.owner_id, userMap, roster.roster_id);
 
             return {
@@ -212,39 +208,29 @@ export const GET = async () => {
       }),
     );
 
-    const yearOneDivI = [
-      ...leagueData[0].teams.slice(0, PROMO_CUTOFF),
-      ...leagueData[1].teams.slice(0, PROMO_CUTOFF),
-    ];
-    const yearOneDivII = [
-      ...leagueData[0].teams.slice(PROMO_CUTOFF),
-      ...leagueData[1].teams.slice(PROMO_CUTOFF),
-    ];
+    const yearOneDivI = [...leagueData[0].teams.slice(0, PROMO_CUTOFF), ...leagueData[1].teams.slice(0, PROMO_CUTOFF)];
+    const yearOneDivII = [...leagueData[0].teams.slice(PROMO_CUTOFF), ...leagueData[1].teams.slice(PROMO_CUTOFF)];
 
-    const returningDivI = yearOneDivI.filter(team => !team.isDeclined);
-    const returningDivII = yearOneDivII.filter(team => !team.isDeclined).sort(bySeasonFinish);
+    const returningDivI = yearOneDivI.filter((team) => !team.isDeclined);
+    const returningDivII = yearOneDivII.filter((team) => !team.isDeclined).sort(bySeasonFinish);
     const divIVacancies = Math.max(0, 12 - returningDivI.length);
     const promotedTeams = returningDivII.slice(0, divIVacancies);
-    const promotedNames = new Set(promotedTeams.map(team => normalizeTeamName(team.name)));
+    const promotedNames = new Set(promotedTeams.map((team) => normalizeTeamName(team.name)));
 
-    const divITeams: TeamSlot[] = [...returningDivI, ...promotedTeams]
-      .sort(bySeasonFinish)
-      .map(team => ({
-        name: team.name,
-        wins: team.wins,
-        losses: team.losses,
-        pts: team.pts,
-        isConfirmed: team.isConfirmed,
-        isPromoted: promotedNames.has(normalizeTeamName(team.name)),
-        slotLabel: team.slotLabel,
-      }));
+    const divITeams: TeamSlot[] = [...returningDivI, ...promotedTeams].sort(bySeasonFinish).map((team) => ({
+      name: team.name,
+      wins: team.wins,
+      losses: team.losses,
+      pts: team.pts,
+      isConfirmed: team.isConfirmed,
+      isPromoted: promotedNames.has(normalizeTeamName(team.name)),
+      slotLabel: team.slotLabel,
+    }));
 
-    const divIIReturners = returningDivII.filter(
-      team => !promotedNames.has(normalizeTeamName(team.name)),
-    );
+    const divIIReturners = returningDivII.filter((team) => !promotedNames.has(normalizeTeamName(team.name)));
     const registrationNames = registrationEntries
-      .map(entry => entry.name)
-      .filter(name => !TEMPORARILY_REMOVED_REGISTRATION_NAMES.has(normalizeTeamName(name)));
+      .map((entry) => entry.name)
+      .filter((name) => !TEMPORARILY_REMOVED_REGISTRATION_NAMES.has(normalizeTeamName(name)));
     const divisionIIRegistrationSlots = withRegistrationSlots(
       registrationNames,
       0,
@@ -253,7 +239,7 @@ export const GET = async () => {
       'Preregistered',
     );
 
-    const divIIReturnerSlots: TeamSlot[] = divIIReturners.map(team => ({
+    const divIIReturnerSlots: TeamSlot[] = divIIReturners.map((team) => ({
       name: team.name,
       wins: team.wins,
       losses: team.losses,
@@ -265,7 +251,7 @@ export const GET = async () => {
     return NextResponse.json({
       ok: true,
       data: {
-        year1: leagueData.map(league => ({
+        year1: leagueData.map((league) => ({
           leagueName: league.leagueName,
           teams: league.teams,
         })),
@@ -274,12 +260,7 @@ export const GET = async () => {
           divisionII: { leagueName: 'Division II', teams: divIITeams },
           divisionIII: {
             leagueName: 'Division III',
-            teams: withRegistrationSlots(
-              registrationNames,
-              divisionIIRegistrationSlots.length,
-              12,
-              confirmedTeams,
-            ),
+            teams: withRegistrationSlots(registrationNames, divisionIIRegistrationSlots.length, 12, confirmedTeams),
           },
           zones: {
             divI: { relegation: 6 },

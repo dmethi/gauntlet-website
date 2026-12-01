@@ -7,30 +7,12 @@
 import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
 import { RecapReportView } from '@/components/reports/RecapReportView';
-import {
-  WEEK_ONE_RECAP_METADATA,
-  WeekOneRecapPage,
-} from '@/features/weekly-recap/week-one-report-page';
-import {
-  WEEK_TWO_RECAP_METADATA,
-  WeekTwoRecapPage,
-} from '@/features/weekly-recap/week-two-report-page';
-import {
-  WEEK_THREE_RECAP_METADATA,
-  WeekThreeRecapPage,
-} from '@/features/weekly-recap/week-three-report-page';
-import {
-  WEEK_FOUR_RECAP_METADATA,
-  WeekFourRecapPage,
-} from '@/features/weekly-recap/week-four-report-page';
-import {
-  WEEK_SIX_RECAP_METADATA,
-  WeekSixRecapPage,
-} from '@/features/weekly-recap/week-six-report-page';
-import {
-  WEEK_SEVEN_RECAP_METADATA,
-  WeekSevenRecapPage,
-} from '@/features/weekly-recap/week-seven-report-page';
+import { WEEK_ONE_RECAP_METADATA, WeekOneRecapPage } from '@/features/weekly-recap/week-one-report-page';
+import { WEEK_TWO_RECAP_METADATA, WeekTwoRecapPage } from '@/features/weekly-recap/week-two-report-page';
+import { WEEK_THREE_RECAP_METADATA, WeekThreeRecapPage } from '@/features/weekly-recap/week-three-report-page';
+import { WEEK_FOUR_RECAP_METADATA, WeekFourRecapPage } from '@/features/weekly-recap/week-four-report-page';
+import { WEEK_SIX_RECAP_METADATA, WeekSixRecapPage } from '@/features/weekly-recap/week-six-report-page';
+import { WEEK_SEVEN_RECAP_METADATA, WeekSevenRecapPage } from '@/features/weekly-recap/week-seven-report-page';
 import { getDedicatedReportRoute } from '@/lib/reports/dedicated-report-registry';
 import { getStaticReportParams, loadRecapReport } from '@/lib/reports/recap/utils/report-loader';
 
@@ -53,8 +35,7 @@ const parseWeekFromSlug = (slug: string): string | null => {
 };
 
 export const generateMetadata = async (props: PageProps): Promise<Metadata> => {
-  const params = await props.params;
-  const resolvedParams = params instanceof Promise ? await params : params;
+  const resolvedParams = await props.params;
   const { season, slug } = resolvedParams;
   const week = parseWeekFromSlug(slug);
 
@@ -107,7 +88,7 @@ export const generateMetadata = async (props: PageProps): Promise<Metadata> => {
 export const generateStaticParams = async (): Promise<{ season: string; slug: string }[]> => {
   try {
     const params = await getStaticReportParams();
-    return params.map(p => ({ season: p.season, slug: `week-${p.week}` }));
+    return params.map((p) => ({ season: p.season, slug: `week-${p.week}` }));
   } catch (error) {
     console.error('[Static Params] Error generating params:', error);
     return [];
@@ -115,8 +96,7 @@ export const generateStaticParams = async (): Promise<{ season: string; slug: st
 };
 
 const RecapReportPage = async (props: PageProps) => {
-  const params = await props.params;
-  const resolvedParams = params instanceof Promise ? await params : params;
+  const resolvedParams = await props.params;
   const { season, slug } = resolvedParams;
   const week = parseWeekFromSlug(slug);
 

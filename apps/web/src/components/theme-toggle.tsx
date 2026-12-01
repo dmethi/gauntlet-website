@@ -10,6 +10,7 @@ export const ThemeToggle = () => {
 
   return (
     <button
+      type="button"
       onClick={() => setTheme(isDark ? 'light' : 'dark')}
       className="flex items-center gap-3 w-full px-3 py-2 rounded-md text-sm font-medium transition-colors font-avenir min-h-[44px] text-left text-muted-foreground hover:text-card-foreground hover:bg-muted"
       aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}

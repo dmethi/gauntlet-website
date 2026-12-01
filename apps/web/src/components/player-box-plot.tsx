@@ -1,19 +1,39 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
+import { z } from 'zod';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 
-interface PlayerDistribution {
-  p10: number;
-  p25?: number; // Optional since simulation doesn't always provide it
-  median: number;
-  p75?: number; // Optional since simulation doesn't always provide it
-  p90: number;
-  mean: number;
-  sampleSize: number;
-  dataSource: 'driveff' | 'player' | 'position' | 'synthetic';
-}
+const playerDistributionSchema = z.object({
+  p10: z.number(),
+  p25: z.number().optional(), // Optional since simulation doesn't always provide it
+  median: z.number(),
+  p75: z.number().optional(), // Optional since simulation doesn't always provide it
+  p90: z.number(),
+  mean: z.number(),
+  sampleSize: z.number(),
+  // 'driveff' | 'player' | 'position' | 'synthetic', or 'projection' when the
+  // matchup simulation does not report a source
+  dataSource: z.string(),
+});
+
+export type PlayerDistribution = z.infer<typeof playerDistributionSchema>;
+
+// Enhanced data source colors
+const getDataSourceColor = (source: string) => {
+  switch (source) {
+    case 'player':
+    case 'driveff':
+      return 'rgb(16, 185, 129)'; // Emerald - real player data
+    case 'position':
+      return 'rgb(99, 102, 241)'; // Indigo - position data
+    case 'synthetic':
+      return 'rgb(107, 114, 128)'; // Gray - synthetic data
+    default:
+      return 'rgb(107, 114, 128)';
+  }
+};
 
 interface PlayerBoxPlotProps {
   playerId: string;
@@ -36,18 +56,17 @@ export const PlayerBoxPlot = ({
   maxProjection = 30, // Default fallback, should be passed from parent
   distribution: providedDistribution,
 }: PlayerBoxPlotProps) => {
-  const [distribution, setDistribution] = useState<PlayerDistribution | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [fetchedDistribution, setDistribution] = useState<PlayerDistribution | null>(null);
+  const [fetchLoading, setLoading] = useState(true);
+  const [fetchError, setError] = useState<string | null>(null);
+
+  // If distribution is provided as prop, use it directly
+  const distribution = providedDistribution ?? fetchedDistribution;
+  const loading = providedDistribution ? false : fetchLoading;
+  const error = providedDistribution ? null : fetchError;
 
   useEffect(() => {
-    // If distribution is provided as prop, use it directly
-    if (providedDistribution) {
-      setDistribution(providedDistribution);
-      setLoading(false);
-      setError(null);
-      return;
-    }
+    if (providedDistribution) return;
 
     // Otherwise, try to fetch it (fallback for backward compatibility)
     const fetchPlayerDistribution = async () => {
@@ -61,8 +80,7 @@ export const PlayerBoxPlot = ({
           throw new Error('Failed to fetch player distribution');
         }
 
-        const data = await response.json();
-        setDistribution(data);
+        setDistribution(playerDistributionSchema.parse(await response.json()));
       } catch (error_) {
         setError(error_ instanceof Error ? error_.message : 'Failed to load distribution');
         console.error('Player distribution error:', error_);
@@ -71,7 +89,7 @@ export const PlayerBoxPlot = ({
       }
     };
 
-    fetchPlayerDistribution();
+    void fetchPlayerDistribution();
   }, [playerId, position, projection, providedDistribution]);
 
   if (loading) {
@@ -102,32 +120,15 @@ export const PlayerBoxPlot = ({
   // Calculate positions as percentages with safety checks
   const p10Percent = valueToPercent(distribution.p10 ?? 0);
   const p25Percent = valueToPercent(
-    distribution.p25 ??
-      (distribution.p10 && distribution.median ? (distribution.p10 + distribution.median) / 2 : 0),
+    distribution.p25 ?? (distribution.p10 && distribution.median ? (distribution.p10 + distribution.median) / 2 : 0),
   );
   const medianPercent = valueToPercent(distribution.median ?? 0);
   const p75Percent = valueToPercent(
-    distribution.p75 ??
-      (distribution.median && distribution.p90 ? (distribution.median + distribution.p90) / 2 : 0),
+    distribution.p75 ?? (distribution.median && distribution.p90 ? (distribution.median + distribution.p90) / 2 : 0),
   );
   const p90Percent = valueToPercent(distribution.p90 ?? 0);
-  
-  const projectionPercent = valueToPercent(projection);
 
-  // Enhanced data source colors
-  const getDataSourceColor = (source: string) => {
-    switch (source) {
-      case 'player':
-      case 'driveff':
-        return 'rgb(16, 185, 129)'; // Emerald - real player data
-      case 'position':
-        return 'rgb(99, 102, 241)'; // Indigo - position data
-      case 'synthetic':
-        return 'rgb(107, 114, 128)'; // Gray - synthetic data
-      default:
-        return 'rgb(107, 114, 128)';
-    }
-  };
+  const projectionPercent = valueToPercent(projection);
 
   const sourceColor = getDataSourceColor(distribution.dataSource);
 
@@ -229,9 +230,7 @@ export const PlayerBoxPlot = ({
                 Q1:{' '}
                 {(
                   distribution.p25 ??
-                  (distribution.p10 && distribution.median
-                    ? (distribution.p10 + distribution.median) / 2
-                    : null)
+                  (distribution.p10 && distribution.median ? (distribution.p10 + distribution.median) / 2 : null)
                 )?.toFixed(1) ?? 'N/A'}{' '}
                 pts
               </div>
@@ -239,9 +238,7 @@ export const PlayerBoxPlot = ({
                 Q3:{' '}
                 {(
                   distribution.p75 ??
-                  (distribution.median && distribution.p90
-                    ? (distribution.median + distribution.p90) / 2
-                    : null)
+                  (distribution.median && distribution.p90 ? (distribution.median + distribution.p90) / 2 : null)
                 )?.toFixed(1) ?? 'N/A'}{' '}
                 pts
               </div>

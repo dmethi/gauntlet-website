@@ -1,17 +1,11 @@
 'use client';
 
-import { Suspense, useEffect, useState } from 'react';
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { ArrowLeft, Clock, Swords, Trophy } from 'lucide-react';
 import Link from 'next/link';
 import { MatchupOddsPreview } from '@/features/matchups';
@@ -31,13 +25,17 @@ export interface MatchupsLeague {
 
 const WEEKS = Array.from({ length: 18 }, (_, i) => i + 1);
 
+const parseWeekParam = (weekParam: string | null): number | null => {
+  if (!weekParam) return null;
+  const week = Number.parseInt(weekParam);
+  return Number.isNaN(week) ? null : week;
+};
+
 const MatchupsViewContent = ({ leagues }: { leagues: MatchupsLeague[] }) => {
   const searchParams = useSearchParams();
   const router = useRouter();
   const pathname = usePathname();
-  const backToAllHref = pathname.startsWith('/archive/2025')
-    ? '/archive/2025/matchups'
-    : '/matchups';
+  const backToAllHref = pathname.startsWith('/archive/2025') ? '/archive/2025/matchups' : '/matchups';
 
   const leagueIdParam = searchParams.get('leagueId');
   const weekParam = searchParams.get('week');
@@ -50,137 +48,155 @@ const MatchupsViewContent = ({ leagues }: { leagues: MatchupsLeague[] }) => {
   const [isInitializing, setIsInitializing] = useState(true); // Prevent showing stale data
 
   // Filter leagues based on query parameter
-  const filteredLeagues = leagueIdParam
-    ? leagues.filter(league => league.id === leagueIdParam)
-    : leagues;
+  const filteredLeagues = useMemo(
+    () => (leagueIdParam ? leagues.filter((league) => league.id === leagueIdParam) : leagues),
+    [leagues, leagueIdParam],
+  );
 
   // Function to update URL with week parameter
-  const updateWeekInURL = (week: number) => {
-    const params = new URLSearchParams(searchParams.toString());
-    params.set('week', week.toString());
-    router.replace(`${pathname}?${params.toString()}`, { scroll: false });
-  };
+  const updateWeekInURL = useCallback(
+    (week: number) => {
+      const params = new URLSearchParams(searchParams.toString());
+      params.set('week', week.toString());
+      router.replace(`${pathname}?${params.toString()}`, { scroll: false });
+    },
+    [searchParams, router, pathname],
+  );
 
-  // Function to handle week changes
+  // Function to handle week changes. The fetch for the new week runs in the
+  // effect below that watches `selectedWeek`.
   const handleWeekChange = (week: number) => {
     debugLog(`📅 [MATCHUPS CLIENT] Week changed to: ${week}`);
     setSelectedWeek(week);
     updateWeekInURL(week);
-    fetchMatchupsForWeek(week);
   };
 
-  const fetchMatchupsForWeek = async (week: number) => {
-    setLoading(true);
-    setError(null);
+  // Week most recently requested, so the effects never fetch the same week twice
+  const fetchedWeekRef = useRef<number | null>(null);
 
-    debugLog('🔍 [MATCHUPS CLIENT] Fetching matchups for week:', week);
-    debugLog('📋 [MATCHUPS CLIENT] Filtered leagues:', filteredLeagues);
+  const fetchMatchupsForWeek = useCallback(
+    async (week: number) => {
+      fetchedWeekRef.current = week;
+      setLoading(true);
+      setError(null);
 
-    try {
-      const leagueData: LeagueMatchups[] = [];
+      debugLog('🔍 [MATCHUPS CLIENT] Fetching matchups for week:', week);
+      debugLog('📋 [MATCHUPS CLIENT] Filtered leagues:', filteredLeagues);
 
-      for (const league of filteredLeagues) {
-        debugLog('⚔️ [MATCHUPS CLIENT] Fetching for league:', league.name, league.id);
-        const response = await fetch(`/api/matchups/${league.id}/${week}`);
-        if (!response.ok) {
-          console.error(
-            '❌ [MATCHUPS CLIENT] API response not OK:',
-            response.status,
-            response.statusText,
-          );
-          throw new Error(`Failed to fetch matchups for ${league.name}`);
+      try {
+        const leagueData: LeagueMatchups[] = [];
+
+        for (const league of filteredLeagues) {
+          debugLog('⚔️ [MATCHUPS CLIENT] Fetching for league:', league.name, league.id);
+          const response = await fetch(`/api/matchups/${league.id}/${week}`);
+          if (!response.ok) {
+            console.error('❌ [MATCHUPS CLIENT] API response not OK:', response.status, response.statusText);
+            throw new Error(`Failed to fetch matchups for ${league.name}`);
+          }
+
+          const data = await response.json();
+          debugLog('📊 [MATCHUPS CLIENT] Raw API response for', league.name, ':', data);
+
+          const matchups: MatchupData[] = data.matchups.map((matchup: any) => ({
+            matchupId: matchup.matchupId,
+            teams: matchup.teams.map((team: any) => ({
+              rosterId: team.rosterId,
+              teamName: team.teamName || `Team ${team.rosterId}`,
+              ownerName: team.ownerName || 'Unknown',
+              points: team.points || 0,
+              projectedPoints: team.projectedPoints || 0,
+              projectionSource: team.projectionSource,
+              roster: {
+                id: team.rosterId,
+                players: team.players || [],
+                starters: team.starters || [],
+                owner: team.owner,
+                playerProjections: team.playerProjections || {},
+                starterProjections: team.starterProjections || {},
+              },
+            })),
+            winner: matchup.summary?.winnerRosterId
+              ? (() => {
+                  const winnerTeam = matchup.teams.find(
+                    (team: any) => team.rosterId === matchup.summary.winnerRosterId,
+                  );
+                  if (!winnerTeam) return null;
+
+                  return {
+                    rosterId: matchup.summary.winnerRosterId,
+                    teamName: winnerTeam.teamName || `Team ${matchup.summary.winnerRosterId}`,
+                    ownerName: winnerTeam.ownerName || 'Unknown',
+                    points: winnerTeam.points || 0,
+                    roster: {
+                      id: matchup.summary.winnerRosterId,
+                      players: [],
+                      starters: [],
+                      owner: winnerTeam.owner,
+                    },
+                  };
+                })()
+              : null,
+            isComplete:
+              typeof matchup.isComplete === 'boolean'
+                ? matchup.isComplete
+                : matchup.summary?.winnerRosterId !== null && matchup.summary?.winnerRosterId !== undefined,
+          }));
+
+          debugLog('📋 [MATCHUPS CLIENT] Processed matchups for', league.name, ':', matchups);
+
+          leagueData.push({
+            leagueId: league.id,
+            leagueName: league.name,
+            logo: league.logo,
+            matchups,
+          });
         }
 
-        const data = await response.json();
-        debugLog('📊 [MATCHUPS CLIENT] Raw API response for', league.name, ':', data);
-
-        const matchups: MatchupData[] = data.matchups.map((matchup: any) => ({
-          matchupId: matchup.matchupId,
-          teams: matchup.teams.map((team: any) => ({
-            rosterId: team.rosterId,
-            teamName: team.teamName || `Team ${team.rosterId}`,
-            ownerName: team.ownerName || 'Unknown',
-            points: team.points || 0,
-            projectedPoints: team.projectedPoints || 0,
-            projectionSource: team.projectionSource,
-            roster: {
-              id: team.rosterId,
-              players: team.players || [],
-              starters: team.starters || [],
-              owner: team.owner,
-              playerProjections: team.playerProjections || {},
-              starterProjections: team.starterProjections || {},
-            },
-          })),
-          winner: matchup.summary?.winnerRosterId
-            ? (() => {
-                const winnerTeam = matchup.teams.find(
-                  (team: any) => team.rosterId === matchup.summary.winnerRosterId,
-                );
-                if (!winnerTeam) return null;
-
-                return {
-                  rosterId: matchup.summary.winnerRosterId,
-                  teamName: winnerTeam.teamName || `Team ${matchup.summary.winnerRosterId}`,
-                  ownerName: winnerTeam.ownerName || 'Unknown',
-                  points: winnerTeam.points || 0,
-                  roster: {
-                    id: matchup.summary.winnerRosterId,
-                    players: [],
-                    starters: [],
-                    owner: winnerTeam.owner,
-                  },
-                };
-              })()
-            : null,
-          isComplete:
-            typeof matchup.isComplete === 'boolean'
-              ? matchup.isComplete
-              : matchup.summary?.winnerRosterId !== null &&
-                matchup.summary?.winnerRosterId !== undefined,
-        }));
-
-        debugLog('📋 [MATCHUPS CLIENT] Processed matchups for', league.name, ':', matchups);
-
-        leagueData.push({
-          leagueId: league.id,
-          leagueName: league.name,
-          logo: league.logo,
-          matchups,
-        });
+        debugLog('🎯 [MATCHUPS CLIENT] Final league data:', leagueData);
+        setLeagueMatchups(leagueData);
+      } catch (error_) {
+        setError(error_ instanceof Error ? error_.message : 'Failed to fetch matchups');
+      } finally {
+        setLoading(false);
       }
+    },
+    [filteredLeagues],
+  );
 
-      debugLog('🎯 [MATCHUPS CLIENT] Final league data:', leagueData);
-      setLeagueMatchups(leagueData);
-    } catch (error_) {
-      setError(error_ instanceof Error ? error_.message : 'Failed to fetch matchups');
-    } finally {
-      setLoading(false);
+  // URL week param changes after initialization: URL is the source of truth, so
+  // adopt it during render (the fetch happens in the effect below).
+  const urlWeek = parseWeekParam(weekParam);
+  const [syncedWeekParam, setSyncedWeekParam] = useState(weekParam);
+  if (syncedWeekParam !== weekParam) {
+    setSyncedWeekParam(weekParam);
+    if (!isInitializing && urlWeek !== null && urlWeek !== selectedWeek) {
+      debugLog(`📅 [MATCHUPS CLIENT] URL week changed to: ${urlWeek}`);
+      setSelectedWeek(urlWeek);
     }
-  };
+  }
 
-  // Single useEffect to handle initialization and URL param changes
+  // Initialization runs once
+  const initStartedRef = useRef(false);
   useEffect(() => {
+    if (initStartedRef.current) return;
+    initStartedRef.current = true;
+
     const initialize = async () => {
-      debugLog(
-        `🔄 [MATCHUPS CLIENT] Initializing... URL week: ${weekParam}, selectedWeek: ${selectedWeek}`,
-      );
+      debugLog(`🔄 [MATCHUPS CLIENT] Initializing... URL week: ${weekParam}`);
 
       // If week is in URL, use it directly
-      if (weekParam && !isNaN(Number.parseInt(weekParam))) {
-        const urlWeek = Number.parseInt(weekParam);
-        debugLog(`📅 [MATCHUPS CLIENT] Using week from URL: ${urlWeek}`);
-        setSelectedWeek(urlWeek);
-        await fetchMatchupsForWeek(urlWeek);
+      const initialUrlWeek = parseWeekParam(weekParam);
+      if (initialUrlWeek !== null) {
+        debugLog(`📅 [MATCHUPS CLIENT] Using week from URL: ${initialUrlWeek}`);
+        setSelectedWeek(initialUrlWeek);
+        await fetchMatchupsForWeek(initialUrlWeek);
         setIsInitializing(false);
         return;
       }
 
       // If no URL week, fetch current NFL week from Sleeper API
       try {
-        debugLog(
-          '🏈 [MATCHUPS CLIENT] No URL week, fetching current NFL state from Sleeper API...',
-        );
+        debugLog('🏈 [MATCHUPS CLIENT] No URL week, fetching current NFL state from Sleeper API...');
         const res = await fetch('/api/nfl-state', {
           headers: { 'Cache-Control': 'no-cache' },
         });
@@ -211,22 +227,15 @@ const MatchupsViewContent = ({ leagues }: { leagues: MatchupsLeague[] }) => {
       setIsInitializing(false);
     };
 
-    if (isInitializing) {
-      initialize();
-    }
-  }, [weekParam, isInitializing]); // Depend on URL param changes
+    void initialize();
+  }, [weekParam, fetchMatchupsForWeek, updateWeekInURL]);
 
-  // Handle URL week param changes after initialization
+  // Fetch whenever the selected week changes after initialization
   useEffect(() => {
-    if (!isInitializing && weekParam && !isNaN(Number.parseInt(weekParam))) {
-      const urlWeek = Number.parseInt(weekParam);
-      if (urlWeek !== selectedWeek) {
-        debugLog(`📅 [MATCHUPS CLIENT] URL week changed to: ${urlWeek}`);
-        setSelectedWeek(urlWeek);
-        fetchMatchupsForWeek(urlWeek);
-      }
-    }
-  }, [weekParam, isInitializing, selectedWeek]);
+    if (isInitializing || selectedWeek === 0) return;
+    if (fetchedWeekRef.current === selectedWeek) return;
+    void fetchMatchupsForWeek(selectedWeek);
+  }, [isInitializing, selectedWeek, fetchMatchupsForWeek]);
 
   // Show loading during initialization to prevent flash of wrong data
   if (isInitializing || selectedWeek === 0) {
@@ -240,7 +249,7 @@ const MatchupsViewContent = ({ leagues }: { leagues: MatchupsLeague[] }) => {
           <div className="text-center py-12">
             <div className="text-red-500 text-lg mb-4">Error loading matchups</div>
             <p className="text-muted-foreground">{error}</p>
-            <Button onClick={() => handleWeekChange(selectedWeek)} className="mt-4">
+            <Button onClick={() => void fetchMatchupsForWeek(selectedWeek)} className="mt-4">
               Retry
             </Button>
           </div>
@@ -277,13 +286,13 @@ const MatchupsViewContent = ({ leagues }: { leagues: MatchupsLeague[] }) => {
             <div className="flex items-center gap-3">
               <Select
                 value={selectedWeek.toString()}
-                onValueChange={value => handleWeekChange(Number.parseInt(value))}
+                onValueChange={(value) => handleWeekChange(Number.parseInt(value))}
               >
                 <SelectTrigger className="w-32">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  {WEEKS.map(week => (
+                  {WEEKS.map((week) => (
                     <SelectItem key={week} value={week.toString()}>
                       Week {week}
                     </SelectItem>
@@ -302,7 +311,7 @@ const MatchupsViewContent = ({ leagues }: { leagues: MatchupsLeague[] }) => {
 
         {/* Matchups by League */}
         {!loading &&
-          leagueMatchups.map(league => (
+          leagueMatchups.map((league) => (
             <Card key={league.leagueId} mobileFlat>
               <CardHeader>
                 <div className="flex items-center gap-3">
@@ -312,9 +321,7 @@ const MatchupsViewContent = ({ leagues }: { leagues: MatchupsLeague[] }) => {
                     <Trophy className="h-6 w-6 text-primary" />
                   )}
                   <div>
-                    <CardTitle className="text-xl font-geizer tracking-wide">
-                      {league.leagueName}
-                    </CardTitle>
+                    <CardTitle className="text-xl font-geizer tracking-wide">{league.leagueName}</CardTitle>
                     <CardDescription className="font-avenir">
                       Week {selectedWeek} • {league.matchups.length} matchups
                     </CardDescription>
@@ -323,7 +330,7 @@ const MatchupsViewContent = ({ leagues }: { leagues: MatchupsLeague[] }) => {
               </CardHeader>
               <CardContent>
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                  {league.matchups.map(matchup => (
+                  {league.matchups.map((matchup) => (
                     <MatchupCard
                       key={matchup.matchupId}
                       matchup={matchup}
@@ -337,7 +344,7 @@ const MatchupsViewContent = ({ leagues }: { leagues: MatchupsLeague[] }) => {
           ))}
 
         {/* Empty State */}
-        {!loading && leagueMatchups.every(league => league.matchups.length === 0) && (
+        {!loading && leagueMatchups.every((league) => league.matchups.length === 0) && (
           <div className="text-center py-12">
             <Swords className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
             <div className="text-lg font-medium text-muted-foreground mb-2">No matchups found</div>
@@ -349,15 +356,7 @@ const MatchupsViewContent = ({ leagues }: { leagues: MatchupsLeague[] }) => {
   );
 };
 
-const MatchupCard = ({
-  matchup,
-  leagueId,
-  week,
-}: {
-  matchup: MatchupData;
-  leagueId: string;
-  week: number;
-}) => {
+const MatchupCard = ({ matchup, leagueId, week }: { matchup: MatchupData; leagueId: string; week: number }) => {
   const [teamA, teamB] = matchup.teams;
   const isGameActive = !matchup.isComplete;
 
@@ -427,9 +426,12 @@ const Avatar = ({ src, alt, fallback }: { src?: string | null; alt: string; fall
   }
 
   return (
-    <img
+    <Image
       src={src}
       alt={alt}
+      width={32}
+      height={32}
+      unoptimized
       className="h-8 w-8 rounded-full"
       onError={() => setHasError(true)}
       onLoad={() => setHasError(false)}
@@ -439,9 +441,7 @@ const Avatar = ({ src, alt, fallback }: { src?: string | null; alt: string; fall
 
 const TeamRow = ({ team, isWinner }: { team: MatchupTeam; isWinner?: boolean }) => {
   return (
-    <div
-      className={`flex items-center justify-between p-2 rounded ${isWinner ? 'bg-green-50 dark:bg-green-950' : ''}`}
-    >
+    <div className={`flex items-center justify-between p-2 rounded ${isWinner ? 'bg-green-50 dark:bg-green-950' : ''}`}>
       <div className="flex items-center gap-3">
         <Avatar src={team.roster.owner?.avatar} alt={team.ownerName} fallback={team.ownerName} />
         <div>
@@ -456,8 +456,7 @@ const TeamRow = ({ team, isWinner }: { team: MatchupTeam; isWinner?: boolean }) 
         </div>
         {team.projectedPoints && (
           <div className="text-xs text-muted-foreground">
-            {team.projectionSource === 'driveff' ? 'Live proj' : 'Proj'}:{' '}
-            {team.projectedPoints.toFixed(1)}
+            {team.projectionSource === 'driveff' ? 'Live proj' : 'Proj'}: {team.projectedPoints.toFixed(1)}
           </div>
         )}
       </div>

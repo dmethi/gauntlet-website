@@ -20,7 +20,7 @@ const NotFoundPage = () => {
           <div className="space-y-2">
             <h3 className="text-xl font-semibold">Report Not Available</h3>
             <p className="text-muted-foreground">
-              The weekly recap report you're looking for hasn't been generated yet or doesn't exist.
+              The weekly recap report you&apos;re looking for hasn&apos;t been generated yet or doesn&apos;t exist.
             </p>
           </div>
 
@@ -37,10 +37,7 @@ const NotFoundPage = () => {
           </div>
 
           <div className="pt-6 text-sm text-muted-foreground">
-            <p>
-              Reports are typically generated on Tuesday mornings after each NFL week concludes.
-              Check back soon!
-            </p>
+            <p>Reports are typically generated on Tuesday mornings after each NFL week concludes. Check back soon!</p>
           </div>
         </CardContent>
       </Card>

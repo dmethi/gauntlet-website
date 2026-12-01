@@ -14,10 +14,12 @@ vi.mock('@/lib/api-replacements', () => ({
   getRostersByLeague,
   getUsersByLeague,
 }));
-vi.mock('@/lib/driveff-live-odds', async importOriginal => {
-  const actual = await importOriginal<typeof import('@/lib/driveff-live-odds')>();
+vi.mock(import('@/lib/driveff-live-odds'), async (importOriginal) => {
+  const actual = await importOriginal();
   return { ...actual, getDriveFFLiveOdds };
 });
+
+const { GET } = await import('./route');
 
 describe('league-wide odds API', () => {
   beforeEach(() => {
@@ -98,11 +100,9 @@ describe('league-wide odds API', () => {
   });
 
   it('uses driveFF live projections for the high-scorer field', async () => {
-    const { GET } = await import('./route');
-    const response = await GET(
-      new NextRequest('https://gauntlet.test/api/matchups/league-odds/1'),
-      { params: Promise.resolve({ week: '1' }) },
-    );
+    const response = await GET(new NextRequest('https://gauntlet.test/api/matchups/league-odds/1'), {
+      params: Promise.resolve({ week: '1' }),
+    });
 
     expect(response.status).toBe(200);
     const body = await response.json();
@@ -113,11 +113,9 @@ describe('league-wide odds API', () => {
   });
 
   it('rejects an invalid week before loading league data', async () => {
-    const { GET } = await import('./route');
-    const response = await GET(
-      new NextRequest('https://gauntlet.test/api/matchups/league-odds/99'),
-      { params: Promise.resolve({ week: '99' }) },
-    );
+    const response = await GET(new NextRequest('https://gauntlet.test/api/matchups/league-odds/99'), {
+      params: Promise.resolve({ week: '99' }),
+    });
 
     expect(response.status).toBe(400);
     expect(getDriveFFLiveOdds).not.toHaveBeenCalled();
@@ -133,11 +131,9 @@ describe('league-wide odds API', () => {
       samples: [],
       latest: null,
     });
-    const { GET } = await import('./route');
-    const response = await GET(
-      new NextRequest('https://gauntlet.test/api/matchups/league-odds/1'),
-      { params: Promise.resolve({ week: '1' }) },
-    );
+    const response = await GET(new NextRequest('https://gauntlet.test/api/matchups/league-odds/1'), {
+      params: Promise.resolve({ week: '1' }),
+    });
 
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual(

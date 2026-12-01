@@ -79,20 +79,14 @@ const Year1Row = ({ team, rank }: { team: TeamSlot; rank: number }) => {
       }`}
     >
       <span className="w-4 text-[10px] text-white/25 tabular-nums shrink-0">{rank}</span>
-      <span
-        className={`flex-1 text-xs truncate ${
-          isConfirmed ? 'text-[#f87171]' : 'text-[#d4af37]/70'
-        }`}
-      >
+      <span className={`flex-1 text-xs truncate ${isConfirmed ? 'text-[#f87171]' : 'text-[#d4af37]/70'}`}>
         {team.name}
       </span>
       <span className="text-[10px] text-white/25 tabular-nums shrink-0">
         {team.wins}–{team.losses}
       </span>
       {isConfirmed && (
-        <span className="text-[8px] font-bold uppercase tracking-widest text-[#f87171]/85 shrink-0">
-          Back
-        </span>
+        <span className="text-[8px] font-bold uppercase tracking-widest text-[#f87171]/85 shrink-0">Back</span>
       )}
       {team.divDest && (
         <span
@@ -105,15 +99,7 @@ const Year1Row = ({ team, rank }: { team: TeamSlot; rank: number }) => {
   );
 };
 
-const Year1Card = ({
-  league,
-  accent,
-  label,
-}: {
-  league: LeagueBox;
-  accent: string;
-  label: string;
-}) => {
+const Year1Card = ({ league, accent, label }: { league: LeagueBox; accent: string; label: string }) => {
   return (
     <div className={`border ${accent} rounded-lg overflow-hidden bg-[#0d0d0d] flex-1 min-w-0`}>
       <div className="px-3 py-2 border-b border-white/5">
@@ -153,29 +139,26 @@ const zoneFor = (rank: number, promoCutoff?: number, safeEnd?: number): ZoneType
   return 'safe';
 };
 
-const ZONE_STYLES: Record<ZoneType, { row: string; bar: string; icon: string; iconColor: string }> =
-  {
-    promotion: {
-      row: 'bg-[#22c55e]/8 border-l-2 border-[#22c55e]/35',
-      bar: 'bg-[#22c55e]/30',
-      icon: '↑',
-      iconColor: 'text-[#4ade80]/70',
-    },
-    safe: { row: 'border-l-2 border-transparent', bar: 'bg-white/10', icon: '', iconColor: '' },
-    relegation: {
-      row: 'bg-[#ef4444]/8 border-l-2 border-[#ef4444]/30',
-      bar: 'bg-[#ef4444]/25',
-      icon: '↓',
-      iconColor: 'text-[#f87171]/70',
-    },
-  };
+const ZONE_STYLES: Record<ZoneType, { row: string; bar: string; icon: string; iconColor: string }> = {
+  promotion: {
+    row: 'bg-[#22c55e]/8 border-l-2 border-[#22c55e]/35',
+    bar: 'bg-[#22c55e]/30',
+    icon: '↑',
+    iconColor: 'text-[#4ade80]/70',
+  },
+  safe: { row: 'border-l-2 border-transparent', bar: 'bg-white/10', icon: '', iconColor: '' },
+  relegation: {
+    row: 'bg-[#ef4444]/8 border-l-2 border-[#ef4444]/30',
+    bar: 'bg-[#ef4444]/25',
+    icon: '↓',
+    iconColor: 'text-[#f87171]/70',
+  },
+};
 
 const StructRow = ({ rank, zone }: { rank: number; zone: ZoneType }) => {
   const s = ZONE_STYLES[zone];
   return (
-    <div
-      className={`flex items-center gap-2 px-3 py-2 border-b border-white/5 last:border-0 ${s.row}`}
-    >
+    <div className={`flex items-center gap-2 px-3 py-2 border-b border-white/5 last:border-0 ${s.row}`}>
       <span className="w-5 text-[10px] text-white/25 tabular-nums shrink-0">{rank}</span>
       <div className={`flex-1 h-2 rounded-full ${s.bar}`} />
       {s.icon && <span className={`text-[10px] font-bold shrink-0 ${s.iconColor}`}>{s.icon}</span>}
@@ -211,19 +194,13 @@ const StructCard = ({
 
     // Insert zone label when we cross a boundary
     if (i === 0 && zone === 'promotion') {
-      rows.push(
-        <ZoneDivider key="d-promo" label={`Promotion zone · ${promoCutoff}`} direction="up" />,
-      );
+      rows.push(<ZoneDivider key="d-promo" label={`Promotion zone · ${promoCutoff}`} direction="up" />);
     } else if (zone !== prevZone) {
       if (zone === 'safe') {
         rows.push(<ZoneDivider key="d-safe" label="Safe" direction="up" />);
       } else if (zone === 'relegation') {
         rows.push(
-          <ZoneDivider
-            key="d-rel"
-            label={`Relegation zone · ${teams - (safeEnd ?? teams)}`}
-            direction="down"
-          />,
+          <ZoneDivider key="d-rel" label={`Relegation zone · ${teams - (safeEnd ?? teams)}`} direction="down" />,
         );
       }
     }
@@ -234,9 +211,7 @@ const StructCard = ({
   return (
     <div className={`${tierBorder} ${accent} rounded-lg overflow-hidden bg-[#0d0d0d]`}>
       <div className="px-3 py-2 border-b border-white/5 flex items-center justify-between">
-        <span className={`${labelSize} font-bold uppercase tracking-widest ${labelColor}`}>
-          {divLabel}
-        </span>
+        <span className={`${labelSize} font-bold uppercase tracking-widest ${labelColor}`}>{divLabel}</span>
         <span className="text-white/18 text-[9px]">12</span>
       </div>
       <div>{rows}</div>
@@ -268,9 +243,7 @@ const RosterRow = ({ team }: { team: TeamSlot }) => {
           team.isConfirmed ? 'bg-[#ef4444]/10' : 'bg-[#d4af37]/8'
         }`}
       >
-        <span
-          className={`text-[10px] truncate ${team.isConfirmed ? 'text-[#f87171]' : 'text-[#f3d37a]'}`}
-        >
+        <span className={`text-[10px] truncate ${team.isConfirmed ? 'text-[#f87171]' : 'text-[#f3d37a]'}`}>
           {team.name}
         </span>
         <span
@@ -285,25 +258,15 @@ const RosterRow = ({ team }: { team: TeamSlot }) => {
   }
 
   const bg = team.isPromoted ? 'bg-[#22c55e]/10' : team.isConfirmed ? 'bg-[#ef4444]/10' : '';
-  const color = team.isPromoted
-    ? 'text-[#86efac]'
-    : team.isConfirmed
-      ? 'text-[#f87171]'
-      : 'text-[#d4af37]/65';
+  const color = team.isPromoted ? 'text-[#86efac]' : team.isConfirmed ? 'text-[#f87171]' : 'text-[#d4af37]/65';
   return (
-    <div
-      className={`flex items-center justify-between px-3 py-1.5 border-b border-white/5 last:border-0 ${bg}`}
-    >
+    <div className={`flex items-center justify-between px-3 py-1.5 border-b border-white/5 last:border-0 ${bg}`}>
       <span className={`text-[10px] truncate ${color}`}>{team.name}</span>
       {team.isPromoted && (
-        <span className="text-[9px] font-bold uppercase tracking-wide text-[#86efac]/80">
-          Promoted
-        </span>
+        <span className="text-[9px] font-bold uppercase tracking-wide text-[#86efac]/80">Promoted</span>
       )}
       {!team.isPromoted && team.isConfirmed && (
-        <span className="text-[9px] font-bold uppercase tracking-wide text-[#f87171]/80">
-          Confirmed
-        </span>
+        <span className="text-[9px] font-bold uppercase tracking-wide text-[#f87171]/80">Confirmed</span>
       )}
     </div>
   );
@@ -327,9 +290,7 @@ const RosterCard = ({
   return (
     <div className={`${tierBorder} ${accent} rounded-lg overflow-hidden bg-[#0d0d0d]`}>
       <div className="px-3 py-2 border-b border-white/5 flex items-center justify-between">
-        <span className={`${labelSize} font-bold uppercase tracking-widest ${labelColor}`}>
-          {divLabel}
-        </span>
+        <span className={`${labelSize} font-bold uppercase tracking-widest ${labelColor}`}>{divLabel}</span>
         <span className="text-white/18 text-[9px]">12</span>
       </div>
       <div>
@@ -351,9 +312,12 @@ export const LeagueStructureVisual = () => {
   useEffect(() => {
     const loadData = () => {
       setLoading(true);
-      fetch('/api/year-in-review/league-structure', { cache: 'no-store' })
-        .then(r => r.json())
-        .then(d => d.ok && setData(d.data))
+      void fetch('/api/year-in-review/league-structure', { cache: 'no-store' })
+        .then((r) => r.json())
+        .then((d) => d.ok && setData(d.data))
+        .catch((error: unknown) => {
+          console.error('[LeagueStructureVisual] failed to load structure', error);
+        })
         .finally(() => setLoading(false));
     };
 
@@ -482,9 +446,7 @@ export const LeagueStructureVisual = () => {
       {/* ── YEAR 1 ── */}
       <div>
         <div className="flex items-center gap-3 mb-3">
-          <span className="text-[#d4af37] text-[10px] font-bold uppercase tracking-widest">
-            Year 1 — 2025 Season
-          </span>
+          <span className="text-[#d4af37] text-[10px] font-bold uppercase tracking-widest">Year 1 — 2025 Season</span>
           <div className="flex-1 h-px bg-white/10" />
           <span className="text-white/25 text-[10px]">24 managers · 2 leagues</span>
         </div>
@@ -513,9 +475,7 @@ export const LeagueStructureVisual = () => {
         <div className="absolute inset-x-0 h-px bg-white/8" />
         <div className="relative bg-[#111] px-4 flex items-center gap-2">
           <div className="w-px h-5 bg-[#d4af37]/30" />
-          <span className="text-[#d4af37]/55 text-[10px] font-bold uppercase tracking-widest">
-            Year 2 Expansion
-          </span>
+          <span className="text-[#d4af37]/55 text-[10px] font-bold uppercase tracking-widest">Year 2 Expansion</span>
           <div className="w-px h-5 bg-[#d4af37]/30" />
         </div>
       </div>
@@ -523,23 +483,20 @@ export const LeagueStructureVisual = () => {
       {/* ── YEAR 2 ── */}
       <div>
         <div className="flex items-center gap-3 mb-4">
-          <span className="text-[#d4af37] text-[10px] font-bold uppercase tracking-widest">
-            Year 2 — 2026 Season
-          </span>
+          <span className="text-[#d4af37] text-[10px] font-bold uppercase tracking-widest">Year 2 — 2026 Season</span>
           <div className="flex-1 h-px bg-white/10" />
           <span className="text-white/25 text-[10px]">36 managers · 3 leagues</span>
         </div>
 
         {/* Mobile tab switcher — hidden on lg+ */}
         <div className="flex lg:hidden border border-white/10 rounded-lg p-1 mb-4 gap-1">
-          {(['structure', 'roster'] as const).map(panel => (
+          {(['structure', 'roster'] as const).map((panel) => (
             <button
+              type="button"
               key={panel}
               onClick={() => setActivePanel(panel)}
               className={`flex-1 py-2 rounded text-xs font-semibold uppercase tracking-widest transition-colors ${
-                activePanel === panel
-                  ? 'bg-white/10 text-white'
-                  : 'text-white/35 hover:text-white/60'
+                activePanel === panel ? 'bg-white/10 text-white' : 'text-white/35 hover:text-white/60'
               }`}
             >
               {panel === 'structure' ? 'Structure' : 'Roster'}
@@ -548,18 +505,14 @@ export const LeagueStructureVisual = () => {
         </div>
 
         {/* Mobile: single active panel */}
-        <div className="lg:hidden">
-          {activePanel === 'structure' ? structurePanel : rosterPanel}
-        </div>
+        <div className="lg:hidden">{activePanel === 'structure' ? structurePanel : rosterPanel}</div>
 
         {/* Desktop: side-by-side panels with headers */}
         <div className="hidden lg:block">
           <div className="grid grid-cols-2 gap-6 mb-2">
-            {['Structure', 'Roster'].map(label => (
+            {['Structure', 'Roster'].map((label) => (
               <div key={label} className="flex items-center gap-2">
-                <span className="text-white/40 text-[10px] uppercase tracking-widest font-semibold">
-                  {label}
-                </span>
+                <span className="text-white/40 text-[10px] uppercase tracking-widest font-semibold">{label}</span>
                 <div className="flex-1 h-px bg-white/8" />
               </div>
             ))}

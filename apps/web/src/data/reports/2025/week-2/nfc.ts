@@ -7,7 +7,10 @@ type RawWeeklyReportData = Omit<WeeklyReportData, 'upcomingMatchups'> & {
 
 const reportData = reportDataJson as RawWeeklyReportData;
 
-const [, nfcLeagueData] = reportData.leagues as [LeagueData, LeagueData];
+const nfcLeagueData: LeagueData | undefined = reportData.leagues[1];
+if (!nfcLeagueData) {
+  throw new Error('Week 2 report data must contain the NFC league');
+}
 
 export const nfcData = nfcLeagueData;
 

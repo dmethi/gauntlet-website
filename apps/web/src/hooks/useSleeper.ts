@@ -4,6 +4,7 @@
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
+import { z } from 'zod';
 
 // Query strategies for different data types
 export const queryStrategies = {
@@ -40,15 +41,21 @@ export const queryStrategies = {
   },
 };
 
+const apiJsonSchema = z.json();
+
+type ApiJson = z.infer<typeof apiJsonSchema>;
+
+type RosterUpdate = Record<string, ApiJson>;
+
 /**
  * Fetch wrapper for API calls
  */
-const fetchAPI = async <T>(endpoint: string): Promise<T> => {
+const fetchAPI = async (endpoint: string): Promise<ApiJson> => {
   const response = await fetch(endpoint);
   if (!response.ok) {
     throw new Error(`API error: ${response.status} ${response.statusText}`);
   }
-  return response.json();
+  return apiJsonSchema.parse(await response.json());
 };
 
 /**
@@ -167,7 +174,7 @@ export const useMatchupsWithPrefetch = (leagueId: string, week: number) => {
   useEffect(() => {
     const prefetchWeek = (targetWeek: number) => {
       if (targetWeek >= 1 && targetWeek <= 18) {
-        queryClient.prefetchQuery({
+        void queryClient.prefetchQuery({
           queryKey: ['matchups', leagueId, targetWeek],
           queryFn: () => fetchAPI(`/api/matchups/${leagueId}/${targetWeek}`),
           staleTime: 5 * 60 * 1000, // 5 minutes
@@ -190,7 +197,7 @@ export const usePrefetch = () => {
   const queryClient = useQueryClient();
 
   const prefetchMatchup = (leagueId: string, week: number, matchupId: number) => {
-    queryClient.prefetchQuery({
+    void queryClient.prefetchQuery({
       queryKey: ['matchup-detail', leagueId, week, matchupId],
       queryFn: () => fetchAPI(`/api/matchups/${leagueId}/${week}/${matchupId}`),
       staleTime: 60 * 1000,
@@ -198,7 +205,7 @@ export const usePrefetch = () => {
   };
 
   const prefetchTeam = (teamId: string) => {
-    queryClient.prefetchQuery({
+    void queryClient.prefetchQuery({
       queryKey: ['team', teamId],
       queryFn: () => fetchAPI(`/api/team/${teamId}`),
       staleTime: 5 * 60 * 1000,
@@ -218,25 +225,25 @@ export const useOptimisticUpdate = () => {
   const queryClient = useQueryClient();
 
   const updateRoster = useMutation({
-    mutationFn: async (update: any) => {
+    mutationFn: async (update: RosterUpdate): Promise<ApiJson> => {
       const response = await fetch('/api/roster/update', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(update),
       });
       if (!response.ok) throw new Error('Update failed');
-      return response.json();
+      return apiJsonSchema.parse(await response.json());
     },
 
     // Optimistic update
-    onMutate: async update => {
+    onMutate: async (update) => {
       await queryClient.cancelQueries({ queryKey: ['rosters'] });
 
       const previousData = queryClient.getQueryData(['rosters']);
 
-      queryClient.setQueryData(['rosters'], (old: any) => {
+      queryClient.setQueryData(['rosters'], (old: unknown) => {
         // Apply optimistic update
-        return { ...old, ...update };
+        return { ...(typeof old === 'object' ? old : null), ...update };
       });
 
       return { previousData };
@@ -251,7 +258,7 @@ export const useOptimisticUpdate = () => {
 
     // Refetch after success
     onSettled: () => {
-      queryClient.invalidateQueries({ queryKey: ['rosters'] });
+      void queryClient.invalidateQueries({ queryKey: ['rosters'] });
     },
   });
 
@@ -273,9 +280,9 @@ export const useCacheStats = () => {
 
   return {
     totalQueries: queries.length,
-    staleQueries: queries.filter(q => q.isStale()).length,
-    fetchingQueries: queries.filter(q => q.state.fetchStatus === 'fetching').length,
-    errorQueries: queries.filter(q => q.state.status === 'error').length,
+    staleQueries: queries.filter((q) => q.isStale()).length,
+    fetchingQueries: queries.filter((q) => q.state.fetchStatus === 'fetching').length,
+    errorQueries: queries.filter((q) => q.state.status === 'error').length,
     cacheSize: JSON.stringify(cache).length,
   };
 };

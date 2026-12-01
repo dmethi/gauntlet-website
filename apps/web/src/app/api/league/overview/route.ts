@@ -1,10 +1,5 @@
 import { NextResponse } from 'next/server';
-import {
-  getLeagueById,
-  getMatchupsByWeek,
-  getRostersByLeague,
-  getUsersByLeague,
-} from '@/lib/api-replacements';
+import { getLeagueById, getMatchupsByWeek, getRostersByLeague, getUsersByLeague } from '@/lib/api-replacements';
 import { getCurrentLeagues } from '@/config/leagues';
 import { sleeperClient } from '@/lib/sleeper/unified-client';
 import { resolveCompletedWeeks } from '@/shared/utils/season-weeks';
@@ -48,7 +43,7 @@ export const GET = async (request: Request) => {
     });
     const weeks = Array.from({ length: Math.min(currentWeek, 18) }, (_, i) => i + 1);
     const matchupsByWeek = await Promise.all(
-      weeks.map(week => getMatchupsByWeek(selectedLeagueId, week).catch(() => [])),
+      weeks.map((week) => getMatchupsByWeek(selectedLeagueId, week).catch(() => [])),
     );
     const matchups = matchupsByWeek.flat();
 
@@ -83,7 +78,6 @@ export const GET = async (request: Request) => {
 
     return NextResponse.json(leagueWithDetails);
   } catch (error) {
-    // eslint-disable-next-line no-console
     console.error('league:overview error', {
       hasDbUrl: Boolean(process.env.DATABASE_URL),
       message: (error as Error).message,

@@ -1,15 +1,7 @@
 'use client';
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import {
-  ReferenceLine,
-  ResponsiveContainer,
-  Scatter,
-  ScatterChart,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from 'recharts';
+import { ReferenceLine, ResponsiveContainer, Scatter, ScatterChart, Tooltip, XAxis, YAxis } from 'recharts';
 import { colors } from '../../../../../../brand/colors';
 import type { TrackedPosition } from '@/shared/utils/stats';
 import { median } from '@/shared/utils/stats';
@@ -54,8 +46,7 @@ export const ScatterAnalysis = ({ allTeamEntries, positionsMap }: ScatterAnalysi
         <CardHeader>
           <CardTitle>Team Efficiency Analysis</CardTitle>
           <CardDescription>
-            Points For vs Points Against. Teams in upper-left are dominant (high offense, low
-            opponent scoring).
+            Points For vs Points Against. Teams in upper-left are dominant (high offense, low opponent scoring).
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -65,13 +56,11 @@ export const ScatterAnalysis = ({ allTeamEntries, positionsMap }: ScatterAnalysi
                 data={(() => {
                   const data = allTeamEntries
                     .map(([teamKey, team]) => {
-                      const pointsFor = team.teamScores
-                        .filter(d => d.value > 0)
-                        .reduce((sum, d) => sum + d.value, 0);
+                      const pointsFor = team.teamScores.filter((d) => d.value > 0).reduce((sum, d) => sum + d.value, 0);
                       const pointsAgainst = team.opponentScores
-                        .filter(d => d.value > 0)
+                        .filter((d) => d.value > 0)
                         .reduce((sum, d) => sum + d.value, 0);
-                      const gamesPlayed = team.teamScores.filter(d => d.value > 0).length;
+                      const gamesPlayed = team.teamScores.filter((d) => d.value > 0).length;
 
                       return {
                         teamKey,
@@ -84,7 +73,7 @@ export const ScatterAnalysis = ({ allTeamEntries, positionsMap }: ScatterAnalysi
                         gamesPlayed,
                       };
                     })
-                    .filter(t => t.gamesPlayed > 0);
+                    .filter((t) => t.gamesPlayed > 0);
 
                   return data;
                 })()}
@@ -101,7 +90,7 @@ export const ScatterAnalysis = ({ allTeamEntries, positionsMap }: ScatterAnalysi
                     style: { textAnchor: 'middle', fontSize: '12px' },
                   }}
                   tick={{ fontSize: 11 }}
-                  tickFormatter={value => Number(value).toFixed(0)}
+                  tickFormatter={(value) => Number(value).toFixed(0)}
                 />
                 <YAxis
                   type="number"
@@ -115,7 +104,7 @@ export const ScatterAnalysis = ({ allTeamEntries, positionsMap }: ScatterAnalysi
                     style: { textAnchor: 'middle', fontSize: '12px' },
                   }}
                   tick={{ fontSize: 11 }}
-                  tickFormatter={value => Number(value).toFixed(0)}
+                  tickFormatter={(value) => Number(value).toFixed(0)}
                 />
                 {/* Median reference lines */}
                 <ReferenceLine
@@ -123,12 +112,12 @@ export const ScatterAnalysis = ({ allTeamEntries, positionsMap }: ScatterAnalysi
                     allTeamEntries
                       .map(([, team]) => {
                         const pointsFor = team.teamScores
-                          .filter(d => d.value > 0)
+                          .filter((d) => d.value > 0)
                           .reduce((sum, d) => sum + d.value, 0);
-                        const gamesPlayed = team.teamScores.filter(d => d.value > 0).length;
+                        const gamesPlayed = team.teamScores.filter((d) => d.value > 0).length;
                         return gamesPlayed > 0 ? pointsFor / gamesPlayed : 0;
                       })
-                      .filter(x => x > 0),
+                      .filter((x) => x > 0),
                   )}
                   stroke="rgba(156, 163, 175, 0.8)"
                   strokeDasharray="5 5"
@@ -139,12 +128,12 @@ export const ScatterAnalysis = ({ allTeamEntries, positionsMap }: ScatterAnalysi
                     allTeamEntries
                       .map(([, team]) => {
                         const pointsAgainst = team.opponentScores
-                          .filter(d => d.value > 0)
+                          .filter((d) => d.value > 0)
                           .reduce((sum, d) => sum + d.value, 0);
-                        const gamesPlayed = team.teamScores.filter(d => d.value > 0).length;
+                        const gamesPlayed = team.teamScores.filter((d) => d.value > 0).length;
                         return gamesPlayed > 0 ? pointsAgainst / gamesPlayed : 0;
                       })
-                      .filter(x => x > 0),
+                      .filter((x) => x > 0),
                   )}
                   stroke="rgba(156, 163, 175, 0.8)"
                   strokeDasharray="5 5"
@@ -163,10 +152,7 @@ export const ScatterAnalysis = ({ allTeamEntries, positionsMap }: ScatterAnalysi
                             color: 'white',
                           }}
                         >
-                          <div
-                            className="font-bold text-lg mb-1"
-                            style={{ color: colors.core.regalGold }}
-                          >
+                          <div className="font-bold text-lg mb-1" style={{ color: colors.core.regalGold }}>
                             {data.teamName}
                           </div>
                           <div className="text-xs text-gray-300 mb-3">{data.leagueName}</div>
@@ -181,12 +167,8 @@ export const ScatterAnalysis = ({ allTeamEntries, positionsMap }: ScatterAnalysi
                                 <span className="font-medium">Points Scored</span>
                               </div>
                               <div className="ml-5">
-                                <div className="font-bold text-lg">
-                                  {data.pointsFor.toFixed(1)}/game
-                                </div>
-                                <div className="text-xs text-gray-400">
-                                  {data.totalFor.toFixed(1)} season total
-                                </div>
+                                <div className="font-bold text-lg">{data.pointsFor.toFixed(1)}/game</div>
+                                <div className="text-xs text-gray-400">{data.totalFor.toFixed(1)} season total</div>
                               </div>
                             </div>
 
@@ -199,12 +181,8 @@ export const ScatterAnalysis = ({ allTeamEntries, positionsMap }: ScatterAnalysi
                                 <span className="font-medium">Points Allowed</span>
                               </div>
                               <div className="ml-5">
-                                <div className="font-bold text-lg">
-                                  {data.pointsAgainst.toFixed(1)}/game
-                                </div>
-                                <div className="text-xs text-gray-400">
-                                  {data.totalAgainst.toFixed(1)} season total
-                                </div>
+                                <div className="font-bold text-lg">{data.pointsAgainst.toFixed(1)}/game</div>
+                                <div className="text-xs text-gray-400">{data.totalAgainst.toFixed(1)} season total</div>
                               </div>
                             </div>
                           </div>
@@ -216,11 +194,7 @@ export const ScatterAnalysis = ({ allTeamEntries, positionsMap }: ScatterAnalysi
                 />
                 <Scatter
                   dataKey="pointsFor"
-                  shape={(props: {
-                    cx?: number;
-                    cy?: number;
-                    payload?: { teamKey: string; teamName: string; [key: string]: any };
-                  }) => {
+                  shape={(props: { cx?: number; cy?: number; payload?: { teamKey: string; teamName: string } }) => {
                     const { cx, cy, payload } = props;
                     if (!payload || !cx || !cy) return <g></g>;
 
@@ -231,14 +205,7 @@ export const ScatterAnalysis = ({ allTeamEntries, positionsMap }: ScatterAnalysi
                     if (avatarUrl) {
                       return (
                         <g>
-                          <circle
-                            cx={cx}
-                            cy={cy}
-                            r={14}
-                            fill="white"
-                            stroke={colors.core.regalGold}
-                            strokeWidth={3}
-                          />
+                          <circle cx={cx} cy={cy} r={14} fill="white" stroke={colors.core.regalGold} strokeWidth={3} />
                           <image
                             x={cx - 12}
                             y={cy - 12}
@@ -269,14 +236,7 @@ export const ScatterAnalysis = ({ allTeamEntries, positionsMap }: ScatterAnalysi
                             stroke="rgba(0,0,0,0.3)"
                             strokeWidth={2}
                           />
-                          <text
-                            x={cx}
-                            y={cy + 1}
-                            textAnchor="middle"
-                            fontSize="9"
-                            fontWeight="bold"
-                            fill="white"
-                          >
+                          <text x={cx} y={cy + 1} textAnchor="middle" fontSize="9" fontWeight="bold" fill="white">
                             {initials}
                           </text>
                         </g>
@@ -291,13 +251,12 @@ export const ScatterAnalysis = ({ allTeamEntries, positionsMap }: ScatterAnalysi
       </Card>
 
       {/* Positional Efficiency Analysis */}
-      {(['QB', 'RB', 'WR', 'TE', 'DEF'] as TrackedPosition[]).map(position => (
+      {(['QB', 'RB', 'WR', 'TE', 'DEF'] as TrackedPosition[]).map((position) => (
         <Card key={position}>
           <CardHeader>
             <CardTitle>{position} Efficiency Analysis</CardTitle>
             <CardDescription>
-              {position} Points For vs Points Against. Shows which teams excel at {position} offense
-              vs defense.
+              {position} Points For vs Points Against. Shows which teams excel at {position} offense vs defense.
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -314,9 +273,7 @@ export const ScatterAnalysis = ({ allTeamEntries, positionsMap }: ScatterAnalysi
 
                         // Points for (our position scoring)
                         const posPointsFor =
-                          teamPosData?.scores
-                            .filter(d => d.value !== 0)
-                            .reduce((sum, d) => sum + d.value, 0) || 0;
+                          teamPosData?.scores.filter((d) => d.value !== 0).reduce((sum, d) => sum + d.value, 0) || 0;
 
                         // Points against (opponent position scoring vs us) - CALCULATE MANUALLY
                         let posPointsAgainst = 0;
@@ -338,16 +295,12 @@ export const ScatterAnalysis = ({ allTeamEntries, positionsMap }: ScatterAnalysi
                                 const oppTeamScore = oppTeam.teamScores.find(
                                   (d: TeamScore) => d.week === scoreData.week,
                                 );
-                                if (
-                                  oppTeamScore &&
-                                  Math.abs(oppTeamScore.value - opponentScore.value) < 0.01
-                                ) {
+                                if (oppTeamScore && Math.abs(oppTeamScore.value - opponentScore.value) < 0.01) {
                                   // Found the opponent - get their position score that week
                                   const oppPosData = posTeamsMap.get(oppKey);
                                   const oppPosScore =
                                     oppPosData?.scores.find(
-                                      (d: { week: number; value: number }) =>
-                                        d.week === scoreData.week,
+                                      (d: { week: number; value: number }) => d.week === scoreData.week,
                                     )?.value || 0;
                                   posPointsAgainst += oppPosScore;
                                   break;
@@ -357,8 +310,7 @@ export const ScatterAnalysis = ({ allTeamEntries, positionsMap }: ScatterAnalysi
                           }
                         }
 
-                        const gamesPlayed =
-                          teamPosData?.scores.filter(d => d.value !== 0).length || 0;
+                        const gamesPlayed = teamPosData?.scores.filter((d) => d.value !== 0).length || 0;
 
                         return {
                           teamKey,
@@ -371,7 +323,7 @@ export const ScatterAnalysis = ({ allTeamEntries, positionsMap }: ScatterAnalysi
                           totalAgainst: posPointsAgainst,
                         };
                       })
-                      .filter(t => t.gamesPlayed > 0);
+                      .filter((t) => t.gamesPlayed > 0);
                   })()}
                   margin={{ top: 20, right: 20, bottom: 60, left: 60 }}
                 >
@@ -386,7 +338,7 @@ export const ScatterAnalysis = ({ allTeamEntries, positionsMap }: ScatterAnalysi
                       style: { textAnchor: 'middle', fontSize: '12px' },
                     }}
                     tick={{ fontSize: 11 }}
-                    tickFormatter={value => Number(value).toFixed(0)}
+                    tickFormatter={(value) => Number(value).toFixed(0)}
                   />
                   <YAxis
                     type="number"
@@ -400,7 +352,7 @@ export const ScatterAnalysis = ({ allTeamEntries, positionsMap }: ScatterAnalysi
                       style: { textAnchor: 'middle', fontSize: '12px' },
                     }}
                     tick={{ fontSize: 11 }}
-                    tickFormatter={value => Number(value).toFixed(0)}
+                    tickFormatter={(value) => Number(value).toFixed(0)}
                   />
                   {/* Median reference lines */}
                   <ReferenceLine
@@ -411,14 +363,11 @@ export const ScatterAnalysis = ({ allTeamEntries, positionsMap }: ScatterAnalysi
                         .map(([teamKey]) => {
                           const teamPosData = posTeamsMap.get(teamKey);
                           const pointsFor =
-                            teamPosData?.scores
-                              .filter(d => d.value !== 0)
-                              .reduce((sum, d) => sum + d.value, 0) || 0;
-                          const gamesPlayed =
-                            teamPosData?.scores.filter(d => d.value !== 0).length || 0;
+                            teamPosData?.scores.filter((d) => d.value !== 0).reduce((sum, d) => sum + d.value, 0) || 0;
+                          const gamesPlayed = teamPosData?.scores.filter((d) => d.value !== 0).length || 0;
                           return gamesPlayed > 0 ? pointsFor / gamesPlayed : 0;
                         })
-                        .filter(x => x !== 0);
+                        .filter((x) => x !== 0);
                       return median(values);
                     })()}
                     stroke="#6b7280"
@@ -451,15 +400,11 @@ export const ScatterAnalysis = ({ allTeamEntries, positionsMap }: ScatterAnalysi
                                   const oppTeamScore = oppTeam.teamScores.find(
                                     (d: TeamScore) => d.week === scoreData.week,
                                   );
-                                  if (
-                                    oppTeamScore &&
-                                    Math.abs(oppTeamScore.value - opponentScore.value) < 0.01
-                                  ) {
+                                  if (oppTeamScore && Math.abs(oppTeamScore.value - opponentScore.value) < 0.01) {
                                     const oppPosData = posTeamsMap.get(oppKey);
                                     const oppPosScore =
                                       oppPosData?.scores.find(
-                                        (d: { week: number; value: number }) =>
-                                          d.week === scoreData.week,
+                                        (d: { week: number; value: number }) => d.week === scoreData.week,
                                       )?.value || 0;
                                     posPointsAgainst += oppPosScore;
                                     break;
@@ -469,11 +414,10 @@ export const ScatterAnalysis = ({ allTeamEntries, positionsMap }: ScatterAnalysi
                             }
                           }
 
-                          const gamesPlayed =
-                            teamPosData?.scores.filter(d => d.value !== 0).length || 0;
+                          const gamesPlayed = teamPosData?.scores.filter((d) => d.value !== 0).length || 0;
                           return gamesPlayed > 0 ? posPointsAgainst / gamesPlayed : 0;
                         })
-                        .filter(x => x > 0);
+                        .filter((x) => x > 0);
 
                       return median(chartData);
                     })()}
@@ -494,10 +438,7 @@ export const ScatterAnalysis = ({ allTeamEntries, positionsMap }: ScatterAnalysi
                               color: 'white',
                             }}
                           >
-                            <div
-                              className="font-bold text-lg mb-1"
-                              style={{ color: colors.core.regalGold }}
-                            >
+                            <div className="font-bold text-lg mb-1" style={{ color: colors.core.regalGold }}>
                               {data.teamName}
                             </div>
                             <div className="text-xs text-gray-300 mb-3">{data.leagueName}</div>
@@ -512,12 +453,8 @@ export const ScatterAnalysis = ({ allTeamEntries, positionsMap }: ScatterAnalysi
                                   <span className="font-medium">{position} Scored</span>
                                 </div>
                                 <div className="ml-5">
-                                  <div className="font-bold text-lg">
-                                    {data.pointsFor.toFixed(1)}/game
-                                  </div>
-                                  <div className="text-xs text-gray-400">
-                                    {data.totalFor.toFixed(1)} season total
-                                  </div>
+                                  <div className="font-bold text-lg">{data.pointsFor.toFixed(1)}/game</div>
+                                  <div className="text-xs text-gray-400">{data.totalFor.toFixed(1)} season total</div>
                                 </div>
                               </div>
 
@@ -530,9 +467,7 @@ export const ScatterAnalysis = ({ allTeamEntries, positionsMap }: ScatterAnalysi
                                   <span className="font-medium">{position} Allowed</span>
                                 </div>
                                 <div className="ml-5">
-                                  <div className="font-bold text-lg">
-                                    {data.pointsAgainst.toFixed(1)}/game
-                                  </div>
+                                  <div className="font-bold text-lg">{data.pointsAgainst.toFixed(1)}/game</div>
                                   <div className="text-xs text-gray-400">
                                     {data.totalAgainst.toFixed(1)} season total
                                   </div>
@@ -547,11 +482,7 @@ export const ScatterAnalysis = ({ allTeamEntries, positionsMap }: ScatterAnalysi
                   />
                   <Scatter
                     dataKey="pointsFor"
-                    shape={(props: {
-                      cx?: number;
-                      cy?: number;
-                      payload?: { teamKey: string; teamName: string; [key: string]: any };
-                    }) => {
+                    shape={(props: { cx?: number; cy?: number; payload?: { teamKey: string; teamName: string } }) => {
                       const { cx, cy, payload } = props;
                       if (!payload || !cx || !cy) return <g></g>;
 
@@ -600,14 +531,7 @@ export const ScatterAnalysis = ({ allTeamEntries, positionsMap }: ScatterAnalysi
                               stroke="rgba(0,0,0,0.3)"
                               strokeWidth={2}
                             />
-                            <text
-                              x={cx}
-                              y={cy + 1}
-                              textAnchor="middle"
-                              fontSize="8"
-                              fontWeight="bold"
-                              fill="white"
-                            >
+                            <text x={cx} y={cy + 1} textAnchor="middle" fontSize="8" fontWeight="bold" fill="white">
                               {initials}
                             </text>
                           </g>

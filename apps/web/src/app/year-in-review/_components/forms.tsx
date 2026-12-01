@@ -52,7 +52,7 @@ const InputField = ({
         placeholder={placeholder}
         required={required}
         value={value}
-        onChange={e => onChange(e.target.value)}
+        onChange={(e) => onChange(e.target.value)}
         className="bg-white/5 border border-white/20 rounded px-4 py-3 text-white placeholder:text-white/30 text-sm focus:outline-none focus:border-[#d4af37] transition-colors"
       />
     </div>
@@ -66,17 +66,20 @@ export const ReturnForm = () => {
   const [teamsLoading, setTeamsLoading] = useState(true);
 
   useEffect(() => {
-    fetch('/api/year-in-review/league-structure', { cache: 'no-store' })
-      .then(res => res.json() as Promise<LeagueStructureResponse>)
-      .then(data => {
+    void fetch('/api/year-in-review/league-structure', { cache: 'no-store' })
+      .then((res) => res.json() as Promise<LeagueStructureResponse>)
+      .then((data) => {
         if (!data.ok || !data.data) return;
 
         setTeamOptions(
-          data.data.year1.map(group => ({
+          data.data.year1.map((group) => ({
             leagueName: group.leagueName,
-            teams: group.teams.map(team => team.name),
+            teams: group.teams.map((team) => team.name),
           })),
         );
+      })
+      .catch((error: unknown) => {
+        console.error('[ReturnForm] failed to load team options', error);
       })
       .finally(() => setTeamsLoading(false));
   }, []);
@@ -113,14 +116,14 @@ export const ReturnForm = () => {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+    <form onSubmit={(e) => void handleSubmit(e)} className="flex flex-col gap-4">
       <InputField
         label="Name"
         name="name"
         placeholder="Your name"
         required
         value={form.name}
-        onChange={v => setForm(f => ({ ...f, name: v }))}
+        onChange={(v) => setForm((f) => ({ ...f, name: v }))}
       />
       <InputField
         label="Email"
@@ -129,29 +132,23 @@ export const ReturnForm = () => {
         placeholder="you@example.com"
         required
         value={form.email}
-        onChange={v => setForm(f => ({ ...f, email: v }))}
+        onChange={(v) => setForm((f) => ({ ...f, email: v }))}
       />
       <div className="flex flex-col gap-1">
-        <label className="text-xs font-semibold uppercase tracking-widest text-[#d4af37]">
-          Your 2025 Team
-        </label>
+        <label className="text-xs font-semibold uppercase tracking-widest text-[#d4af37]">Your 2025 Team</label>
         <select
           required
           value={form.team}
-          onChange={e => setForm(f => ({ ...f, team: e.target.value }))}
+          onChange={(e) => setForm((f) => ({ ...f, team: e.target.value }))}
           disabled={teamsLoading}
           className="bg-white/5 border border-white/20 rounded px-4 py-3 text-white text-sm focus:outline-none focus:border-[#d4af37] transition-colors"
         >
           <option value="" className="bg-[#1a1a1a]">
             {teamsLoading ? 'Loading teams...' : 'Select your team...'}
           </option>
-          {teamOptions.map(group => (
-            <optgroup
-              key={group.leagueName}
-              label={group.leagueName}
-              className="bg-[#1a1a1a] text-white"
-            >
-              {group.teams.map(team => (
+          {teamOptions.map((group) => (
+            <optgroup key={group.leagueName} label={group.leagueName} className="bg-[#1a1a1a] text-white">
+              {group.teams.map((team) => (
                 <option key={team} value={team} className="bg-[#1a1a1a]">
                   {team}
                 </option>
@@ -160,14 +157,10 @@ export const ReturnForm = () => {
           ))}
         </select>
         {!teamsLoading && teamOptions.length === 0 && (
-          <p className="text-red-400 text-sm">
-            Couldn&apos;t load last season&apos;s teams. Try again.
-          </p>
+          <p className="text-red-400 text-sm">Couldn&apos;t load last season&apos;s teams. Try again.</p>
         )}
       </div>
-      {status === 'error' && (
-        <p className="text-red-400 text-sm">Something went wrong. Try again.</p>
-      )}
+      {status === 'error' && <p className="text-red-400 text-sm">Something went wrong. Try again.</p>}
       <button
         type="submit"
         disabled={status === 'loading' || teamsLoading || teamOptions.length === 0}
@@ -209,22 +202,20 @@ export const RegistrationForm = () => {
       <div className="text-center py-8">
         <div className="text-4xl mb-3">🏆</div>
         <p className="text-[#d4af37] font-semibold text-lg">Registration received.</p>
-        <p className="text-white/60 text-sm mt-1">
-          We&apos;ll follow up with League 3 details for Year Two.
-        </p>
+        <p className="text-white/60 text-sm mt-1">We&apos;ll follow up with League 3 details for Year Two.</p>
       </div>
     );
   }
 
   return (
-    <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+    <form onSubmit={(e) => void handleSubmit(e)} className="flex flex-col gap-4">
       <InputField
         label="Name"
         name="name"
         placeholder="Your name"
         required
         value={form.name}
-        onChange={v => setForm(f => ({ ...f, name: v }))}
+        onChange={(v) => setForm((f) => ({ ...f, name: v }))}
       />
       <InputField
         label="Email"
@@ -233,30 +224,26 @@ export const RegistrationForm = () => {
         placeholder="you@example.com"
         required
         value={form.email}
-        onChange={v => setForm(f => ({ ...f, email: v }))}
+        onChange={(v) => setForm((f) => ({ ...f, email: v }))}
       />
       <InputField
         label="Referred By"
         name="referredBy"
         placeholder="Who told you about this?"
         value={form.referredBy}
-        onChange={v => setForm(f => ({ ...f, referredBy: v }))}
+        onChange={(v) => setForm((f) => ({ ...f, referredBy: v }))}
       />
       <div className="flex flex-col gap-1">
-        <label className="text-xs font-semibold uppercase tracking-widest text-[#d4af37]">
-          Anything else?
-        </label>
+        <label className="text-xs font-semibold uppercase tracking-widest text-[#d4af37]">Anything else?</label>
         <textarea
           placeholder="Experience level, why you want in, anything..."
           value={form.notes}
-          onChange={e => setForm(f => ({ ...f, notes: e.target.value }))}
+          onChange={(e) => setForm((f) => ({ ...f, notes: e.target.value }))}
           rows={3}
           className="bg-white/5 border border-white/20 rounded px-4 py-3 text-white placeholder:text-white/30 text-sm focus:outline-none focus:border-[#d4af37] transition-colors resize-none"
         />
       </div>
-      {status === 'error' && (
-        <p className="text-red-400 text-sm">Something went wrong. Try again.</p>
-      )}
+      {status === 'error' && <p className="text-red-400 text-sm">Something went wrong. Try again.</p>}
       <button
         type="submit"
         disabled={status === 'loading'}
@@ -278,14 +265,7 @@ export const ProposalForm = () => {
   });
   const [status, setStatus] = useState<'idle' | 'loading' | 'done' | 'error'>('idle');
 
-  const CATEGORIES = [
-    'Format & Rules',
-    'Contests & Side Bets',
-    'Platform & Features',
-    'Draft',
-    'Community',
-    'Other',
-  ];
+  const CATEGORIES = ['Format & Rules', 'Contests & Side Bets', 'Platform & Features', 'Draft', 'Community', 'Other'];
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -307,22 +287,20 @@ export const ProposalForm = () => {
     return (
       <div className="text-center py-6">
         <p className="text-[#d4af37] font-semibold">Proposal received.</p>
-        <p className="text-white/60 text-sm mt-1">
-          We&apos;ll review it and post it if it makes the cut.
-        </p>
+        <p className="text-white/60 text-sm mt-1">We&apos;ll review it and post it if it makes the cut.</p>
       </div>
     );
   }
 
   return (
-    <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+    <form onSubmit={(e) => void handleSubmit(e)} className="flex flex-col gap-4">
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <InputField
           label="Your Name"
           name="name"
           required
           value={form.name}
-          onChange={v => setForm(f => ({ ...f, name: v }))}
+          onChange={(v) => setForm((f) => ({ ...f, name: v }))}
         />
         <InputField
           label="Email"
@@ -330,7 +308,7 @@ export const ProposalForm = () => {
           name="email"
           required
           value={form.email}
-          onChange={v => setForm(f => ({ ...f, email: v }))}
+          onChange={(v) => setForm((f) => ({ ...f, email: v }))}
         />
       </div>
       <InputField
@@ -339,21 +317,19 @@ export const ProposalForm = () => {
         placeholder="Keep it punchy"
         required
         value={form.title}
-        onChange={v => setForm(f => ({ ...f, title: v }))}
+        onChange={(v) => setForm((f) => ({ ...f, title: v }))}
       />
       <div className="flex flex-col gap-1">
-        <label className="text-xs font-semibold uppercase tracking-widest text-[#d4af37]">
-          Category
-        </label>
+        <label className="text-xs font-semibold uppercase tracking-widest text-[#d4af37]">Category</label>
         <select
           value={form.category}
-          onChange={e => setForm(f => ({ ...f, category: e.target.value }))}
+          onChange={(e) => setForm((f) => ({ ...f, category: e.target.value }))}
           className="bg-white/5 border border-white/20 rounded px-4 py-3 text-white text-sm focus:outline-none focus:border-[#d4af37] transition-colors"
         >
           <option value="" className="bg-[#1a1a1a]">
             Select a category
           </option>
-          {CATEGORIES.map(c => (
+          {CATEGORIES.map((c) => (
             <option key={c} value={c} className="bg-[#1a1a1a]">
               {c}
             </option>
@@ -367,15 +343,13 @@ export const ProposalForm = () => {
         <textarea
           placeholder="What's the idea? Why would it make the Gauntlet better?"
           value={form.description}
-          onChange={e => setForm(f => ({ ...f, description: e.target.value }))}
+          onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))}
           rows={4}
           required
           className="bg-white/5 border border-white/20 rounded px-4 py-3 text-white placeholder:text-white/30 text-sm focus:outline-none focus:border-[#d4af37] transition-colors resize-none"
         />
       </div>
-      {status === 'error' && (
-        <p className="text-red-400 text-sm">Something went wrong. Try again.</p>
-      )}
+      {status === 'error' && <p className="text-red-400 text-sm">Something went wrong. Try again.</p>}
       <button
         type="submit"
         disabled={status === 'loading'}

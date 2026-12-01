@@ -1,18 +1,7 @@
 'use client';
 
-/* eslint-disable @typescript-eslint/no-unused-vars, @typescript-eslint/no-explicit-any */
-
 import React from 'react';
-import {
-  Bar,
-  BarChart,
-  CartesianGrid,
-  Legend,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from 'recharts';
+import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import type { PositionInflation } from '@/features/draft-analysis/utils';
 import { colors, semanticColors } from '../../../../../brand/colors';
 
@@ -26,7 +15,7 @@ interface PositionInflationChartProps {
 
 // Transform data for Recharts
 const transformDataForRecharts = (data: PositionInflation[]) => {
-  return data.map(d => ({
+  return data.map((d) => ({
     position: d.pos,
     [d.pos + '_A']: d.avg_raw_A,
     [d.pos + '_B']: d.avg_raw_B,
@@ -65,8 +54,7 @@ const CustomTooltip = ({ active, payload, label, leagueAName, leagueBName }: any
             <strong className="ml-1">{leagueBName}</strong> {(shareB * 100).toFixed(1)}%
           </p>
           <p className="text-sm">
-            Price Difference:{' '}
-            <strong className={delta >= 0 ? 'text-green-600' : 'text-red-600'}>{deltaText}</strong>
+            Price Difference: <strong className={delta >= 0 ? 'text-green-600' : 'text-red-600'}>{deltaText}</strong>
           </p>
         </div>
       </div>
@@ -75,12 +63,7 @@ const CustomTooltip = ({ active, payload, label, leagueAName, leagueBName }: any
   return null;
 };
 
-export const PositionInflationChart: React.FC<PositionInflationChartProps> = ({
-  data,
-  height = 400,
-  leagueAName,
-  leagueBName,
-}) => {
+export const PositionInflationChart: React.FC<PositionInflationChartProps> = ({ data, leagueAName, leagueBName }) => {
   const chartData = transformDataForRecharts(data);
 
   return (
@@ -103,21 +86,19 @@ export const PositionInflationChart: React.FC<PositionInflationChartProps> = ({
             tick={{ fill: colors.core.offWhite, fontSize: 12 }}
           />
           <YAxis
-            tickFormatter={value => `$${value}`}
+            tickFormatter={(value) => `$${value}`}
             axisLine={{ stroke: semanticColors.border }}
             tickLine={{ stroke: semanticColors.border }}
             tick={{ fill: colors.core.offWhite, fontSize: 12 }}
           />
           <Tooltip
-            content={props => (
-              <CustomTooltip {...props} leagueAName={leagueAName} leagueBName={leagueBName} />
-            )}
+            content={(props) => <CustomTooltip {...props} leagueAName={leagueAName} leagueBName={leagueBName} />}
             cursor={{ fill: semanticColors.surfaceHover, opacity: 0.3 }}
           />
           <Legend wrapperStyle={{ color: colors.core.offWhite, paddingTop: '20px' }} />
 
           {/* Bars for each position */}
-          {data.map(posData => (
+          {data.map((posData) => (
             <React.Fragment key={posData.pos}>
               <Bar
                 dataKey={`${posData.pos}_A`}

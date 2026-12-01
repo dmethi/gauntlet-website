@@ -4,27 +4,14 @@ import React, { useEffect, useState } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
 import type { MockDraft } from '@/lib/draft-generator';
 import { getPreGeneratedDrafts } from '@/lib/draft-generator';
 import { getRealDrafts } from '@/lib/draft-data-fetcher';
-import type { DraftAnalytics} from '@/features/draft-analysis/utils';
+import type { DraftAnalytics } from '@/features/draft-analysis/utils';
 import { generateMockAnalytics } from '@/features/draft-analysis/utils';
 import type { ManagerAnalytics } from '@/lib/manager-analytics';
 import { generateManagerAnalytics, inferStarters } from '@/lib/manager-analytics';
@@ -39,6 +26,163 @@ import { InfoTooltip } from '@/components/ui/info-tooltip';
 import { BarChart3, Filter, Loader2, Trophy, Users } from 'lucide-react';
 import { debugLog } from '@/lib/debug-log';
 
+// Apply gamma correction for sRGB
+const toLinear = (c: number) => (c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4));
+
+// Calculate relative luminance using WCAG formula with proper gamma correction
+const calculateLuminance = (r: number, g: number, b: number) => {
+  // Convert to 0-1 range
+  const rsRGB = r / 255;
+  const gsRGB = g / 255;
+  const bsRGB = b / 255;
+
+  const rLinear = toLinear(rsRGB);
+  const gLinear = toLinear(gsRGB);
+  const bLinear = toLinear(bsRGB);
+
+  // Calculate relative luminance using WCAG coefficients
+  return 0.2126 * rLinear + 0.7152 * gLinear + 0.0722 * bLinear;
+};
+
+// Calculate contrast ratio between two luminance values
+const contrastRatio = (L1: number, L2: number) => {
+  const lighter = Math.max(L1, L2);
+  const darker = Math.min(L1, L2);
+  return (lighter + 0.05) / (darker + 0.05);
+};
+
+// Parse RGB values from any CSS color format
+const parseRgb = (color: string) => {
+  // Handle rgba() format
+  const rgbaMatch = color.match(/rgba\((\d+),\s*(\d+),\s*(\d+),\s*[\d.]+\)/);
+  if (rgbaMatch) {
+    return {
+      r: Number.parseInt(rgbaMatch[1]),
+      g: Number.parseInt(rgbaMatch[2]),
+      b: Number.parseInt(rgbaMatch[3]),
+    };
+  }
+
+  // Handle rgb() format
+  const rgbMatch = color.match(/rgb\((\d+),\s*(\d+),\s*(\d+)\)/);
+  if (rgbMatch) {
+    return {
+      r: Number.parseInt(rgbMatch[1]),
+      g: Number.parseInt(rgbMatch[2]),
+      b: Number.parseInt(rgbMatch[3]),
+    };
+  }
+
+  // Handle hex format
+  const hex = color.replace('#', '');
+  if (hex.length === 6) {
+    return {
+      r: Number.parseInt(hex.slice(0, 2), 16),
+      g: Number.parseInt(hex.slice(2, 4), 16),
+      b: Number.parseInt(hex.slice(4, 6), 16),
+    };
+  } else if (hex.length === 3) {
+    return {
+      r: Number.parseInt(hex[0] + hex[0], 16),
+      g: Number.parseInt(hex[1] + hex[1], 16),
+      b: Number.parseInt(hex[2] + hex[2], 16),
+    };
+  }
+
+  // Default to medium gray if parsing fails
+  return { r: 128, g: 128, b: 128 };
+};
+
+// Helper function to get contrasting text color using proper WCAG contrast calculation
+const getContrastingTextColor = (backgroundColor: string) => {
+  // If there's no background color, use default text
+  if (!backgroundColor || backgroundColor === 'transparent') {
+    return '';
+  }
+
+  const rgb = parseRgb(backgroundColor);
+  const bgLuminance = calculateLuminance(rgb.r, rgb.g, rgb.b);
+
+  // Luminance values for pure black and white
+  const whiteLuminance = 1.0;
+  const blackLuminance = 0.0;
+
+  // Calculate contrast ratios
+  const whiteContrast = contrastRatio(bgLuminance, whiteLuminance);
+  const blackContrast = contrastRatio(bgLuminance, blackLuminance);
+
+  // Choose the color with better contrast (higher ratio)
+  // In dark mode, be more aggressive about using white text for better readability
+  const lightModeUseWhite = whiteContrast > blackContrast;
+  const darkModeUseWhite = whiteContrast > blackContrast * 0.7; // Lower threshold for dark mode
+
+  // Return theme-specific classes for optimal readability
+  return lightModeUseWhite
+    ? darkModeUseWhite
+      ? 'text-white'
+      : 'text-black dark:text-white'
+    : darkModeUseWhite
+      ? 'text-white dark:text-white'
+      : 'text-black';
+};
+
+// Helper function for RdYlGn heatmap colors
+const getRdYlGnColorForDiff = (value: number, min: number, max: number) => {
+  if (max === min) return 'transparent';
+
+  const normalizedValue = Math.max(0, Math.min(1, (value - min) / (max - min)));
+
+  // RdYlGn color scale (reversed so red is negative, green is positive)
+  const colors = [
+    'rgb(215, 48, 39)', // Dark red
+    'rgb(244, 109, 67)', // Red
+    'rgb(253, 174, 97)', // Light red
+    'rgb(254, 224, 139)', // Yellow-red
+    'rgb(255, 255, 191)', // Light yellow
+    'rgb(217, 239, 139)', // Yellow-green
+    'rgb(166, 217, 106)', // Light green
+    'rgb(102, 189, 99)', // Green
+    'rgb(26, 152, 80)', // Dark green
+  ];
+
+  const colorIndex = Math.floor(normalizedValue * (colors.length - 1));
+  return colors[colorIndex];
+};
+
+// Helper function for red heatmap colors (for price values)
+const getRedHeatmapColor = (value: number, min: number, max: number) => {
+  if (max === min) return 'transparent';
+
+  const normalizedValue = Math.max(0, Math.min(1, (value - min) / (max - min)));
+
+  // Red color scale from light to dark
+  const colors = [
+    'rgba(255, 245, 240, 0.3)', // Very light red
+    'rgba(254, 224, 210, 0.4)', // Light red
+    'rgba(252, 187, 161, 0.5)', // Light red
+    'rgba(252, 146, 114, 0.6)', // Medium light red
+    'rgba(251, 106, 74, 0.7)', // Medium red
+    'rgba(239, 59, 44, 0.8)', // Medium dark red
+    'rgba(203, 24, 29, 0.85)', // Dark red
+    'rgba(165, 15, 21, 0.9)', // Darker red
+    'rgba(103, 0, 13, 0.95)', // Very dark red
+  ];
+
+  const colorIndex = Math.floor(normalizedValue * (colors.length - 1));
+  return colors[colorIndex];
+};
+
+const getPositionColor = (position: string) => {
+  const colors = {
+    QB: 'bg-red-100 text-red-800 dark:bg-red-900/20 dark:text-red-400',
+    RB: 'bg-green-100 text-green-800 dark:bg-green-900/20 dark:text-green-400',
+    WR: 'bg-blue-100 text-blue-800 dark:bg-blue-900/20 dark:text-blue-400',
+    TE: 'bg-purple-100 text-purple-800 dark:bg-purple-900/20 dark:text-purple-400',
+    DEF: 'bg-gray-100 text-gray-800 dark:bg-gray-900/20 dark:text-gray-400',
+  };
+  return colors[position as keyof typeof colors] || colors.DEF;
+};
+
 export default function DraftAnalysisPage(): JSX.Element {
   // All useState hooks must be at the top, before any conditional logic
   const [drafts, setDrafts] = useState<[MockDraft, MockDraft] | null>(null);
@@ -47,9 +191,7 @@ export default function DraftAnalysisPage(): JSX.Element {
   const [analytics, setAnalytics] = useState<DraftAnalytics | null>(null);
   const [managerAnalytics, setManagerAnalytics] = useState<ManagerAnalytics | null>(null);
   const [activeSection, setActiveSection] = useState<string>('league');
-  const [expandedPositions, setExpandedPositions] = useState<Set<string>>(
-    new Set(['QB', 'RB', 'WR', 'TE', 'DEF']),
-  );
+  const [expandedPositions, setExpandedPositions] = useState<Set<string>>(new Set(['QB', 'RB', 'WR', 'TE', 'DEF']));
 
   // Filter states for draft data table
   const [leagueFilter, setLeagueFilter] = useState<string>('all');
@@ -65,153 +207,6 @@ export default function DraftAnalysisPage(): JSX.Element {
       newExpanded.add(position);
     }
     setExpandedPositions(newExpanded);
-  };
-
-  // Helper function for RdYlGn heatmap colors
-  const getRdYlGnColorForDiff = (value: number, min: number, max: number) => {
-    if (max === min) return 'transparent';
-
-    const normalizedValue = Math.max(0, Math.min(1, (value - min) / (max - min)));
-
-    // RdYlGn color scale (reversed so red is negative, green is positive)
-    const colors = [
-      'rgb(215, 48, 39)', // Dark red
-      'rgb(244, 109, 67)', // Red
-      'rgb(253, 174, 97)', // Light red
-      'rgb(254, 224, 139)', // Yellow-red
-      'rgb(255, 255, 191)', // Light yellow
-      'rgb(217, 239, 139)', // Yellow-green
-      'rgb(166, 217, 106)', // Light green
-      'rgb(102, 189, 99)', // Green
-      'rgb(26, 152, 80)', // Dark green
-    ];
-
-    const colorIndex = Math.floor(normalizedValue * (colors.length - 1));
-    return colors[colorIndex];
-  };
-
-  // Helper function to get contrasting text color using proper WCAG contrast calculation
-  const getContrastingTextColor = (backgroundColor: string) => {
-    // If there's no background color, use default text
-    if (!backgroundColor || backgroundColor === 'transparent') {
-      return '';
-    }
-
-    // Parse RGB values from any CSS color format
-    const parseRgb = (color: string) => {
-      // Handle rgba() format
-      const rgbaMatch = color.match(/rgba\((\d+),\s*(\d+),\s*(\d+),\s*[\d.]+\)/);
-      if (rgbaMatch) {
-        return {
-          r: Number.parseInt(rgbaMatch[1]),
-          g: Number.parseInt(rgbaMatch[2]),
-          b: Number.parseInt(rgbaMatch[3]),
-        };
-      }
-
-      // Handle rgb() format
-      const rgbMatch = color.match(/rgb\((\d+),\s*(\d+),\s*(\d+)\)/);
-      if (rgbMatch) {
-        return {
-          r: Number.parseInt(rgbMatch[1]),
-          g: Number.parseInt(rgbMatch[2]),
-          b: Number.parseInt(rgbMatch[3]),
-        };
-      }
-
-      // Handle hex format
-      const hex = color.replace('#', '');
-      if (hex.length === 6) {
-        return {
-          r: Number.parseInt(hex.substr(0, 2), 16),
-          g: Number.parseInt(hex.substr(2, 2), 16),
-          b: Number.parseInt(hex.substr(4, 2), 16),
-        };
-      } else if (hex.length === 3) {
-        return {
-          r: Number.parseInt(hex[0] + hex[0], 16),
-          g: Number.parseInt(hex[1] + hex[1], 16),
-          b: Number.parseInt(hex[2] + hex[2], 16),
-        };
-      }
-
-      // Default to medium gray if parsing fails
-      return { r: 128, g: 128, b: 128 };
-    };
-
-    // Calculate relative luminance using WCAG formula with proper gamma correction
-    const calculateLuminance = (r: number, g: number, b: number) => {
-      // Convert to 0-1 range
-      const rsRGB = r / 255;
-      const gsRGB = g / 255;
-      const bsRGB = b / 255;
-
-      // Apply gamma correction for sRGB
-      const toLinear = (c: number) =>
-        c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
-
-      const rLinear = toLinear(rsRGB);
-      const gLinear = toLinear(gsRGB);
-      const bLinear = toLinear(bsRGB);
-
-      // Calculate relative luminance using WCAG coefficients
-      return 0.2126 * rLinear + 0.7152 * gLinear + 0.0722 * bLinear;
-    };
-
-    // Calculate contrast ratio between two luminance values
-    const contrastRatio = (L1: number, L2: number) => {
-      const lighter = Math.max(L1, L2);
-      const darker = Math.min(L1, L2);
-      return (lighter + 0.05) / (darker + 0.05);
-    };
-
-    const rgb = parseRgb(backgroundColor);
-    const bgLuminance = calculateLuminance(rgb.r, rgb.g, rgb.b);
-
-    // Luminance values for pure black and white
-    const whiteLuminance = 1.0;
-    const blackLuminance = 0.0;
-
-    // Calculate contrast ratios
-    const whiteContrast = contrastRatio(bgLuminance, whiteLuminance);
-    const blackContrast = contrastRatio(bgLuminance, blackLuminance);
-
-    // Choose the color with better contrast (higher ratio)
-    // In dark mode, be more aggressive about using white text for better readability
-    const lightModeUseWhite = whiteContrast > blackContrast;
-    const darkModeUseWhite = whiteContrast > blackContrast * 0.7; // Lower threshold for dark mode
-
-    // Return theme-specific classes for optimal readability
-    return lightModeUseWhite
-      ? darkModeUseWhite
-        ? 'text-white'
-        : 'text-black dark:text-white'
-      : darkModeUseWhite
-        ? 'text-white dark:text-white'
-        : 'text-black';
-  };
-
-  // Helper function for red heatmap colors (for price values)
-  const getRedHeatmapColor = (value: number, min: number, max: number) => {
-    if (max === min) return 'transparent';
-
-    const normalizedValue = Math.max(0, Math.min(1, (value - min) / (max - min)));
-
-    // Red color scale from light to dark
-    const colors = [
-      'rgba(255, 245, 240, 0.3)', // Very light red
-      'rgba(254, 224, 210, 0.4)', // Light red
-      'rgba(252, 187, 161, 0.5)', // Light red
-      'rgba(252, 146, 114, 0.6)', // Medium light red
-      'rgba(251, 106, 74, 0.7)', // Medium red
-      'rgba(239, 59, 44, 0.8)', // Medium dark red
-      'rgba(203, 24, 29, 0.85)', // Dark red
-      'rgba(165, 15, 21, 0.9)', // Darker red
-      'rgba(103, 0, 13, 0.95)', // Very dark red
-    ];
-
-    const colorIndex = Math.floor(normalizedValue * (colors.length - 1));
-    return colors[colorIndex];
   };
 
   // Helper function to handle checkbox state
@@ -240,11 +235,10 @@ export default function DraftAnalysisPage(): JSX.Element {
 
         if (precomputedDrafts && precomputedLeagueAnalytics && precomputedManagerAnalytics) {
           // Validate precomputed data sanity before using
-          const totalsOk = [
-            ...precomputedDrafts.draft1.teams,
-            ...precomputedDrafts.draft2.teams,
-          ].every(t => t.totalSpent <= 250 && t.totalSpent >= 0);
-          const namesOk = precomputedManagerAnalytics.profiles.every(p => !!p.manager);
+          const totalsOk = [...precomputedDrafts.draft1.teams, ...precomputedDrafts.draft2.teams].every(
+            (t) => t.totalSpent <= 250 && t.totalSpent >= 0,
+          );
+          const namesOk = precomputedManagerAnalytics.profiles.every((p) => !!p.manager);
           if (totalsOk && namesOk) {
             debugLog('⚡ Using precomputed data (instant load!)');
             setDrafts([precomputedDrafts.draft1, precomputedDrafts.draft2]);
@@ -254,12 +248,7 @@ export default function DraftAnalysisPage(): JSX.Element {
             setIsLoadingDrafts(false);
             return;
           } else {
-            console.warn(
-              '⚠️ Precomputed data failed sanity checks. totalsOk=',
-              totalsOk,
-              'namesOk=',
-              namesOk,
-            );
+            console.warn('⚠️ Precomputed data failed sanity checks. totalsOk=', totalsOk, 'namesOk=', namesOk);
           }
         }
 
@@ -299,14 +288,14 @@ export default function DraftAnalysisPage(): JSX.Element {
       }
     };
 
-    loadData();
+    void loadData();
   }, []);
 
   // Auto-update active section based on scroll position
   useEffect(() => {
     const observer = new IntersectionObserver(
-      entries => {
-        entries.forEach(entry => {
+      (entries) => {
+        entries.forEach((entry) => {
           if (entry.isIntersecting) {
             setActiveSection(entry.target.id);
           }
@@ -320,7 +309,7 @@ export default function DraftAnalysisPage(): JSX.Element {
     );
 
     const ids = ['league', 'managers', 'teams', 'data'];
-    ids.forEach(id => {
+    ids.forEach((id) => {
       const el = document.getElementById(id);
       if (el) observer.observe(el);
     });
@@ -335,11 +324,7 @@ export default function DraftAnalysisPage(): JSX.Element {
         <div className="text-center space-y-4">
           <Loader2 className="mx-auto h-12 w-12 animate-spin text-primary" aria-hidden="true" />
           <div className="text-lg font-medium">
-            {error
-              ? 'Loading fallback data...'
-              : isLoadingDrafts
-                ? 'Loading draft data...'
-                : 'Loading analytics...'}
+            {error ? 'Loading fallback data...' : isLoadingDrafts ? 'Loading draft data...' : 'Loading analytics...'}
           </div>
           <div className="text-sm text-muted-foreground">
             Drafts: {drafts ? '✅' : '⏳'} | Analytics: {analytics ? '✅' : '⏳'} | Manager Data:{' '}
@@ -366,17 +351,6 @@ export default function DraftAnalysisPage(): JSX.Element {
     { id: 'data', label: 'Draft Data', icon: Filter },
   ];
 
-  const getPositionColor = (position: string) => {
-    const colors = {
-      QB: 'bg-red-100 text-red-800 dark:bg-red-900/20 dark:text-red-400',
-      RB: 'bg-green-100 text-green-800 dark:bg-green-900/20 dark:text-green-400',
-      WR: 'bg-blue-100 text-blue-800 dark:bg-blue-900/20 dark:text-blue-400',
-      TE: 'bg-purple-100 text-purple-800 dark:bg-purple-900/20 dark:text-purple-400',
-      DEF: 'bg-gray-100 text-gray-800 dark:bg-gray-900/20 dark:text-gray-400',
-    };
-    return colors[position as keyof typeof colors] || colors.DEF;
-  };
-
   return (
     <div className="relative">
       {/* Fixed Header */}
@@ -392,7 +366,7 @@ export default function DraftAnalysisPage(): JSX.Element {
 
         {/* Sticky Navigation */}
         <div className="flex items-center gap-2 overflow-x-auto pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:px-4">
-          {sections.map(section => {
+          {sections.map((section) => {
             const Icon = section.icon;
             return (
               <Button
@@ -455,15 +429,11 @@ export default function DraftAnalysisPage(): JSX.Element {
                     <div className="space-y-2">
                       <div className="flex justify-between">
                         <span className="text-sm text-muted-foreground">AFC</span>
-                        <span className="font-medium">
-                          {analytics.market_shape.league_A.gini_prices}
-                        </span>
+                        <span className="font-medium">{analytics.market_shape.league_A.gini_prices}</span>
                       </div>
                       <div className="flex justify-between">
                         <span className="text-sm text-muted-foreground">NFC</span>
-                        <span className="font-medium">
-                          {analytics.market_shape.league_B.gini_prices}
-                        </span>
+                        <span className="font-medium">{analytics.market_shape.league_B.gini_prices}</span>
                       </div>
                     </div>
                   </CardContent>
@@ -484,15 +454,11 @@ export default function DraftAnalysisPage(): JSX.Element {
                     <div className="space-y-2">
                       <div className="flex justify-between">
                         <span className="text-sm text-muted-foreground">AFC β/10</span>
-                        <span className="font-medium">
-                          ${analytics.nomination_effects.league_A.beta_per_10_picks}
-                        </span>
+                        <span className="font-medium">${analytics.nomination_effects.league_A.beta_per_10_picks}</span>
                       </div>
                       <div className="flex justify-between">
                         <span className="text-sm text-muted-foreground">NFC β/10</span>
-                        <span className="font-medium">
-                          ${analytics.nomination_effects.league_B.beta_per_10_picks}
-                        </span>
+                        <span className="font-medium">${analytics.nomination_effects.league_B.beta_per_10_picks}</span>
                       </div>
                     </div>
                   </CardContent>
@@ -512,9 +478,7 @@ export default function DraftAnalysisPage(): JSX.Element {
                   <CardContent>
                     <div className="flex items-center justify-center h-16">
                       <div className="text-center">
-                        <div className="text-2xl font-bold">
-                          {analytics.spearman_rank_correlation.toFixed(2)}
-                        </div>
+                        <div className="text-2xl font-bold">{analytics.spearman_rank_correlation.toFixed(2)}</div>
                         <div className="text-xs text-muted-foreground">Spearman ρ</div>
                       </div>
                     </div>
@@ -527,15 +491,14 @@ export default function DraftAnalysisPage(): JSX.Element {
                 <CardHeader>
                   <CardTitle>Position Spending Comparison</CardTitle>
                   <CardDescription>
-                    Cross-league spending by position using quartile averages to show market
-                    disagreements
+                    Cross-league spending by position using quartile averages to show market disagreements
                   </CardDescription>
                 </CardHeader>
                 <CardContent>
                   {(() => {
                     // Calculate min/max values for heatmaps
-                    const allAfcValues = analytics.position_inflation.map(pos => pos.avg_raw_A);
-                    const allNfcValues = analytics.position_inflation.map(pos => pos.avg_raw_B);
+                    const allAfcValues = analytics.position_inflation.map((pos) => pos.avg_raw_A);
+                    const allNfcValues = analytics.position_inflation.map((pos) => pos.avg_raw_B);
                     const minAfcValue = Math.min(...allAfcValues);
                     const maxAfcValue = Math.max(...allAfcValues);
                     const minNfcValue = Math.min(...allNfcValues);
@@ -553,14 +516,12 @@ export default function DraftAnalysisPage(): JSX.Element {
                           </TableRow>
                         </TableHeader>
                         <TableBody>
-                          {analytics.position_inflation.map(pos => {
+                          {analytics.position_inflation.map((pos) => {
                             const percentDiff =
-                              pos.avg_raw_B > 0
-                                ? ((pos.avg_raw_A - pos.avg_raw_B) / pos.avg_raw_B) * 100
-                                : 0;
+                              pos.avg_raw_B > 0 ? ((pos.avg_raw_A - pos.avg_raw_B) / pos.avg_raw_B) * 100 : 0;
 
                             const quartileData = analytics.position_quartile_breakdowns?.find(
-                              breakdown => breakdown.position === pos.pos,
+                              (breakdown) => breakdown.position === pos.pos,
                             );
 
                             const isExpanded = expandedPositions.has(pos.pos);
@@ -574,10 +535,7 @@ export default function DraftAnalysisPage(): JSX.Element {
                                 >
                                   <TableCell>
                                     <div className="flex items-center gap-2">
-                                      <Badge
-                                        variant="outline"
-                                        className={getPositionColor(pos.pos)}
-                                      >
+                                      <Badge variant="outline" className={getPositionColor(pos.pos)}>
                                         {pos.pos}
                                       </Badge>
                                       <span className="text-xs text-muted-foreground">
@@ -590,11 +548,7 @@ export default function DraftAnalysisPage(): JSX.Element {
                                       getRedHeatmapColor(pos.avg_raw_A, minAfcValue, maxAfcValue),
                                     )}`}
                                     style={{
-                                      backgroundColor: getRedHeatmapColor(
-                                        pos.avg_raw_A,
-                                        minAfcValue,
-                                        maxAfcValue,
-                                      ),
+                                      backgroundColor: getRedHeatmapColor(pos.avg_raw_A, minAfcValue, maxAfcValue),
                                     }}
                                   >
                                     ${pos.avg_raw_A}
@@ -604,11 +558,7 @@ export default function DraftAnalysisPage(): JSX.Element {
                                       getRedHeatmapColor(pos.avg_raw_B, minNfcValue, maxNfcValue),
                                     )}`}
                                     style={{
-                                      backgroundColor: getRedHeatmapColor(
-                                        pos.avg_raw_B,
-                                        minNfcValue,
-                                        maxNfcValue,
-                                      ),
+                                      backgroundColor: getRedHeatmapColor(pos.avg_raw_B, minNfcValue, maxNfcValue),
                                     }}
                                   >
                                     ${pos.avg_raw_B}
@@ -630,15 +580,11 @@ export default function DraftAnalysisPage(): JSX.Element {
                                   </TableCell>
                                   <TableCell
                                     className={`text-right font-medium ${getContrastingTextColor(
-                                      percentDiff !== 0
-                                        ? getRdYlGnColorForDiff(percentDiff, -50, 50)
-                                        : 'transparent',
+                                      percentDiff !== 0 ? getRdYlGnColorForDiff(percentDiff, -50, 50) : 'transparent',
                                     )}`}
                                     style={{
                                       backgroundColor:
-                                        percentDiff !== 0
-                                          ? getRdYlGnColorForDiff(percentDiff, -50, 50)
-                                          : 'transparent',
+                                        percentDiff !== 0 ? getRdYlGnColorForDiff(percentDiff, -50, 50) : 'transparent',
                                     }}
                                   >
                                     {percentDiff >= 0 ? '+' : ''}
@@ -658,39 +604,27 @@ export default function DraftAnalysisPage(): JSX.Element {
                                         (() => {
                                           // Calculate min/max values for quartile heatmaps
                                           const allQuartileAfcValues =
-                                            analytics.position_quartile_breakdowns?.flatMap(
-                                              breakdown => breakdown.league_A.map(q => q.avgPrice),
+                                            analytics.position_quartile_breakdowns?.flatMap((breakdown) =>
+                                              breakdown.league_A.map((q) => q.avgPrice),
                                             ) || [];
                                           const allQuartileNfcValues =
-                                            analytics.position_quartile_breakdowns?.flatMap(
-                                              breakdown => breakdown.league_B.map(q => q.avgPrice),
+                                            analytics.position_quartile_breakdowns?.flatMap((breakdown) =>
+                                              breakdown.league_B.map((q) => q.avgPrice),
                                             ) || [];
-                                          const minQuartileAfcValue = Math.min(
-                                            ...allQuartileAfcValues,
-                                          );
-                                          const maxQuartileAfcValue = Math.max(
-                                            ...allQuartileAfcValues,
-                                          );
-                                          const minQuartileNfcValue = Math.min(
-                                            ...allQuartileNfcValues,
-                                          );
-                                          const maxQuartileNfcValue = Math.max(
-                                            ...allQuartileNfcValues,
-                                          );
+                                          const minQuartileAfcValue = Math.min(...allQuartileAfcValues);
+                                          const maxQuartileAfcValue = Math.max(...allQuartileAfcValues);
+                                          const minQuartileNfcValue = Math.min(...allQuartileNfcValues);
+                                          const maxQuartileNfcValue = Math.max(...allQuartileNfcValues);
 
                                           return (
                                             <table className="w-full">
                                               <tbody>
                                                 {quartileData.league_A.map((quartile, index) => {
-                                                  const correspondingB =
-                                                    quartileData.league_B[index];
-                                                  const qDiff =
-                                                    quartile.avgPrice -
-                                                    (correspondingB?.avgPrice || 0);
+                                                  const correspondingB = quartileData.league_B[index];
+                                                  const qDiff = quartile.avgPrice - (correspondingB?.avgPrice || 0);
                                                   const qPercentDiff =
                                                     correspondingB?.avgPrice > 0
-                                                      ? ((quartile.avgPrice -
-                                                          correspondingB.avgPrice) /
+                                                      ? ((quartile.avgPrice - correspondingB.avgPrice) /
                                                           correspondingB.avgPrice) *
                                                         100
                                                       : 0;
@@ -748,11 +682,7 @@ export default function DraftAnalysisPage(): JSX.Element {
                                                         style={{
                                                           backgroundColor:
                                                             qDiff !== 0
-                                                              ? getRdYlGnColorForDiff(
-                                                                  qDiff,
-                                                                  -10,
-                                                                  10,
-                                                                )
+                                                              ? getRdYlGnColorForDiff(qDiff, -10, 10)
                                                               : 'transparent',
                                                         }}
                                                       >
@@ -761,21 +691,13 @@ export default function DraftAnalysisPage(): JSX.Element {
                                                       <td
                                                         className={`text-right text-sm py-1.5 pr-6 font-medium ${getContrastingTextColor(
                                                           qPercentDiff !== 0
-                                                            ? getRdYlGnColorForDiff(
-                                                                qPercentDiff,
-                                                                -50,
-                                                                50,
-                                                              )
+                                                            ? getRdYlGnColorForDiff(qPercentDiff, -50, 50)
                                                             : 'transparent',
                                                         )}`}
                                                         style={{
                                                           backgroundColor:
                                                             qPercentDiff !== 0
-                                                              ? getRdYlGnColorForDiff(
-                                                                  qPercentDiff,
-                                                                  -50,
-                                                                  50,
-                                                                )
+                                                              ? getRdYlGnColorForDiff(qPercentDiff, -50, 50)
                                                               : 'transparent',
                                                         }}
                                                       >
@@ -806,17 +728,10 @@ export default function DraftAnalysisPage(): JSX.Element {
               <Card mobileFlat>
                 <CardHeader>
                   <CardTitle>Positional Spending Curves</CardTitle>
-                  <CardDescription>
-                    Elite vs depth player valuation strategies by position
-                  </CardDescription>
+                  <CardDescription>Elite vs depth player valuation strategies by position</CardDescription>
                 </CardHeader>
                 <CardContent>
-                  <PositionalCurvesChart
-                    draft1={draft1}
-                    draft2={draft2}
-                    analytics={analytics}
-                    height={500}
-                  />
+                  <PositionalCurvesChart draft1={draft1} draft2={draft2} analytics={analytics} height={500} />
                 </CardContent>
               </Card>
             </div>
@@ -859,20 +774,18 @@ export default function DraftAnalysisPage(): JSX.Element {
                   </CardHeader>
                   <CardContent>
                     <div className="grid grid-cols-1 gap-4">
-                      {draft1.teams.map(team => (
+                      {draft1.teams.map((team) => (
                         <div key={`${draft1.id}-${team.teamId}`} className="border rounded-lg p-4">
                           <div className="flex justify-between items-center mb-3">
                             <h4 className="font-semibold text-lg">{team.teamName}</h4>
                             <div className="text-right">
                               <div className="font-bold">${team.totalSpent}</div>
-                              <div className="text-xs text-muted-foreground">
-                                {team.picks.length} picks
-                              </div>
+                              <div className="text-xs text-muted-foreground">{team.picks.length} picks</div>
                             </div>
                           </div>
                           {(() => {
                             // Calculate price ranges for heatmap coloring
-                            const allPrices = team.picks.map(pick => pick.actualPrice);
+                            const allPrices = team.picks.map((pick) => pick.actualPrice);
                             const maxPrice = Math.max(...allPrices);
                             const minPrice = Math.min(...allPrices);
 
@@ -891,11 +804,9 @@ export default function DraftAnalysisPage(): JSX.Element {
                               <>
                                 {/* Starters */}
                                 <div className="mb-3">
-                                  <h5 className="font-medium text-sm text-muted-foreground mb-2">
-                                    Starters
-                                  </h5>
+                                  <h5 className="font-medium text-sm text-muted-foreground mb-2">Starters</h5>
                                   <div className="grid min-w-0 grid-cols-1 gap-1 text-xs sm:grid-cols-2">
-                                    {starters.map(pick => (
+                                    {starters.map((pick) => (
                                       <div
                                         key={`${draft1.id}-${team.teamId}-${pick.pickNumber}`}
                                         className="flex min-w-0 items-center justify-between gap-1 rounded p-1 text-black dark:text-white"
@@ -904,19 +815,12 @@ export default function DraftAnalysisPage(): JSX.Element {
                                         }}
                                       >
                                         <div className="flex min-w-0 items-center gap-1">
-                                          <Badge
-                                            variant="outline"
-                                            className="shrink-0 px-1 text-[10px]"
-                                          >
+                                          <Badge variant="outline" className="shrink-0 px-1 text-[10px]">
                                             {pick.player.position}
                                           </Badge>
-                                          <span className="truncate">
-                                            {pick.player.name.split(' ').slice(-1)[0]}
-                                          </span>
+                                          <span className="truncate">{pick.player.name.split(' ').at(-1)}</span>
                                         </div>
-                                        <span className="shrink-0 font-medium">
-                                          ${pick.actualPrice}
-                                        </span>
+                                        <span className="shrink-0 font-medium">${pick.actualPrice}</span>
                                       </div>
                                     ))}
                                   </div>
@@ -924,11 +828,9 @@ export default function DraftAnalysisPage(): JSX.Element {
 
                                 {/* Bench */}
                                 <div>
-                                  <h5 className="font-medium text-sm text-muted-foreground mb-2">
-                                    Bench
-                                  </h5>
+                                  <h5 className="font-medium text-sm text-muted-foreground mb-2">Bench</h5>
                                   <div className="grid min-w-0 grid-cols-1 gap-1 text-xs sm:grid-cols-2">
-                                    {bench.map(pick => (
+                                    {bench.map((pick) => (
                                       <div
                                         key={`${draft1.id}-${team.teamId}-${pick.pickNumber}`}
                                         className="flex min-w-0 items-center justify-between gap-1 rounded p-1 text-black dark:text-white"
@@ -937,19 +839,12 @@ export default function DraftAnalysisPage(): JSX.Element {
                                         }}
                                       >
                                         <div className="flex min-w-0 items-center gap-1">
-                                          <Badge
-                                            variant="outline"
-                                            className="shrink-0 px-1 text-[10px]"
-                                          >
+                                          <Badge variant="outline" className="shrink-0 px-1 text-[10px]">
                                             {pick.player.position}
                                           </Badge>
-                                          <span className="truncate">
-                                            {pick.player.name.split(' ').slice(-1)[0]}
-                                          </span>
+                                          <span className="truncate">{pick.player.name.split(' ').at(-1)}</span>
                                         </div>
-                                        <span className="shrink-0 font-medium">
-                                          ${pick.actualPrice}
-                                        </span>
+                                        <span className="shrink-0 font-medium">${pick.actualPrice}</span>
                                       </div>
                                     ))}
                                   </div>
@@ -974,20 +869,18 @@ export default function DraftAnalysisPage(): JSX.Element {
                   </CardHeader>
                   <CardContent>
                     <div className="grid grid-cols-1 gap-4">
-                      {draft2.teams.map(team => (
+                      {draft2.teams.map((team) => (
                         <div key={`${draft2.id}-${team.teamId}`} className="border rounded-lg p-4">
                           <div className="flex justify-between items-center mb-3">
                             <h4 className="font-semibold text-lg">{team.teamName}</h4>
                             <div className="text-right">
                               <div className="font-bold">${team.totalSpent}</div>
-                              <div className="text-xs text-muted-foreground">
-                                {team.picks.length} picks
-                              </div>
+                              <div className="text-xs text-muted-foreground">{team.picks.length} picks</div>
                             </div>
                           </div>
                           {(() => {
                             // Calculate price ranges for heatmap coloring
-                            const allPrices = team.picks.map(pick => pick.actualPrice);
+                            const allPrices = team.picks.map((pick) => pick.actualPrice);
                             const maxPrice = Math.max(...allPrices);
                             const minPrice = Math.min(...allPrices);
 
@@ -1006,11 +899,9 @@ export default function DraftAnalysisPage(): JSX.Element {
                               <>
                                 {/* Starters */}
                                 <div className="mb-3">
-                                  <h5 className="font-medium text-sm text-muted-foreground mb-2">
-                                    Starters
-                                  </h5>
+                                  <h5 className="font-medium text-sm text-muted-foreground mb-2">Starters</h5>
                                   <div className="grid min-w-0 grid-cols-1 gap-1 text-xs sm:grid-cols-2">
-                                    {starters.map(pick => (
+                                    {starters.map((pick) => (
                                       <div
                                         key={`${draft2.id}-${team.teamId}-${pick.pickNumber}`}
                                         className="flex min-w-0 items-center justify-between gap-1 rounded p-1 text-black dark:text-white"
@@ -1019,19 +910,12 @@ export default function DraftAnalysisPage(): JSX.Element {
                                         }}
                                       >
                                         <div className="flex min-w-0 items-center gap-1">
-                                          <Badge
-                                            variant="outline"
-                                            className="shrink-0 px-1 text-[10px]"
-                                          >
+                                          <Badge variant="outline" className="shrink-0 px-1 text-[10px]">
                                             {pick.player.position}
                                           </Badge>
-                                          <span className="truncate">
-                                            {pick.player.name.split(' ').slice(-1)[0]}
-                                          </span>
+                                          <span className="truncate">{pick.player.name.split(' ').at(-1)}</span>
                                         </div>
-                                        <span className="shrink-0 font-medium">
-                                          ${pick.actualPrice}
-                                        </span>
+                                        <span className="shrink-0 font-medium">${pick.actualPrice}</span>
                                       </div>
                                     ))}
                                   </div>
@@ -1039,11 +923,9 @@ export default function DraftAnalysisPage(): JSX.Element {
 
                                 {/* Bench */}
                                 <div>
-                                  <h5 className="font-medium text-sm text-muted-foreground mb-2">
-                                    Bench
-                                  </h5>
+                                  <h5 className="font-medium text-sm text-muted-foreground mb-2">Bench</h5>
                                   <div className="grid min-w-0 grid-cols-1 gap-1 text-xs sm:grid-cols-2">
-                                    {bench.map(pick => (
+                                    {bench.map((pick) => (
                                       <div
                                         key={`${draft2.id}-${team.teamId}-${pick.pickNumber}`}
                                         className="flex min-w-0 items-center justify-between gap-1 rounded p-1 text-black dark:text-white"
@@ -1052,19 +934,12 @@ export default function DraftAnalysisPage(): JSX.Element {
                                         }}
                                       >
                                         <div className="flex min-w-0 items-center gap-1">
-                                          <Badge
-                                            variant="outline"
-                                            className="shrink-0 px-1 text-[10px]"
-                                          >
+                                          <Badge variant="outline" className="shrink-0 px-1 text-[10px]">
                                             {pick.player.position}
                                           </Badge>
-                                          <span className="truncate">
-                                            {pick.player.name.split(' ').slice(-1)[0]}
-                                          </span>
+                                          <span className="truncate">{pick.player.name.split(' ').at(-1)}</span>
                                         </div>
-                                        <span className="shrink-0 font-medium">
-                                          ${pick.actualPrice}
-                                        </span>
+                                        <span className="shrink-0 font-medium">${pick.actualPrice}</span>
                                       </div>
                                     ))}
                                   </div>
@@ -1169,7 +1044,7 @@ export default function DraftAnalysisPage(): JSX.Element {
                             const allPicks = [...draft1.teams, ...draft2.teams]
                               .flatMap((team, teamIndex) => {
                                 const { starters } = inferStarters(team.picks);
-                                const starterPickNumbers = new Set(starters.map(s => s.pickNumber));
+                                const starterPickNumbers = new Set(starters.map((s) => s.pickNumber));
 
                                 return team.picks.map((pick, _pickIndex) => ({
                                   ...pick,
@@ -1178,15 +1053,10 @@ export default function DraftAnalysisPage(): JSX.Element {
                                   isStarter: starterPickNumbers.has(pick.pickNumber),
                                 }));
                               })
-                              .filter(pick => {
+                              .filter((pick) => {
                                 // Apply filters
-                                if (leagueFilter !== 'all' && pick.league !== leagueFilter)
-                                  return false;
-                                if (
-                                  positionFilter !== 'all' &&
-                                  pick.player.position !== positionFilter
-                                )
-                                  return false;
+                                if (leagueFilter !== 'all' && pick.league !== leagueFilter) return false;
+                                if (positionFilter !== 'all' && pick.player.position !== positionFilter) return false;
                                 if (startersOnly && !pick.isStarter) return false;
                                 return true;
                               })
@@ -1196,35 +1066,21 @@ export default function DraftAnalysisPage(): JSX.Element {
                               <TableRow key={`${pick.league}-${pick.pickNumber}`}>
                                 <TableCell>
                                   <div className="font-medium">{pick.player.name}</div>
-                                  <div className="text-xs text-muted-foreground">
-                                    {pick.player.team}
-                                  </div>
+                                  <div className="text-xs text-muted-foreground">{pick.player.team}</div>
                                 </TableCell>
                                 <TableCell>
-                                  <Badge
-                                    variant="outline"
-                                    className={getPositionColor(pick.player.position)}
-                                  >
+                                  <Badge variant="outline" className={getPositionColor(pick.player.position)}>
                                     {pick.player.position}
                                   </Badge>
                                 </TableCell>
                                 <TableCell>
-                                  <Badge variant={pick.league === 'AFC' ? 'default' : 'secondary'}>
-                                    {pick.league}
-                                  </Badge>
+                                  <Badge variant={pick.league === 'AFC' ? 'default' : 'secondary'}>{pick.league}</Badge>
                                 </TableCell>
                                 <TableCell className="text-sm">{pick.teamName}</TableCell>
-                                <TableCell className="text-right font-mono">
-                                  #{pick.pickNumber}
-                                </TableCell>
-                                <TableCell className="text-right font-mono">
-                                  ${pick.actualPrice}
-                                </TableCell>
+                                <TableCell className="text-right font-mono">#{pick.pickNumber}</TableCell>
+                                <TableCell className="text-right font-mono">${pick.actualPrice}</TableCell>
                                 <TableCell className="text-center">
-                                  <Badge
-                                    variant={pick.isStarter ? 'default' : 'outline'}
-                                    className="text-xs"
-                                  >
+                                  <Badge variant={pick.isStarter ? 'default' : 'outline'} className="text-xs">
                                     {pick.isStarter ? 'Start' : 'Bench'}
                                   </Badge>
                                 </TableCell>

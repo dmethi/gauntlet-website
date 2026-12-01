@@ -4,6 +4,7 @@
  */
 
 import { useQuery } from '@tanstack/react-query';
+import type { SleeperLeague, SleeperRoster } from '@gauntlet/types';
 import { CACHE_DURATIONS } from '@/lib/constants';
 import { getCurrentLeagues } from '@/config/leagues';
 import { useClientTeamStats, useClientWeeklyAverages } from './useClientCalculations';
@@ -20,7 +21,7 @@ interface LeagueOverviewData {
     name: string;
     season: string;
     playoff_week_start: number;
-    settings: any;
+    settings: Partial<SleeperLeague['settings']>;
     rosters: Array<{
       id: number;
       owner: {
@@ -32,7 +33,7 @@ interface LeagueOverviewData {
           team_name?: string;
         };
       };
-      settings: any;
+      settings: SleeperRoster['settings'] & { division?: number };
       matchups: Array<{
         week: number;
         points: number;
@@ -71,26 +72,23 @@ const getRosterMatchups = async (
   rosterIds: number[],
   weeks: number,
 ): Promise<Map<number, Array<{ week: number; points: number; matchupId: number }>>> => {
-  const rosterMatchups = new Map<
-    number,
-    Array<{ week: number; points: number; matchupId: number }>
-  >();
+  const rosterMatchups = new Map<number, Array<{ week: number; points: number; matchupId: number }>>();
 
   // Initialize map
-  rosterIds.forEach(id => rosterMatchups.set(id, []));
+  rosterIds.forEach((id) => rosterMatchups.set(id, []));
 
   // Fetch all weeks in parallel
-  const promises = Array.from({ length: weeks }, (_, i) => i + 1).map(week =>
+  const promises = Array.from({ length: weeks }, (_, i) => i + 1).map((week) =>
     sleeperClient
       .fetchMatchups(leagueId, week)
-      .then(matchups => ({ week, matchups }))
+      .then((matchups) => ({ week, matchups }))
       .catch(() => ({ week, matchups: [] })),
   );
 
   const results = await Promise.all(promises);
 
   results.forEach(({ week, matchups }) => {
-    matchups.forEach(matchup => {
+    matchups.forEach((matchup) => {
       const roster = rosterMatchups.get(matchup.roster_id);
       if (roster) {
         roster.push({
@@ -113,8 +111,7 @@ export const useLeagueOverviewClient = (leagueId?: string): LeagueOverviewData =
 
   // Use our client-side calculation hooks
   const { data: teamStats, isLoading: teamStatsLoading } = useClientTeamStats(effectiveLeagueId);
-  const { data: weeklyAverages, isLoading: averagesLoading } =
-    useClientWeeklyAverages(effectiveLeagueId);
+  const { data: weeklyAverages, isLoading: averagesLoading } = useClientWeeklyAverages(effectiveLeagueId);
 
   // Fetch league structure data
   const {
@@ -123,7 +120,7 @@ export const useLeagueOverviewClient = (leagueId?: string): LeagueOverviewData =
     error,
   } = useQuery({
     queryKey: ['league-overview-client', effectiveLeagueId],
-    queryFn: async () => {
+    queryFn: async (): Promise<LeagueOverviewData['league']> => {
       const [league, rosters, users] = await Promise.all([
         sleeperClient.fetchLeague(effectiveLeagueId),
         sleeperClient.fetchRosters(effectiveLeagueId),
@@ -135,14 +132,14 @@ export const useLeagueOverviewClient = (leagueId?: string): LeagueOverviewData =
       const completedWeeks = resolveCompletedWeeks(league, nflState);
 
       // Get matchups for all rosters (completed weeks only)
-      const rosterIds = rosters.map(r => r.roster_id);
+      const rosterIds = rosters.map((r) => r.roster_id);
       const rosterMatchups = await getRosterMatchups(effectiveLeagueId, rosterIds, completedWeeks);
 
       // Build user map
-      const userMap = new Map(users.map(u => [u.user_id, u]));
+      const userMap = new Map(users.map((u) => [u.user_id, u]));
 
       // Transform data to match expected format
-      const transformedRosters = rosters.map(roster => {
+      const transformedRosters = rosters.map((roster) => {
         const user = userMap.get(roster.owner_id);
         const matchups = rosterMatchups.get(roster.roster_id) || [];
 
@@ -175,16 +172,16 @@ export const useLeagueOverviewClient = (leagueId?: string): LeagueOverviewData =
 
   // Transform team stats to match expected format
   const formattedTeamStats =
-    teamStats?.map(team => {
-      const roster = leagueData?.rosters.find(r => r.id === team.rosterId);
-      const division = (roster?.settings as any)?.division;
+    teamStats?.map((team) => {
+      const roster = leagueData?.rosters.find((r) => r.id === team.rosterId);
+      const division = roster?.settings.division;
 
       return {
         id: team.rosterId,
         name: team.teamName,
         owner: roster?.owner.displayName || roster?.owner.username || 'Unknown',
-        wins: Number((roster?.settings as any)?.wins ?? team.wins),
-        losses: Number((roster?.settings as any)?.losses ?? team.losses),
+        wins: Number(roster?.settings.wins ?? team.wins),
+        losses: Number(roster?.settings.losses ?? team.losses),
         totalPoints: team.totalPoints,
         expectedWins: team.totalExpectedWins,
         luckRating: team.totalLuck,
@@ -211,6 +208,6 @@ export const useLeagueOverviewClient = (leagueId?: string): LeagueOverviewData =
     teamStats: formattedTeamStats,
     weeklyAverages: weeklyAverages || [],
     loading: leagueLoading || teamStatsLoading || averagesLoading,
-    error: error as Error | undefined,
+    error: error ?? undefined,
   };
 };

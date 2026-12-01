@@ -67,18 +67,6 @@ describe.each([
     expect(runner).not.toHaveBeenCalled();
   });
 
-  it('accepts the authenticated GET request sent by Vercel Cron', async () => {
-    const route = await load();
-    if (path === '/api/cron/live-odds') {
-      expect('GET' in route).toBe(true);
-      const response = await route.GET(request(path, 'a-secure-cron-secret', 'GET'));
-      expect(response.status).toBe(200);
-      expect(runner).toHaveBeenCalledTimes(1);
-    } else {
-      expect('GET' in route).toBe(false);
-    }
-  });
-
   it('rejects an immediate replay without re-running the command', async () => {
     const route = await load();
 
@@ -87,6 +75,33 @@ describe.each([
     expect(replay.status).toBe(429);
     expect(Number(replay.headers.get('retry-after'))).toBeGreaterThanOrEqual(120);
     expect(runner).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('cron GET exposure', () => {
+  beforeEach(() => {
+    vi.resetModules();
+    process.env.CRON_SECRET = 'a-secure-cron-secret';
+    runLiveSnapshot.mockClear();
+  });
+
+  afterEach(() => {
+    delete process.env.CRON_SECRET;
+  });
+
+  it('accepts the authenticated GET request sent by Vercel Cron on live odds', async () => {
+    const route = await import('./live-odds/route');
+
+    const response = await route.GET(request('/api/cron/live-odds', 'a-secure-cron-secret', 'GET'));
+
+    expect(response.status).toBe(200);
+    expect(runLiveSnapshot).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not expose GET on the recap report command', async () => {
+    const route = await import('./recap-report/route');
+
+    expect('GET' in route).toBe(false);
   });
 });
 

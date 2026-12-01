@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import Image from 'next/image';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { LegionStandingsCard, PageHeaderHero } from '@gauntlet/ui';
@@ -34,9 +35,7 @@ interface LeagueStandings {
 const TOP_ROWS = 5;
 
 const rosterName = (
-  owner:
-    | { metadata?: { team_name?: string }; display_name?: string; username?: string }
-    | undefined,
+  owner: { metadata?: { team_name?: string }; display_name?: string; username?: string } | undefined,
   rosterId: number,
 ) => owner?.metadata?.team_name || owner?.display_name || owner?.username || `Team ${rosterId}`;
 
@@ -48,15 +47,12 @@ const loadLeagueStandings = async (league: {
   logo?: string;
 }): Promise<LeagueStandings | null> => {
   try {
-    const [leagueData, rosters] = await Promise.all([
-      getLeagueById(league.id),
-      getRostersByLeague(league.id),
-    ]);
+    const [leagueData, rosters] = await Promise.all([getLeagueById(league.id), getRostersByLeague(league.id)]);
 
     if (!leagueData) return null;
 
     const rows = rosters
-      .map(r => ({
+      .map((r) => ({
         rosterId: r.rosterId,
         name: rosterName(r.owner, r.rosterId),
         wins: r.wins,
@@ -106,13 +102,13 @@ export default async function CompetitionPage() {
           </Card>
         ) : (
           <div className="grid gap-4 lg:grid-cols-2">
-            {standings.map(league => (
+            {standings.map((league) => (
               <LegionStandingsCard
                 key={league.id}
                 title={league.name}
                 icon={
                   league.logo ? (
-                    <img src={league.logo} alt="" width={20} height={20} className="shrink-0" />
+                    <Image src={league.logo} alt="" width={20} height={20} unoptimized className="shrink-0" />
                   ) : undefined
                 }
                 badge={
@@ -138,7 +134,7 @@ export default async function CompetitionPage() {
         <div>
           <h2 className="mb-4 text-2xl font-bold">Explore</h2>
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-            {COMPETITION_EXPLORE_LINKS.map(link => (
+            {COMPETITION_EXPLORE_LINKS.map((link) => (
               <Link key={link.href} href={link.href}>
                 <Card className="h-full hover:shadow-lg transition-shadow">
                   <CardHeader>

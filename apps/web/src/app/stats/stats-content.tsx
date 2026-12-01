@@ -24,15 +24,7 @@ import { TeamView } from '@/features/stats/components/TeamView';
 import { WaiverAnalysisHub } from '@/features/waiver-analysis/components';
 import { resolveStatsWeekRange } from './stats-week-range';
 
-type ViewKey =
-  | 'team'
-  | 'league'
-  | 'schedule'
-  | 'trends'
-  | 'scatter'
-  | 'transactions'
-  | 'start-sit'
-  | 'waiver-analysis';
+type ViewKey = 'team' | 'league' | 'schedule' | 'trends' | 'scatter' | 'transactions' | 'start-sit' | 'waiver-analysis';
 
 interface StatsContentProps {
   dataset: PlainStatsDataset & { startSitEfficiency?: any };
@@ -82,14 +74,12 @@ export const StatsContent = ({ dataset, searchParams, leagues }: StatsContentPro
   }, [currentView]);
 
   // Available weeks for dropdown
-  const availableWeeks = Array.from({ length: dataset.currentWeek }, (_, i) => i + 1).filter(
-    week => {
-      // Only include weeks that have some non-zero scores
-      return allTeamEntries.some(([, t]) => t.teamScores.find(d => d.week === week && d.value > 0));
-    },
-  );
+  const availableWeeks = Array.from({ length: dataset.currentWeek }, (_, i) => i + 1).filter((week) => {
+    // Only include weeks that have some non-zero scores
+    return allTeamEntries.some(([, t]) => t.teamScores.find((d) => d.week === week && d.value > 0));
+  });
 
-  const selectedTeam = teamOptions.find(opt => opt.key === selectedTeamKey);
+  const selectedTeam = teamOptions.find((opt) => opt.key === selectedTeamKey);
   const positionsMap = useMemo(() => new Map(dataset.positions), [dataset.positions]);
 
   if (!selectedTeam) {
@@ -97,9 +87,7 @@ export const StatsContent = ({ dataset, searchParams, leagues }: StatsContentPro
       <div className="space-y-6">
         <Card mobileFlat>
           <CardContent className="py-8">
-            <div className="text-center text-muted-foreground">
-              No teams available or selected team not found.
-            </div>
+            <div className="text-center text-muted-foreground">No teams available or selected team not found.</div>
           </CardContent>
         </Card>
       </div>
@@ -108,7 +96,7 @@ export const StatsContent = ({ dataset, searchParams, leagues }: StatsContentPro
 
   const t = selectedTeam.team;
 
-  const validWeeks = t.teamScores.filter(d => d.value > 0).map(d => d.week);
+  const validWeeks = t.teamScores.filter((d) => d.value > 0).map((d) => d.week);
   const { from: fromWeek, to: toWeek } = resolveStatsWeekRange({
     currentWeek: dataset.currentWeek,
     configuredRange: dataset.weekRange,
@@ -145,13 +133,7 @@ export const StatsContent = ({ dataset, searchParams, leagues }: StatsContentPro
       case 'schedule':
         return <ScheduleAnalysis allTeamEntries={allTeamEntries} dataset={dataset} />;
       case 'trends':
-        return (
-          <TrendsView
-            allTeamEntries={allTeamEntries}
-            positionsMap={positionsMap}
-            dataset={dataset}
-          />
-        );
+        return <TrendsView allTeamEntries={allTeamEntries} positionsMap={positionsMap} dataset={dataset} />;
       case 'scatter':
         return <ScatterAnalysis allTeamEntries={allTeamEntries} positionsMap={positionsMap} />;
       case 'transactions':
@@ -159,9 +141,7 @@ export const StatsContent = ({ dataset, searchParams, leagues }: StatsContentPro
       case 'waiver-analysis':
         return <WaiverAnalysisHub currentWeek={dataset.currentWeek} season={season ?? '2026'} />;
       case 'start-sit':
-        return (
-          <StartSitEfficiencyTab prefetchedData={dataset.startSitEfficiency} season={season} />
-        );
+        return <StartSitEfficiencyTab prefetchedData={dataset.startSitEfficiency} season={season} />;
     }
   };
 
@@ -175,10 +155,11 @@ export const StatsContent = ({ dataset, searchParams, leagues }: StatsContentPro
           tabIndex={0}
           className="flex gap-1 overflow-x-auto -mx-4 mb-4 px-4 pb-3 pr-14 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 sm:-mx-6 sm:px-6 md:mx-0 md:mb-0 md:flex-col md:overflow-visible md:border-r md:border-border md:px-0 md:pb-0 md:pr-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         >
-          {VIEWS.map(v => (
+          {VIEWS.map((v) => (
             <button
+              type="button"
               key={v.key}
-              ref={button => {
+              ref={(button) => {
                 if (button) viewButtonRefs.current.set(v.key, button);
                 else viewButtonRefs.current.delete(v.key);
               }}

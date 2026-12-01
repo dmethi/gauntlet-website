@@ -3,14 +3,8 @@
  */
 
 import { useQuery } from '@tanstack/react-query';
-import type {
-  PositionalScoring,
-  TeamSeasonStats} from '@/shared/utils/calculations';
-import {
-  calculatePositionalScoring,
-  calculateTeamStats,
-  calculationCache
-} from '@/shared/utils/calculations';
+import type { PositionalScoring, TeamSeasonStats } from '@/shared/utils/calculations';
+import { calculatePositionalScoring, calculateTeamStats } from '@/shared/utils/calculations';
 import { CACHE_DURATIONS } from '@/lib/constants';
 import { getCurrentLeagues } from '@/config/leagues';
 import { createBrowserStatsClient } from '@/lib/sleeper/browser-client';
@@ -21,21 +15,55 @@ const sleeperClient = createBrowserStatsClient();
 
 const DEFAULT_LEAGUE_ID = getCurrentLeagues()[0]?.id ?? '';
 
+interface WeeklyAverage {
+  week: number;
+  averagePoints: number;
+  highScore: number;
+  lowScore: number;
+  totalGames: number;
+}
+
+/**
+ * Typed in-memory cache with a max age (one week by default).
+ */
+const createCalculationCache = <T>() => {
+  const entries = new Map<string, { data: T; timestamp: number }>();
+
+  return {
+    get(key: string, maxAge: number = CACHE_DURATIONS.ONE_WEEK): T | null {
+      const cached = entries.get(key);
+      if (!cached) return null;
+      if (Date.now() - cached.timestamp > maxAge) {
+        entries.delete(key);
+        return null;
+      }
+      return cached.data;
+    },
+    set(key: string, data: T): void {
+      entries.set(key, { data, timestamp: Date.now() });
+    },
+  };
+};
+
+const teamStatsCache = createCalculationCache<TeamSeasonStats[]>();
+const positionalScoringCache = createCalculationCache<PositionalScoring[]>();
+const weeklyAveragesCache = createCalculationCache<WeeklyAverage[]>();
+
+const isSleeperPlayer = (value: unknown): value is SleeperPlayer =>
+  typeof value === 'object' && value !== null && 'player_id' in value;
+
 /**
  * Get all matchups for a season
  */
-const getAllMatchups = async (
-  leagueId: string,
-  weeks: number,
-): Promise<Map<number, SleeperMatchup[]>> => {
+const getAllMatchups = async (leagueId: string, weeks: number): Promise<Map<number, SleeperMatchup[]>> => {
   const matchupsByWeek = new Map<number, SleeperMatchup[]>();
 
   // Fetch all weeks in parallel
   const promises = Array.from({ length: weeks }, (_, i) => i + 1).map(
-    week =>
+    (week) =>
       sleeperClient
         .fetchMatchups(leagueId, week)
-        .then(matchups => ({ week, matchups }))
+        .then((matchups) => ({ week, matchups }))
         .catch(() => ({ week, matchups: [] })), // Handle weeks that haven't happened yet
   );
 
@@ -61,7 +89,7 @@ export const useClientTeamStats = (leagueId?: string) => {
     queryFn: async (): Promise<TeamSeasonStats[]> => {
       // Check cache first
       const cacheKey = `team-stats-${effectiveLeagueId}`;
-      const cached = calculationCache.get(cacheKey);
+      const cached = teamStatsCache.get(cacheKey);
       if (cached) return cached;
 
       // Fetch all necessary data from Sleeper
@@ -84,7 +112,7 @@ export const useClientTeamStats = (leagueId?: string) => {
       const teamStats = calculateTeamStats(rosters, matchupsByWeek, users);
 
       // Cache the results
-      calculationCache.set(cacheKey, teamStats);
+      teamStatsCache.set(cacheKey, teamStats);
 
       return teamStats;
     },
@@ -96,10 +124,7 @@ export const useClientTeamStats = (leagueId?: string) => {
 /**
  * Hook to get positional scoring for a specific team
  */
-export const useClientPositionalScoring = (
-  leagueId: string | undefined,
-  rosterId: number | undefined,
-) => {
+export const useClientPositionalScoring = (leagueId: string | undefined, rosterId: number | undefined) => {
   return useQuery({
     queryKey: ['client-positional-scoring', leagueId, rosterId],
     queryFn: async (): Promise<PositionalScoring[]> => {
@@ -107,7 +132,7 @@ export const useClientPositionalScoring = (
 
       // Check cache
       const cacheKey = `positional-${leagueId}-${rosterId}`;
-      const cached = calculationCache.get(cacheKey);
+      const cached = positionalScoringCache.get(cacheKey);
       if (cached) return cached;
 
       // Get current week
@@ -121,13 +146,16 @@ export const useClientPositionalScoring = (
       ]);
 
       // Convert players to Map
-      const playerMap = new Map(Object.entries(players)) as Map<string, SleeperPlayer>;
+      const playerMap = new Map<string, SleeperPlayer>();
+      for (const [playerId, player] of Object.entries(players)) {
+        if (isSleeperPlayer(player)) playerMap.set(playerId, player);
+      }
 
       // Calculate positional scoring
       const positionalScoring = calculatePositionalScoring(matchupsByWeek, playerMap, rosterId);
 
       // Cache results
-      calculationCache.set(cacheKey, positionalScoring);
+      positionalScoringCache.set(cacheKey, positionalScoring);
 
       return positionalScoring;
     },
@@ -145,10 +173,10 @@ export const useClientWeeklyAverages = (leagueId?: string) => {
 
   return useQuery({
     queryKey: ['client-weekly-averages', effectiveLeagueId],
-    queryFn: async () => {
+    queryFn: async (): Promise<WeeklyAverage[]> => {
       // Check cache
       const cacheKey = `weekly-avg-${effectiveLeagueId}`;
-      const cached = calculationCache.get(cacheKey);
+      const cached = weeklyAveragesCache.get(cacheKey);
       if (cached) return cached;
 
       // Get current week
@@ -163,7 +191,7 @@ export const useClientWeeklyAverages = (leagueId?: string) => {
 
       // Calculate weekly averages
       const weeklyAverages = Array.from(matchupsByWeek.entries()).map(([week, matchups]) => {
-        const scores = matchups.map(m => m.points || 0);
+        const scores = matchups.map((m) => m.points || 0);
         const total = scores.reduce((sum, score) => sum + score, 0);
         const average = scores.length > 0 ? total / scores.length : 0;
 
@@ -177,7 +205,7 @@ export const useClientWeeklyAverages = (leagueId?: string) => {
       });
 
       // Cache results
-      calculationCache.set(cacheKey, weeklyAverages);
+      weeklyAveragesCache.set(cacheKey, weeklyAverages);
 
       return weeklyAverages;
     },
