@@ -1,71 +1,65 @@
+import { z } from 'zod';
+
 const DEFAULT_DRIVEFF_API_BASE_URL = 'https://driveff.com';
 
-export interface DriveFFLiveOddsSample {
-  timestamp: string;
-  gameProgress: number;
-  winProbA: number;
-  winProbB: number;
-  projectedFinalA: number;
-  projectedFinalB: number;
-  currentScoreA: number;
-  currentScoreB: number;
-  spread: number;
-  total: number;
-  rosterAId: string;
-  rosterBId: string;
-}
+/**
+ * The driveFF v1 live-odds feed. driveFF builds every response through the
+ * same shape (`liveOddsFeedV1Schema` in driveFF's `src/lib/live-odds/feed-v1.ts`),
+ * and `driveff-live-odds.fixture.json` is a copy of its route-test output.
+ */
+const driveFFLiveOddsSampleSchema = z.object({
+  timestamp: z.string(),
+  gameProgress: z.number(),
+  winProbA: z.number(),
+  winProbB: z.number(),
+  projectedFinalA: z.number(),
+  projectedFinalB: z.number(),
+  currentScoreA: z.number(),
+  currentScoreB: z.number(),
+  spread: z.number(),
+  total: z.number(),
+  rosterAId: z.string(),
+  rosterBId: z.string(),
+});
 
-export interface DriveFFPlayerDistribution {
-  rosterId: string;
-  playerId: string;
-  position: string;
-  currentScore: number;
-  providerProjection: number;
-  remainingProjection: number;
-  gameProgress: number;
-  mean: number;
-  standardDeviation: number;
-  p10: number;
-  p25: number;
-  p50: number;
-  p75: number;
-  p90: number;
-}
+const driveFFPlayerDistributionSchema = z.object({
+  rosterId: z.string(),
+  playerId: z.string(),
+  position: z.string(),
+  currentScore: z.number(),
+  providerProjection: z.number(),
+  remainingProjection: z.number(),
+  gameProgress: z.number(),
+  mean: z.number(),
+  standardDeviation: z.number(),
+  p10: z.number(),
+  p25: z.number(),
+  p50: z.number(),
+  p75: z.number(),
+  p90: z.number(),
+});
 
-export interface DriveFFLiveOddsFeed {
-  schemaVersion: 1;
-  provider: 'sleeper';
-  leagueId: string;
-  week: number;
-  matchupId: string;
-  samples: DriveFFLiveOddsSample[];
-  latest: null | {
-    timestamp: string;
-    matchup: DriveFFLiveOddsSample;
-    engineVersion: string;
-    iterations: number;
-    playerDistributions: DriveFFPlayerDistribution[];
-  };
-}
+export const driveFFLiveOddsFeedSchema = z.object({
+  schemaVersion: z.literal(1),
+  provider: z.literal('sleeper'),
+  leagueId: z.string(),
+  week: z.number(),
+  matchupId: z.string(),
+  samples: z.array(driveFFLiveOddsSampleSchema),
+  latest: z
+    .object({
+      timestamp: z.string(),
+      matchup: driveFFLiveOddsSampleSchema,
+      engineVersion: z.string(),
+      iterations: z.number(),
+      playerDistributions: z.array(driveFFPlayerDistributionSchema),
+    })
+    .nullable(),
+});
 
-const isFiniteNumber = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value);
-
-const validateFeed = (value: unknown): value is DriveFFLiveOddsFeed => {
-  if (!value || typeof value !== 'object') return false;
-  const feed = value as Partial<DriveFFLiveOddsFeed>;
-  if (feed.schemaVersion !== 1 || feed.provider !== 'sleeper' || !Array.isArray(feed.samples)) {
-    return false;
-  }
-
-  return feed.samples.every(
-    (sample) =>
-      typeof sample?.timestamp === 'string' &&
-      typeof sample?.rosterAId === 'string' &&
-      typeof sample?.rosterBId === 'string' &&
-      isFiniteNumber(sample?.winProbA) &&
-      isFiniteNumber(sample?.winProbB),
-  );
-};
+export type DriveFFLiveOddsSample = z.infer<typeof driveFFLiveOddsSampleSchema>;
+export type DriveFFPlayerDistribution = z.infer<typeof driveFFPlayerDistributionSchema>;
+export type DriveFFLiveOddsFeed = z.infer<typeof driveFFLiveOddsFeedSchema>;
 
 export const getDriveFFLiveOdds = async (
   leagueId: string,
@@ -87,12 +81,12 @@ export const getDriveFFLiveOdds = async (
       throw new Error(`driveFF live-odds API returned ${response.status}`);
     }
 
-    const payload: unknown = await response.json();
-    if (!validateFeed(payload)) {
+    const feed = driveFFLiveOddsFeedSchema.safeParse(await response.json());
+    if (!feed.success) {
       throw new Error('driveFF live-odds API returned an invalid payload');
     }
 
-    return payload;
+    return feed.data;
   } finally {
     clearTimeout(timeout);
   }

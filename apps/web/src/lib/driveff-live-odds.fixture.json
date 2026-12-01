@@ -1,0 +1,122 @@
+{
+  "schemaVersion": 1,
+  "provider": "sleeper",
+  "leagueId": "1",
+  "week": 5,
+  "matchupId": "3",
+  "samples": [
+    {
+      "timestamp": "2026-11-16T18:02:00.000Z",
+      "gameProgress": 0.3,
+      "winProbA": 0.6,
+      "winProbB": 0.4,
+      "projectedFinalA": 41.4,
+      "projectedFinalB": 36.9,
+      "currentScoreA": 10,
+      "currentScoreB": 8,
+      "spread": 4.5,
+      "total": 78.5,
+      "rosterAId": "1",
+      "rosterBId": "2"
+    },
+    {
+      "timestamp": "2026-11-16T18:04:00.000Z",
+      "gameProgress": 0.4,
+      "winProbA": 0.62,
+      "winProbB": 0.38,
+      "projectedFinalA": 42.1,
+      "projectedFinalB": 36.5,
+      "currentScoreA": 12,
+      "currentScoreB": 8,
+      "spread": 5.5,
+      "total": 78.5,
+      "rosterAId": "1",
+      "rosterBId": "2"
+    }
+  ],
+  "latest": {
+    "timestamp": "2026-11-16T18:04:00.000Z",
+    "matchup": {
+      "timestamp": "2026-11-16T18:04:00.000Z",
+      "gameProgress": 0.4,
+      "winProbA": 0.62,
+      "winProbB": 0.38,
+      "projectedFinalA": 42.1,
+      "projectedFinalB": 36.5,
+      "currentScoreA": 12,
+      "currentScoreB": 8,
+      "spread": 5.5,
+      "total": 78.5,
+      "rosterAId": "1",
+      "rosterBId": "2"
+    },
+    "engineVersion": "league-world-v1",
+    "iterations": 10000,
+    "playerDistributions": [
+      {
+        "rosterId": "1",
+        "playerId": "4046",
+        "position": "QB",
+        "currentScore": 12,
+        "providerProjection": 20,
+        "remainingProjection": 10,
+        "gameProgress": 0.5,
+        "mean": 22,
+        "standardDeviation": 2.8000000000000003,
+        "p10": 18.41165561647512,
+        "p25": 20.111428699450972,
+        "p50": 22,
+        "p75": 23.888571300549028,
+        "p90": 25.58834438352488
+      },
+      {
+        "rosterId": "1",
+        "playerId": "9509",
+        "position": "WR",
+        "currentScore": 0,
+        "providerProjection": 15,
+        "remainingProjection": 15,
+        "gameProgress": 0,
+        "mean": 15,
+        "standardDeviation": 6.3,
+        "p10": 6.926225137069018,
+        "p25": 10.750714573764686,
+        "p50": 15,
+        "p75": 19.249285426235314,
+        "p90": 23.073774862930982
+      },
+      {
+        "rosterId": "2",
+        "playerId": "6794",
+        "position": "RB",
+        "currentScore": 8,
+        "providerProjection": 16,
+        "remainingProjection": 0,
+        "gameProgress": 1,
+        "mean": 8,
+        "standardDeviation": 0,
+        "p10": 8,
+        "p25": 8,
+        "p50": 8,
+        "p75": 8,
+        "p90": 8
+      },
+      {
+        "rosterId": "2",
+        "playerId": "DAL",
+        "position": "DEF",
+        "currentScore": 0,
+        "providerProjection": 7.5,
+        "remainingProjection": 6,
+        "gameProgress": 0.2,
+        "mean": 6,
+        "standardDeviation": 3.12,
+        "p10": 2.0015591155008465,
+        "p25": 3.895591979388225,
+        "p50": 6,
+        "p75": 8.104408020611775,
+        "p90": 9.998440884499153
+      }
+    ]
+  }
+}

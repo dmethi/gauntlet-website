@@ -1,5 +1,14 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { getDriveFFLiveOdds, getTeamScoreDistribution, toAmericanMoneyline } from './driveff-live-odds';
+import {
+  driveFFLiveOddsFeedSchema,
+  getDriveFFLiveOdds,
+  getTeamScoreDistribution,
+  toAmericanMoneyline,
+} from './driveff-live-odds';
+import driveFFFeedFixture from './driveff-live-odds.fixture.json';
+
+/** A copy of driveFF's v1 route-test output (`feed-v1.fixture.json`); refresh it when driveFF's contract changes. */
+const DRIVEFF_FEED_FIXTURE: unknown = driveFFFeedFixture;
 
 describe('driveFF live odds adapter', () => {
   afterEach(() => {
@@ -41,6 +50,28 @@ describe('driveFF live odds adapter', () => {
       'https://example.test/api/v1/live-odds/123/1/2',
       expect.objectContaining({ cache: 'no-store' }),
     );
+  });
+
+  it('accepts the feed driveFF actually serves, including latest player distributions', async () => {
+    const feed = driveFFLiveOddsFeedSchema.parse(DRIVEFF_FEED_FIXTURE);
+    expect(feed.latest?.playerDistributions.length).toBeGreaterThan(0);
+    expect(feed.latest?.matchup).toEqual(feed.samples.at(-1));
+
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response(JSON.stringify(DRIVEFF_FEED_FIXTURE), { status: 200 })),
+    );
+    await expect(getDriveFFLiveOdds('1', 5, 3)).resolves.toEqual(DRIVEFF_FEED_FIXTURE);
+  });
+
+  it('rejects a latest snapshot that is missing player distributions', async () => {
+    const feed = driveFFLiveOddsFeedSchema.parse(DRIVEFF_FEED_FIXTURE);
+    const latestWithoutPlayers = { ...feed.latest, playerDistributions: undefined };
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response(JSON.stringify({ ...feed, latest: latestWithoutPlayers }))),
+    );
+    await expect(getDriveFFLiveOdds('1', 5, 3)).rejects.toThrow(/invalid payload/);
   });
 
   it('rejects an incompatible response instead of silently rendering bad odds', async () => {
