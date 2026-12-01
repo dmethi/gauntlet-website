@@ -49,16 +49,16 @@ const buildRowsForPosition = (
     const weekRanks = rank(weekScores);
 
     weekTeams.forEach((team, index) => {
-      if (!rankings.has(team.key)) {
-        rankings.set(team.key, {
+      let ranking = rankings.get(team.key);
+      if (!ranking) {
+        ranking = {
           teamInfo: team.teamInfo,
           weeklyRanks: [],
           weeklyScores: [],
           trend: 'steady',
-        });
+        };
+        rankings.set(team.key, ranking);
       }
-
-      const ranking = rankings.get(team.key)!;
       ranking.weeklyRanks.push(weekRanks[index]);
       ranking.weeklyScores.push(team.weekScore);
     });

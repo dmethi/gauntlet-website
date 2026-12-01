@@ -33,7 +33,7 @@ const calculateZScore = (values: number[]): number[] => {
 };
 
 const buildRecordText = (teamData: TeamData | undefined) => {
-  if (!teamData) return '0-0';
+  if (!teamData) return { record: '0-0', totalPoints: 0 };
 
   let wins = 0;
   let losses = 0;
@@ -135,15 +135,16 @@ const usePowerRankingRows = (allTeamEntries: [string, TeamData][], dataset: Plai
       powerData.sort((a, b) => b.powerScore - a.powerScore);
 
       powerData.forEach((team, index) => {
-        if (!weeklyPowerRankings.has(team.key)) {
-          weeklyPowerRankings.set(team.key, {
+        let ranking = weeklyPowerRankings.get(team.key);
+        if (!ranking) {
+          ranking = {
             teamInfo: team.teamInfo,
             weeklyScores: [],
             weeklyRanks: [],
             trend: 'steady',
-          });
+          };
+          weeklyPowerRankings.set(team.key, ranking);
         }
-        const ranking = weeklyPowerRankings.get(team.key)!;
         ranking.weeklyScores.push(team.powerScore);
         ranking.weeklyRanks.push(index + 1);
       });
@@ -171,10 +172,7 @@ const usePowerRankingRows = (allTeamEntries: [string, TeamData][], dataset: Plai
       })
       .map(([teamKey, data]) => {
         const teamData = allTeamEntries.find(([key]) => key === teamKey)?.[1];
-        const { record, totalPoints } = buildRecordText(teamData) as {
-          record: string;
-          totalPoints: number;
-        };
+        const { record, totalPoints } = buildRecordText(teamData);
         return {
           teamKey,
           teamInfo: data.teamInfo,

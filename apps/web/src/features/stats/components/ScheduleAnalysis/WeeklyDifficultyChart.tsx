@@ -47,7 +47,7 @@ export const WeeklyDifficultyChart = memo<WeeklyDifficultyChartProps>(({ points 
             <BarChart data={aggregate}>
               <XAxis dataKey="week" label={{ value: 'Week', position: 'insideBottom', offset: -4 }} />
               <YAxis
-                tickFormatter={(value) => `${value > 0 ? '+' : ''}${value.toFixed(1)}`}
+                tickFormatter={(value: number) => `${value > 0 ? '+' : ''}${value.toFixed(1)}`}
                 label={{ value: 'Difficulty (vs. league avg)', angle: -90, position: 'insideLeft' }}
               />
               <Tooltip

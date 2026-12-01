@@ -1,15 +1,15 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { renderHook } from '@testing-library/react';
 import { useTeamViewModel } from './useTeamViewModel';
-import type { TeamViewProps } from '@/features/stats/types';
+import type { PositionData, TeamData, TeamViewProps } from '@/features/stats/types';
+import type { PlainStatsDataset, TrackedPosition } from '@/shared/utils/stats';
 
-const mockTeamEntry = [
+const mockTeamEntry: [string, TeamData] = [
   'league1-team1',
   {
     teamInfo: {
       teamName: 'Team Alpha',
       leagueName: 'AFC',
-      ownerName: 'Owner One',
       rosterId: 1,
       leagueId: 'league1',
     },
@@ -21,114 +21,81 @@ const mockTeamEntry = [
       { week: 1, value: 105.0 },
       { week: 2, value: 110.0 },
     ],
-    weeks: [
-      {
-        week: 1,
-        points: 120.5,
-        projectedPoints: 115.0,
-        oppPoints: 105.0,
-        won: true,
-        players: [],
-      },
-      {
-        week: 2,
-        points: 98.2,
-        projectedPoints: 100.0,
-        oppPoints: 110.0,
-        won: false,
-        players: [],
-      },
-    ],
   },
 ];
 
-const mockTeamEntry2 = [
+const mockTeamEntry2: [string, TeamData] = [
   'league1-team2',
   {
     teamInfo: {
       teamName: 'Team Beta',
       leagueName: 'NFC',
-      ownerName: 'Owner Two',
       rosterId: 2,
       leagueId: 'league1',
     },
     teamScores: [{ week: 1, value: 105.0 }],
     opponentScores: [{ week: 1, value: 120.5 }],
-    weeks: [
-      {
-        week: 1,
-        points: 105.0,
-        projectedPoints: 108.0,
-        oppPoints: 120.5,
-        won: false,
-        players: [],
-      },
-    ],
   },
 ];
 
-const mockPositionsMap = new Map([
+const mockPositionsMap = new Map<TrackedPosition, PositionData>([
   [
     'QB',
-    [
-      {
-        teamKey: 'league1-team1',
-        playerId: 'qb1',
-        player: { full_name: 'QB One', position: 'QB' },
-        weeks: [
-          { week: 1, points: 25.5 },
-          { week: 2, points: 18.2 },
+    {
+      teams: [
+        [
+          'league1-team1',
+          {
+            teamInfo: mockTeamEntry[1].teamInfo,
+            scores: [
+              { week: 1, value: 25.5 },
+              { week: 2, value: 18.2 },
+            ],
+          },
         ],
-        totalPoints: 43.7,
-        avgPoints: 21.85,
-        gamesPlayed: 2,
-      },
-    ],
+      ],
+    },
   ],
   [
     'RB',
-    [
-      {
-        teamKey: 'league1-team1',
-        playerId: 'rb1',
-        player: { full_name: 'RB One', position: 'RB' },
-        weeks: [
-          { week: 1, points: 15.0 },
-          { week: 2, points: 22.0 },
+    {
+      teams: [
+        [
+          'league1-team1',
+          {
+            teamInfo: mockTeamEntry[1].teamInfo,
+            scores: [
+              { week: 1, value: 15.0 },
+              { week: 2, value: 22.0 },
+            ],
+          },
         ],
-        totalPoints: 37.0,
-        avgPoints: 18.5,
-        gamesPlayed: 2,
-      },
-    ],
+      ],
+    },
   ],
 ]);
 
-const mockDataset = {
-  weeks: [1, 2, 3, 4, 5],
+const noPlayers = { QB: [], RB: [], WR: [], TE: [], DEF: [] };
+
+const mockDataset: PlainStatsDataset = {
   currentWeek: 5,
-  teams: new Map([mockTeamEntry, mockTeamEntry2]),
-  positions: mockPositionsMap,
+  currentSeason: '2025',
+  leagues: [],
+  weekRange: { from: 1, to: 5 },
+  teams: [],
+  positions: [],
   weeklyPlayerData: {
-    1: {
-      'league1-team1': [
-        { playerId: 'qb1', points: 25.5 },
-        { playerId: 'rb1', points: 15.0 },
-      ],
-    },
-    2: {
-      'league1-team1': [
-        { playerId: 'qb1', points: 18.2 },
-        { playerId: 'rb1', points: 22.0 },
-      ],
-    },
+    1: { 'league1-team1': { week: 1, teamKey: 'league1-team1', positions: noPlayers } },
+    2: { 'league1-team1': { week: 2, teamKey: 'league1-team1', positions: noPlayers } },
   },
+  weeklyMedians: {},
+  weeklyAverages: {},
 };
 
 const mockProps: TeamViewProps = {
-  allTeamEntries: [mockTeamEntry, mockTeamEntry2] as any,
-  positionsMap: mockPositionsMap as any,
-  dataset: mockDataset as any,
+  allTeamEntries: [mockTeamEntry, mockTeamEntry2],
+  positionsMap: mockPositionsMap,
+  dataset: mockDataset,
   fromWeek: 1,
   toWeek: 2,
   availableWeeks: [1, 2],

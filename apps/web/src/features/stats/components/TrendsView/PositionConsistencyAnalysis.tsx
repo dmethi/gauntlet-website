@@ -3,6 +3,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Bar, BarChart, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import type { TrackedPosition } from '@/shared/utils/stats';
 import { mean, median } from '@/shared/utils/stats';
+import { findTooltipRow } from './tooltip-row';
 import { colors } from '@/lib/colors';
 import type { PositionData, TeamData, TrendsViewProps } from '@/features/stats';
 
@@ -125,11 +126,10 @@ export const PositionConsistencyAnalysis = ({
                   />
                   <Tooltip
                     content={({ active, payload }) => {
-                      if (!active || !payload?.length) {
+                      const row = active ? findTooltipRow(rows, payload) : undefined;
+                      if (!row) {
                         return null;
                       }
-
-                      const row = payload[0].payload as PositionConsistencyRow;
                       return (
                         <div className="min-w-[280px] rounded-lg border border-border bg-popover p-4 text-popover-foreground shadow-xl">
                           <div className="mb-1 text-lg font-bold text-secondary">{row.teamName}</div>
