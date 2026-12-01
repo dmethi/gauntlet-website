@@ -1,8 +1,8 @@
 {
   "name": "@gauntlet/server",
   "version": "0.1.0",
-  "description": "Background jobs for Gauntlet - live odds capture and historical tracking",
   "private": true,
+  "description": "Background jobs for Gauntlet - live odds capture and historical tracking",
   "type": "module",
   "main": "./dist/lib/index.js",
   "types": "./dist/lib/index.d.ts",
@@ -28,9 +28,6 @@
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage"
   },
-  "prisma": {
-    "schema": "prisma/schema-historical.prisma"
-  },
   "dependencies": {
     "@gauntlet/lib": "workspace:*",
     "@gauntlet/sim-engine": "workspace:*",
@@ -50,5 +47,8 @@
     "tsx": "^4.0.0",
     "typescript": "^5.0.0",
     "vitest": "^3.2.4"
+  },
+  "prisma": {
+    "schema": "prisma/schema-historical.prisma"
   }
 }

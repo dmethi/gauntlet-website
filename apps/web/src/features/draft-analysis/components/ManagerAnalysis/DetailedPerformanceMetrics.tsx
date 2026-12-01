@@ -2,14 +2,7 @@
 
 import React, { memo, useMemo } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import { InfoTooltip } from '@/components/ui/info-tooltip';
 import {
@@ -34,10 +27,10 @@ interface DetailedPerformanceMetricsProps {
 export const DetailedPerformanceMetrics = memo<DetailedPerformanceMetricsProps>(({ profiles }) => {
   const ranges = useMemo(
     () => ({
-      allGini: profiles.map(p => p.concentration.giniSpend),
-      allTop2: profiles.map(p => p.concentration.top2_share),
-      allStarters: profiles.map(p => p.spend_shares.pctStarters),
-      allLastStarter: profiles.map(p => p.pacing.last_starter_index),
+      allGini: profiles.map((p) => p.concentration.giniSpend),
+      allTop2: profiles.map((p) => p.concentration.top2_share),
+      allStarters: profiles.map((p) => p.spend_shares.pctStarters),
+      allLastStarter: profiles.map((p) => p.pacing.last_starter_index),
     }),
     [profiles],
   );
@@ -49,9 +42,7 @@ export const DetailedPerformanceMetrics = memo<DetailedPerformanceMetricsProps>(
           <BarChart3 className="h-5 w-5" />
           Detailed Performance Metrics
         </CardTitle>
-        <CardDescription>
-          Advanced analytics on spending concentration, timing, and roster construction
-        </CardDescription>
+        <CardDescription>Advanced analytics on spending concentration, timing, and roster construction</CardDescription>
       </CardHeader>
       <CardContent className="space-y-6">
         {/* Concentration Metrics */}
@@ -62,14 +53,10 @@ export const DetailedPerformanceMetrics = memo<DetailedPerformanceMetricsProps>(
           </h4>
           <DataList className="sm:hidden">
             {profiles.slice(0, 100).map((profile, index) => (
-              <DataListItem
-                key={`detailed-mobile-${profile.manager || 'mgr'}-${profile.league || 'lg'}-${index}`}
-              >
+              <DataListItem key={`detailed-mobile-${profile.manager || 'mgr'}-${profile.league || 'lg'}-${index}`}>
                 <DataListHeader>
                   <div className="min-w-0">
-                    <DataListTitle className="truncate">
-                      {profile.manager || 'Unknown Manager'}
-                    </DataListTitle>
+                    <DataListTitle className="truncate">{profile.manager || 'Unknown Manager'}</DataListTitle>
                     <DataListDescription>
                       {profile.league} · {profile.cluster.cluster_label}
                     </DataListDescription>
@@ -78,21 +65,15 @@ export const DetailedPerformanceMetrics = memo<DetailedPerformanceMetricsProps>(
                 <DataListMetrics>
                   <DataListMetric>
                     <DataListMetricLabel className="text-xs">Gini</DataListMetricLabel>
-                    <DataListMetricValue>
-                      {profile.concentration.giniSpend.toFixed(3)}
-                    </DataListMetricValue>
+                    <DataListMetricValue>{profile.concentration.giniSpend.toFixed(3)}</DataListMetricValue>
                   </DataListMetric>
                   <DataListMetric>
                     <DataListMetricLabel className="text-xs">Top 2</DataListMetricLabel>
-                    <DataListMetricValue>
-                      {(profile.concentration.top2_share * 100).toFixed(1)}%
-                    </DataListMetricValue>
+                    <DataListMetricValue>{(profile.concentration.top2_share * 100).toFixed(1)}%</DataListMetricValue>
                   </DataListMetric>
                   <DataListMetric className="text-right">
                     <DataListMetricLabel className="text-xs">Starters</DataListMetricLabel>
-                    <DataListMetricValue>
-                      {(profile.spend_shares.pctStarters * 100).toFixed(1)}%
-                    </DataListMetricValue>
+                    <DataListMetricValue>{(profile.spend_shares.pctStarters * 100).toFixed(1)}%</DataListMetricValue>
                   </DataListMetric>
                 </DataListMetrics>
                 <details className="group mt-2">
@@ -102,9 +83,7 @@ export const DetailedPerformanceMetrics = memo<DetailedPerformanceMetricsProps>(
                   </summary>
                   <DataListMetrics className="mt-1 grid-cols-1">
                     <DataListMetric>
-                      <DataListMetricLabel className="text-xs">
-                        Last starter pick
-                      </DataListMetricLabel>
+                      <DataListMetricLabel className="text-xs">Last starter pick</DataListMetricLabel>
                       <DataListMetricValue>{profile.pacing.last_starter_index}</DataListMetricValue>
                     </DataListMetric>
                   </DataListMetrics>
@@ -165,12 +144,8 @@ export const DetailedPerformanceMetrics = memo<DetailedPerformanceMetricsProps>(
             </TableHeader>
             <TableBody>
               {profiles.slice(0, 100).map((profile, index) => (
-                <TableRow
-                  key={`conc-${profile.manager || 'mgr'}-${profile.league || 'lg'}-${index}`}
-                >
-                  <TableCell className="font-medium">
-                    {profile.manager || 'Unknown Manager'}
-                  </TableCell>
+                <TableRow key={`conc-${profile.manager || 'mgr'}-${profile.league || 'lg'}-${index}`}>
+                  <TableCell className="font-medium">{profile.manager || 'Unknown Manager'}</TableCell>
                   <TableCell>
                     <Badge variant={getClusterBadgeVariant(profile.cluster.cluster_label)}>
                       {profile.cluster.cluster_label}

@@ -13,7 +13,7 @@ const makeQueryClient = () => {
         staleTime: 60 * 1000, // 1 minute default
         gcTime: 10 * 60 * 1000, // 10 minutes garbage collection
         retry: 3,
-        retryDelay: attemptIndex => Math.min(1000 * 2 ** attemptIndex, 30000),
+        retryDelay: (attemptIndex) => Math.min(1000 * 2 ** attemptIndex, 30000),
         refetchOnWindowFocus: false, // Don't refetch on window focus by default
         refetchOnReconnect: 'always', // Always refetch on reconnect
         networkMode: 'offlineFirst', // Use cache first when offline

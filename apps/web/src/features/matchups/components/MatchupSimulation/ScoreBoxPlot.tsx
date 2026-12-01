@@ -6,7 +6,7 @@ import type { ScoreBoxPlotProps } from '@/features/matchups/types';
  * ScoreBoxPlot - Visualizes score distribution as a box plot
  * Displays P10, P25, median, P75, P90, and mean on a scaled axis
  */
-export const ScoreBoxPlot = memo<ScoreBoxPlotProps>(props => {
+export const ScoreBoxPlot = memo<ScoreBoxPlotProps>((props) => {
   const { scores, maxScale, teamColor, width = 200, height = 20 } = props;
 
   // Calculate percentages based on scale from 0 to maxScale
@@ -26,9 +26,7 @@ export const ScoreBoxPlot = memo<ScoreBoxPlotProps>(props => {
             <div className="w-full h-full bg-muted/20 rounded relative flex items-center">
               {/* Scale markers */}
               <div className="absolute bottom-0 left-0 text-[8px] text-muted-foreground/60">0</div>
-              <div className="absolute bottom-0 right-0 text-[8px] text-muted-foreground/60">
-                {maxScale.toFixed(0)}
-              </div>
+              <div className="absolute bottom-0 right-0 text-[8px] text-muted-foreground/60">{maxScale.toFixed(0)}</div>
 
               {/* Box plot container centered vertically */}
               <div className="relative w-full h-3">

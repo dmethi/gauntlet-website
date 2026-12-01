@@ -1,14 +1,7 @@
 'use client';
 
 import React from 'react';
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
 import { formatDelta, formatNumber } from '@/shared/utils/formatting';
@@ -58,9 +51,7 @@ export const SummaryTable = ({ data, showLeagueRank = true }: SummaryTableProps)
                 <DataListTitle className="truncate">{row.teamName}</DataListTitle>
               </div>
               <div className="shrink-0 text-right">
-                <div className="text-xs font-semibold uppercase tracking-[0.06em] text-muted-foreground">
-                  Total
-                </div>
+                <div className="text-xs font-semibold uppercase tracking-[0.06em] text-muted-foreground">Total</div>
                 <div className="mt-0.5 text-lg font-bold tabular-nums text-foreground">
                   {formatNumber(row.windowTotal)}
                 </div>
@@ -73,14 +64,10 @@ export const SummaryTable = ({ data, showLeagueRank = true }: SummaryTableProps)
               </DataListMetric>
               <DataListMetric>
                 <DataListMetricLabel>Difference</DataListMetricLabel>
-                <DataListMetricValue className={deltaTextClass(row.diff)}>
-                  {formatDelta(row.diff)}
-                </DataListMetricValue>
+                <DataListMetricValue className={deltaTextClass(row.diff)}>{formatDelta(row.diff)}</DataListMetricValue>
               </DataListMetric>
               <DataListMetric className="text-right">
-                <DataListMetricLabel>
-                  {showLeagueRank ? 'Ranks' : 'Overall rank'}
-                </DataListMetricLabel>
+                <DataListMetricLabel>{showLeagueRank ? 'Ranks' : 'Overall rank'}</DataListMetricLabel>
                 <DataListMetricValue>
                   {showLeagueRank ? `${row.rank24} · ${row.rankLeague}` : row.rank24}
                 </DataListMetricValue>
@@ -113,11 +100,7 @@ export const SummaryTable = ({ data, showLeagueRank = true }: SummaryTableProps)
         ))}
       </DataList>
 
-      <Table
-        containerClassName="hidden sm:block"
-        surface="responsive"
-        scrollLabel="Team scoring summary"
-      >
+      <Table containerClassName="hidden sm:block" surface="responsive" scrollLabel="Team scoring summary">
         <TableHeader>
           <TableRow>
             <TableHead>Team</TableHead>
@@ -131,12 +114,10 @@ export const SummaryTable = ({ data, showLeagueRank = true }: SummaryTableProps)
           </TableRow>
         </TableHeader>
         <TableBody>
-          {sortedData.map(row => (
+          {sortedData.map((row) => (
             <TableRow key={row.teamName}>
               <TableCell className="font-medium">{row.teamName}</TableCell>
-              <TableCell className="text-right font-mono">
-                {formatNumber(row.windowTotal)}
-              </TableCell>
+              <TableCell className="text-right font-mono">{formatNumber(row.windowTotal)}</TableCell>
               <TableCell className="text-right font-mono">{formatNumber(row.oppTotal)}</TableCell>
               <TableCell className={cn('text-right font-mono', deltaTextClass(row.diff))}>
                 {formatDelta(row.diff)}
@@ -158,13 +139,7 @@ export const SummaryTable = ({ data, showLeagueRank = true }: SummaryTableProps)
               {showLeagueRank && (
                 <TableCell className="text-center">
                   <Badge
-                    variant={
-                      row.rankLeague <= 2
-                        ? 'default'
-                        : row.rankLeague <= 6
-                          ? 'secondary'
-                          : 'outline'
-                    }
+                    variant={row.rankLeague <= 2 ? 'default' : row.rankLeague <= 6 ? 'secondary' : 'outline'}
                     className="min-w-[2.5rem] justify-center"
                   >
                     {row.rankLeague}

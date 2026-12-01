@@ -1,4 +1,4 @@
-import type { NextRequest} from 'next/server';
+import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 import { getPlayersByIds } from '@/data/players-loader';
 import { sleeperClient } from '@/lib/sleeper/unified-client';
@@ -19,14 +19,11 @@ export const GET = async (request: NextRequest) => {
     const season = searchParams.get('season') || '2025';
 
     if (!ids) {
-      return NextResponse.json(
-        { error: 'Player IDs are required (comma-separated list)' },
-        { status: 400 },
-      );
+      return NextResponse.json({ error: 'Player IDs are required (comma-separated list)' }, { status: 400 });
     }
 
     // Parse player IDs
-    const playerIds = ids.split(',').map(id => id.trim());
+    const playerIds = ids.split(',').map((id) => id.trim());
 
     // Get week (use provided or current week)
     const week = weekParam ? Number.parseInt(weekParam, 10) : await getCurrentWeek();

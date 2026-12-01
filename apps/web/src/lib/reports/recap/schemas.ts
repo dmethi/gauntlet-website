@@ -243,16 +243,12 @@ export const weeklyRecapReportSchema = z.object({
 // VALIDATION HELPERS
 // ============================================================================
 
-export type SchemaValidationResult<T> =
-  | { success: true; data: T }
-  | { success: false; errors: z.ZodIssue[] };
+export type SchemaValidationResult<T> = { success: true; data: T } | { success: false; errors: z.ZodIssue[] };
 
 /**
  * Validates a complete report and returns detailed errors.
  */
-export const validateReport = (
-  data: unknown,
-): SchemaValidationResult<WeeklyRecapReport> => {
+export const validateReport = (data: unknown): SchemaValidationResult<WeeklyRecapReport> => {
   const result = weeklyRecapReportSchema.safeParse(data);
 
   if (result.success) {
@@ -265,10 +261,7 @@ export const validateReport = (
 /**
  * Validates a section independently.
  */
-export const validateSection = (
-  sectionName: string,
-  data: unknown,
-): SchemaValidationResult<unknown> => {
+export const validateSection = (sectionName: string, data: unknown): SchemaValidationResult<unknown> => {
   const schemas = new Map<string, z.ZodType>([
     ['leagueOverview', leagueOverviewSchema],
     ['matchupNarrative', matchupNarrativeSchema],

@@ -210,7 +210,7 @@ export const normalizeDraftPosition = (playerName: string, position: string): st
   playerName.trim().toLowerCase() === 'travis hunter' ? 'WR' : position.toUpperCase();
 
 export const giniCoefficient = (values: number[]): number => {
-  const sorted = values.filter(value => value >= 0).sort((a, b) => a - b);
+  const sorted = values.filter((value) => value >= 0).sort((a, b) => a - b);
   const total = sorted.reduce((sum, value) => sum + value, 0);
   if (sorted.length <= 1 || total === 0) return 0;
   const weighted = sorted.reduce((sum, value, index) => sum + (index + 1) * value, 0);
@@ -222,8 +222,8 @@ const average = (values: number[]): number =>
 
 const regressionSlopePer10 = (points: Array<{ x: number; y: number }>): number => {
   if (points.length <= 1) return 0;
-  const meanX = average(points.map(point => point.x));
-  const meanY = average(points.map(point => point.y));
+  const meanX = average(points.map((point) => point.x));
+  const meanY = average(points.map((point) => point.y));
   const denominator = points.reduce((sum, point) => sum + (point.x - meanX) ** 2, 0);
   if (denominator === 0) return 0;
   const numerator = points.reduce((sum, point) => sum + (point.x - meanX) * (point.y - meanY), 0);
@@ -231,11 +231,9 @@ const regressionSlopePer10 = (points: Array<{ x: number; y: number }>): number =
 };
 
 const ranks = (values: number[]): number[] => {
-  const ordered = values
-    .map((value, index) => ({ value, index }))
-    .sort((a, b) => b.value - a.value);
+  const ordered = values.map((value, index) => ({ value, index })).sort((a, b) => b.value - a.value);
   const result = Array<number>(values.length);
-  for (let index = 0; index < ordered.length; ) {
+  for (let index = 0; index < ordered.length;) {
     let end = index + 1;
     while (end < ordered.length && ordered[end].value === ordered[index].value) end += 1;
     const rank = (index + 1 + end) / 2;
@@ -249,10 +247,7 @@ const correlation = (left: number[], right: number[]): number => {
   if (left.length <= 1 || left.length !== right.length) return 0;
   const meanLeft = average(left);
   const meanRight = average(right);
-  const numerator = left.reduce(
-    (sum, value, index) => sum + (value - meanLeft) * (right[index] - meanRight),
-    0,
-  );
+  const numerator = left.reduce((sum, value, index) => sum + (value - meanLeft) * (right[index] - meanRight), 0);
   const denominator = Math.sqrt(
     left.reduce((sum, value) => sum + (value - meanLeft) ** 2, 0) *
       right.reduce((sum, value) => sum + (value - meanRight) ** 2, 0),
@@ -262,8 +257,8 @@ const correlation = (left: number[], right: number[]): number => {
 
 const percentile = (values: number[], value: number): number => {
   if (values.length <= 1) return 1;
-  const below = values.filter(candidate => candidate < value).length;
-  const tied = values.filter(candidate => candidate === value).length;
+  const below = values.filter((candidate) => candidate < value).length;
+  const tied = values.filter((candidate) => candidate === value).length;
   return (below + Math.max(0, tied - 1) / 2) / (values.length - 1);
 };
 
@@ -282,15 +277,13 @@ const gradeForScore = (score: number): string => {
 };
 
 const selectBenchmarkStarters = (picks: DraftPickReport[]): DraftPickReport[] => {
-  const ordered = [...picks].sort(
-    (a, b) => (b.benchmarkValue ?? 0) - (a.benchmarkValue ?? 0) || a.pickNo - b.pickNo,
-  );
+  const ordered = [...picks].sort((a, b) => (b.benchmarkValue ?? 0) - (a.benchmarkValue ?? 0) || a.pickNo - b.pickNo);
   const selected = new Set<string>();
   const take = (position: string, count: number) => {
     ordered
-      .filter(pick => pick.position === position && !selected.has(pick.playerId))
+      .filter((pick) => pick.position === position && !selected.has(pick.playerId))
       .slice(0, count)
-      .forEach(pick => selected.add(pick.playerId));
+      .forEach((pick) => selected.add(pick.playerId));
   };
 
   take('QB', 1);
@@ -301,11 +294,11 @@ const selectBenchmarkStarters = (picks: DraftPickReport[]): DraftPickReport[] =>
   take('DST', 1);
 
   ordered
-    .filter(pick => ['RB', 'WR', 'TE'].includes(pick.position) && !selected.has(pick.playerId))
+    .filter((pick) => ['RB', 'WR', 'TE'].includes(pick.position) && !selected.has(pick.playerId))
     .slice(0, 2)
-    .forEach(pick => selected.add(pick.playerId));
+    .forEach((pick) => selected.add(pick.playerId));
 
-  return ordered.filter(pick => selected.has(pick.playerId));
+  return ordered.filter((pick) => selected.has(pick.playerId));
 };
 
 const toRankedPick = (pick: DraftPickReport): RankedPick | null => {
@@ -335,9 +328,9 @@ export const buildDraftReport = ({
   generatedAt: string;
   benchmark: AuctionBenchmarkInput;
 }): DraftReport => {
-  const allPicks: DraftPickReport[] = leagues.flatMap(league => {
-    const managersByRoster = new Map(league.managers.map(manager => [manager.rosterId, manager]));
-    return league.picks.map(pick => {
+  const allPicks: DraftPickReport[] = leagues.flatMap((league) => {
+    const managersByRoster = new Map(league.managers.map((manager) => [manager.rosterId, manager]));
+    return league.picks.map((pick) => {
       const manager = managersByRoster.get(pick.rosterId);
       if (!manager) {
         throw new Error(`Missing manager for ${league.leagueId}:${pick.rosterId}`);
@@ -358,16 +351,14 @@ export const buildDraftReport = ({
     });
   });
 
-  const draftTeams = leagues.flatMap(league =>
-    league.managers.map(manager => {
-      const picks = allPicks.filter(
-        pick => pick.leagueId === league.leagueId && pick.rosterId === manager.rosterId,
-      );
-      const covered = picks.filter(pick => pick.benchmarkValue !== null);
+  const draftTeams = leagues.flatMap((league) =>
+    league.managers.map((manager) => {
+      const picks = allPicks.filter((pick) => pick.leagueId === league.leagueId && pick.rosterId === manager.rosterId);
+      const covered = picks.filter((pick) => pick.benchmarkValue !== null);
       const starters = selectBenchmarkStarters(picks);
-      const starterPlayerIds = starters.map(pick => pick.playerId);
+      const starterPlayerIds = starters.map((pick) => pick.playerId);
       const starterIdSet = new Set(starterPlayerIds);
-      const bench = picks.filter(pick => !starterIdSet.has(pick.playerId));
+      const bench = picks.filter((pick) => !starterIdSet.has(pick.playerId));
       return {
         teamId: `${league.leagueId}:${manager.rosterId}`,
         leagueId: league.leagueId,
@@ -393,16 +384,16 @@ export const buildDraftReport = ({
     }),
   );
 
-  const starterValues = draftTeams.map(team => team.benchmarkStarterValue);
-  const benchValues = draftTeams.map(team => team.benchmarkBenchValue);
+  const starterValues = draftTeams.map((team) => team.benchmarkStarterValue);
+  const benchValues = draftTeams.map((team) => team.benchmarkBenchValue);
   const teamGrades: DraftTeamGrade[] = draftTeams
-    .map(team => {
+    .map((team) => {
       const score = Math.round(
         100 *
           (0.7 * percentile(starterValues, team.benchmarkStarterValue) +
             0.3 * percentile(benchValues, team.benchmarkBenchValue)),
       );
-      const pricedPicks = team.picks.filter(pick => pick.valueDelta !== null);
+      const pricedPicks = team.picks.filter((pick) => pick.valueDelta !== null);
       return {
         ...team,
         benchmarkRosterValue: round(team.benchmarkRosterValue),
@@ -417,10 +408,8 @@ export const buildDraftReport = ({
         score,
         grade: gradeForScore(score),
         topPurchase: [...team.picks].sort((a, b) => b.price - a.price)[0] ?? null,
-        bestValue:
-          [...pricedPicks].sort((a, b) => (b.valueDelta ?? 0) - (a.valueDelta ?? 0))[0] ?? null,
-        biggestPremium:
-          [...pricedPicks].sort((a, b) => (a.valueDelta ?? 0) - (b.valueDelta ?? 0))[0] ?? null,
+        bestValue: [...pricedPicks].sort((a, b) => (b.valueDelta ?? 0) - (a.valueDelta ?? 0))[0] ?? null,
+        biggestPremium: [...pricedPicks].sort((a, b) => (a.valueDelta ?? 0) - (b.valueDelta ?? 0))[0] ?? null,
       };
     })
     .sort((a, b) => b.score - a.score || a.teamName.localeCompare(b.teamName));
@@ -429,24 +418,20 @@ export const buildDraftReport = ({
     (pick): pick is DraftPickReport & { benchmarkValue: number; valueDelta: number } =>
       pick.benchmarkValue !== null && pick.valueDelta !== null,
   );
-  const bestValue = [...pricedPicks].sort(
-    (a, b) => b.valueDelta - a.valueDelta || a.price - b.price,
-  )[0];
-  const biggestPremium = [...pricedPicks].sort(
-    (a, b) => a.valueDelta - b.valueDelta || b.price - a.price,
-  )[0];
+  const bestValue = [...pricedPicks].sort((a, b) => b.valueDelta - a.valueDelta || a.price - b.price)[0];
+  const biggestPremium = [...pricedPicks].sort((a, b) => a.valueDelta - b.valueDelta || b.price - a.price)[0];
   const highestPrice = [...pricedPicks].sort((a, b) => b.price - a.price)[0];
 
-  const marketLeagues = leagues.map(league => {
-    const leaguePicks = allPicks.filter(pick => pick.leagueId === league.leagueId);
-    const prices = leaguePicks.map(pick => pick.price);
+  const marketLeagues = leagues.map((league) => {
+    const leaguePicks = allPicks.filter((pick) => pick.leagueId === league.leagueId);
+    const prices = leaguePicks.map((pick) => pick.price);
     const totalSpend = prices.reduce((sum, price) => sum + price, 0);
     return {
       leagueId: league.leagueId,
       leagueName: league.leagueName,
       giniPrices: round(giniCoefficient(prices), 3),
       nominationPriceSlopePer10: round(
-        regressionSlopePer10(leaguePicks.map(pick => ({ x: pick.pickNo, y: pick.price }))),
+        regressionSlopePer10(leaguePicks.map((pick) => ({ x: pick.pickNo, y: pick.price }))),
         2,
       ),
       top10SpendShare:
@@ -463,18 +448,14 @@ export const buildDraftReport = ({
   });
 
   const leagueAgreement = leagues.flatMap((leagueA, index) =>
-    leagues.slice(index + 1).map(leagueB => {
+    leagues.slice(index + 1).map((leagueB) => {
       const pricesA = new Map(
-        allPicks.flatMap(pick =>
-          pick.leagueId === leagueA.leagueId ? [[pick.playerId, pick.price] as const] : [],
-        ),
+        allPicks.flatMap((pick) => (pick.leagueId === leagueA.leagueId ? [[pick.playerId, pick.price] as const] : [])),
       );
       const pricesB = new Map(
-        allPicks.flatMap(pick =>
-          pick.leagueId === leagueB.leagueId ? [[pick.playerId, pick.price] as const] : [],
-        ),
+        allPicks.flatMap((pick) => (pick.leagueId === leagueB.leagueId ? [[pick.playerId, pick.price] as const] : [])),
       );
-      const sharedIds = [...pricesA.keys()].filter(playerId => pricesB.has(playerId));
+      const sharedIds = [...pricesA.keys()].filter((playerId) => pricesB.has(playerId));
       return {
         leagueAId: leagueA.leagueId,
         leagueAName: leagueA.leagueName,
@@ -483,8 +464,8 @@ export const buildDraftReport = ({
         sharedPlayers: sharedIds.length,
         spearman: round(
           correlation(
-            ranks(sharedIds.map(playerId => pricesA.get(playerId) ?? 0)),
-            ranks(sharedIds.map(playerId => pricesB.get(playerId) ?? 0)),
+            ranks(sharedIds.map((playerId) => pricesA.get(playerId) ?? 0)),
+            ranks(sharedIds.map((playerId) => pricesB.get(playerId) ?? 0)),
           ),
           3,
         ),
@@ -497,17 +478,15 @@ export const buildDraftReport = ({
     const rank = positionOrder.indexOf(position);
     return rank === -1 ? positionOrder.length : rank;
   };
-  const positions = [...new Set(allPicks.map(pick => pick.position))].sort(
+  const positions = [...new Set(allPicks.map((pick) => pick.position))].sort(
     (a, b) => positionRank(a) - positionRank(b) || a.localeCompare(b),
   );
   const quartileLabels = ['Top tier', 'Upper middle', 'Lower middle', 'Depth'];
-  const positionMarkets = positions.map(position => ({
+  const positionMarkets = positions.map((position) => ({
     position,
-    leagues: leagues.map(league => {
+    leagues: leagues.map((league) => {
       const prices = allPicks
-        .flatMap(pick =>
-          pick.leagueId === league.leagueId && pick.position === position ? [pick.price] : [],
-        )
+        .flatMap((pick) => (pick.leagueId === league.leagueId && pick.position === position ? [pick.price] : []))
         .sort((a, b) => b - a);
       return {
         leagueId: league.leagueId,
@@ -525,15 +504,13 @@ export const buildDraftReport = ({
     }),
   }));
 
-  const managerAnalytics = draftTeams.map(team => {
+  const managerAnalytics = draftTeams.map((team) => {
     const ordered = [...team.picks].sort((a, b) => b.price - a.price);
     const spend = ordered.reduce((sum, pick) => sum + pick.price, 0);
     const positionSpend = Object.fromEntries(
-      positions.map(position => [
+      positions.map((position) => [
         position,
-        team.picks
-          .filter(pick => pick.position === position)
-          .reduce((sum, pick) => sum + pick.price, 0),
+        team.picks.filter((pick) => pick.position === position).reduce((sum, pick) => sum + pick.price, 0),
       ]),
     );
     return {
@@ -543,12 +520,9 @@ export const buildDraftReport = ({
       leagueId: team.leagueId,
       leagueName: team.leagueName,
       avatarUrl: team.avatarUrl,
-      giniSpend: round(giniCoefficient(ordered.map(pick => pick.price)), 3),
+      giniSpend: round(giniCoefficient(ordered.map((pick) => pick.price)), 3),
       top1Share: spend === 0 ? 0 : round((ordered[0]?.price ?? 0) / spend, 3),
-      top3Share:
-        spend === 0
-          ? 0
-          : round(ordered.slice(0, 3).reduce((sum, pick) => sum + pick.price, 0) / spend, 3),
+      top3Share: spend === 0 ? 0 : round(ordered.slice(0, 3).reduce((sum, pick) => sum + pick.price, 0) / spend, 3),
       starterSpend: team.starterSpend,
       benchSpend: team.benchSpend,
       positionSpend,
@@ -556,20 +530,17 @@ export const buildDraftReport = ({
   });
 
   const completeDurations = leagues
-    .filter(league => league.finishedAt)
-    .map(league => ({
+    .filter((league) => league.finishedAt)
+    .map((league) => ({
       leagueId: league.leagueId,
       leagueName: league.leagueName,
       durationMinutes:
-        (new Date(league.finishedAt as string).getTime() - new Date(league.startedAt).getTime()) /
-        60_000,
+        (new Date(league.finishedAt as string).getTime() - new Date(league.startedAt).getTime()) / 60_000,
     }));
-  const fastestDraft = [...completeDurations].sort(
-    (a, b) => a.durationMinutes - b.durationMinutes,
-  )[0];
+  const fastestDraft = [...completeDurations].sort((a, b) => a.durationMinutes - b.durationMinutes)[0];
 
-  const droughts = draftTeams.flatMap(team => {
-    const pickNos = team.picks.map(pick => pick.pickNo).sort((a, b) => a - b);
+  const droughts = draftTeams.flatMap((team) => {
+    const pickNos = team.picks.map((pick) => pick.pickNo).sort((a, b) => a - b);
     return pickNos.slice(1).map((pickNo, index) => ({
       teamId: team.teamId,
       teamName: team.teamName,
@@ -581,15 +552,15 @@ export const buildDraftReport = ({
   });
 
   const picksByPlayer = new Map<string, DraftPickReport[]>();
-  allPicks.forEach(pick => {
+  allPicks.forEach((pick) => {
     const existing = picksByPlayer.get(pick.playerId) ?? [];
     existing.push(pick);
     picksByPlayer.set(pick.playerId, existing);
   });
   const priceDivergences = Array.from(picksByPlayer.entries())
-    .filter(([, picks]) => new Set(picks.map(pick => pick.leagueId)).size >= 2)
+    .filter(([, picks]) => new Set(picks.map((pick) => pick.leagueId)).size >= 2)
     .map(([playerId, picks]) => {
-      const prices = picks.map(pick => pick.price);
+      const prices = picks.map((pick) => pick.price);
       return {
         playerId,
         playerName: picks[0].playerName,
@@ -599,7 +570,7 @@ export const buildDraftReport = ({
         highPrice: Math.max(...prices),
         spread: Math.max(...prices) - Math.min(...prices),
         prices: picks
-          .map(pick => ({
+          .map((pick) => ({
             leagueId: pick.leagueId,
             leagueName: pick.leagueName,
             teamName: pick.teamName,
@@ -608,20 +579,15 @@ export const buildDraftReport = ({
           .sort((a, b) => a.price - b.price),
       };
     })
-    .sort(
-      (a, b) =>
-        b.spread - a.spread ||
-        b.highPrice - a.highPrice ||
-        a.playerName.localeCompare(b.playerName),
-    );
+    .sort((a, b) => b.spread - a.spread || b.highPrice - a.highPrice || a.playerName.localeCompare(b.playerName));
 
   const rosterSimilarities = draftTeams
     .flatMap((teamA, index) =>
-      draftTeams.slice(index + 1).flatMap(teamB => {
+      draftTeams.slice(index + 1).flatMap((teamB) => {
         if (teamA.leagueId === teamB.leagueId) return [];
-        const playerIdsA = new Set(teamA.picks.map(pick => pick.playerId));
-        const playerIdsB = new Set(teamB.picks.map(pick => pick.playerId));
-        const sharedPlayerIds = [...playerIdsA].filter(playerId => playerIdsB.has(playerId));
+        const playerIdsA = new Set(teamA.picks.map((pick) => pick.playerId));
+        const playerIdsB = new Set(teamB.picks.map((pick) => pick.playerId));
+        const sharedPlayerIds = [...playerIdsA].filter((playerId) => playerIdsB.has(playerId));
         if (sharedPlayerIds.length === 0) return [];
         const unionSize = new Set([...playerIdsA, ...playerIdsB]).size;
         return [
@@ -635,18 +601,16 @@ export const buildDraftReport = ({
             similarity: round(sharedPlayerIds.length / unionSize, 3),
             sharedPlayerIds: sharedPlayerIds.sort(),
             sharedPlayerNames: sharedPlayerIds
-              .map(playerId => picksByPlayer.get(playerId)?.[0]?.playerName ?? playerId)
+              .map((playerId) => picksByPlayer.get(playerId)?.[0]?.playerName ?? playerId)
               .sort(),
           },
         ];
       }),
     )
-    .sort(
-      (a, b) => b.similarity - a.similarity || b.sharedPlayerIds.length - a.sharedPlayerIds.length,
-    );
+    .sort((a, b) => b.similarity - a.similarity || b.sharedPlayerIds.length - a.sharedPlayerIds.length);
 
   const teamsByOwner = new Map<string, typeof draftTeams>();
-  draftTeams.forEach(team => {
+  draftTeams.forEach((team) => {
     const existing = teamsByOwner.get(team.ownerId) ?? [];
     existing.push(team);
     teamsByOwner.set(team.ownerId, existing);
@@ -655,8 +619,8 @@ export const buildDraftReport = ({
     .filter(([, teams]) => teams.length >= 2)
     .map(([ownerId, teams]) => {
       const appearances = new Map<string, { playerName: string; leagues: string[] }>();
-      teams.forEach(team =>
-        team.picks.forEach(pick => {
+      teams.forEach((team) =>
+        team.picks.forEach((pick) => {
           const existing = appearances.get(pick.playerId) ?? {
             playerName: pick.playerName,
             leagues: [],
@@ -668,7 +632,7 @@ export const buildDraftReport = ({
       return {
         ownerId,
         managerName: teams[0].managerName,
-        teams: teams.map(team => ({
+        teams: teams.map((team) => ({
           teamId: team.teamId,
           teamName: team.teamName,
           leagueName: team.leagueName,
@@ -680,13 +644,10 @@ export const buildDraftReport = ({
             playerName: appearance.playerName,
             leagues: [...new Set(appearance.leagues)],
           }))
-          .sort(
-            (a, b) =>
-              b.leagues.length - a.leagues.length || a.playerName.localeCompare(b.playerName),
-          ),
+          .sort((a, b) => b.leagues.length - a.leagues.length || a.playerName.localeCompare(b.playerName)),
       };
     })
-    .filter(item => item.repeatedPlayers.length > 0)
+    .filter((item) => item.repeatedPlayers.length > 0)
     .sort((a, b) => b.repeatedPlayers.length - a.repeatedPlayers.length);
 
   return {
@@ -708,10 +669,9 @@ export const buildDraftReport = ({
       timingDisclosure:
         'Sleeper exposes winning-purchase order but not historical per-pick timestamps. Pick-based timing awards count completed purchases, not elapsed minutes.',
     },
-    leagues: leagues.map(league => {
+    leagues: leagues.map((league) => {
       const finishedAt = league.finishedAt ? new Date(league.finishedAt).getTime() : null;
-      const durationMinutes =
-        finishedAt === null ? null : (finishedAt - new Date(league.startedAt).getTime()) / 60_000;
+      const durationMinutes = finishedAt === null ? null : (finishedAt - new Date(league.startedAt).getTime()) / 60_000;
       return {
         leagueId: league.leagueId,
         leagueName: league.leagueName,
@@ -739,13 +699,9 @@ export const buildDraftReport = ({
       bestValue: bestValue ? toRankedPick(bestValue) : null,
       biggestPremium: biggestPremium ? toRankedPick(biggestPremium) : null,
       highestPrice: highestPrice ? toRankedPick(highestPrice) : null,
-      fastestDraft: fastestDraft
-        ? { ...fastestDraft, durationMinutes: round(fastestDraft.durationMinutes) }
-        : null,
+      fastestDraft: fastestDraft ? { ...fastestDraft, durationMinutes: round(fastestDraft.durationMinutes) } : null,
       longestPurchaseDrought:
-        [...droughts].sort(
-          (a, b) => b.value - a.value || a.teamName.localeCompare(b.teamName),
-        )[0] ?? null,
+        [...droughts].sort((a, b) => b.value - a.value || a.teamName.localeCompare(b.teamName))[0] ?? null,
     },
     priceDivergences,
     rosterSimilarities,

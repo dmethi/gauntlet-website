@@ -18,9 +18,7 @@ interface LeagueDataRow {
 
 const buildLeagueData = (allTeamEntries: [string, TeamData][]): LeagueDataRow[] => {
   const teams = allTeamEntries.flatMap(([key, team]) => {
-    const teamTotal = team.teamScores
-      .filter(score => score.value > 0)
-      .reduce((sum, score) => sum + score.value, 0);
+    const teamTotal = team.teamScores.filter((score) => score.value > 0).reduce((sum, score) => sum + score.value, 0);
     return teamTotal > 0 ? [{ key, teamTotal }] : [];
   });
 
@@ -28,7 +26,7 @@ const buildLeagueData = (allTeamEntries: [string, TeamData][]): LeagueDataRow[] 
     return [];
   }
 
-  const totals = teams.map(team => team.teamTotal);
+  const totals = teams.map((team) => team.teamTotal);
   const ranks = rank(totals);
 
   return teams
@@ -45,16 +43,8 @@ export const TrendsView = ({ allTeamEntries, positionsMap, dataset }: TrendsView
   return (
     <div className="space-y-8">
       <PowerRankingsEvolution allTeamEntries={allTeamEntries} dataset={dataset} />
-      <WeeklyPerformanceTrends
-        allTeamEntries={allTeamEntries}
-        dataset={dataset}
-        leagueData={leagueData}
-      />
-      <PositionPerformanceTrends
-        allTeamEntries={allTeamEntries}
-        positionsMap={positionsMap}
-        dataset={dataset}
-      />
+      <WeeklyPerformanceTrends allTeamEntries={allTeamEntries} dataset={dataset} leagueData={leagueData} />
+      <PositionPerformanceTrends allTeamEntries={allTeamEntries} positionsMap={positionsMap} dataset={dataset} />
       <TeamConsistencyAnalysis allTeamEntries={allTeamEntries} />
       <PositionConsistencyAnalysis allTeamEntries={allTeamEntries} positionsMap={positionsMap} />
       <TeamScoringDistribution allTeamEntries={allTeamEntries} />

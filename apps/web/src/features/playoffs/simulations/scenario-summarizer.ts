@@ -17,7 +17,7 @@ const providerResponseSchema = z
     overallSummary: summaryTextSchema,
     seedSummaries: z
       .record(z.string().regex(/^[1-6]$/), summaryTextSchema)
-      .refine(summaries => Object.keys(summaries).length <= 6),
+      .refine((summaries) => Object.keys(summaries).length <= 6),
   })
   .strict();
 
@@ -76,31 +76,20 @@ export interface ScenarioSummaryOutput {
  * Build the prompt for Gemini to summarize scenarios
  */
 const buildSummarizationPrompt = (input: ScenarioSummaryInput): string => {
-  const {
-    teamName,
-    ownerName,
-    currentRecord,
-    currentPoints,
-    division,
-    scenarios,
-    standings,
-    matchups,
-  } = input;
+  const { teamName, ownerName, currentRecord, currentPoints, division, scenarios, standings, matchups } = input;
 
   // Find this team's matchup
-  const teamMatchup = matchups.find(m =>
+  const teamMatchup = matchups.find((m) =>
     standings.some(
-      s =>
-        (s.rosterId === m.team1RosterId || s.rosterId === m.team2RosterId) &&
-        s.teamName === teamName,
+      (s) => (s.rosterId === m.team1RosterId || s.rosterId === m.team2RosterId) && s.teamName === teamName,
     ),
   );
 
-  const team = standings.find(s => s.teamName === teamName);
+  const team = standings.find((s) => s.teamName === teamName);
   const opponent = teamMatchup
     ? team?.rosterId === teamMatchup.team1RosterId
-      ? matchups.find(m => m.matchupId === teamMatchup.matchupId)?.team2Name
-      : matchups.find(m => m.matchupId === teamMatchup.matchupId)?.team1Name
+      ? matchups.find((m) => m.matchupId === teamMatchup.matchupId)?.team2Name
+      : matchups.find((m) => m.matchupId === teamMatchup.matchupId)?.team1Name
     : 'Unknown';
 
   // Build standings context
@@ -110,21 +99,20 @@ const buildSummarizationPrompt = (input: ScenarioSummaryInput): string => {
       return b.pointsFor - a.pointsFor;
     })
     .map(
-      (s, idx) =>
-        `${idx + 1}. ${s.teamName} (${s.wins}-${s.losses}, ${s.pointsFor.toFixed(1)} pts, Div ${s.division})`,
+      (s, idx) => `${idx + 1}. ${s.teamName} (${s.wins}-${s.losses}, ${s.pointsFor.toFixed(1)} pts, Div ${s.division})`,
     )
     .join('\n');
 
   // Build matchups context
-  const matchupsContext = matchups.map(m => `${m.team1Name} vs ${m.team2Name}`).join('\n');
+  const matchupsContext = matchups.map((m) => `${m.team1Name} vs ${m.team2Name}`).join('\n');
 
   // Build scenarios context
   const scenariosContext = scenarios
-    .filter(s => s.probability > 0.01)
-    .map(s => {
+    .filter((s) => s.probability > 0.01)
+    .map((s) => {
       const paths = s.paths || [];
-      const winPaths = paths.filter(p => p.conditions.some(c => c.type === 'win')).length;
-      const losePaths = paths.filter(p => p.conditions.some(c => c.type === 'lose')).length;
+      const winPaths = paths.filter((p) => p.conditions.some((c) => c.type === 'win')).length;
+      const losePaths = paths.filter((p) => p.conditions.some((c) => c.type === 'lose')).length;
       return `Seed #${s.seed} (${Math.round(s.probability * 100)}% chance): ${winPaths} win paths, ${losePaths} loss paths out of 64 total outcomes`;
     })
     .join('\n');
@@ -219,9 +207,7 @@ export const parseGeminiResponse = (response: string, teamName: string): Scenari
 /**
  * Generate scenario summaries for a single team using Gemini
  */
-export const generateTeamScenarioSummary = async (
-  input: ScenarioSummaryInput,
-): Promise<ScenarioSummaryOutput> => {
+export const generateTeamScenarioSummary = async (input: ScenarioSummaryInput): Promise<ScenarioSummaryOutput> => {
   try {
     const client = createSummarizerClient();
     const prompt = buildSummarizationPrompt(input);
@@ -279,7 +265,7 @@ export const generateLeagueScenarioSummaries = async (
     summaries.set(team.rosterId, summary);
 
     // Small delay between requests to avoid rate limits
-    await new Promise<void>(resolve => {
+    await new Promise<void>((resolve) => {
       setTimeout(resolve, 500);
     });
   }

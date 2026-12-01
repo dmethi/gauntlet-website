@@ -7,23 +7,10 @@
 'use client';
 
 import { memo, useMemo, useState } from 'react';
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import {
   DataList,
   DataListDescription,
@@ -45,7 +32,7 @@ interface PlayerPriceComparisonTableProps {
 
 type SortField = 'playerName' | 'priceDifference' | 'afcAvg' | 'nfcAvg';
 
-export const PlayerPriceComparisonTable = memo<PlayerPriceComparisonTableProps>(props => {
+export const PlayerPriceComparisonTable = memo<PlayerPriceComparisonTableProps>((props) => {
   const { comparisons } = props;
   const [searchTerm, setSearchTerm] = useState('');
   const [sortField, setSortField] = useState<SortField>('priceDifference');
@@ -53,7 +40,7 @@ export const PlayerPriceComparisonTable = memo<PlayerPriceComparisonTableProps>(
 
   // Filter players acquired in BOTH leagues
   const bothLeaguesPlayers = useMemo(
-    () => comparisons.filter(p => p.afcStats !== null && p.nfcStats !== null),
+    () => comparisons.filter((p) => p.afcStats !== null && p.nfcStats !== null),
     [comparisons],
   );
 
@@ -63,9 +50,7 @@ export const PlayerPriceComparisonTable = memo<PlayerPriceComparisonTableProps>(
 
     // Search filter
     if (searchTerm) {
-      filtered = filtered.filter(p =>
-        p.playerName.toLowerCase().includes(searchTerm.toLowerCase()),
-      );
+      filtered = filtered.filter((p) => p.playerName.toLowerCase().includes(searchTerm.toLowerCase()));
     }
 
     // Sort
@@ -75,9 +60,7 @@ export const PlayerPriceComparisonTable = memo<PlayerPriceComparisonTableProps>(
 
       switch (sortField) {
         case 'playerName':
-          return sortAsc
-            ? a.playerName.localeCompare(b.playerName)
-            : b.playerName.localeCompare(a.playerName);
+          return sortAsc ? a.playerName.localeCompare(b.playerName) : b.playerName.localeCompare(a.playerName);
         case 'priceDifference':
           aVal = Math.abs(a.priceDifference);
           bVal = Math.abs(b.priceDifference);
@@ -123,13 +106,13 @@ export const PlayerPriceComparisonTable = memo<PlayerPriceComparisonTableProps>(
           <Input
             placeholder="Search players..."
             value={searchTerm}
-            onChange={e => setSearchTerm(e.target.value)}
+            onChange={(e) => setSearchTerm(e.target.value)}
             aria-label="Search player price comparisons"
             className="h-11 pl-9"
           />
         </div>
         <div className="mt-3 grid grid-cols-[1fr_44px] gap-2 sm:hidden">
-          <Select value={sortField} onValueChange={value => setSortField(value as SortField)}>
+          <Select value={sortField} onValueChange={(value) => setSortField(value as SortField)}>
             <SelectTrigger className="h-11" aria-label="Sort player price comparisons">
               <SelectValue />
             </SelectTrigger>
@@ -142,7 +125,7 @@ export const PlayerPriceComparisonTable = memo<PlayerPriceComparisonTableProps>(
           </Select>
           <button
             type="button"
-            onClick={() => setSortAsc(current => !current)}
+            onClick={() => setSortAsc((current) => !current)}
             aria-label={sortAsc ? 'Sort descending' : 'Sort ascending'}
             className="inline-flex h-11 w-11 items-center justify-center rounded-md border border-input hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
@@ -158,7 +141,7 @@ export const PlayerPriceComparisonTable = memo<PlayerPriceComparisonTableProps>(
               No players match your search
             </DataListItem>
           ) : (
-            filteredPlayers.map(player => {
+            filteredPlayers.map((player) => {
               const afcAvg = player.afcStats?.avgCost ?? 0;
               const nfcAvg = player.nfcStats?.avgCost ?? 0;
 
@@ -197,11 +180,7 @@ export const PlayerPriceComparisonTable = memo<PlayerPriceComparisonTableProps>(
           )}
         </DataList>
 
-        <Table
-          surface="responsive"
-          scrollLabel="Player price comparison table"
-          containerClassName="hidden sm:block"
-        >
+        <Table surface="responsive" scrollLabel="Player price comparison table" containerClassName="hidden sm:block">
           <TableHeader>
             <TableRow>
               <TableHead>
@@ -252,7 +231,7 @@ export const PlayerPriceComparisonTable = memo<PlayerPriceComparisonTableProps>(
                 </TableCell>
               </TableRow>
             ) : (
-              filteredPlayers.map(player => {
+              filteredPlayers.map((player) => {
                 const afcAvg = player.afcStats?.avgCost ?? 0;
                 const nfcAvg = player.nfcStats?.avgCost ?? 0;
                 const diff = player.priceDifference;

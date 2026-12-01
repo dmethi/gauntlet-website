@@ -91,9 +91,7 @@ class SimulationCache {
     this.evictExpired();
     this.enforceSizeLimit();
 
-    debugLog(
-      `📦 [CACHE] Stored simulation for ${leagueId}-W${week}-M${matchupId}, TTL: ${ttl / 1000}s`,
-    );
+    debugLog(`📦 [CACHE] Stored simulation for ${leagueId}-W${week}-M${matchupId}, TTL: ${ttl / 1000}s`);
   }
 
   /**

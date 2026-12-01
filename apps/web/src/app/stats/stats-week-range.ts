@@ -4,11 +4,7 @@ interface ResolveStatsWeekRangeOptions {
   scoredWeeks: number[];
 }
 
-export const resolveStatsWeekRange = ({
-  currentWeek,
-  configuredRange,
-  scoredWeeks,
-}: ResolveStatsWeekRangeOptions) => {
+export const resolveStatsWeekRange = ({ currentWeek, configuredRange, scoredWeeks }: ResolveStatsWeekRangeOptions) => {
   const from = Math.min(...scoredWeeks, configuredRange.from);
   const latestCompletedWeek = Math.min(configuredRange.to, currentWeek - 1);
   const to = Math.max(from, ...scoredWeeks, latestCompletedWeek);

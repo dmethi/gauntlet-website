@@ -94,8 +94,8 @@ export const buildScheduleMatrix = (
       if (!record) continue;
 
       for (let week = 1; week <= currentWeek - 1; week++) {
-        const teamAScore = teamA.teamScores.find(score => score.week === week)?.value || 0;
-        const teamBOppScore = teamB.opponentScores.find(score => score.week === week)?.value || 0;
+        const teamAScore = teamA.teamScores.find((score) => score.week === week)?.value || 0;
+        const teamBOppScore = teamB.opponentScores.find((score) => score.week === week)?.value || 0;
 
         if (teamAScore > 0 && teamBOppScore > 0) {
           if (teamAScore > teamBOppScore) {
@@ -177,17 +177,15 @@ const calculateActualRecord = (team: TeamData) => {
     return score.value > 0 && oppScore && score.value > oppScore.value;
   }).length;
 
-  const games = team.teamScores.filter(score => score.value > 0).length;
+  const games = team.teamScores.filter((score) => score.value > 0).length;
   const winPct = games > 0 ? wins / games : 0;
 
   return { wins, games, winPct };
 };
 
 const calculateExpectedWinPct = (team: TeamData) => {
-  const teamPoints = team.teamScores.filter(d => d.value > 0).reduce((sum, d) => sum + d.value, 0);
-  const oppPoints = team.opponentScores
-    .filter(d => d.value > 0)
-    .reduce((sum, d) => sum + d.value, 0);
+  const teamPoints = team.teamScores.filter((d) => d.value > 0).reduce((sum, d) => sum + d.value, 0);
+  const oppPoints = team.opponentScores.filter((d) => d.value > 0).reduce((sum, d) => sum + d.value, 0);
   const totalPoints = teamPoints + oppPoints;
 
   if (totalPoints === 0) return 0;
@@ -203,13 +201,9 @@ export const calculateLuckAnalysis = (
 ): LuckAnalysisEntry[] => {
   return allTeamEntries
     .map(([teamKey, team]) => {
-      const {
-        wins: actualWins,
-        games: actualGames,
-        winPct: actualWinPct,
-      } = calculateActualRecord(team);
+      const { wins: actualWins, games: actualGames, winPct: actualWinPct } = calculateActualRecord(team);
 
-      const teamSummary = summaryStats.find(entry => entry.teamKey === teamKey);
+      const teamSummary = summaryStats.find((entry) => entry.teamKey === teamKey);
       const overallWinPct = teamSummary?.winPct ?? 0;
 
       const othersWithMyScheduleWinPcts: number[] = [];
@@ -221,19 +215,13 @@ export const calculateLuckAnalysis = (
         }
       }
 
-      const scheduleEase = othersWithMyScheduleWinPcts.length
-        ? mean(othersWithMyScheduleWinPcts)
-        : 0;
+      const scheduleEase = othersWithMyScheduleWinPcts.length ? mean(othersWithMyScheduleWinPcts) : 0;
 
       const expectedWinPct = calculateExpectedWinPct(team);
       const luckRating = actualWinPct - expectedWinPct;
 
-      const teamPoints = team.teamScores
-        .filter(d => d.value > 0)
-        .reduce((sum, d) => sum + d.value, 0);
-      const oppPoints = team.opponentScores
-        .filter(d => d.value > 0)
-        .reduce((sum, d) => sum + d.value, 0);
+      const teamPoints = team.teamScores.filter((d) => d.value > 0).reduce((sum, d) => sum + d.value, 0);
+      const oppPoints = team.opponentScores.filter((d) => d.value > 0).reduce((sum, d) => sum + d.value, 0);
 
       return {
         teamKey,
@@ -261,21 +249,15 @@ export const calculateTeamLuckDistribution = (
   if (!selected) return null;
 
   const [, team] = selected;
-  const {
-    wins: actualWins,
-    games: actualGames,
-    winPct: actualWinPct,
-  } = calculateActualRecord(team);
+  const { wins: actualWins, games: actualGames, winPct: actualWinPct } = calculateActualRecord(team);
 
-  const teamSummary = summaryStats.find(entry => entry.teamKey === selectedTeamKey);
+  const teamSummary = summaryStats.find((entry) => entry.teamKey === selectedTeamKey);
   const overallWinPct = teamSummary?.winPct ?? 0;
 
   const expectedWinPct = calculateExpectedWinPct(team);
 
-  const teamPoints = team.teamScores.filter(d => d.value > 0).reduce((sum, d) => sum + d.value, 0);
-  const oppPoints = team.opponentScores
-    .filter(d => d.value > 0)
-    .reduce((sum, d) => sum + d.value, 0);
+  const teamPoints = team.teamScores.filter((d) => d.value > 0).reduce((sum, d) => sum + d.value, 0);
+  const oppPoints = team.opponentScores.filter((d) => d.value > 0).reduce((sum, d) => sum + d.value, 0);
 
   const scheduleLuck = overallWinPct - actualWinPct;
   const performanceLuck = actualWinPct - expectedWinPct;
@@ -327,9 +309,7 @@ export const calculateTeamLuckDistribution = (
       ? mean(Array.from(myDistribution.entries()).map(([wins]) => wins / Math.max(1, actualGames)))
       : 0,
     myWithOthersAvg: othersDistribution.size
-      ? mean(
-          Array.from(othersDistribution.entries()).map(([wins]) => wins / Math.max(1, actualGames)),
-        )
+      ? mean(Array.from(othersDistribution.entries()).map(([wins]) => wins / Math.max(1, actualGames)))
       : 0,
     scheduleLuck,
     performanceLuck,
@@ -349,7 +329,7 @@ export const calculateWeeklyDifficulty = (
 
   for (const [teamKey, team] of allTeamEntries) {
     for (let week = 1; week <= maxWeek; week++) {
-      const opponentScore = team.opponentScores.find(score => score.week === week)?.value;
+      const opponentScore = team.opponentScores.find((score) => score.week === week)?.value;
       if (!opponentScore) continue;
 
       const leagueAvg = dataset.weeklyAverages?.[week]?.teamScores ?? 0;

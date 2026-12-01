@@ -58,9 +58,7 @@ export const fetchLeagueDataTool: ReportTool<LeagueDataArgs, LeagueDataResult> =
   execute: async (args: LeagueDataArgs): Promise<LeagueDataResult> => {
     // Fetch league info for every registered league (see docs/ETHOS.md —
     // process leagues separately) and combine only for this aggregate view.
-    const leagues = await Promise.all(
-      getCurrentLeagues().map(league => sleeperClient.fetchLeague(league.id)),
-    );
+    const leagues = await Promise.all(getCurrentLeagues().map((league) => sleeperClient.fetchLeague(league.id)));
 
     return {
       season: leagues[0].season,
@@ -87,11 +85,7 @@ const getMatchupDiffs = (matchups: SleeperMatchup[]): number[] => {
     }
 
     const opponent = matchups.find(
-      (m, i) =>
-        i !== idx &&
-        m.matchup_id === matchup.matchup_id &&
-        m.points !== null &&
-        matchup.points !== null,
+      (m, i) => i !== idx && m.matchup_id === matchup.matchup_id && m.points !== null && matchup.points !== null,
     );
 
     if (opponent && matchup.points && opponent.points) {
@@ -125,13 +119,13 @@ export const calculateWeekSummaryStatsTool: ReportTool<WeekStatsArgs, WeekStatsR
   execute: async (args: WeekStatsArgs): Promise<WeekStatsResult> => {
     // Fetch matchups for every registered league, in parallel
     const matchupsByLeague = await Promise.all(
-      getCurrentLeagues().map(league => sleeperClient.fetchMatchups(league.id, args.week)),
+      getCurrentLeagues().map((league) => sleeperClient.fetchMatchups(league.id, args.week)),
     );
 
     // Extract all scores across leagues
     const allScores = matchupsByLeague
       .flat()
-      .map(m => m.points)
+      .map((m) => m.points)
       .filter((p): p is number => p !== null && p !== undefined);
 
     const totalPoints = allScores.reduce((sum, p) => sum + p, 0);
@@ -141,8 +135,8 @@ export const calculateWeekSummaryStatsTool: ReportTool<WeekStatsArgs, WeekStatsR
 
     const allDiffs = matchupsByLeague.flatMap(getMatchupDiffs);
 
-    const closeGames = allDiffs.filter(d => d <= 10).length;
-    const blowouts = allDiffs.filter(d => d >= 30).length;
+    const closeGames = allDiffs.filter((d) => d <= 10).length;
+    const blowouts = allDiffs.filter((d) => d >= 30).length;
 
     return {
       totalPoints: Math.round(totalPoints * 100) / 100,
@@ -184,10 +178,9 @@ interface WeekHighlightsResult {
 // Build roster ID to team name mapping
 const buildTeamNameMap = (rosters: any[]): Map<number, string> => {
   const map = new Map<number, string>();
-  rosters.forEach(roster => {
+  rosters.forEach((roster) => {
     // Use team name if available, otherwise use owner's display name
-    const teamName =
-      roster.metadata?.team_name || roster.owner?.display_name || `Team ${roster.roster_id}`;
+    const teamName = roster.metadata?.team_name || roster.owner?.display_name || `Team ${roster.roster_id}`;
     map.set(roster.roster_id, teamName);
   });
   return map;
@@ -220,16 +213,13 @@ const processLeagueMatchups = (
   }> = [];
   const processed = new Set<number>();
 
-  matchups.forEach(matchup => {
+  matchups.forEach((matchup) => {
     if (!matchup.matchup_id || processed.has(matchup.matchup_id) || matchup.points === null) {
       return;
     }
 
     const opponent = matchups.find(
-      m =>
-        m.matchup_id === matchup.matchup_id &&
-        m.roster_id !== matchup.roster_id &&
-        m.points !== null,
+      (m) => m.matchup_id === matchup.matchup_id && m.roster_id !== matchup.roster_id && m.points !== null,
     );
 
     if (opponent && opponent.points !== null) {
@@ -277,7 +267,7 @@ export const fetchWeekHighlightsTool: ReportTool<WeekHighlightsArgs, WeekHighlig
   execute: async (args: WeekHighlightsArgs): Promise<WeekHighlightsResult> => {
     // Fetch matchups, rosters, and leagues for every registered league
     const perLeagueData = await Promise.all(
-      getCurrentLeagues().map(async league => ({
+      getCurrentLeagues().map(async (league) => ({
         league,
         matchups: await sleeperClient.fetchMatchups(league.id, args.week),
         leagueInfo: await sleeperClient.fetchLeague(league.id),
@@ -292,12 +282,8 @@ export const fetchWeekHighlightsTool: ReportTool<WeekHighlightsArgs, WeekHighlig
     // Find notable matchups
     const closestGame = allPairs.reduce((min, pair) => (pair.margin < min.margin ? pair : min));
     const biggestBlowout = allPairs.reduce((max, pair) => (pair.margin > max.margin ? pair : max));
-    const highestScoringMatchup = allPairs.reduce((max, pair) =>
-      pair.totalScore > max.totalScore ? pair : max,
-    );
-    const lowestScoringMatchup = allPairs.reduce((min, pair) =>
-      pair.totalScore < min.totalScore ? pair : min,
-    );
+    const highestScoringMatchup = allPairs.reduce((max, pair) => (pair.totalScore > max.totalScore ? pair : max));
+    const lowestScoringMatchup = allPairs.reduce((min, pair) => (pair.totalScore < min.totalScore ? pair : min));
 
     return {
       closestGame: {

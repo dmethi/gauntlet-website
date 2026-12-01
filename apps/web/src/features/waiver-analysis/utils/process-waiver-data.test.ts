@@ -20,9 +20,7 @@ describe('processWaiverData', () => {
     const leagues = ['Legion I', 'Legion II', 'Legion III'].map((leagueName, index) => ({
       leagueId: `league-${index + 1}`,
       leagueName,
-      weeklyTransactions: new Map([
-        [1, [transaction(`txn-${index + 1}`, index + 1, `player-${index + 1}`)]],
-      ]),
+      weeklyTransactions: new Map([[1, [transaction(`txn-${index + 1}`, index + 1, `player-${index + 1}`)]]]),
     }));
     const teamsMap = new Map(
       leagues.map((league, index) => [
@@ -40,16 +38,12 @@ describe('processWaiverData', () => {
     const result = await processWaiverData(
       leagues,
       teamsMap,
-      playerId => ({ playerId, playerName: playerId, position: 'WR' }),
+      (playerId) => ({ playerId, playerName: playerId, position: 'WR' }),
       1,
     );
 
-    expect(result.leagueTrends.map(league => league.leagueName)).toEqual([
-      'Legion I',
-      'Legion II',
-      'Legion III',
-    ]);
-    expect(new Set(result.allTransactions.map(item => item.leagueId))).toEqual(
+    expect(result.leagueTrends.map((league) => league.leagueName)).toEqual(['Legion I', 'Legion II', 'Legion III']);
+    expect(new Set(result.allTransactions.map((item) => item.leagueId))).toEqual(
       new Set(['league-1', 'league-2', 'league-3']),
     );
   });

@@ -27,9 +27,7 @@ describe('useSeasonAggregates', () => {
           Promise.resolve({
             ok: true,
             data: {
-              rosterWeekAggregates: [
-                { rosterId: 1, week: 1, won: true, expectedWins: 0.7, luck: 0.3 },
-              ],
+              rosterWeekAggregates: [{ rosterId: 1, week: 1, won: true, expectedWins: 0.7, luck: 0.3 }],
               leagueWeekSummaries: [{ week: 1, averagePoints: 100, medianPoints: 95 }],
             },
           }),

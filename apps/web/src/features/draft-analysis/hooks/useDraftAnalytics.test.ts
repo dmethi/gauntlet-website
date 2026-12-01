@@ -118,20 +118,18 @@ describe('useDraftAnalytics', () => {
   });
 
   it('should respect enabled option', () => {
-    const { result } = renderHook(
-      () => useDraftAnalytics(mockDraft1, mockDraft2, { enabled: false }),
-      { wrapper: createWrapper() },
-    );
+    const { result } = renderHook(() => useDraftAnalytics(mockDraft1, mockDraft2, { enabled: false }), {
+      wrapper: createWrapper(),
+    });
 
     expect(result.current.isLoading).toBe(false);
     expect(result.current.analytics).toBeUndefined();
   });
 
   it('should use custom staleTime', () => {
-    const { result } = renderHook(
-      () => useDraftAnalytics(mockDraft1, mockDraft2, { staleTime: 10000 }),
-      { wrapper: createWrapper() },
-    );
+    const { result } = renderHook(() => useDraftAnalytics(mockDraft1, mockDraft2, { staleTime: 10000 }), {
+      wrapper: createWrapper(),
+    });
 
     // Query configuration is applied (can't directly test staleTime, but hook initializes)
     expect(result.current).toBeDefined();

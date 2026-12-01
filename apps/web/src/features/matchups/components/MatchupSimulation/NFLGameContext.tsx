@@ -10,7 +10,7 @@ interface NFLGameContextProps {
 /**
  * NFLGameContext - Shows NFL game progress and transparency information
  */
-export const NFLGameContext = memo<NFLGameContextProps>(props => {
+export const NFLGameContext = memo<NFLGameContextProps>((props) => {
   const { simulationData } = props;
 
   // Check if nflGameContext exists
@@ -38,9 +38,7 @@ export const NFLGameContext = memo<NFLGameContextProps>(props => {
           </div>
           <div className="bg-muted/30 p-3 rounded-lg text-center">
             <div className="font-medium">NFL Games</div>
-            <div className="text-lg font-semibold text-green-600">
-              {nflGameContext.totalNflGames}
-            </div>
+            <div className="text-lg font-semibold text-green-600">{nflGameContext.totalNflGames}</div>
           </div>
         </div>
 
@@ -51,21 +49,11 @@ export const NFLGameContext = memo<NFLGameContextProps>(props => {
             {nflGameContext.gameStates.map((state: any) => (
               <Badge
                 key={state.team}
-                variant={
-                  state.state === 'post'
-                    ? 'destructive'
-                    : state.state === 'in'
-                      ? 'default'
-                      : 'secondary'
-                }
+                variant={state.state === 'post' ? 'destructive' : state.state === 'in' ? 'default' : 'secondary'}
                 className="text-xs"
               >
                 {state.team}:{' '}
-                {state.state === 'post'
-                  ? 'Final'
-                  : state.state === 'in'
-                    ? state.gameDescription
-                    : 'Scheduled'}
+                {state.state === 'post' ? 'Final' : state.state === 'in' ? state.gameDescription : 'Scheduled'}
               </Badge>
             ))}
           </div>
@@ -73,9 +61,8 @@ export const NFLGameContext = memo<NFLGameContextProps>(props => {
 
         {/* Explanation */}
         <div className="text-xs text-muted-foreground bg-blue-50 dark:bg-blue-950/20 p-2 rounded border-l-2 border-blue-200">
-          <strong>Minutes-Based Projections:</strong> Player projections are automatically adjusted
-          based on actual NFL game time remaining. Completed games = 0 projection remaining, live
-          games = proportional to time left.
+          <strong>Minutes-Based Projections:</strong> Player projections are automatically adjusted based on actual NFL
+          game time remaining. Completed games = 0 projection remaining, live games = proportional to time left.
         </div>
       </div>
     </div>

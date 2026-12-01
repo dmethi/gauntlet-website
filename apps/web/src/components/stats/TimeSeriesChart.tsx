@@ -30,39 +30,29 @@ export interface TimeSeriesChartProps {
   viewMode?: 'raw' | 'rank24' | 'rankLeague';
 }
 
-export const TimeSeriesChart = ({
-  series,
-  overlays,
-  height = 300,
-  viewMode = 'raw',
-}: TimeSeriesChartProps) => {
+export const TimeSeriesChart = ({ series, overlays, height = 300, viewMode = 'raw' }: TimeSeriesChartProps) => {
   // Transform data for Recharts format
   const weeks = new Set<number>();
-  series.forEach(s => s.data.forEach(d => weeks.add(d.week)));
+  series.forEach((s) => s.data.forEach((d) => weeks.add(d.week)));
   const sortedWeeks = Array.from(weeks).sort((a, b) => a - b);
 
-  const chartData = sortedWeeks.map(week => {
+  const chartData = sortedWeeks.map((week) => {
     const dataPoint: any = { week };
-    series.forEach(s => {
-      const value = s.data.find(d => d.week === week)?.value || 0;
+    series.forEach((s) => {
+      const value = s.data.find((d) => d.week === week)?.value || 0;
       dataPoint[s.key] = value;
     });
     return dataPoint;
   });
 
-  const yAxisLabel =
-    viewMode === 'raw' ? 'Points' : viewMode === 'rank24' ? 'Rank (24)' : 'Rank (League)';
+  const yAxisLabel = viewMode === 'raw' ? 'Points' : viewMode === 'rank24' ? 'Rank (24)' : 'Rank (League)';
   const yDomain = viewMode === 'raw' ? undefined : [1, viewMode === 'rank24' ? 24 : 12];
 
   return (
     <ResponsiveContainer width="100%" height={height}>
       <LineChart data={chartData} margin={{ top: 5, right: 30, left: 20, bottom: 5 }}>
         <CartesianGrid strokeDasharray="3 3" className="stroke-border" />
-        <XAxis
-          dataKey="week"
-          label={{ value: 'Week', position: 'insideBottom', offset: -5 }}
-          className="text-xs"
-        />
+        <XAxis dataKey="week" label={{ value: 'Week', position: 'insideBottom', offset: -5 }} className="text-xs" />
         <YAxis
           label={{ value: yAxisLabel, angle: -90, position: 'insideLeft' }}
           domain={yDomain}
@@ -97,7 +87,7 @@ export const TimeSeriesChart = ({
         )}
 
         {/* Data lines */}
-        {series.map(s => (
+        {series.map((s) => (
           <Line
             key={s.key}
             type="monotone"

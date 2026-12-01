@@ -41,7 +41,7 @@ export const ScheduleMatrixTable = memo<MatchupMatrixTableProps>(
           aria-controls={matrixId}
           aria-expanded={isMobileExpanded}
           aria-label={`${isMobileExpanded ? 'Hide' : 'Explore'} full ${teams.length} × ${teams.length} ${title}`}
-          onClick={() => setIsMobileExpanded(expanded => !expanded)}
+          onClick={() => setIsMobileExpanded((expanded) => !expanded)}
         >
           <span>
             {isMobileExpanded ? 'Hide full matrix' : 'Explore full matrix'}
@@ -60,9 +60,7 @@ export const ScheduleMatrixTable = memo<MatchupMatrixTableProps>(
             <table className="w-full border-collapse text-xs">
               <thead>
                 <tr>
-                  <th className="sticky left-0 z-10 border-r bg-muted px-2 py-1 text-left">
-                    {columnLabel}
-                  </th>
+                  <th className="sticky left-0 z-10 border-r bg-muted px-2 py-1 text-left">{columnLabel}</th>
                   {teams.map(([teamKey, team]) => (
                     <th
                       key={teamKey}
@@ -83,21 +81,14 @@ export const ScheduleMatrixTable = memo<MatchupMatrixTableProps>(
                     <tr key={teamKey} className="border-b">
                       <td className="sticky left-0 z-10 border-r bg-muted px-2 py-1 font-medium">
                         <div className="flex flex-col">
-                          <span className="text-xs font-medium sm:text-sm">
-                            {team.teamInfo.teamName}
-                          </span>
-                          <span className="text-xs text-muted-foreground">
-                            {team.teamInfo.leagueName}
-                          </span>
+                          <span className="text-xs font-medium sm:text-sm">{team.teamInfo.teamName}</span>
+                          <span className="text-xs text-muted-foreground">{team.teamInfo.leagueName}</span>
                         </div>
                       </td>
                       {teams.map(([opponentKey]) => {
                         if (teamKey === opponentKey) {
                           return (
-                            <td
-                              key={opponentKey}
-                              className="border-r bg-muted/50 px-1 py-1 text-center"
-                            >
+                            <td key={opponentKey} className="border-r bg-muted/50 px-1 py-1 text-center">
                               —
                             </td>
                           );
@@ -106,10 +97,7 @@ export const ScheduleMatrixTable = memo<MatchupMatrixTableProps>(
                         const record = row?.get(opponentKey);
                         if (!record || record.totalGames === 0) {
                           return (
-                            <td
-                              key={opponentKey}
-                              className="border-r bg-muted/30 px-1 py-1 text-center"
-                            >
+                            <td key={opponentKey} className="border-r bg-muted/30 px-1 py-1 text-center">
                               <span className="text-muted-foreground">—</span>
                             </td>
                           );
@@ -155,16 +143,15 @@ export const ScheduleMatrixTable = memo<MatchupMatrixTableProps>(
             <div className="py-3 md:rounded-md md:border md:p-3">
               <h4 className="mb-2 font-semibold">Analysis</h4>
               <p className="text-muted-foreground">
-                Reveals schedule strength by showing how each team would perform with different
-                opponents.
+                Reveals schedule strength by showing how each team would perform with different opponents.
               </p>
             </div>
 
             <div className="py-3 md:rounded-md md:border md:p-3">
               <h4 className="mb-2 font-semibold">Usage</h4>
               <p className="text-muted-foreground">
-                Row team vs Column team schedule. “5-2” means the row team would go 5-2 with the
-                column team&apos;s opponents.
+                Row team vs Column team schedule. “5-2” means the row team would go 5-2 with the column team&apos;s
+                opponents.
               </p>
             </div>
           </div>

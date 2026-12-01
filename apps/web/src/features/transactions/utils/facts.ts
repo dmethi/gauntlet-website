@@ -18,10 +18,7 @@ type ApiMatchup = {
   }>;
 };
 
-export const buildFacts = async (
-  leagueId: string,
-  seasonWeeks: number[],
-): Promise<TransactionFacts> => {
+export const buildFacts = async (leagueId: string, seasonWeeks: number[]): Promise<TransactionFacts> => {
   const weekRosterPlayers = new Map<string, Set<string>>();
   const weekRosterStarters = new Map<string, Set<string>>();
   const weekOpponent = new Map<string, number>();
@@ -33,7 +30,7 @@ export const buildFacts = async (
   // is an independent request, and awaiting them sequentially in a loop was adding
   // up to ~17 round-trips per league (the dominant cost of loading this tab).
   await Promise.all(
-    seasonWeeks.map(async week => {
+    seasonWeeks.map(async (week) => {
       try {
         const res = await fetch(`/api/matchups/${leagueId}/${week}`);
         if (!res.ok) {
@@ -68,9 +65,7 @@ export const buildFacts = async (
 
             // Debug logging for Drake Maye specifically
             if (t.starters.includes('11564')) {
-              debugLog(
-                `[buildFacts] Week ${week}: Drake Maye (11564) started by roster ${t.rosterId}`,
-              );
+              debugLog(`[buildFacts] Week ${week}: Drake Maye (11564) started by roster ${t.rosterId}`);
               debugLog(`[buildFacts] Drake Maye points: ${playerPoints['11564'] || 'N/A'}`);
             }
 
@@ -118,21 +113,13 @@ export const buildFacts = async (
   };
 };
 
-export const firstOwnedWeek = (
-  facts: TransactionFacts,
-  rosterId: number,
-  playerId: string,
-): number | null => {
+export const firstOwnedWeek = (facts: TransactionFacts, rosterId: number, playerId: string): number | null => {
   const set = facts.rosterPlayerWeeks.get(`${rosterId}:${playerId}`);
   if (!set || set.size === 0) return null;
   return Math.min(...Array.from(set.values()));
 };
 
-export const lastOwnedWeek = (
-  facts: TransactionFacts,
-  rosterId: number,
-  playerId: string,
-): number | null => {
+export const lastOwnedWeek = (facts: TransactionFacts, rosterId: number, playerId: string): number | null => {
   const set = facts.rosterPlayerWeeks.get(`${rosterId}:${playerId}`);
   if (!set || set.size === 0) return null;
   return Math.max(...Array.from(set.values()));

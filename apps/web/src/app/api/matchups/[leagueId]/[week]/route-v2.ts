@@ -3,15 +3,12 @@
  * Fetches matchup data directly from Sleeper
  */
 
-import type { NextRequest} from 'next/server';
+import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 import { getMatchupsByWeek, getRostersByLeague, getUsersByLeague } from '@/lib/api-replacements';
 import { sleeperClient } from '@/lib/sleeper/unified-client';
 
-export const GET = async (
-  request: NextRequest,
-  { params }: { params: { leagueId: string; week: string } },
-) => {
+export const GET = async (request: NextRequest, { params }: { params: { leagueId: string; week: string } }) => {
   const { leagueId, week } = params;
   const { searchParams } = new URL(request.url);
   const debug = searchParams.has('debug');
@@ -33,10 +30,7 @@ export const GET = async (
     ]);
 
     // Get projections for the week
-    const projections = await sleeperClient.fetchWeeklyProjections(
-      weekNumber,
-      nflState?.season || '2025',
-    );
+    const projections = await sleeperClient.fetchWeeklyProjections(weekNumber, nflState?.season || '2025');
 
     // Map users to rosters
     const usersMap = new Map(users.map((u: any) => [u.id, u]));
@@ -59,7 +53,7 @@ export const GET = async (
     });
 
     // Format response
-    const formattedMatchups = Array.from(matchupPairs.values()).map(pair => {
+    const formattedMatchups = Array.from(matchupPairs.values()).map((pair) => {
       const [team1, team2] = pair;
       return {
         matchupId: team1.matchupId,
@@ -88,9 +82,7 @@ export const GET = async (
       week: weekNumber,
       dbQueries: 0, // ZERO database queries!
       dataSource: 'sleeper-api',
-      debug: debug
-        ? { rosters: rosters.length, users: users.length, matchups: matchups.length }
-        : undefined,
+      debug: debug ? { rosters: rosters.length, users: users.length, matchups: matchups.length } : undefined,
     });
   } catch (error) {
     console.error('Matchups v2 API error:', error);

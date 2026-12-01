@@ -1,8 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { BrowserSleeperClient, CACHE_DURATIONS, CLIENT_CONFIGS } from './browser-client';
 
-const stubResponse = (status: number, body: unknown): Response =>
-  new Response(JSON.stringify(body), { status });
+const stubResponse = (status: number, body: unknown): Response => new Response(JSON.stringify(body), { status });
 
 describe('BrowserSleeperClient in-flight request tracking', () => {
   afterEach(() => {
@@ -27,7 +26,7 @@ describe('BrowserSleeperClient in-flight request tracking', () => {
       await expect(client.fetchSeasonStats('2025')).rejects.toThrow();
 
       // Give the runtime a chance to surface any rejection nobody handled.
-      await new Promise<void>(resolve => {
+      await new Promise<void>((resolve) => {
         setImmediate(resolve);
       });
       expect(unhandled).toEqual([]);

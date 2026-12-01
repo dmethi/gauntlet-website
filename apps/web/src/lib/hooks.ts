@@ -1,4 +1,3 @@
-
 import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { z } from 'zod';
@@ -52,7 +51,7 @@ export const useLeagueDataById = (leagueId?: string) => {
 
     // Create a map of roster aggregates for easier lookup
     const rosterAggregates = new Map<number, RosterWeekAggregate[]>();
-    seasonal.data.rosterWeekAggregates.forEach(agg => {
+    seasonal.data.rosterWeekAggregates.forEach((agg) => {
       if (!rosterAggregates.has(agg.rosterId)) {
         rosterAggregates.set(agg.rosterId, []);
       }
@@ -63,17 +62,12 @@ export const useLeagueDataById = (leagueId?: string) => {
       const aggregates = rosterAggregates.get(Number(roster.id)) || [];
 
       // Calculate total points from matchups (unchanged)
-      const totalPoints = (roster.matchups || []).reduce(
-        (sum: number, matchup: Matchup) => sum + matchup.points,
-        0,
-      );
+      const totalPoints = (roster.matchups || []).reduce((sum: number, matchup: Matchup) => sum + matchup.points, 0);
 
       // Use authoritative record data from RosterWeekAggregate
       // Filter to regular season weeks (we'll use dynamic playoff start if available)
       const playoffStart = Number(league?.playoff_week_start ?? 15);
-      const regularSeasonAggregates = (aggregates || []).filter(
-        agg => agg.week >= 1 && agg.week < playoffStart,
-      );
+      const regularSeasonAggregates = (aggregates || []).filter((agg) => agg.week >= 1 && agg.week < playoffStart);
 
       const wins = (regularSeasonAggregates || []).reduce(
         (count: number, agg: RosterWeekAggregate) => count + (agg.won ? 1 : 0),
@@ -93,10 +87,7 @@ export const useLeagueDataById = (leagueId?: string) => {
       );
 
       const name =
-        roster.owner?.metadata?.team_name ||
-        roster.owner?.displayName ||
-        roster.owner?.username ||
-        `Team ${roster.id}`;
+        roster.owner?.metadata?.team_name || roster.owner?.displayName || roster.owner?.username || `Team ${roster.id}`;
 
       // Extract division from roster settings
       const division = roster.settings?.division || null;
@@ -126,7 +117,7 @@ export const useLeagueDataById = (leagueId?: string) => {
   const weeklyAverages = useMemo(() => {
     if (!seasonal?.ok) return [];
 
-    return seasonal.data.leagueWeekSummaries.map(summary => ({
+    return seasonal.data.leagueWeekSummaries.map((summary) => ({
       week: summary.week,
       averagePoints: summary.averagePoints,
       medianPoints: summary.medianPoints,
@@ -204,11 +195,11 @@ const playoffMatchupSchema = z.looseObject({
   t1: z
     .number()
     .nullish()
-    .transform(value => value ?? 0),
+    .transform((value) => value ?? 0),
   t2: z
     .number()
     .nullish()
-    .transform(value => value ?? 0),
+    .transform((value) => value ?? 0),
   w: z.number().optional(),
   l: z.number().optional(),
   t1_from: bracketSourceSchema.optional(),
@@ -276,7 +267,7 @@ export const useMatchups = (leagueId: string, week: number) => {
       return data;
     },
     enabled: Boolean(leagueId && week),
-    select: data => ({
+    select: (data) => ({
       ...data,
       matchups: data.matchups || [],
     }),
@@ -294,7 +285,7 @@ export const useMatchup = (leagueId: string, week: number, matchupId: number) =>
       return res.json();
     },
     enabled: Boolean(leagueId && week && matchupId),
-    select: data => data,
+    select: (data) => data,
   });
 };
 

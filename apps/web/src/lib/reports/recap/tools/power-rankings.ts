@@ -41,25 +41,24 @@ const assignDynamicTiers = (rankings: PowerRanking[]): void => {
   }
 
   // Calculate gap statistics
-  const gapValues = gaps.map(g => g.gap);
+  const gapValues = gaps.map((g) => g.gap);
   const meanGap = gapValues.reduce((sum, g) => sum + g, 0) / gapValues.length;
-  const variance =
-    gapValues.reduce((sum, g) => sum + Math.pow(g - meanGap, 2), 0) / gapValues.length;
+  const variance = gapValues.reduce((sum, g) => sum + Math.pow(g - meanGap, 2), 0) / gapValues.length;
   const stdDevGap = Math.sqrt(variance);
 
   // Find significant gaps (lowered threshold to be more sensitive: mean + 0.25 * stddev)
   const significantGapThreshold = meanGap + 0.25 * stdDevGap;
 
   // Get all significant gaps, sorted by size
-  const significantGaps = gaps
-    .filter(g => g.gap > significantGapThreshold)
-    .sort((a, b) => b.gap - a.gap); // Sort by gap size, largest first
+  const significantGaps = gaps.filter((g) => g.gap > significantGapThreshold).sort((a, b) => b.gap - a.gap); // Sort by gap size, largest first
 
   // Take top 7 gaps (allows up to 8 tiers)
-  const tierBreaks = new Set(significantGaps
-    .slice(0, 7)
-    .map(g => g.index)
-    .sort((a, b) => a - b)); // Sort by position
+  const tierBreaks = new Set(
+    significantGaps
+      .slice(0, 7)
+      .map((g) => g.index)
+      .sort((a, b) => a - b),
+  ); // Sort by position
 
   // Assign tier numbers with smarter break logic
   let currentTier = 1;
@@ -82,17 +81,15 @@ const assignDynamicTiers = (rankings: PowerRanking[]): void => {
       }
       // Check if there's a natural tier break AFTER this team (gap from i to i+1)
       else if (tierBreaks.has(i)) {
-        const gapAfterThisTeam = gaps.find(g => g.index === i);
+        const gapAfterThisTeam = gaps.find((g) => g.index === i);
         const isLargeGap = gapAfterThisTeam && gapAfterThisTeam.gap > meanGap + 0.5 * stdDevGap;
-        const isExceptionalGap =
-          gapAfterThisTeam && gapAfterThisTeam.gap > meanGap + 1.0 * stdDevGap;
+        const isExceptionalGap = gapAfterThisTeam && gapAfterThisTeam.gap > meanGap + 1.0 * stdDevGap;
         const isSignificantGap = gapAfterThisTeam && gapAfterThisTeam.gap > significantGapThreshold;
 
         // Create tier break if:
         // 1. Current tier has at least 2 teams AND gap is significant, OR
         // 2. Gap is exceptional (allows single-team tiers for dominant teams)
-        const shouldBreak =
-          (currentTierSize >= 2 && (isLargeGap || isSignificantGap)) || isExceptionalGap;
+        const shouldBreak = (currentTierSize >= 2 && (isLargeGap || isSignificantGap)) || isExceptionalGap;
 
         if (shouldBreak) {
           currentTier++;
@@ -109,12 +106,11 @@ const assignDynamicTiers = (rankings: PowerRanking[]): void => {
  */
 const calculateZScores = (values: number[]): number[] => {
   const mean = values.reduce((sum, v) => sum + v, 0) / (values.length || 1);
-  const variance =
-    values.reduce((sum, v) => sum + Math.pow(v - mean, 2), 0) / Math.max(1, values.length - 1);
+  const variance = values.reduce((sum, v) => sum + Math.pow(v - mean, 2), 0) / Math.max(1, values.length - 1);
   const stdDev = Math.sqrt(variance || 0);
 
   if (stdDev === 0) return values.map(() => 0);
-  return values.map(v => (v - mean) / stdDev);
+  return values.map((v) => (v - mean) / stdDev);
 };
 
 /**
@@ -131,13 +127,11 @@ const calculateRankings = async (week: number): Promise<PowerRanking[]> => {
   // Fetch all matchups up to the given week for every registered league
   const [matchupsByLeague, rostersByLeague] = await Promise.all([
     Promise.all(
-      leagues.map(league =>
-        Promise.all(
-          Array.from({ length: week }, (_, i) => sleeperClient.fetchMatchups(league.id, i + 1)),
-        ),
+      leagues.map((league) =>
+        Promise.all(Array.from({ length: week }, (_, i) => sleeperClient.fetchMatchups(league.id, i + 1))),
       ),
     ),
-    Promise.all(leagues.map(league => sleeperClient.fetchRostersWithOwners(league.id))),
+    Promise.all(leagues.map((league) => sleeperClient.fetchRostersWithOwners(league.id))),
   ]);
 
   interface TeamMetrics {
@@ -171,7 +165,7 @@ const calculateRankings = async (week: number): Promise<PowerRanking[]> => {
   for (const [i, league] of leagues.entries()) {
     const matchups = matchupsByLeague[i];
     for (let w = 0; w < week; w++) {
-      matchups[w].forEach(m => {
+      matchups[w].forEach((m) => {
         allWeeklyScores.push({
           rosterId: m.roster_id,
           leagueId: league.id,
@@ -197,7 +191,7 @@ const calculateRankings = async (week: number): Promise<PowerRanking[]> => {
       // Calculate metrics across all weeks
       for (let w = 0; w < week; w++) {
         const weekMatchups = matchups[w];
-        const myMatchup = weekMatchups.find(m => m.roster_id === roster.roster_id);
+        const myMatchup = weekMatchups.find((m) => m.roster_id === roster.roster_id);
 
         if (myMatchup) {
           const points = myMatchup.points || 0;
@@ -206,15 +200,15 @@ const calculateRankings = async (week: number): Promise<PowerRanking[]> => {
 
           // Expected wins: how many teams LEAGUE-WIDE would this score have beaten?
           // This matches Stats Hub which compares against all 24 teams
-          const allScoresThisWeek = allWeeklyScores.filter(s => s.week === w + 1);
-          const teamsBeaten = allScoresThisWeek.filter(s => points > s.points).length;
+          const allScoresThisWeek = allWeeklyScores.filter((s) => s.week === w + 1);
+          const teamsBeaten = allScoresThisWeek.filter((s) => points > s.points).length;
           const totalTeams = allScoresThisWeek.length;
           const expectedWinsThisWeek = totalTeams > 0 ? teamsBeaten / totalTeams : 0;
           totalExpectedWins += expectedWinsThisWeek;
 
           // Actual win/loss (within league)
           const opponent = weekMatchups.find(
-            m => m.matchup_id === myMatchup.matchup_id && m.roster_id !== roster.roster_id,
+            (m) => m.matchup_id === myMatchup.matchup_id && m.roster_id !== roster.roster_id,
           );
           if (opponent) {
             if (points > (opponent.points || 0)) wins++;
@@ -227,8 +221,7 @@ const calculateRankings = async (week: number): Promise<PowerRanking[]> => {
       const last3Weeks = weeklyPoints.slice(-3);
       const rolling3Avg = last3Weeks.reduce((sum, p) => sum + p, 0) / last3Weeks.length;
 
-      const ownerName =
-        getRealNameByRoster(leagueId, roster.roster_id) || roster.metadata?.owner_name || 'Unknown';
+      const ownerName = getRealNameByRoster(leagueId, roster.roster_id) || roster.metadata?.owner_name || 'Unknown';
       const teamName = roster.metadata?.team_name || ownerName || `Team ${roster.roster_id}`;
 
       allMetrics.push({
@@ -248,9 +241,9 @@ const calculateRankings = async (week: number): Promise<PowerRanking[]> => {
   }
 
   // Calculate z-scores for all three metrics
-  const avgPointsValues = allMetrics.map(m => m.avgPoints);
-  const expectedWinsValues = allMetrics.map(m => m.expectedWins);
-  const rolling3Values = allMetrics.map(m => m.rolling3Avg);
+  const avgPointsValues = allMetrics.map((m) => m.avgPoints);
+  const expectedWinsValues = allMetrics.map((m) => m.expectedWins);
+  const rolling3Values = allMetrics.map((m) => m.rolling3Avg);
 
   const zAvgPoints = calculateZScores(avgPointsValues);
   const zExpectedWins = calculateZScores(expectedWinsValues);
@@ -258,14 +251,13 @@ const calculateRankings = async (week: number): Promise<PowerRanking[]> => {
 
   // Apply the power ranking formula: 50% avg pts + 30% expected wins + 20% rolling avg
   allMetrics.forEach((team, index) => {
-    const powerScore =
-      0.5 * zAvgPoints[index] + 0.3 * zExpectedWins[index] + 0.2 * zRolling3[index];
+    const powerScore = 0.5 * zAvgPoints[index] + 0.3 * zExpectedWins[index] + 0.2 * zRolling3[index];
     team.powerScore = powerScore;
   });
 
   // Normalize scores to Stats Hub scale: 100 + (weightedZScore * 15)
   // Note: We do NOT re-normalize by mean/stdDev because z-scores already have mean=0
-  allMetrics.forEach(team => {
+  allMetrics.forEach((team) => {
     const normalizedScore = Math.round((100 + (team.powerScore || 0) * 15) * 100) / 100;
     team.powerScore = normalizedScore;
   });
@@ -306,7 +298,7 @@ const generateTierSummaries = (rankings: PowerRanking[]): TierSummary[] => {
   const tierMap = new Map<number, PowerRanking[]>();
 
   // Group teams by tier
-  rankings.forEach(team => {
+  rankings.forEach((team) => {
     if (!tierMap.has(team.tier)) {
       tierMap.set(team.tier, []);
     }
@@ -317,9 +309,9 @@ const generateTierSummaries = (rankings: PowerRanking[]): TierSummary[] => {
   const summaries: TierSummary[] = [];
   const sortedTiers = Array.from(tierMap.keys()).sort((a, b) => a - b);
 
-  sortedTiers.forEach(tierNum => {
+  sortedTiers.forEach((tierNum) => {
     const teams = tierMap.get(tierNum)!;
-    const scores = teams.map(t => t.powerScore);
+    const scores = teams.map((t) => t.powerScore);
     const minScore = Math.min(...scores);
     const maxScore = Math.max(...scores);
     const avgScore = scores.reduce((sum, s) => sum + s, 0) / scores.length;
@@ -342,8 +334,7 @@ const generateTierSummaries = (rankings: PowerRanking[]): TierSummary[] => {
  */
 export const fetchPowerRankingsTool: ReportTool<PowerRankingsArgs, PowerRankingsResult> = {
   name: 'fetch_power_rankings',
-  description:
-    'Fetches current and previous week power rankings with movement tracking and dynamic tier clustering',
+  description: 'Fetches current and previous week power rankings with movement tracking and dynamic tier clustering',
 
   parameters: {
     type: 'object',
@@ -365,9 +356,9 @@ export const fetchPowerRankingsTool: ReportTool<PowerRankingsArgs, PowerRankings
 
     // Calculate movement
     if (previousRankings.length > 0) {
-      currentRankings.forEach(current => {
+      currentRankings.forEach((current) => {
         const previous = previousRankings.find(
-          p => p.leagueId === current.leagueId && p.rosterId === current.rosterId,
+          (p) => p.leagueId === current.leagueId && p.rosterId === current.rosterId,
         );
         if (previous) {
           current.previousRank = previous.rank;
@@ -379,7 +370,7 @@ export const fetchPowerRankingsTool: ReportTool<PowerRankingsArgs, PowerRankings
       });
     } else {
       // First week, no movement
-      currentRankings.forEach(ranking => {
+      currentRankings.forEach((ranking) => {
         ranking.previousRank = ranking.rank;
         ranking.movement = 0;
       });
@@ -387,16 +378,14 @@ export const fetchPowerRankingsTool: ReportTool<PowerRankingsArgs, PowerRankings
 
     // Identify notable changes
     const biggestRiser =
-      currentRankings.filter(r => r.movement > 0).sort((a, b) => b.movement - a.movement)[0] ||
-      null;
+      currentRankings.filter((r) => r.movement > 0).sort((a, b) => b.movement - a.movement)[0] || null;
 
     const biggestFaller =
-      currentRankings.filter(r => r.movement < 0).sort((a, b) => a.movement - b.movement)[0] ||
-      null;
+      currentRankings.filter((r) => r.movement < 0).sort((a, b) => a.movement - b.movement)[0] || null;
 
     const topThree = currentRankings.slice(0, 3);
 
-    const notableChanges = currentRankings.filter(r => Math.abs(r.movement) >= 3);
+    const notableChanges = currentRankings.filter((r) => Math.abs(r.movement) >= 3);
 
     // Generate tier summaries
     const tiers = generateTierSummaries(currentRankings);

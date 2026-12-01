@@ -19,10 +19,7 @@ import {
   fetchTeamRecordsTool,
 } from './matchup-data';
 // Enhanced Hall of Fame/Shame - checks ALL 68 categories
-import {
-  calculateTopPositionPerformersEnhanced,
-  checkAllHistoricalRecordsTool,
-} from './hall-of-fame-enhanced';
+import { calculateTopPositionPerformersEnhanced, checkAllHistoricalRecordsTool } from './hall-of-fame-enhanced';
 import { fetchPowerRankingsTool } from './power-rankings';
 import { fetchStandingsTool } from './standings';
 import { fetchNextWeekMatchupsTool } from './upcoming';
@@ -88,10 +85,7 @@ export {
   fetchPositionBreakdownTool,
   fetchKeyPlayerPerformancesTool,
 } from './matchup-data';
-export {
-  checkAllHistoricalRecordsTool,
-  calculateTopPositionPerformersEnhanced,
-} from './hall-of-fame-enhanced';
+export { checkAllHistoricalRecordsTool, calculateTopPositionPerformersEnhanced } from './hall-of-fame-enhanced';
 export { fetchPowerRankingsTool } from './power-rankings';
 export { fetchStandingsTool } from './standings';
 export { fetchNextWeekMatchupsTool } from './upcoming';

@@ -211,7 +211,7 @@ describe('Swing Analysis Utilities', () => {
 
       expect(swings.length).toBeGreaterThan(0);
       // Check that at least one swing has magnitude >= 0.2 (our threshold)
-      const significantSwing = swings.find(s => s.winProbChangeMagnitude >= 0.2);
+      const significantSwing = swings.find((s) => s.winProbChangeMagnitude >= 0.2);
       expect(significantSwing).toBeDefined();
     });
 
@@ -252,7 +252,7 @@ describe('Swing Analysis Utilities', () => {
       const swings = detectWindowSwings(series, 0.2, 15);
 
       // Should only have unique endpoint swings
-      const uniqueIndices = new Set(swings.map(s => s.index));
+      const uniqueIndices = new Set(swings.map((s) => s.index));
       expect(uniqueIndices.size).toBe(swings.length);
     });
 
@@ -340,9 +340,7 @@ describe('Swing Analysis Utilities', () => {
 
       // Check that timestamps are in ascending order
       for (let i = 1; i < result.all.length; i++) {
-        expect(result.all[i].timestamp.getTime()).toBeGreaterThanOrEqual(
-          result.all[i - 1].timestamp.getTime(),
-        );
+        expect(result.all[i].timestamp.getTime()).toBeGreaterThanOrEqual(result.all[i - 1].timestamp.getTime());
       }
     });
 

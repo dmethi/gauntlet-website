@@ -58,20 +58,18 @@ const calculateStandings = async (
   const rosters = await sleeperClient.fetchRostersWithOwners(leagueId);
 
   // Calculate each team's record
-  const standings: StandingsEntry[] = rosters.map(roster => {
+  const standings: StandingsEntry[] = rosters.map((roster) => {
     let wins = 0;
     let losses = 0;
     let ties = 0;
     let pointsFor = 0;
     let pointsAgainst = 0;
 
-    matchupsByWeek.forEach(weekMatchups => {
-      const team = weekMatchups.find(m => m.roster_id === roster.roster_id);
+    matchupsByWeek.forEach((weekMatchups) => {
+      const team = weekMatchups.find((m) => m.roster_id === roster.roster_id);
       if (!team) return;
 
-      const opponent = weekMatchups.find(
-        m => m.matchup_id === team.matchup_id && m.roster_id !== roster.roster_id,
-      );
+      const opponent = weekMatchups.find((m) => m.matchup_id === team.matchup_id && m.roster_id !== roster.roster_id);
       if (!opponent) return;
 
       const teamScore = team.points || 0;
@@ -88,11 +86,10 @@ const calculateStandings = async (
     const totalGames = wins + losses + ties;
     const winPct = totalGames > 0 ? wins / totalGames : 0;
 
-    const ownerName =
-      getRealNameByRoster(leagueId, roster.roster_id) || roster.metadata?.owner_name || 'Unknown';
+    const ownerName = getRealNameByRoster(leagueId, roster.roster_id) || roster.metadata?.owner_name || 'Unknown';
 
     // Get division from roster settings (1, 2, or 3)
-    const division = (roster.settings)?.division || null;
+    const division = roster.settings?.division || null;
 
     // Get team name from owner metadata (where Sleeper stores it)
     const teamName =
@@ -133,7 +130,7 @@ const calculateStandings = async (
   const divisions = [1, 2, 3];
 
   // Find the best team in each division
-  divisions.forEach(divNum => {
+  divisions.forEach((divNum) => {
     const divisionTeams = standings.filter((s: any) => s.division === divNum);
     if (divisionTeams.length > 0) {
       divisionWinners.push(divisionTeams[0]); // First team in division (already sorted by record)
@@ -152,7 +149,7 @@ const calculateStandings = async (
   });
 
   // Find wild card teams (best remaining teams not already seeded)
-  const wildCardCandidates = standings.filter(s => s.playoffSeed === null);
+  const wildCardCandidates = standings.filter((s) => s.playoffSeed === null);
   const wildCards = wildCardCandidates.slice(0, 3); // Top 3 remaining teams
 
   // Assign seeds 4-6 to wild cards
@@ -167,14 +164,14 @@ const calculateStandings = async (
     [3, []],
   ]);
 
-  standings.forEach(team => {
+  standings.forEach((team) => {
     if (team.division) {
       divisionGroups.get(team.division)?.push(team);
     }
   });
 
   // Create division standings array with proper names
-  const divisionStandings: DivisionStandings[] = divisions.flatMap(divNum => {
+  const divisionStandings: DivisionStandings[] = divisions.flatMap((divNum) => {
     const teams = divisionGroups.get(divNum) || [];
     // Only include divisions with teams
     return teams.length > 0 ? [{ name: getDivisionName(divNum), teams }] : [];
@@ -218,12 +215,10 @@ export const fetchStandingsTool: ReportTool<StandingsArgs, StandingsResult> = {
     // silently dropped (not found by either .find() below) rather than
     // erroring — flagged for whoever does the Phase 2 N-league migration.
     const results = await Promise.all(
-      getCurrentLeagues().map(league =>
-        calculateStandings(league.id, league.conference as string, args.week),
-      ),
+      getCurrentLeagues().map((league) => calculateStandings(league.id, league.conference as string, args.week)),
     );
-    const afcStandings = results.find(r => r.league === 'AFC')!;
-    const nfcStandings = results.find(r => r.league === 'NFC')!;
+    const afcStandings = results.find((r) => r.league === 'AFC')!;
+    const nfcStandings = results.find((r) => r.league === 'NFC')!;
 
     return {
       afc: afcStandings,

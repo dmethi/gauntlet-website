@@ -101,10 +101,7 @@ export interface LoadResult {
  * Save a report to the file system with atomic write.
  * Creates backup of existing file if present.
  */
-export const saveReport = async (
-  report: WeeklyRecapReport,
-  config: StorageConfig = {},
-): Promise<SaveResult> => {
+export const saveReport = async (report: WeeklyRecapReport, config: StorageConfig = {}): Promise<SaveResult> => {
   const startTime = Date.now();
   const mergedConfig = { ...DEFAULT_CONFIG, ...config };
 
@@ -167,11 +164,7 @@ export const saveReport = async (
 /**
  * Load a report from the file system.
  */
-export const loadReport = async (
-  season: number,
-  week: number,
-  config: StorageConfig = {},
-): Promise<LoadResult> => {
+export const loadReport = async (season: number, week: number, config: StorageConfig = {}): Promise<LoadResult> => {
   const mergedConfig = { ...DEFAULT_CONFIG, ...config };
   const reportPath = getReportPath(season, week, mergedConfig.baseDir);
 
@@ -205,11 +198,7 @@ export const loadReport = async (
 /**
  * Load backup version of a report.
  */
-export const loadBackup = async (
-  season: number,
-  week: number,
-  config: StorageConfig = {},
-): Promise<LoadResult> => {
+export const loadBackup = async (season: number, week: number, config: StorageConfig = {}): Promise<LoadResult> => {
   const mergedConfig = { ...DEFAULT_CONFIG, ...config };
   const backupPath = getBackupPath(season, week, mergedConfig.baseDir);
 
@@ -243,11 +232,7 @@ export const loadBackup = async (
 /**
  * Check if a report exists.
  */
-export const reportExists = async (
-  season: number,
-  week: number,
-  config: StorageConfig = {},
-): Promise<boolean> => {
+export const reportExists = async (season: number, week: number, config: StorageConfig = {}): Promise<boolean> => {
   const mergedConfig = { ...DEFAULT_CONFIG, ...config };
   const reportPath = getReportPath(season, week, mergedConfig.baseDir);
   return fileExists(reportPath);
@@ -256,11 +241,7 @@ export const reportExists = async (
 /**
  * Delete a report and its backup.
  */
-export const deleteReport = async (
-  season: number,
-  week: number,
-  config: StorageConfig = {},
-): Promise<boolean> => {
+export const deleteReport = async (season: number, week: number, config: StorageConfig = {}): Promise<boolean> => {
   const mergedConfig = { ...DEFAULT_CONFIG, ...config };
 
   try {
@@ -347,10 +328,7 @@ const updateMetadata = async (
 /**
  * Load generation metadata for a season.
  */
-export const loadMetadata = async (
-  season: number,
-  baseDir: string = REPORTS_BASE_DIR,
-): Promise<GenerationMetadata> => {
+export const loadMetadata = async (season: number, baseDir: string = REPORTS_BASE_DIR): Promise<GenerationMetadata> => {
   const metadataPath = getMetadataPath(season, baseDir);
 
   try {

@@ -1,4 +1,4 @@
-import type { NextRequest} from 'next/server';
+import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 import { simulateMatchupProbabilityFromPlayers } from '@gauntlet/sim-engine/models';
 
@@ -67,12 +67,7 @@ export const GET = async (
     });
 
     // Run simulation to get team distributions
-    const simulation = await simulateMatchupProbabilityFromPlayers(
-      team1Players,
-      team2Players,
-      10000,
-      0,
-    );
+    const simulation = await simulateMatchupProbabilityFromPlayers(team1Players, team2Players, 10000, 0);
 
     if (!simulation.team1Scores || !simulation.team2Scores) {
       throw new Error('Simulation returned invalid score distributions');

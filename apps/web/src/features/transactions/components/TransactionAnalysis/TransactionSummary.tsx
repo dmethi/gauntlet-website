@@ -23,7 +23,7 @@ export interface TransactionSummaryProps {
  * @example
  * <TransactionSummary transactions={filteredData} />
  */
-export const TransactionSummary = memo<TransactionSummaryProps>(props => {
+export const TransactionSummary = memo<TransactionSummaryProps>((props) => {
   const { transactions } = props;
   const stats = calculateTransactionStats(transactions);
 

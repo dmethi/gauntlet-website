@@ -32,8 +32,8 @@ export const PositionBreakdown = memo(
 
     const positions = useMemo(() => {
       const set = new Set<string>();
-      managers.forEach(manager => {
-        Object.keys(manager.positionBreakdown || {}).forEach(position => set.add(position));
+      managers.forEach((manager) => {
+        Object.keys(manager.positionBreakdown || {}).forEach((position) => set.add(position));
       });
       return Array.from(set).sort();
     }, [managers]);
@@ -47,10 +47,10 @@ export const PositionBreakdown = memo(
         }>
       >();
 
-      positions.forEach(position => {
+      positions.forEach((position) => {
         const ordered = managers
-          .filter(manager => manager.positionBreakdown[position])
-          .map(manager => ({
+          .filter((manager) => manager.positionBreakdown[position])
+          .map((manager) => ({
             manager,
             metrics: manager.positionBreakdown[position],
           }))
@@ -66,7 +66,7 @@ export const PositionBreakdown = memo(
       return rankings;
     }, [managers, positions]);
 
-    const selectedManager = managers.find(manager => manager.managerId === selectedManagerId);
+    const selectedManager = managers.find((manager) => manager.managerId === selectedManagerId);
 
     return (
       <div className="space-y-4">
@@ -111,12 +111,9 @@ export const PositionBreakdown = memo(
 
         {viewMode === 'rankings' && (
           <div className="space-y-6">
-            {positions.map(position => {
+            {positions.map((position) => {
               const rankings = positionRankings.get(position) ?? [];
-              const totalDecisions = rankings.reduce(
-                (sum, entry) => sum + entry.metrics.decisionsCount,
-                0,
-              );
+              const totalDecisions = rankings.reduce((sum, entry) => sum + entry.metrics.decisionsCount, 0);
 
               if (rankings.length === 0) {
                 return null;
@@ -146,13 +143,9 @@ export const PositionBreakdown = memo(
                           className="flex items-center justify-between border-t border-border/70 py-3 first:border-t-0 sm:rounded-lg sm:border-0 sm:bg-muted sm:p-2 sm:hover:bg-muted/80"
                         >
                           <div className="flex flex-1 items-center gap-3">
-                            <span className="w-6 text-sm font-medium text-muted-foreground">
-                              #{index + 1}
-                            </span>
+                            <span className="w-6 text-sm font-medium text-muted-foreground">#{index + 1}</span>
                             <div>
-                              <div className="text-sm font-medium text-foreground">
-                                {entry.manager.managerName}
-                              </div>
+                              <div className="text-sm font-medium text-foreground">{entry.manager.managerName}</div>
                               <div className="text-xs text-muted-foreground">
                                 {league} • {entry.metrics.decisionsCount} decisions
                               </div>
@@ -200,23 +193,17 @@ export const PositionBreakdown = memo(
                   >
                     <div className="flex items-center justify-between">
                       <PositionBadge position={position} weight={metrics.weight} />
-                      <span className="text-xs text-muted-foreground">
-                        {metrics.decisionsCount} decisions
-                      </span>
+                      <span className="text-xs text-muted-foreground">{metrics.decisionsCount} decisions</span>
                     </div>
 
                     <div className="space-y-2">
                       <div className="flex justify-between text-sm">
                         <span>Decision Rate</span>
-                        <span className="font-semibold">
-                          {(metrics.decisionRate * 100).toFixed(1)}%
-                        </span>
+                        <span className="font-semibold">{(metrics.decisionRate * 100).toFixed(1)}%</span>
                       </div>
                       <div className="flex justify-between text-sm">
                         <span>vs Median</span>
-                        <span
-                          className={`font-semibold ${deltaTextClass(metrics.pointsLostVsMedian)}`}
-                        >
+                        <span className={`font-semibold ${deltaTextClass(metrics.pointsLostVsMedian)}`}>
                           {isPositive ? '+' : ''}
                           {metrics.pointsLostVsMedian.toFixed(1)} pts
                         </span>

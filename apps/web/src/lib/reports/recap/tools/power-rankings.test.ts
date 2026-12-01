@@ -85,11 +85,15 @@ describe('fetchPowerRankingsTool: leagues fetched separately', () => {
   it('fetches matchups and rosters once per league, scoped to that league id', async () => {
     await fetchPowerRankingsTool.execute({ currentWeek: 1 });
 
-    const matchupLeagueIds = fetchMatchups.mock.calls.map(call => String(call[0]));
-    expect(matchupLeagueIds.sort((a, b) => a.localeCompare(b))).toEqual([LEAGUE_A.id, LEAGUE_B.id].sort((a, b) => a.localeCompare(b)));
+    const matchupLeagueIds = fetchMatchups.mock.calls.map((call) => String(call[0]));
+    expect(matchupLeagueIds.sort((a, b) => a.localeCompare(b))).toEqual(
+      [LEAGUE_A.id, LEAGUE_B.id].sort((a, b) => a.localeCompare(b)),
+    );
 
-    const rosterLeagueIds = fetchRostersWithOwners.mock.calls.map(call => String(call[0]));
-    expect(rosterLeagueIds.sort((a, b) => a.localeCompare(b))).toEqual([LEAGUE_A.id, LEAGUE_B.id].sort((a, b) => a.localeCompare(b)));
+    const rosterLeagueIds = fetchRostersWithOwners.mock.calls.map((call) => String(call[0]));
+    expect(rosterLeagueIds.sort((a, b) => a.localeCompare(b))).toEqual(
+      [LEAGUE_A.id, LEAGUE_B.id].sort((a, b) => a.localeCompare(b)),
+    );
   });
 });
 
@@ -100,20 +104,16 @@ describe('fetchPowerRankingsTool: composite key {leagueId, rosterId} prevents co
     // 2 leagues x 2 rosters = 4 entries, not deduped down to 2 by roster_id alone.
     expect(result.rankings).toHaveLength(4);
 
-    const rosterOneEntries = result.rankings.filter(r => r.rosterId === 1);
+    const rosterOneEntries = result.rankings.filter((r) => r.rosterId === 1);
     expect(rosterOneEntries).toHaveLength(2);
-    expect(new Set(rosterOneEntries.map(r => r.leagueId)).size).toBe(2);
+    expect(new Set(rosterOneEntries.map((r) => r.leagueId)).size).toBe(2);
   });
 
   it("does not let one league's roster data overwrite the other's", async () => {
     const result = await fetchPowerRankingsTool.execute({ currentWeek: 1 });
 
-    const leagueARoster1 = result.rankings.find(
-      r => r.leagueId === LEAGUE_A.id && r.rosterId === 1,
-    )!;
-    const leagueBRoster1 = result.rankings.find(
-      r => r.leagueId === LEAGUE_B.id && r.rosterId === 1,
-    )!;
+    const leagueARoster1 = result.rankings.find((r) => r.leagueId === LEAGUE_A.id && r.rosterId === 1)!;
+    const leagueBRoster1 = result.rankings.find((r) => r.leagueId === LEAGUE_B.id && r.rosterId === 1)!;
 
     expect(leagueARoster1.pointsFor).toBe(100);
     expect(leagueBRoster1.pointsFor).toBe(30);
@@ -127,9 +127,7 @@ describe('fetchPowerRankingsTool: composite key {leagueId, rosterId} prevents co
       // roster 1 to a loss so its rank should move even though league B's
       // roster 1 exists too.
       if (leagueId === LEAGUE_A.id) {
-        return week === 1
-          ? [matchup(1, 1, 100), matchup(2, 1, 50)]
-          : [matchup(1, 1, 10), matchup(2, 1, 90)];
+        return week === 1 ? [matchup(1, 1, 100), matchup(2, 1, 50)] : [matchup(1, 1, 10), matchup(2, 1, 90)];
       }
       if (leagueId === LEAGUE_B.id) {
         return [matchup(1, 1, 30), matchup(2, 1, 80)];
@@ -139,12 +137,8 @@ describe('fetchPowerRankingsTool: composite key {leagueId, rosterId} prevents co
 
     const result = await fetchPowerRankingsTool.execute({ currentWeek: 2 });
 
-    const leagueARoster1 = result.rankings.find(
-      r => r.leagueId === LEAGUE_A.id && r.rosterId === 1,
-    )!;
-    const leagueBRoster1 = result.rankings.find(
-      r => r.leagueId === LEAGUE_B.id && r.rosterId === 1,
-    )!;
+    const leagueARoster1 = result.rankings.find((r) => r.leagueId === LEAGUE_A.id && r.rosterId === 1)!;
+    const leagueBRoster1 = result.rankings.find((r) => r.leagueId === LEAGUE_B.id && r.rosterId === 1)!;
 
     // Week 1 rank order (by points): A1(100)=1, B2(80)=2, A2(50)=3, B1(30)=4.
     // Week 2 avgPoints order: B2(80)=1, A2(70)=2, A1(55)=3, B1(30)=4.
@@ -168,12 +162,10 @@ describe('fetchPowerRankingsTool: cross-league combination is presentation-layer
     // be correct if both leagues' matchups were already fetched (asserted
     // above) before this calculation runs.
     const byComposite = (leagueId: string, rosterId: number) =>
-      result.rankings.find(r => r.leagueId === leagueId && r.rosterId === rosterId)!;
+      result.rankings.find((r) => r.leagueId === leagueId && r.rosterId === rosterId)!;
 
     // A1 (100) beats all 3 others -> 3/4
-    expect(byComposite(LEAGUE_A.id, 1).powerScore).toBeGreaterThan(
-      byComposite(LEAGUE_B.id, 2).powerScore,
-    ); // sanity: highest scorer outranks second highest
+    expect(byComposite(LEAGUE_A.id, 1).powerScore).toBeGreaterThan(byComposite(LEAGUE_B.id, 2).powerScore); // sanity: highest scorer outranks second highest
     expect(result.rankings[0].leagueId).toBe(LEAGUE_A.id);
     expect(result.rankings[0].rosterId).toBe(1);
   });

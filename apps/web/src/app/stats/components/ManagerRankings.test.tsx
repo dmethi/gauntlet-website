@@ -39,10 +39,7 @@ describe('ManagerRankings accessibility', () => {
   it('provides a named keyboard-scrollable rankings region', () => {
     render(<ManagerRankings transactions={transactions} allTeams={teams} />);
 
-    expect(screen.getByRole('region', { name: 'Manager rankings table' })).toHaveAttribute(
-      'tabindex',
-      '0',
-    );
+    expect(screen.getByRole('region', { name: 'Manager rankings table' })).toHaveAttribute('tabindex', '0');
   });
 
   it('opens manager details through a native keyboard-accessible control', async () => {

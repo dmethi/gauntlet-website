@@ -8,8 +8,8 @@ import { getCurrentLeagues } from '@/config/leagues';
 // (apps/web/src/config/leagues.ts is the source of truth).
 const currentLeagues = getCurrentLeagues();
 export const LEAGUE_IDS = {
-  AFC: currentLeagues.find(l => l.conference === 'AFC')?.id ?? '',
-  NFC: currentLeagues.find(l => l.conference === 'NFC')?.id ?? '',
+  AFC: currentLeagues.find((l) => l.conference === 'AFC')?.id ?? '',
+  NFC: currentLeagues.find((l) => l.conference === 'NFC')?.id ?? '',
 } as const;
 
 // Default league for fallback

@@ -24,7 +24,7 @@ export const saveProfile = async (
   dependencies: SaveProfileDependencies = defaultDependencies,
 ): Promise<SaveProfileResult> => {
   const options = await dependencies.getTeamOptions();
-  const identity = options.find(option => option.key === input.identityKey);
+  const identity = options.find((option) => option.key === input.identityKey);
   if (!identity) return { ok: false, code: 'INVALID_IDENTITY' };
 
   const existingClaim = await dependencies.repository.findBySleeperUserId(identity.sleeperUserId);

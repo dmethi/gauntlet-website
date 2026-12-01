@@ -32,9 +32,7 @@ export const PlayerContributions = memo(({ position, contributions }: PlayerCont
     <div className="space-y-3">
       {groupedByWeek.map(([week, players]) => (
         <div key={week} className="rounded-md border">
-          <div className="border-b bg-muted/40 px-3 py-2 text-sm font-semibold">
-            Week {week} · Player Contributions
-          </div>
+          <div className="border-b bg-muted/40 px-3 py-2 text-sm font-semibold">Week {week} · Player Contributions</div>
           <PlayerBreakdownRow players={players} position={position} />
         </div>
       ))}

@@ -23,12 +23,10 @@ const formatTimestamp = (value: string): string =>
 const TeamLine = ({ team }: { team: PreviewTeam }) => {
   const modeledAtZero = [
     ...(team.modeledAtZero.openStarterSlots > 0
-      ? [
-          `${team.modeledAtZero.openStarterSlots} open ${team.modeledAtZero.openStarterSlots === 1 ? 'slot' : 'slots'}`,
-        ]
+      ? [`${team.modeledAtZero.openStarterSlots} open ${team.modeledAtZero.openStarterSlots === 1 ? 'slot' : 'slots'}`]
       : []),
-    ...team.modeledAtZero.unresolvedPlayers.map(player => `${player} unresolved`),
-    ...team.modeledAtZero.zeroProjectionPlayers.map(player => `${player} at 0`),
+    ...team.modeledAtZero.unresolvedPlayers.map((player) => `${player} unresolved`),
+    ...team.modeledAtZero.zeroProjectionPlayers.map((player) => `${player} at 0`),
   ];
 
   return (
@@ -76,11 +74,9 @@ const RaceBoard = ({
         : 'grid gap-px overflow-hidden border border-border bg-border md:grid-cols-2 xl:grid-cols-3'
     }
   >
-    {(Object.keys(raceLabels) as Array<keyof OpeningSlateRaces>).map(key => (
+    {(Object.keys(raceLabels) as Array<keyof OpeningSlateRaces>).map((key) => (
       <article key={key} className={compact ? 'border-t border-border pt-4' : 'bg-background p-5'}>
-        <h3 className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">
-          {raceLabels[key]}
-        </h3>
+        <h3 className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">{raceLabels[key]}</h3>
         <ol className="mt-4 space-y-3">
           {topRaceCandidates(races[key], 3).map((candidate, index) => (
             <li
@@ -88,8 +84,7 @@ const RaceBoard = ({
               className="grid grid-cols-[1.25rem_auto_minmax(0,1fr)_auto] items-center gap-2 text-sm"
             >
               <span className="font-geizer text-muted-foreground">{index + 1}</span>
-              {(key === 'highestScore' || key === 'lowestScore') &&
-              teamAvatars.has(candidate.id) ? (
+              {(key === 'highestScore' || key === 'lowestScore') && teamAvatars.has(candidate.id) ? (
                 <TeamAvatar
                   src={teamAvatars.get(candidate.id)?.avatarUrl ?? null}
                   name={teamAvatars.get(candidate.id)?.teamName ?? candidate.label}
@@ -109,12 +104,12 @@ const RaceBoard = ({
 );
 
 export const WeeklyPreviewView = ({ report }: { report: WeeklyPreviewReport }) => {
-  const windowLabels = new Map(report.schedule.map(window => [window.id, window.label]));
-  const teams = report.leagues.flatMap(league =>
-    league.matchups.flatMap(matchup => [matchup.teamA, matchup.teamB]),
+  const windowLabels = new Map(report.schedule.map((window) => [window.id, window.label]));
+  const teams = report.leagues.flatMap((league) =>
+    league.matchups.flatMap((matchup) => [matchup.teamA, matchup.teamB]),
   );
   const teamAvatars = new Map(
-    teams.map(team => [team.teamId, { avatarUrl: team.avatarUrl, teamName: team.teamName }]),
+    teams.map((team) => [team.teamId, { avatarUrl: team.avatarUrl, teamName: team.teamName }]),
   );
   const topScorerFavorite = report.gauntletWideRaces.highestScore[0];
 
@@ -122,15 +117,13 @@ export const WeeklyPreviewView = ({ report }: { report: WeeklyPreviewReport }) =
     <div className="mx-auto max-w-7xl py-6 sm:px-6 sm:py-10 lg:px-8">
       <section className="grid gap-8 border-b border-border pb-12 lg:grid-cols-[1.35fr_0.65fr] lg:items-end">
         <div>
-          <Badge className="bg-primary/10 text-primary border border-primary/20">
-            Week 1 · Opening lines
-          </Badge>
+          <Badge className="bg-primary/10 text-primary border border-primary/20">Week 1 · Opening lines</Badge>
           <h2 className="mt-5 max-w-4xl font-geizer text-4xl uppercase tracking-wider sm:text-6xl">
             The draft room follows everyone onto the field.
           </h2>
           <p className="mt-5 max-w-3xl text-base leading-7 text-muted-foreground sm:text-lg">
-            Eighteen matchups, six scoring windows and one frozen set of model odds. Every preview
-            starts with how the roster was built.
+            Eighteen matchups, six scoring windows and one frozen set of model odds. Every preview starts with how the
+            roster was built.
           </p>
         </div>
         <dl className="border-t border-border pt-5 text-sm lg:border-l lg:border-t-0 lg:pl-6 lg:pt-0">
@@ -146,17 +139,14 @@ export const WeeklyPreviewView = ({ report }: { report: WeeklyPreviewReport }) =
       <section className="py-12" aria-labelledby="opening-board">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <p className="text-sm font-medium uppercase tracking-[0.18em] text-primary">
-              All 36 teams
-            </p>
+            <p className="text-sm font-medium uppercase tracking-[0.18em] text-primary">All 36 teams</p>
             <h2 id="opening-board" className="mt-2 font-geizer text-3xl uppercase tracking-wider">
               The opening board
             </h2>
           </div>
           <p className="max-w-md text-sm leading-6 text-muted-foreground">
-            Every simulated score distribution is recentered so its median exactly matches the
-            current Sleeper lineup projection. The model supplies the uncertainty—not a competing
-            projection.
+            Every simulated score distribution is recentered so its median exactly matches the current Sleeper lineup
+            projection. The model supplies the uncertainty—not a competing projection.
           </p>
         </div>
         <div className="mt-8">
@@ -164,10 +154,9 @@ export const WeeklyPreviewView = ({ report }: { report: WeeklyPreviewReport }) =
         </div>
         {topScorerFavorite ? (
           <p className="mt-5 text-sm leading-6 text-muted-foreground">
-            <strong className="text-foreground">Top-score audit:</strong> an even 36-team field
-            starts at 2.8% per team. {topScorerFavorite.label} leads this anchored run at{' '}
-            {percent(topScorerFavorite.probability)}; the remaining probability is distributed
-            across all 35 other teams, not normalized within a short list.
+            <strong className="text-foreground">Top-score audit:</strong> an even 36-team field starts at 2.8% per team.{' '}
+            {topScorerFavorite.label} leads this anchored run at {percent(topScorerFavorite.probability)}; the remaining
+            probability is distributed across all 35 other teams, not normalized within a short list.
           </p>
         ) : null}
       </section>
@@ -175,12 +164,8 @@ export const WeeklyPreviewView = ({ report }: { report: WeeklyPreviewReport }) =
       <section className="bg-muted/35 px-5 py-9 sm:px-7" aria-label="NFL Week 1 scoring windows">
         <div className="mb-6 flex items-baseline justify-between gap-4">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">
-              NFL schedule
-            </p>
-            <h2 className="mt-1 font-geizer text-2xl uppercase tracking-wide">
-              When the points arrive
-            </h2>
+            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">NFL schedule</p>
+            <h2 className="mt-1 font-geizer text-2xl uppercase tracking-wide">When the points arrive</h2>
           </div>
           <p className="text-xs text-muted-foreground">Times shown in Eastern Time</p>
         </div>
@@ -189,12 +174,10 @@ export const WeeklyPreviewView = ({ report }: { report: WeeklyPreviewReport }) =
             <article key={window.id} className="min-w-72 bg-background p-4 shadow-sm">
               <div className="flex items-baseline justify-between gap-3">
                 <h3 className="font-semibold">{window.label}</h3>
-                <span className="font-geizer text-lg text-muted-foreground">
-                  {String(index + 1).padStart(2, '0')}
-                </span>
+                <span className="font-geizer text-lg text-muted-foreground">{String(index + 1).padStart(2, '0')}</span>
               </div>
               <ul className="mt-4 space-y-3">
-                {window.games.map(game => (
+                {window.games.map((game) => (
                   <li key={`${game.away}:${game.home}`} className="flex items-center text-xs">
                     <span className="flex min-w-0 flex-1 items-center gap-2">
                       <NflTeamMark team={game.away} size={22} />
@@ -219,7 +202,7 @@ export const WeeklyPreviewView = ({ report }: { report: WeeklyPreviewReport }) =
         </div>
       </section>
 
-      {report.leagues.map(league => (
+      {report.leagues.map((league) => (
         <section
           key={league.leagueId}
           className="border-t-4 border-double border-border py-16"
@@ -229,18 +212,11 @@ export const WeeklyPreviewView = ({ report }: { report: WeeklyPreviewReport }) =
             <div>
               <div className="flex items-center gap-4">
                 <div className="relative size-16 shrink-0">
-                  {league.logo ? (
-                    <Image src={league.logo} alt="" fill className="object-contain" sizes="64px" />
-                  ) : null}
+                  {league.logo ? <Image src={league.logo} alt="" fill className="object-contain" sizes="64px" /> : null}
                 </div>
                 <div>
-                  <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">
-                    Legion board
-                  </p>
-                  <h2
-                    id={`league-${league.leagueId}`}
-                    className="mt-1 font-geizer text-3xl uppercase tracking-wider"
-                  >
+                  <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">Legion board</p>
+                  <h2 id={`league-${league.leagueId}`} className="mt-1 font-geizer text-3xl uppercase tracking-wider">
                     {league.leagueName}
                   </h2>
                 </div>
@@ -251,7 +227,7 @@ export const WeeklyPreviewView = ({ report }: { report: WeeklyPreviewReport }) =
             </div>
 
             <div className="space-y-8">
-              {league.matchups.map(matchup => (
+              {league.matchups.map((matchup) => (
                 <article
                   key={matchup.matchupKey}
                   className="overflow-hidden border border-border bg-background shadow-sm"
@@ -262,9 +238,7 @@ export const WeeklyPreviewView = ({ report }: { report: WeeklyPreviewReport }) =
                     </p>
                     <div className="flex gap-2">
                       <Badge className={neutralBadgeClass}>Total {matchup.total}</Badge>
-                      <Badge className={neutralBadgeClass}>
-                        Spread {Math.abs(matchup.spread).toFixed(1)}
-                      </Badge>
+                      <Badge className={neutralBadgeClass}>Spread {Math.abs(matchup.spread).toFixed(1)}</Badge>
                     </div>
                   </div>
                   <div className="grid px-5 md:grid-cols-2 md:divide-x md:divide-border">
@@ -289,13 +263,13 @@ export const WeeklyPreviewView = ({ report }: { report: WeeklyPreviewReport }) =
                   </div>
 
                   <div className="grid gap-5 border-t border-border px-5 py-5 sm:grid-cols-2">
-                    {[matchup.teamA, matchup.teamB].map(team => (
+                    {[matchup.teamA, matchup.teamB].map((team) => (
                       <div key={team.teamId}>
                         <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
                           {team.teamName} carriers
                         </p>
                         <div className="mt-3 space-y-2">
-                          {team.carriers.map(player => (
+                          {team.carriers.map((player) => (
                             <div key={player.playerId} className="flex items-center gap-3 text-xs">
                               <PlayerPortrait
                                 playerId={player.playerId}
@@ -303,13 +277,9 @@ export const WeeklyPreviewView = ({ report }: { report: WeeklyPreviewReport }) =
                                 nflTeam={player.nflTeam}
                                 size={34}
                               />
-                              <span className="min-w-0 flex-1 truncate font-medium">
-                                {player.playerName}
-                              </span>
+                              <span className="min-w-0 flex-1 truncate font-medium">{player.playerName}</span>
                               <span className="text-right text-muted-foreground">
-                                <span className="block font-semibold text-foreground">
-                                  {player.projection} pts
-                                </span>
+                                <span className="block font-semibold text-foreground">{player.projection} pts</span>
                                 {player.windowId ? windowLabels.get(player.windowId) : 'TBD'}
                               </span>
                             </div>
@@ -327,23 +297,18 @@ export const WeeklyPreviewView = ({ report }: { report: WeeklyPreviewReport }) =
 
       <aside className="py-10 text-sm leading-6 text-muted-foreground">
         <p>
-          <strong className="text-foreground">Model note.</strong> Each Legion is simulated
-          independently from Sleeper Week 1 projections scored with that league&apos;s settings. The
-          same retained worlds determine head-to-head odds and every race market; only completed
-          Legion results are combined for the all-Gauntlet board. Open lineup slots, unresolved
-          player IDs and legitimate zero projections are retained as zero-point contributions and
+          <strong className="text-foreground">Model note.</strong> Each Legion is simulated independently from Sleeper
+          Week 1 projections scored with that league&apos;s settings. The same retained worlds determine head-to-head
+          odds and every race market; only completed Legion results are combined for the all-Gauntlet board. Open lineup
+          slots, unresolved player IDs and legitimate zero projections are retained as zero-point contributions and
           disclosed beside the affected team.
         </p>
         <p className="mt-3">
           Draft grades and price context come from the frozen{' '}
-          <Link
-            href="/draft/analysis"
-            className="font-medium text-primary underline-offset-4 hover:underline"
-          >
+          <Link href="/draft/analysis" className="font-medium text-primary underline-offset-4 hover:underline">
             2026 draft report
           </Link>
-          . Seed {report.metadata.simulation.seed}; variance data from the Gauntlet simulation
-          engine.
+          . Seed {report.metadata.simulation.seed}; variance data from the Gauntlet simulation engine.
         </p>
       </aside>
     </div>

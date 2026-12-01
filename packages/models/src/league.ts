@@ -15,7 +15,7 @@ export class LeagueModel {
     name: string,
     ownerId: string,
     settings: LeagueSettings,
-    season: number = new Date().getFullYear()
+    season: number = new Date().getFullYear(),
   ): LeagueModel {
     const league: League = {
       id: generateId(),
@@ -39,17 +39,14 @@ export class LeagueModel {
       throw new Error('League is full');
     }
 
-    if (this.league.teams.some(t => t.ownerId === team.ownerId)) {
+    if (this.league.teams.some((t) => t.ownerId === team.ownerId)) {
       throw new Error('User already has a team in this league');
     }
 
     this.league.teams.push(team);
 
     // Auto-advance to active status when league is full
-    if (
-      this.league.teams.length === this.league.settings.teamCount &&
-      this.league.status === 'draft'
-    ) {
+    if (this.league.teams.length === this.league.settings.teamCount && this.league.status === 'draft') {
       this.league.status = 'active';
     }
   }
@@ -58,7 +55,7 @@ export class LeagueModel {
    * Remove a team from the league
    */
   removeTeam(teamId: string): void {
-    const teamIndex = this.league.teams.findIndex(t => t.id === teamId);
+    const teamIndex = this.league.teams.findIndex((t) => t.id === teamId);
     if (teamIndex === -1) {
       throw new Error('Team not found');
     }
@@ -114,14 +111,14 @@ export class LeagueModel {
    * Get team by owner ID
    */
   getTeamByOwner(ownerId: string): FantasyTeam | undefined {
-    return this.league.teams.find(t => t.ownerId === ownerId);
+    return this.league.teams.find((t) => t.ownerId === ownerId);
   }
 
   /**
    * Get team by team ID
    */
   getTeamById(teamId: string): FantasyTeam | undefined {
-    return this.league.teams.find(t => t.id === teamId);
+    return this.league.teams.find((t) => t.id === teamId);
   }
 
   /**

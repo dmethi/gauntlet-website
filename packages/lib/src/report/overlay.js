@@ -28,10 +28,10 @@ export function buildMatchupOverlay(inputs) {
   const seed = Math.abs(
     (teamAName + '|' + teamBName + '|' + String(inputs.matchupId))
       .split('')
-      .reduce((a, c) => (a * 33 + c.charCodeAt(0)) % 2147483647, 5381)
+      .reduce((a, c) => (a * 33 + c.charCodeAt(0)) % 2147483647, 5381),
   );
   const rand = (min, max) => min + ((seed % 1000) / 1000) * (max - min);
-  const pick = arr => arr[Math.floor(rand(0, arr.length))];
+  const pick = (arr) => arr[Math.floor(rand(0, arr.length))];
   // Fine selection (max one per matchup)
   // Categories: Bench Management, Lineup Malpractice, Hubris Penalty
   const benchThreshold = 28; // points

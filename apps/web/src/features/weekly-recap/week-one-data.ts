@@ -428,16 +428,14 @@ export const WEEK_ONE_RECAP = {
       classification: 'Hall of Shame',
       rank: 4,
       rankLabel: 'No. 4 · Points left unused',
-      summary:
-        'Lisan Al-Caleb scored 126.91 from a possible 170.11. Winning does not expunge the evidence.',
+      summary: 'Lisan Al-Caleb scored 126.91 from a possible 170.11. Winning does not expunge the evidence.',
     },
     {
       title: 'The Forge Discovers the Running Back',
       classification: 'Hall of Fame',
       rank: 4,
       rankLabel: 'Nos. 4 and 5 · Starting RB points',
-      summary:
-        'Gibuttersnaps received 77.80 from four starting backs; Can you tuten my face followed with 76.70.',
+      summary: 'Gibuttersnaps received 77.80 from four starting backs; Can you tuten my face followed with 76.70.',
     },
     {
       title: 'Ashwin’s Bottom Fell Out',
@@ -506,8 +504,7 @@ export const WEEK_ONE_RECAP = {
     },
     {
       title: 'Same beating, new calendar',
-      summary:
-        'vchak beat Nolan by 28.68 last season and 29.09 this week, a difference of only 0.41.',
+      summary: 'vchak beat Nolan by 28.68 last season and 29.09 this week, a difference of only 0.41.',
       before: 28.68,
       after: 29.09,
       beforeLabel: '2025 margin',
@@ -515,8 +512,7 @@ export const WEEK_ONE_RECAP = {
     },
     {
       title: 'From 73 to the top of the paper',
-      summary:
-        'Crown and Pound jumped from 73.12 in the 2025 opener to a Week 1-leading 157.80 this year.',
+      summary: 'Crown and Pound jumped from 73.12 in the 2025 opener to a Week 1-leading 157.80 this year.',
       before: 73.12,
       after: 157.8,
       beforeLabel: '2025 Week 1',
@@ -534,5 +530,4 @@ export const WEEK_ONE_RECAP = {
   ],
 } as const satisfies WeekOneRecap;
 
-export const getWeekOneMatchups = () =>
-  (WEEK_ONE_RECAP as WeekOneRecap).leagues.flatMap(league => league.matchups);
+export const getWeekOneMatchups = () => (WEEK_ONE_RECAP as WeekOneRecap).leagues.flatMap((league) => league.matchups);

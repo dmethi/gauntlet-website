@@ -14,14 +14,14 @@ interface PlayerMovementViewProps {
   readonly data: WaiverAnalysisData;
 }
 
-export const PlayerMovementView = memo<PlayerMovementViewProps>(props => {
+export const PlayerMovementView = memo<PlayerMovementViewProps>((props) => {
   const { data } = props;
 
   return (
     <div className="space-y-6">
       <TopMoversTable
         topMovers={data.topMovers}
-        leagueMovers={data.leagueTrends.map(league => ({
+        leagueMovers={data.leagueTrends.map((league) => ({
           leagueId: league.leagueId,
           leagueName: league.leagueName,
           players: data.topMoversByLeague[league.leagueId] ?? [],

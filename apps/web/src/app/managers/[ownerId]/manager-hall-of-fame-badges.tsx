@@ -5,11 +5,7 @@ import { findManagerHallOfFameBadges, useHallOfFameEnhanced } from '@/hooks/useH
 import type { ManagerRosterKey } from '@/hooks/useHallOfFameEnhanced';
 import { getRankEmoji } from '@/features/hall-of-fame/utils';
 
-export const ManagerHallOfFameBadges = ({
-  rosterKeys,
-}: {
-  rosterKeys: ManagerRosterKey[];
-}): JSX.Element | null => {
+export const ManagerHallOfFameBadges = ({ rosterKeys }: { rosterKeys: ManagerRosterKey[] }): JSX.Element | null => {
   const { data, isLoading } = useHallOfFameEnhanced();
 
   if (isLoading || !data) return null;
@@ -21,7 +17,7 @@ export const ManagerHallOfFameBadges = ({
     <div className="mb-8">
       <h2 className="text-xl font-semibold text-card-foreground mb-4">Hall of Fame</h2>
       <div className="flex flex-wrap gap-2">
-        {badges.map(badge => (
+        {badges.map((badge) => (
           <Link
             key={badge.categoryId}
             href="/hall-of-fame-enhanced"

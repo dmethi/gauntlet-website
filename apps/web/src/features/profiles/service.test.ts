@@ -26,13 +26,12 @@ const input = (identityKey: string) => ({
 const createRepository = (seed: GauntletProfile[] = []) => {
   const records = [...seed];
   const repository: ProfileRepository = {
-    findByClerkUserId: async clerkUserId =>
-      records.find(profile => profile.clerkUserId === clerkUserId) ?? null,
-    findBySleeperUserId: async sleeperUserId =>
-      records.find(profile => profile.sleeperUserId === sleeperUserId) ?? null,
+    findByClerkUserId: async (clerkUserId) => records.find((profile) => profile.clerkUserId === clerkUserId) ?? null,
+    findBySleeperUserId: async (sleeperUserId) =>
+      records.find((profile) => profile.sleeperUserId === sleeperUserId) ?? null,
     list: async () => records,
     upsert: async (write: ProfileWrite) => {
-      const existingIndex = records.findIndex(profile => profile.clerkUserId === write.clerkUserId);
+      const existingIndex = records.findIndex((profile) => profile.clerkUserId === write.clerkUserId);
       const record: GauntletProfile = {
         id: existingIndex >= 0 ? records[existingIndex].id : `profile-${records.length + 1}`,
         ...write,
@@ -94,8 +93,8 @@ describe('saveProfile', () => {
     await saveProfile('clerk-co-owner', input(options[1].key), dependencies);
 
     expect(records).toHaveLength(2);
-    expect(records.every(profile => profile.leagueId === 'league-1')).toBe(true);
-    expect(records.every(profile => profile.rosterId === 7)).toBe(true);
-    expect(new Set(records.map(profile => profile.sleeperUserId)).size).toBe(2);
+    expect(records.every((profile) => profile.leagueId === 'league-1')).toBe(true);
+    expect(records.every((profile) => profile.rosterId === 7)).toBe(true);
+    expect(new Set(records.map((profile) => profile.sleeperUserId)).size).toBe(2);
   });
 });

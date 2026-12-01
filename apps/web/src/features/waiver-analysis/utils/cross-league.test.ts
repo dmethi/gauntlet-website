@@ -34,12 +34,8 @@ const txn = (overrides: Partial<WaiverTransaction>): WaiverTransaction => ({
 
 describe('buildCrossLeaguePlayerComparisons: same playerId acquired in both leagues', () => {
   it("keeps each league's acquisition stats separate, not summed together", () => {
-    const afcTransactions = [
-      txn({ leagueId: 'afc', playerId: 'shared_player', faabBid: 40, teamName: 'AFC Team' }),
-    ];
-    const nfcTransactions = [
-      txn({ leagueId: 'nfc', playerId: 'shared_player', faabBid: 10, teamName: 'NFC Team' }),
-    ];
+    const afcTransactions = [txn({ leagueId: 'afc', playerId: 'shared_player', faabBid: 40, teamName: 'AFC Team' })];
+    const nfcTransactions = [txn({ leagueId: 'nfc', playerId: 'shared_player', faabBid: 10, teamName: 'NFC Team' })];
 
     const comparisons = buildCrossLeaguePlayerComparisons(afcTransactions, nfcTransactions);
     expect(comparisons).toHaveLength(1);
@@ -53,12 +49,8 @@ describe('buildCrossLeaguePlayerComparisons: same playerId acquired in both leag
   });
 
   it('does not mix managers across leagues for the same player', () => {
-    const afcTransactions = [
-      txn({ leagueId: 'afc', playerId: 'shared_player', teamName: 'AFC Team', faabBid: 5 }),
-    ];
-    const nfcTransactions = [
-      txn({ leagueId: 'nfc', playerId: 'shared_player', teamName: 'NFC Team', faabBid: 5 }),
-    ];
+    const afcTransactions = [txn({ leagueId: 'afc', playerId: 'shared_player', teamName: 'AFC Team', faabBid: 5 })];
+    const nfcTransactions = [txn({ leagueId: 'nfc', playerId: 'shared_player', teamName: 'NFC Team', faabBid: 5 })];
 
     const [comparison] = buildCrossLeaguePlayerComparisons(afcTransactions, nfcTransactions);
 

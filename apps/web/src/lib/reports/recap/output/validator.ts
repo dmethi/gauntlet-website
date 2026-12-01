@@ -5,12 +5,7 @@
  * Ensures data quality and completeness before saving.
  */
 
-import type {
-  ValidationError,
-  ValidationResult,
-  ValidationWarning,
-  WeeklyRecapReport,
-} from '../types';
+import type { ValidationError, ValidationResult, ValidationWarning, WeeklyRecapReport } from '../types';
 
 /**
  * Validate a complete WeeklyRecapReport structure.
@@ -37,7 +32,7 @@ export const validateReport = (report: WeeklyRecapReport): ValidationResult => {
   const score = calculateQualityScore(errors, warnings);
 
   return {
-    isValid: errors.filter(e => e.severity === 'critical').length === 0,
+    isValid: errors.filter((e) => e.severity === 'critical').length === 0,
     errors,
     warnings,
     score,
@@ -212,9 +207,7 @@ const validateHallOfFame = (
 
   // Check for position performer data
   const positions = ['QB', 'RB', 'WR', 'TE', 'K', 'DEF'] as const;
-  const emptyPositions = positions.filter(
-    pos => section.highlights.topPerformers[pos].length === 0,
-  );
+  const emptyPositions = positions.filter((pos) => section.highlights.topPerformers[pos].length === 0);
 
   if (emptyPositions.length === positions.length) {
     warnings.push({
@@ -355,14 +348,11 @@ const validateClosing = (
  * Calculate quality score based on errors and warnings.
  * Score ranges from 0-100, with 100 being perfect.
  */
-const calculateQualityScore = (
-  errors: ValidationError[],
-  warnings: ValidationWarning[],
-): number => {
+const calculateQualityScore = (errors: ValidationError[], warnings: ValidationWarning[]): number => {
   let score = 100;
 
   // Deduct points for errors
-  errors.forEach(error => {
+  errors.forEach((error) => {
     switch (error.severity) {
       case 'critical':
         score -= 20;
@@ -387,7 +377,7 @@ const calculateQualityScore = (
  * Returns true if no critical errors and score >= 70.
  */
 export const isProductionReady = (validation: ValidationResult): boolean => {
-  const hasCriticalErrors = validation.errors.some(e => e.severity === 'critical');
+  const hasCriticalErrors = validation.errors.some((e) => e.severity === 'critical');
   return !hasCriticalErrors && validation.score >= 70;
 };
 
@@ -401,14 +391,14 @@ export const summarizeValidation = (validation: ValidationResult): string => {
 
   if (validation.errors.length > 0) {
     lines.push(`\nErrors (${validation.errors.length}):`);
-    validation.errors.forEach(error => {
+    validation.errors.forEach((error) => {
       lines.push(`  [${error.severity.toUpperCase()}] ${error.location}: ${error.message}`);
     });
   }
 
   if (validation.warnings.length > 0) {
     lines.push(`\nWarnings (${validation.warnings.length}):`);
-    validation.warnings.forEach(warning => {
+    validation.warnings.forEach((warning) => {
       lines.push(`  [${warning.type}] ${warning.location}: ${warning.message}`);
     });
   }

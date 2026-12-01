@@ -136,9 +136,7 @@ export interface PositionDecision {
   position: string;
   selectedPlayer: PlayerProjection;
   alternatives: AlternativePlayer[];
-  optimalPlayer:
-    | AlternativePlayer
-    | (PlayerProjection & { source: 'selected'; adjustedActualPoints: number });
+  optimalPlayer: AlternativePlayer | (PlayerProjection & { source: 'selected'; adjustedActualPoints: number });
   decisionCorrect: boolean;
   pointsLeft: number;
   efficiencyRate: number;

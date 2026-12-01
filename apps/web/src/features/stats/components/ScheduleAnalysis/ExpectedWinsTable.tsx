@@ -24,7 +24,7 @@ export const ExpectedWinsTable = memo<ExpectedWinsTableProps>(({ data }) => {
     <div className="space-y-4">
       <h3 className="text-lg font-semibold text-primary">Expected Wins vs Actual Results</h3>
       <DataList className="sm:hidden">
-        {data.map(row => {
+        {data.map((row) => {
           const luckClass = deltaTextClass(row.luckRating, 0.05);
 
           return (
@@ -35,9 +35,7 @@ export const ExpectedWinsTable = memo<ExpectedWinsTableProps>(({ data }) => {
                   <DataListDescription>{row.teamInfo.leagueName}</DataListDescription>
                 </div>
                 <div className="shrink-0 text-right">
-                  <div className="text-xs font-semibold uppercase tracking-[0.08em] text-muted-foreground">
-                    Luck
-                  </div>
+                  <div className="text-xs font-semibold uppercase tracking-[0.08em] text-muted-foreground">Luck</div>
                   <div className={`mt-0.5 font-mono font-bold ${luckClass}`}>
                     {row.luckRating > 0 ? '+' : ''}
                     {(row.luckRating * 100).toFixed(1)}%
@@ -51,9 +49,7 @@ export const ExpectedWinsTable = memo<ExpectedWinsTableProps>(({ data }) => {
                 </DataListMetric>
                 <DataListMetric>
                   <DataListMetricLabel className="text-xs">Expected</DataListMetricLabel>
-                  <DataListMetricValue>
-                    {(row.expectedWinPct * 100).toFixed(1)}%
-                  </DataListMetricValue>
+                  <DataListMetricValue>{(row.expectedWinPct * 100).toFixed(1)}%</DataListMetricValue>
                 </DataListMetric>
                 <DataListMetric className="text-right">
                   <DataListMetricLabel className="text-xs">Schedule ease</DataListMetricLabel>
@@ -77,7 +73,7 @@ export const ExpectedWinsTable = memo<ExpectedWinsTableProps>(({ data }) => {
             </tr>
           </thead>
           <tbody>
-            {data.map(row => {
+            {data.map((row) => {
               const luckClass = deltaTextClass(row.luckRating, 0.05);
 
               return (
@@ -86,12 +82,8 @@ export const ExpectedWinsTable = memo<ExpectedWinsTableProps>(({ data }) => {
                     <div className="font-medium">{row.teamInfo.teamName}</div>
                     <div className="text-xs text-muted-foreground">{row.teamInfo.leagueName}</div>
                   </td>
-                  <td className="px-4 py-3 text-center font-mono">
-                    {(row.actualWinPct * 100).toFixed(1)}%
-                  </td>
-                  <td className="px-4 py-3 text-center font-mono">
-                    {(row.expectedWinPct * 100).toFixed(1)}%
-                  </td>
+                  <td className="px-4 py-3 text-center font-mono">{(row.actualWinPct * 100).toFixed(1)}%</td>
+                  <td className="px-4 py-3 text-center font-mono">{(row.expectedWinPct * 100).toFixed(1)}%</td>
                   <td className="px-4 py-3 text-center">
                     <span className={`font-mono font-semibold ${luckClass}`}>
                       {row.luckRating > 0 ? '+' : ''}

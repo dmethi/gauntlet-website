@@ -46,7 +46,7 @@ const buildContextSummary = (state: RecapReportState): string => {
       .slice(0, 3);
 
     summary += 'Top matchups:\n';
-    topMatchups.forEach(m => {
+    topMatchups.forEach((m) => {
       summary += `- ${m.metadata.finalScore} (${m.metadata.winner} wins, excitement: ${m.metadata.excitementLevel})\n`;
     });
     summary += '\n';
@@ -92,9 +92,7 @@ const buildContextSummary = (state: RecapReportState): string => {
  * @param state - Current state (should have all sections populated)
  * @returns Updated state with closing commentary
  */
-export const closingCommentaryNode = async (
-  state: RecapReportState,
-): Promise<Partial<RecapReportState>> => {
+export const closingCommentaryNode = async (state: RecapReportState): Promise<Partial<RecapReportState>> => {
   debugLog('\n📝 Generating closing commentary...');
 
   try {
@@ -102,7 +100,7 @@ export const closingCommentaryNode = async (
     const contextSummary = buildContextSummary(state);
 
     debugLog(
-      `   📊 Context built from ${Object.keys(state).filter(k => state[k as keyof RecapReportState] && k !== 'week' && k !== 'season').length} sections`,
+      `   📊 Context built from ${Object.keys(state).filter((k) => state[k as keyof RecapReportState] && k !== 'week' && k !== 'season').length} sections`,
     );
 
     // Create Gemini client
@@ -124,7 +122,7 @@ export const closingCommentaryNode = async (
       responseText = response.content;
     } else if (Array.isArray(response.content)) {
       responseText = response.content
-        .map(item => {
+        .map((item) => {
           if (typeof item === 'string') return item;
           if (typeof item === 'object' && 'text' in item) return item.text;
           return '';
@@ -137,8 +135,7 @@ export const closingCommentaryNode = async (
     try {
       // Remove markdown code blocks if present
       const jsonMatch =
-        responseText.match(/```json\s*([\s\S]*?)\s*```/) ||
-        responseText.match(/```\s*([\s\S]*?)\s*```/);
+        responseText.match(/```json\s*([\s\S]*?)\s*```/) || responseText.match(/```\s*([\s\S]*?)\s*```/);
       const jsonString = jsonMatch ? jsonMatch[1] : responseText;
 
       closingData = JSON.parse(jsonString);

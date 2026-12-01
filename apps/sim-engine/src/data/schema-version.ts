@@ -44,7 +44,7 @@ export const validateSchemaVersion = (dataSchemaVersion: number): SchemaValidati
         minSupported: MIN_SUPPORTED_SCHEMA_VERSION,
         current: CURRENT_SCHEMA_VERSION,
       },
-      `Variance data schema v${dataSchemaVersion} is too old (minimum: v${MIN_SUPPORTED_SCHEMA_VERSION})`
+      `Variance data schema v${dataSchemaVersion} is too old (minimum: v${MIN_SUPPORTED_SCHEMA_VERSION})`,
     );
 
     return {
@@ -61,7 +61,7 @@ export const validateSchemaVersion = (dataSchemaVersion: number): SchemaValidati
         dataVersion: dataSchemaVersion,
         current: CURRENT_SCHEMA_VERSION,
       },
-      `Variance data schema v${dataSchemaVersion} is newer than supported v${CURRENT_SCHEMA_VERSION}`
+      `Variance data schema v${dataSchemaVersion} is newer than supported v${CURRENT_SCHEMA_VERSION}`,
     );
 
     return {
@@ -78,7 +78,7 @@ export const validateSchemaVersion = (dataSchemaVersion: number): SchemaValidati
       dataVersion: dataSchemaVersion,
       current: CURRENT_SCHEMA_VERSION,
     },
-    `Variance data schema v${dataSchemaVersion} is supported but older than current v${CURRENT_SCHEMA_VERSION}`
+    `Variance data schema v${dataSchemaVersion} is supported but older than current v${CURRENT_SCHEMA_VERSION}`,
   );
 
   return {

@@ -34,12 +34,8 @@ export const metadata = {
 const StatCard = ({ value, label }: { value: string; label: string }) => {
   return (
     <div className="flex flex-col items-center justify-center border border-white/10 rounded-lg p-6 bg-white/5">
-      <span className="text-3xl sm:text-4xl font-bold text-[#d4af37] font-geizer tracking-wide">
-        {value}
-      </span>
-      <span className="text-white/50 text-xs uppercase tracking-widest mt-2 text-center">
-        {label}
-      </span>
+      <span className="text-3xl sm:text-4xl font-bold text-[#d4af37] font-geizer tracking-wide">{value}</span>
+      <span className="text-white/50 text-xs uppercase tracking-widest mt-2 text-center">{label}</span>
     </div>
   );
 };
@@ -79,9 +75,7 @@ const ChampionCard = ({
   const shortLeague = league.replace('Gauntlet ', '');
   return (
     <div className="border border-[#d4af37]/30 rounded-xl p-6 sm:p-8 bg-gradient-to-b from-[#d4af37]/5 to-transparent">
-      <p className="text-[#d4af37] text-xs font-semibold uppercase tracking-widest mb-1">
-        {shortLeague} Conference
-      </p>
+      <p className="text-[#d4af37] text-xs font-semibold uppercase tracking-widest mb-1">{shortLeague} Conference</p>
       <div className="flex items-start gap-3 mt-4">
         <Crown className="w-6 h-6 text-[#d4af37] shrink-0 mt-0.5" strokeWidth={1.5} />
         <div>
@@ -128,8 +122,8 @@ export default async function YearInReviewPage() {
   const champions = data?.champions ?? [];
   const awards = data?.awards;
 
-  const afcChamp = champions.find(c => c.leagueName.includes('AFC'));
-  const nfcChamp = champions.find(c => c.leagueName.includes('NFC'));
+  const afcChamp = champions.find((c) => c.leagueName.includes('AFC'));
+  const nfcChamp = champions.find((c) => c.leagueName.includes('NFC'));
 
   return (
     <div className="min-h-screen bg-[#111] text-white overflow-x-hidden">
@@ -137,9 +131,7 @@ export default async function YearInReviewPage() {
       <nav className="fixed top-0 left-0 right-0 z-50 flex items-center justify-between px-6 py-4 bg-[#111]/80 backdrop-blur-md border-b border-white/5">
         <div className="flex items-center gap-3">
           <GauntletLogo size="sm" />
-          <span className="font-geizer tracking-widest text-sm text-white/80 hidden sm:block">
-            THE GAUNTLET
-          </span>
+          <span className="font-geizer tracking-widest text-sm text-white/80 hidden sm:block">THE GAUNTLET</span>
         </div>
         <div className="flex items-center gap-3">
           <Link
@@ -210,15 +202,12 @@ export default async function YearInReviewPage() {
               />
             </div>
           </div>
-          <p className="text-[#d4af37] text-xs font-semibold uppercase tracking-[0.3em] mb-6">
-            Season 2025
-          </p>
+          <p className="text-[#d4af37] text-xs font-semibold uppercase tracking-[0.3em] mb-6">Season 2025</p>
           <h1 className="font-geizer text-5xl sm:text-7xl lg:text-8xl tracking-widest uppercase text-white leading-none mb-4">
             Year One
           </h1>
           <p className="text-white/50 text-lg sm:text-xl mt-4 leading-relaxed max-w-xl mx-auto">
-            Two leagues. 24 managers. $12,000 on the line. The inaugural season of the Gauntlet is
-            complete.
+            Two leagues. 24 managers. $12,000 on the line. The inaugural season of the Gauntlet is complete.
           </p>
           <p className="mt-5 text-sm uppercase tracking-[0.2em] text-white/45">
             Year Two format is live: three leagues, 36 teams, and an $18,000 prize pool.
@@ -252,18 +241,13 @@ export default async function YearInReviewPage() {
           <p className="text-[#d4af37] text-xs font-semibold uppercase tracking-[0.3em] mb-3 text-center">
             By the Numbers
           </p>
-          <h2 className="font-geizer text-3xl sm:text-4xl tracking-widest uppercase text-center mb-12">
-            Season 2025
-          </h2>
+          <h2 className="font-geizer text-3xl sm:text-4xl tracking-widest uppercase text-center mb-12">Season 2025</h2>
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
             <StatCard value="24" label="Managers" />
             <StatCard value="$12,000" label="Prize Pool" />
             <StatCard value="2" label="Leagues" />
             <StatCard value="$500" label="Buy-in" />
-            <StatCard
-              value={totals ? totals.totalGames.toLocaleString() : '—'}
-              label="Matchups Played"
-            />
+            <StatCard value={totals ? totals.totalGames.toLocaleString() : '—'} label="Matchups Played" />
             <StatCard
               value={totals ? Math.round(totals.totalPointsScored).toLocaleString() : '—'}
               label="Total Points Scored"
@@ -301,24 +285,16 @@ export default async function YearInReviewPage() {
       {/* ── WHO GOT PAID ─────────────────────────────────── */}
       <section className="py-24 px-6 border-t border-white/5">
         <div className="max-w-3xl mx-auto">
-          <p className="text-[#d4af37] text-xs font-semibold uppercase tracking-[0.3em] mb-3 text-center">
-            Payouts
-          </p>
-          <h2 className="font-geizer text-3xl sm:text-4xl tracking-widest uppercase text-center mb-4">
-            The Money
-          </h2>
-          <p className="text-white/50 text-center text-sm mb-12">
-            $12,000 in real stakes. Multiple ways to get paid.
-          </p>
+          <p className="text-[#d4af37] text-xs font-semibold uppercase tracking-[0.3em] mb-3 text-center">Payouts</p>
+          <h2 className="font-geizer text-3xl sm:text-4xl tracking-widest uppercase text-center mb-4">The Money</h2>
+          <p className="text-white/50 text-center text-sm mb-12">$12,000 in real stakes. Multiple ways to get paid.</p>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
             {[
               { title: 'Per League (×2)', subtitle: 'AFC & NFC each' },
               { title: 'Cross-League', subtitle: 'Head-to-head competition' },
             ].map((col, i) => (
               <div key={i} className="border border-white/10 rounded-xl p-6 bg-[#0d0d0d]">
-                <p className="text-[#d4af37] text-xs font-semibold uppercase tracking-widest mb-1">
-                  {col.title}
-                </p>
+                <p className="text-[#d4af37] text-xs font-semibold uppercase tracking-widest mb-1">{col.title}</p>
                 <p className="text-white/40 text-xs mb-4">{col.subtitle}</p>
                 {i === 0 ? (
                   <>
@@ -361,7 +337,7 @@ export default async function YearInReviewPage() {
             More Ways to Win
           </h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            {data?.bestRecords.map(r => (
+            {data?.bestRecords.map((r) => (
               <AwardCard
                 key={r.leagueId}
                 Icon={Trophy}
@@ -419,12 +395,7 @@ export default async function YearInReviewPage() {
                   detail="Season data loading..."
                 />
                 <AwardCard Icon={Zap} award="Highest Single-Week Score" winner="TBD" detail="—" />
-                <AwardCard
-                  Icon={Swords}
-                  award="Weekly Warrior"
-                  winner="TBD"
-                  detail="Most weekly top scorer wins"
-                />
+                <AwardCard Icon={Swords} award="Weekly Warrior" winner="TBD" detail="Most weekly top scorer wins" />
               </>
             )}
           </div>
@@ -434,15 +405,13 @@ export default async function YearInReviewPage() {
       {/* ── YEAR TWO VISION ──────────────────────────────── */}
       <section className="py-24 px-6 border-t border-white/5">
         <div className="max-w-5xl mx-auto">
-          <p className="text-[#d4af37] text-xs font-semibold uppercase tracking-[0.3em] mb-3 text-center">
-            Year Two
-          </p>
+          <p className="text-[#d4af37] text-xs font-semibold uppercase tracking-[0.3em] mb-3 text-center">Year Two</p>
           <h2 className="font-geizer text-3xl sm:text-4xl tracking-widest uppercase text-center mb-4">
             The Gauntlet Expands
           </h2>
           <p className="text-white/50 text-center text-sm max-w-xl mx-auto mb-16">
-            Year One proved the concept. Year Two is about building something that lasts — a real
-            ecosystem for football fanatics who play to win.
+            Year One proved the concept. Year Two is about building something that lasts — a real ecosystem for football
+            fanatics who play to win.
           </p>
 
           {/* League structure visual */}
@@ -526,15 +495,13 @@ export default async function YearInReviewPage() {
       {/* ── COMMUNITY PROPOSALS ──────────────────────────── */}
       <section className="py-24 px-6 border-t border-white/5 bg-[#0d0d0d]">
         <div className="max-w-5xl mx-auto">
-          <p className="text-[#d4af37] text-xs font-semibold uppercase tracking-[0.3em] mb-3 text-center">
-            Community
-          </p>
+          <p className="text-[#d4af37] text-xs font-semibold uppercase tracking-[0.3em] mb-3 text-center">Community</p>
           <h2 className="font-geizer text-3xl sm:text-4xl tracking-widest uppercase text-center mb-4">
             Shape Year Two
           </h2>
           <p className="text-white/50 text-center text-sm max-w-xl mx-auto mb-12">
-            The best ideas come from the people playing. Submit a proposal — if it&apos;s good,
-            it&apos;ll show up here for everyone to see.
+            The best ideas come from the people playing. Submit a proposal — if it&apos;s good, it&apos;ll show up here
+            for everyone to see.
           </p>
 
           <Suspense fallback={null}>
@@ -544,8 +511,7 @@ export default async function YearInReviewPage() {
           <div className="mt-16 border border-white/10 rounded-xl p-6 sm:p-8">
             <h3 className="text-white font-semibold text-lg mb-1">Submit a Proposal</h3>
             <p className="text-white/40 text-sm mb-6">
-              Ideas are reviewed before they go live. Be specific — vague ideas don&apos;t make the
-              cut.
+              Ideas are reviewed before they go live. Be specific — vague ideas don&apos;t make the cut.
             </p>
             <ProposalForm />
           </div>
@@ -564,10 +530,9 @@ export default async function YearInReviewPage() {
                 Year Two Is Officially Taking Shape
               </h2>
               <p className="text-white/50 text-sm leading-7 max-w-2xl">
-                The full Year Two rules are now on-site: league structure, promotion and relegation,
-                scoring, playoff logic, payout distribution, fees, and commissioner authority. If
-                you&apos;re deciding whether to run it back or jump in fresh, this is the document
-                to read.
+                The full Year Two rules are now on-site: league structure, promotion and relegation, scoring, playoff
+                logic, payout distribution, fees, and commissioner authority. If you&apos;re deciding whether to run it
+                back or jump in fresh, this is the document to read.
               </p>
               <div className="mt-8 flex flex-col sm:flex-row gap-4">
                 <Link
@@ -587,9 +552,7 @@ export default async function YearInReviewPage() {
             </div>
 
             <div className="border border-white/10 rounded-[1.5rem] bg-white/[0.03] p-6">
-              <p className="text-xs font-semibold uppercase tracking-[0.28em] text-white/40">
-                Quick Snapshot
-              </p>
+              <p className="text-xs font-semibold uppercase tracking-[0.28em] text-white/40">Quick Snapshot</p>
               <div className="mt-5 grid grid-cols-2 gap-4">
                 {[
                   ['36', 'Teams'],
@@ -597,14 +560,9 @@ export default async function YearInReviewPage() {
                   ['$18K', 'Prize Pool'],
                   ['$500', 'Buy-In'],
                 ].map(([value, label]) => (
-                  <div
-                    key={label}
-                    className="rounded-xl border border-white/8 bg-black/20 px-4 py-4"
-                  >
+                  <div key={label} className="rounded-xl border border-white/8 bg-black/20 px-4 py-4">
                     <p className="font-geizer text-3xl tracking-wide text-[#d4af37]">{value}</p>
-                    <p className="mt-2 text-[11px] uppercase tracking-[0.2em] text-white/45">
-                      {label}
-                    </p>
+                    <p className="mt-2 text-[11px] uppercase tracking-[0.2em] text-white/45">{label}</p>
                   </div>
                 ))}
               </div>
@@ -616,25 +574,15 @@ export default async function YearInReviewPage() {
       {/* ── FINAL CTAs ───────────────────────────────────── */}
       <section className="py-24 px-6 border-t border-white/5">
         <div className="max-w-4xl mx-auto">
-          <h2 className="font-geizer text-3xl sm:text-4xl tracking-widest uppercase text-center mb-4">
-            Your Move
-          </h2>
-          <p className="text-white/50 text-center text-sm mb-16">
-            Year Two starts forming now. Spots are limited.
-          </p>
+          <h2 className="font-geizer text-3xl sm:text-4xl tracking-widest uppercase text-center mb-4">Your Move</h2>
+          <p className="text-white/50 text-center text-sm mb-16">Year Two starts forming now. Spots are limited.</p>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-8">
             {/* Return */}
-            <div
-              id="return"
-              className="border border-[#8b1538]/50 rounded-xl p-6 sm:p-8 bg-[#8b1538]/5 scroll-mt-24"
-            >
-              <p className="text-[#8b1538] text-xs font-semibold uppercase tracking-widest mb-1">
-                Returning Manager
-              </p>
+            <div id="return" className="border border-[#8b1538]/50 rounded-xl p-6 sm:p-8 bg-[#8b1538]/5 scroll-mt-24">
+              <p className="text-[#8b1538] text-xs font-semibold uppercase tracking-widest mb-1">Returning Manager</p>
               <h3 className="text-white text-xl font-bold mb-2">I&apos;m Back</h3>
               <p className="text-white/50 text-sm mb-6">
-                Confirm your interest in returning. You&apos;ll hear from us before spots open to
-                newcomers.
+                Confirm your interest in returning. You&apos;ll hear from us before spots open to newcomers.
               </p>
               <ReturnForm />
             </div>
@@ -644,13 +592,11 @@ export default async function YearInReviewPage() {
               id="registration"
               className="border border-[#d4af37]/30 rounded-xl p-6 sm:p-8 bg-[#d4af37]/3 scroll-mt-24"
             >
-              <p className="text-[#d4af37] text-xs font-semibold uppercase tracking-widest mb-1">
-                New to The Gauntlet
-              </p>
+              <p className="text-[#d4af37] text-xs font-semibold uppercase tracking-widest mb-1">New to The Gauntlet</p>
               <h3 className="text-white text-xl font-bold mb-2">Register for League 3</h3>
               <p className="text-white/50 text-sm mb-6">
-                Think you have what it takes? Register for an open League 3 slot and we&apos;ll
-                follow up with next steps.
+                Think you have what it takes? Register for an open League 3 slot and we&apos;ll follow up with next
+                steps.
               </p>
               <RegistrationForm />
             </div>

@@ -28,13 +28,9 @@ const LeagueSummarySection = memo<{
       <CardHeader className="pb-3">
         <div className="flex items-center gap-2">
           <Sparkles className="h-5 w-5 text-gauntlet-gold" />
-          <CardTitle className="text-lg font-geizer tracking-wide">
-            Week 14 Preview: {leagueName}
-          </CardTitle>
+          <CardTitle className="text-lg font-geizer tracking-wide">Week 14 Preview: {leagueName}</CardTitle>
         </div>
-        <CardDescription className="text-sm font-avenir mt-1">
-          {summary.overallSummary}
-        </CardDescription>
+        <CardDescription className="text-sm font-avenir mt-1">{summary.overallSummary}</CardDescription>
       </CardHeader>
 
       <CardContent className="space-y-4">
@@ -107,10 +103,7 @@ const SeedProbabilityBar = memo<{
     <div className="flex items-center gap-2 text-xs">
       <span className="w-6 text-muted-foreground">#{seed}</span>
       <div className="flex-1 h-4 bg-muted rounded-sm overflow-hidden">
-        <div
-          className={`h-full ${colorClass} transition-all duration-300`}
-          style={{ width: `${widthPercent}%` }}
-        />
+        <div className={`h-full ${colorClass} transition-all duration-300`} style={{ width: `${widthPercent}%` }} />
       </div>
       <span className="w-12 text-right font-medium">{formatSeedProbability(probability)}</span>
     </div>
@@ -225,9 +218,7 @@ export const SeedingTable = memo<SeedingTableProps>(({ results }) => {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h2 className="text-xl font-bold font-geizer tracking-wide">
-            {results.leagueName} Standings
-          </h2>
+          <h2 className="text-xl font-bold font-geizer tracking-wide">{results.leagueName} Standings</h2>
           <p className="text-sm text-muted-foreground font-avenir">
             Based on {results.simulationCount.toLocaleString()} simulations
           </p>

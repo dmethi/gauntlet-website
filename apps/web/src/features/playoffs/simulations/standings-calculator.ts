@@ -13,33 +13,28 @@ import type { TeamStanding, Week14Matchup } from '../types';
 /**
  * Fetch current standings for a league through a specific week
  */
-export const fetchCurrentStandings = async (
-  leagueId: string,
-  throughWeek: number,
-): Promise<TeamStanding[]> => {
+export const fetchCurrentStandings = async (leagueId: string, throughWeek: number): Promise<TeamStanding[]> => {
   const [rosters, users] = await Promise.all([
     sleeperClient.fetchRosters(leagueId),
     sleeperClient.fetchUsers(leagueId),
   ]);
 
   // Build user map for quick lookups
-  const userMap = new Map(users.map(u => [u.user_id, u]));
+  const userMap = new Map(users.map((u) => [u.user_id, u]));
 
   // Fetch all matchups to calculate records and points
-  const matchupPromises = Array.from({ length: throughWeek }, (_, i) =>
-    sleeperClient.fetchMatchups(leagueId, i + 1),
-  );
+  const matchupPromises = Array.from({ length: throughWeek }, (_, i) => sleeperClient.fetchMatchups(leagueId, i + 1));
   const allMatchups = await Promise.all(matchupPromises);
 
   // Calculate each team's record and points
-  const standings: TeamStanding[] = rosters.map(roster => {
+  const standings: TeamStanding[] = rosters.map((roster) => {
     let wins = 0;
     let losses = 0;
     let pointsFor = 0;
 
     // Process each week's matchups
-    allMatchups.forEach(weekMatchups => {
-      const teamMatchup = weekMatchups.find(m => m.roster_id === roster.roster_id);
+    allMatchups.forEach((weekMatchups) => {
+      const teamMatchup = weekMatchups.find((m) => m.roster_id === roster.roster_id);
       if (!teamMatchup) return;
 
       const points = teamMatchup.points || 0;
@@ -47,7 +42,7 @@ export const fetchCurrentStandings = async (
 
       // Find opponent
       const opponent = weekMatchups.find(
-        m => m.matchup_id === teamMatchup.matchup_id && m.roster_id !== roster.roster_id,
+        (m) => m.matchup_id === teamMatchup.matchup_id && m.roster_id !== roster.roster_id,
       );
       if (!opponent) return;
 
@@ -59,11 +54,7 @@ export const fetchCurrentStandings = async (
     });
 
     const owner = userMap.get(roster.owner_id);
-    const teamName =
-      owner?.metadata?.team_name ||
-      owner?.display_name ||
-      owner?.username ||
-      `Team ${roster.roster_id}`;
+    const teamName = owner?.metadata?.team_name || owner?.display_name || owner?.username || `Team ${roster.roster_id}`;
 
     // Division is available in Sleeper API but not in our type definitions
     const rosterSettings = roster.settings as any;
@@ -93,11 +84,11 @@ export const fetchWeek14Matchups = async (leagueId: string): Promise<Week14Match
     sleeperClient.fetchUsers(leagueId),
   ]);
 
-  const userMap = new Map(users.map(u => [u.user_id, u]));
+  const userMap = new Map(users.map((u) => [u.user_id, u]));
 
   // Group matchups by matchup_id
   const matchupGroups = new Map<number, typeof matchups>();
-  matchups.forEach(m => {
+  matchups.forEach((m) => {
     if (!matchupGroups.has(m.matchup_id)) {
       matchupGroups.set(m.matchup_id, []);
     }
@@ -110,8 +101,8 @@ export const fetchWeek14Matchups = async (leagueId: string): Promise<Week14Match
     if (teams.length !== 2) return;
 
     const [team1, team2] = teams;
-    const roster1 = rosters.find(r => r.roster_id === team1.roster_id);
-    const roster2 = rosters.find(r => r.roster_id === team2.roster_id);
+    const roster1 = rosters.find((r) => r.roster_id === team1.roster_id);
+    const roster2 = rosters.find((r) => r.roster_id === team2.roster_id);
     const owner1 = roster1 ? userMap.get(roster1.owner_id) : null;
     const owner2 = roster2 ? userMap.get(roster2.owner_id) : null;
 
@@ -131,10 +122,7 @@ export const fetchWeek14Matchups = async (leagueId: string): Promise<Week14Match
  * Compare two teams by record (wins), then by points
  * Returns negative if a < b, positive if a > b, 0 if equal
  */
-const compareTeams = (
-  a: { wins: number; pointsFor: number },
-  b: { wins: number; pointsFor: number },
-): number => {
+const compareTeams = (a: { wins: number; pointsFor: number }, b: { wins: number; pointsFor: number }): number => {
   // First by wins (descending)
   if (b.wins !== a.wins) return b.wins - a.wins;
   // Then by points (descending)
@@ -154,7 +142,7 @@ export const calculatePlayoffSeeds = (standings: TeamStanding[]): Map<number, nu
 
   // Group teams by division
   const divisions = new Map<number, TeamStanding[]>();
-  standings.forEach(team => {
+  standings.forEach((team) => {
     if (!divisions.has(team.division)) {
       divisions.set(team.division, []);
     }
@@ -163,7 +151,7 @@ export const calculatePlayoffSeeds = (standings: TeamStanding[]): Map<number, nu
 
   // Find division winners (best team in each division)
   const divisionWinners: TeamStanding[] = [];
-  divisions.forEach(teams => {
+  divisions.forEach((teams) => {
     // Sort by record, then points
     teams.sort((a, b) => compareTeams(a, b));
     if (teams.length > 0) {
@@ -180,9 +168,7 @@ export const calculatePlayoffSeeds = (standings: TeamStanding[]): Map<number, nu
   });
 
   // Get remaining teams (not division winners)
-  const remainingTeams = standings.filter(
-    team => !divisionWinners.some(dw => dw.rosterId === team.rosterId),
-  );
+  const remainingTeams = standings.filter((team) => !divisionWinners.some((dw) => dw.rosterId === team.rosterId));
 
   // Sort remaining teams by record/points
   remainingTeams.sort((a, b) => compareTeams(a, b));
@@ -210,15 +196,15 @@ export const applyWeek14Results = (
   simulatedScores: Map<number, number>,
 ): TeamStanding[] => {
   // Create mutable copy of standings
-  const updatedStandings = standings.map(team => ({ ...team }));
+  const updatedStandings = standings.map((team) => ({ ...team }));
 
   // Apply Week 14 results
-  week14Matchups.forEach(matchup => {
+  week14Matchups.forEach((matchup) => {
     const team1Score = simulatedScores.get(matchup.team1RosterId) || 0;
     const team2Score = simulatedScores.get(matchup.team2RosterId) || 0;
 
-    const team1 = updatedStandings.find(t => t.rosterId === matchup.team1RosterId);
-    const team2 = updatedStandings.find(t => t.rosterId === matchup.team2RosterId);
+    const team1 = updatedStandings.find((t) => t.rosterId === matchup.team1RosterId);
+    const team2 = updatedStandings.find((t) => t.rosterId === matchup.team2RosterId);
 
     if (team1 && team2) {
       // Update points

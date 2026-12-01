@@ -89,15 +89,11 @@ const managerIdentity = (
     };
   }
 
-  const coManager = roster.coOwners?.find(user => user.user_id === managerId);
+  const coManager = roster.coOwners?.find((user) => user.user_id === managerId);
   const avatar = coManager?.avatar;
   return {
     displayName: coManager?.display_name ?? null,
-    avatarUrl: avatar
-      ? avatar.startsWith('http')
-        ? avatar
-        : `https://sleepercdn.com/avatars/${avatar}`
-      : null,
+    avatarUrl: avatar ? (avatar.startsWith('http') ? avatar : `https://sleepercdn.com/avatars/${avatar}`) : null,
   };
 };
 
@@ -125,12 +121,10 @@ const computeSeasonRecord = async (
 
   for (let week = 1; week <= weeks; week++) {
     const matchups = await client.fetchMatchups(leagueId, week);
-    const team = matchups.find(m => m.roster_id === rosterId);
+    const team = matchups.find((m) => m.roster_id === rosterId);
     if (!team) continue;
 
-    const opponent = matchups.find(
-      m => m.matchup_id === team.matchup_id && m.roster_id !== rosterId,
-    );
+    const opponent = matchups.find((m) => m.matchup_id === team.matchup_id && m.roster_id !== rosterId);
     if (!opponent) continue;
 
     const teamScore = team.points ?? 0;
@@ -173,7 +167,7 @@ export const getManagerHistory = async (
   for (const season of seasons) {
     for (const league of getLeaguesForSeason(season)) {
       const rosters = await client.fetchRostersWithOwners(league.id);
-      const roster = rosters.find(r => getRosterManagerIds(r).includes(ownerId));
+      const roster = rosters.find((r) => getRosterManagerIds(r).includes(ownerId));
       if (!roster) continue;
 
       if (!displayName) {
@@ -233,9 +227,7 @@ export const getManagerHistory = async (
  * season/league, for the `/managers` browse index. Only fetches rosters (no
  * per-week matchups), so it stays cheap regardless of manager count.
  */
-export const listManagers = async (
-  client: SleeperHistoryClient = createServiceClient(),
-): Promise<ManagerSummary[]> => {
+export const listManagers = async (client: SleeperHistoryClient = createServiceClient()): Promise<ManagerSummary[]> => {
   const seasons = [...getAllSeasons()].sort().reverse(); // newest first
   const byOwner = new Map<string, ManagerSummary>();
 
@@ -266,7 +258,5 @@ export const listManagers = async (
     }
   }
 
-  return [...byOwner.values()].sort((a, b) =>
-    (a.displayName ?? '').localeCompare(b.displayName ?? ''),
-  );
+  return [...byOwner.values()].sort((a, b) => (a.displayName ?? '').localeCompare(b.displayName ?? ''));
 };

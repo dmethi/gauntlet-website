@@ -1,4 +1,4 @@
-import type { NextRequest} from 'next/server';
+import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 import { computeWeeklyRollups } from '@/lib/api-replacements';
 import { sleeperClient } from '@/lib/sleeper/unified-client';
@@ -6,10 +6,7 @@ import { resolveCompletedWeeks } from '@/shared/utils/season-weeks';
 
 export const dynamic = 'force-dynamic';
 
-export const GET = async (
-  request: NextRequest,
-  props: { params: Promise<{ leagueId: string; season: string }> },
-) => {
+export const GET = async (request: NextRequest, props: { params: Promise<{ leagueId: string; season: string }> }) => {
   const params = await props.params;
   try {
     const { leagueId, season } = params;
@@ -39,16 +36,13 @@ export const GET = async (
     }
 
     // Compute rollups for all weeks up to current week
-    const [league, nflState] = await Promise.all([
-      sleeperClient.fetchLeague(leagueId),
-      sleeperClient.fetchNFLState(),
-    ]);
+    const [league, nflState] = await Promise.all([sleeperClient.fetchLeague(leagueId), sleeperClient.fetchNFLState()]);
     const currentWeek = resolveCompletedWeeks(league, nflState, { includeCurrentWeek: true });
     const weeks = Array.from({ length: Math.min(currentWeek, 18) }, (_, i) => i + 1);
 
     // Compute rollups for each week in parallel
     const rollups = await Promise.all(
-      weeks.map(async week => {
+      weeks.map(async (week) => {
         try {
           const rollup = await computeWeeklyRollups(leagueId, week);
           return { week, ...rollup };
@@ -60,12 +54,12 @@ export const GET = async (
     );
 
     // Filter out failed computations
-    const validRollups = rollups.filter(r => r !== null);
+    const validRollups = rollups.filter((r) => r !== null);
 
     // Aggregate season data
-    const allRosterAggregates = validRollups.flatMap(r => r.rosterWeekAggregates);
-    const allMatchupSummaries = validRollups.flatMap(r => r.matchupSummaries);
-    const allLeagueWeekSummaries = validRollups.map(r => r.leagueWeekSummary);
+    const allRosterAggregates = validRollups.flatMap((r) => r.rosterWeekAggregates);
+    const allMatchupSummaries = validRollups.flatMap((r) => r.matchupSummaries);
+    const allLeagueWeekSummaries = validRollups.map((r) => r.leagueWeekSummary);
 
     return NextResponse.json({
       ok: true,

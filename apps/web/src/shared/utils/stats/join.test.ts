@@ -301,20 +301,8 @@ describe('Join Utilities', () => {
     it('maps roster IDs to league IDs', () => {
       const leagues = [{ id: 'afc' }, { id: 'nfc' }];
       const rosters = new Map<string, SleeperRoster[]>([
-        [
-          'afc',
-          [
-            { roster_id: 1, players: [] } as SleeperRoster,
-            { roster_id: 2, players: [] } as SleeperRoster,
-          ],
-        ],
-        [
-          'nfc',
-          [
-            { roster_id: 3, players: [] } as SleeperRoster,
-            { roster_id: 4, players: [] } as SleeperRoster,
-          ],
-        ],
+        ['afc', [{ roster_id: 1, players: [] } as SleeperRoster, { roster_id: 2, players: [] } as SleeperRoster]],
+        ['nfc', [{ roster_id: 3, players: [] } as SleeperRoster, { roster_id: 4, players: [] } as SleeperRoster]],
       ]);
 
       const result = buildRosterLeagueMap(leagues, rosters);
@@ -368,9 +356,7 @@ describe('Join Utilities', () => {
 
     it('uses string keys for roster IDs', () => {
       const leagues = [{ id: 'afc' }];
-      const rosters = new Map<string, SleeperRoster[]>([
-        ['afc', [{ roster_id: 1, players: [] } as SleeperRoster]],
-      ]);
+      const rosters = new Map<string, SleeperRoster[]>([['afc', [{ roster_id: 1, players: [] } as SleeperRoster]]]);
 
       const result = buildRosterLeagueMap(leagues, rosters);
 

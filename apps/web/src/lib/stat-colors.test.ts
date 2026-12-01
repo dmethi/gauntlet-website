@@ -1,11 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  deltaTextClass,
-  gradeBadgeClass,
-  gradeTier,
-  leagueBadgeClass,
-  tieredBadgeClass,
-} from './stat-colors';
+import { deltaTextClass, gradeBadgeClass, gradeTier, leagueBadgeClass, tieredBadgeClass } from './stat-colors';
 
 describe('stat-colors', () => {
   describe('deltaTextClass', () => {

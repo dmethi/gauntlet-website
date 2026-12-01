@@ -39,10 +39,7 @@ export interface UseWaiverAnalyticsResult {
 /**
  * Fetch transactions for a single league and week
  */
-const fetchWeekTransactions = async (
-  leagueId: string,
-  week: number,
-): Promise<SleeperTransaction[]> => {
+const fetchWeekTransactions = async (leagueId: string, week: number): Promise<SleeperTransaction[]> => {
   try {
     return await sleeperClient.fetchTransactions(leagueId, week);
   } catch (error) {
@@ -67,7 +64,7 @@ const fetchAllLeagueTransactions = async (
   for (let i = 0; i < weeks.length; i += batchSize) {
     const batch = weeks.slice(i, i + batchSize);
 
-    const results = await Promise.all(batch.map(week => fetchWeekTransactions(leagueId, week)));
+    const results = await Promise.all(batch.map((week) => fetchWeekTransactions(leagueId, week)));
 
     batch.forEach((week, idx) => {
       weeklyTxns.set(week, results[idx]);
@@ -75,7 +72,7 @@ const fetchAllLeagueTransactions = async (
 
     // Small delay between batches
     if (i + batchSize < weeks.length) {
-      await new Promise<void>(resolve => {
+      await new Promise<void>((resolve) => {
         setTimeout(resolve, 200);
       });
     }
@@ -191,7 +188,7 @@ export const useWaiverAnalytics = (
 
       // CRITICAL: Fetch each league separately (multi-league safe)
       const leagueTransactions = await Promise.all(
-        leagues.map(async league => ({
+        leagues.map(async (league) => ({
           leagueId: league.id,
           leagueName: league.name,
           weeklyTransactions: await fetchAllLeagueTransactions(league.id, currentWeek),
@@ -202,12 +199,7 @@ export const useWaiverAnalytics = (
       const playerLoader = await createPlayerLoader();
 
       // Process data (handles multi-league logic internally)
-      const analysisData = await processWaiverData(
-        leagueTransactions,
-        teamsMap,
-        playerLoader,
-        currentWeek,
-      );
+      const analysisData = await processWaiverData(leagueTransactions, teamsMap, playerLoader, currentWeek);
 
       return analysisData;
     },

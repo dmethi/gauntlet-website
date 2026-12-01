@@ -74,11 +74,9 @@ export const TrendSignal = ({
 
 export const MobileTrendLedger = ({ kind, rows, scoreDigits }: MobileTrendLedgerProps) => (
   <div className="space-y-2 sm:hidden" data-mobile-ledger={kind}>
-    {rows.map(row => {
+    {rows.map((row) => {
       const latest = row.history.at(-1);
-      const scores = row.history.flatMap(point =>
-        typeof point.score === 'number' ? [point.score] : [],
-      );
+      const scores = row.history.flatMap((point) => (typeof point.score === 'number' ? [point.score] : []));
 
       return (
         <details
@@ -98,9 +96,7 @@ export const MobileTrendLedger = ({ kind, rows, scoreDigits }: MobileTrendLedger
                   Current {latest?.rank ? `#${latest.rank}` : '—'}
                 </span>
                 <span className="font-mono text-muted-foreground">
-                  {typeof latest?.score === 'number'
-                    ? latest.score.toFixed(scoreDigits)
-                    : 'No score'}
+                  {typeof latest?.score === 'number' ? latest.score.toFixed(scoreDigits) : 'No score'}
                 </span>
               </span>
             </span>
@@ -113,14 +109,12 @@ export const MobileTrendLedger = ({ kind, rows, scoreDigits }: MobileTrendLedger
             </span>
           </summary>
           <dl className="divide-y divide-border/70 border-t border-border/70 px-3 text-xs">
-            {row.history.map(point => (
+            {row.history.map((point) => (
               <div key={point.week} className="flex items-center justify-between gap-3 py-2.5">
                 <dt className="text-muted-foreground">Week {point.week}</dt>
                 <dd className="flex items-center gap-4 font-mono">
                   <span>{point.rank ? `#${point.rank}` : '—'}</span>
-                  <span>
-                    {typeof point.score === 'number' ? point.score.toFixed(scoreDigits) : '—'}
-                  </span>
+                  <span>{typeof point.score === 'number' ? point.score.toFixed(scoreDigits) : '—'}</span>
                 </dd>
               </div>
             ))}

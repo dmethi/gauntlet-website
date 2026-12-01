@@ -50,7 +50,7 @@ export const REPORT_HUB_SECTIONS: ReportHubSection[] = [
   },
 ];
 
-export const REPORT_HUB_LINKS = REPORT_HUB_SECTIONS.flatMap(section => section.links);
+export const REPORT_HUB_LINKS = REPORT_HUB_SECTIONS.flatMap((section) => section.links);
 
 export const REPORT_ARCHIVE_LINK: CompetitionLink = {
   href: '/competition/reports/archive/2025',

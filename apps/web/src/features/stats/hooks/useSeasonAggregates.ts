@@ -35,11 +35,7 @@ export interface SeasonAggregatesOptions {
  * return <SeasonStats aggregates={data.data} />;
  * ```
  */
-export const useSeasonAggregates = (
-  leagueId?: string,
-  season?: string,
-  options?: SeasonAggregatesOptions,
-) => {
+export const useSeasonAggregates = (leagueId?: string, season?: string, options?: SeasonAggregatesOptions) => {
   const { enabled = true } = options || {};
 
   return useQuery<SeasonalAggregatesResponse>({

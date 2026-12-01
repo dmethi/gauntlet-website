@@ -103,9 +103,7 @@ const fetchMatchupData = async (leagueId: string, week: number, matchupId: numbe
  * - Track progress and handle failures gracefully
  * - Add 1s delay between calls to respect rate limits
  */
-export const batchMatchupNarrativesNode = async (
-  state: RecapReportState,
-): Promise<Partial<RecapReportState>> => {
+export const batchMatchupNarrativesNode = async (state: RecapReportState): Promise<Partial<RecapReportState>> => {
   const { week } = state;
 
   if (!week) {
@@ -171,8 +169,7 @@ export const batchMatchupNarrativesNode = async (
       try {
         // Remove markdown code blocks if present
         const jsonMatch =
-          responseText.match(/```json\s*([\s\S]*?)\s*```/) ||
-          responseText.match(/```\s*([\s\S]*?)\s*```/);
+          responseText.match(/```json\s*([\s\S]*?)\s*```/) || responseText.match(/```\s*([\s\S]*?)\s*```/);
         const jsonString = jsonMatch ? jsonMatch[1] : responseText;
 
         // Try JSON.parse first
@@ -204,10 +201,7 @@ export const batchMatchupNarrativesNode = async (
                     const metadataObjStart = jsonString.indexOf('{', metadataStart);
                     const metadataObjEnd = jsonString.lastIndexOf('}');
                     if (metadataObjStart !== -1 && metadataObjEnd !== -1) {
-                      const metadataStr = jsonString.slice(
-                        metadataObjStart,
-                        metadataObjEnd + 1,
-                      );
+                      const metadataStr = jsonString.slice(metadataObjStart, metadataObjEnd + 1);
                       const parsedMetadata = JSON.parse(metadataStr);
                       metadata = { ...metadata, ...parsedMetadata };
                     }
@@ -288,7 +282,7 @@ export const batchMatchupNarrativesNode = async (
     }
 
     // Small delay to respect rate limits (1 second between calls)
-    await new Promise<void>(resolve => {
+    await new Promise<void>((resolve) => {
       setTimeout(resolve, 1000);
     });
   }

@@ -1,7 +1,6 @@
 // Mock Draft Data for Draft Analysis Comparison
 // Based on player screenshots provided
 
-
 export interface Player {
   id: string;
   name: string;
@@ -768,11 +767,11 @@ export const canAddPlayerToRoster = (
   constraints = ROSTER_CONSTRAINTS,
 ): boolean => {
   const positionCounts = {
-    QB: roster.filter(p => p.player.position === 'QB').length,
-    RB: roster.filter(p => p.player.position === 'RB').length,
-    WR: roster.filter(p => p.player.position === 'WR').length,
-    TE: roster.filter(p => p.player.position === 'TE').length,
-    DEF: roster.filter(p => p.player.position === 'DEF').length,
+    QB: roster.filter((p) => p.player.position === 'QB').length,
+    RB: roster.filter((p) => p.player.position === 'RB').length,
+    WR: roster.filter((p) => p.player.position === 'WR').length,
+    TE: roster.filter((p) => p.player.position === 'TE').length,
+    DEF: roster.filter((p) => p.player.position === 'DEF').length,
   };
 
   // Check if we can add this position

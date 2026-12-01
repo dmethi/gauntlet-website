@@ -35,7 +35,7 @@ export interface TransactionDetailsDialogProps {
  *   onClose={() => setSelectedTxn(null)}
  * />
  */
-export const TransactionDetailsDialog = memo<TransactionDetailsDialogProps>(props => {
+export const TransactionDetailsDialog = memo<TransactionDetailsDialogProps>((props) => {
   const { transaction, allTransactions, currentNflWeek, onClose } = props;
 
   if (!transaction) return null;
@@ -46,7 +46,7 @@ export const TransactionDetailsDialog = memo<TransactionDetailsDialogProps>(prop
   const breakdown = calculateScoreBreakdown(transaction);
 
   return (
-    <Dialog open={!!transaction} onOpenChange={open => !open && onClose()}>
+    <Dialog open={!!transaction} onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="max-h-[90vh] max-w-4xl overflow-y-auto p-4 sm:p-6">
         <DialogHeader>
           <DialogTitle>Transaction Details</DialogTitle>
@@ -62,8 +62,7 @@ export const TransactionDetailsDialog = memo<TransactionDetailsDialogProps>(prop
           <div className="text-muted-foreground">
             <div className="flex flex-col gap-1">
               <div>
-                {new Date(transaction.createdAt).toLocaleString()} •{' '}
-                {transaction.type.replace('_', ' ')}
+                {new Date(transaction.createdAt).toLocaleString()} • {transaction.type.replace('_', ' ')}
               </div>
               <div className="text-sm">
                 Team: {transaction.teamName} • League: {transaction.leagueName}
@@ -88,9 +87,7 @@ export const TransactionDetailsDialog = memo<TransactionDetailsDialogProps>(prop
               <div className="bg-background p-3 text-center">
                 <div className="font-medium text-secondary">Opponent-Harm</div>
                 <div className="text-lg font-bold">-{breakdown.oppHarm.toFixed(1)}</div>
-                <div className="text-muted-foreground">
-                  Points above replacement by any opponent
-                </div>
+                <div className="text-muted-foreground">Points above replacement by any opponent</div>
               </div>
               <div className="bg-background p-3 text-center">
                 <div className="font-medium text-primary">Net Score</div>
@@ -107,13 +104,11 @@ export const TransactionDetailsDialog = memo<TransactionDetailsDialogProps>(prop
 
           {/* Players Section */}
           <div className="space-y-4">
-            {transaction.players.map(player => (
+            {transaction.players.map((player) => (
               <div
                 key={player.playerId}
                 className={`rounded-lg p-3 border ${
-                  player.role === 'add'
-                    ? 'bg-success/10 border-success/30'
-                    : 'bg-destructive/10 border-destructive/30'
+                  player.role === 'add' ? 'bg-success/10 border-success/30' : 'bg-destructive/10 border-destructive/30'
                 }`}
               >
                 <div className="flex items-start justify-between mb-2">
@@ -123,11 +118,7 @@ export const TransactionDetailsDialog = memo<TransactionDetailsDialogProps>(prop
                       {player.position} • {player.role === 'add' ? 'Added' : 'Dropped'}
                     </div>
                   </div>
-                  <div
-                    className={`text-lg font-bold ${
-                      player.role === 'add' ? 'text-success' : 'text-destructive'
-                    }`}
-                  >
+                  <div className={`text-lg font-bold ${player.role === 'add' ? 'text-success' : 'text-destructive'}`}>
                     {player.role === 'add'
                       ? `+${player.forYou?.weightedPoints.toFixed(1) || '0.0'}`
                       : `-${player.afterDrop?.oppHarmWeighted.toFixed(1) || '0.0'}`}
@@ -170,11 +161,10 @@ export const TransactionDetailsDialog = memo<TransactionDetailsDialogProps>(prop
                     className="flex gap-2 overflow-x-auto pb-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   >
                     {player.weeklyPoints
-                      ?.filter(w => w.week <= currentNflWeek)
-                      .map(week => {
+                      ?.filter((w) => w.week <= currentNflWeek)
+                      .map((week) => {
                         const displayValue = week.vorp !== undefined ? week.vorp : week.points;
-                        const showVORP =
-                          week.vorp !== undefined && week.replacementLevel !== undefined;
+                        const showVORP = week.vorp !== undefined && week.replacementLevel !== undefined;
 
                         return (
                           <div

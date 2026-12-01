@@ -21,10 +21,10 @@ export interface ProfileRepository {
 }
 
 export const profileRepository: ProfileRepository = {
-  findByClerkUserId: clerkUserId => webDb.profile.findUnique({ where: { clerkUserId } }),
-  findBySleeperUserId: sleeperUserId => webDb.profile.findUnique({ where: { sleeperUserId } }),
+  findByClerkUserId: (clerkUserId) => webDb.profile.findUnique({ where: { clerkUserId } }),
+  findBySleeperUserId: (sleeperUserId) => webDb.profile.findUnique({ where: { sleeperUserId } }),
   list: () => webDb.profile.findMany({ orderBy: { fullName: 'asc' } }),
-  upsert: profile =>
+  upsert: (profile) =>
     webDb.profile.upsert({
       where: { clerkUserId: profile.clerkUserId },
       create: profile,

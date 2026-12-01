@@ -1,4 +1,4 @@
-import type { NextRequest} from 'next/server';
+import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 import { getAllPlayers, getPlayersByIds, searchPlayersByName } from '@/data/players-loader';
 
@@ -11,7 +11,7 @@ export const GET = async (request: NextRequest) => {
 
     if (ids) {
       // Batch fetch specific players by IDs
-      const playerIds = ids.split(',').map(id => id.trim());
+      const playerIds = ids.split(',').map((id) => id.trim());
       const players = getPlayersByIds(playerIds);
 
       return NextResponse.json({

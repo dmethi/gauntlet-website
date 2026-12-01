@@ -29,9 +29,7 @@ import { debugLog } from '@/lib/debug-log';
  * @param state - Current state (must include week)
  * @returns Updated state with powerRankings added
  */
-export const powerRankingsNode = async (
-  state: RecapReportState,
-): Promise<Partial<RecapReportState>> => {
+export const powerRankingsNode = async (state: RecapReportState): Promise<Partial<RecapReportState>> => {
   const { week } = state;
 
   if (!week) {
@@ -75,16 +73,11 @@ Week ${week} Power Rankings Data:
 ## Tier Structure (${tiers.length} tiers)
 
 ${tiers
-  .map(tier => {
+  .map((tier) => {
     return `### ${tier.label} (${tier.teamCount} teams, scores: ${tier.scoreRange.min.toFixed(1)}-${tier.scoreRange.max.toFixed(1)}, avg: ${tier.avgScore.toFixed(1)})
 ${tier.teams
-  .map(team => {
-    const movement =
-      team.movement > 0
-        ? `↑${team.movement}`
-        : team.movement < 0
-          ? `↓${Math.abs(team.movement)}`
-          : '—';
+  .map((team) => {
+    const movement = team.movement > 0 ? `↑${team.movement}` : team.movement < 0 ? `↓${Math.abs(team.movement)}` : '—';
     return `#${team.rank} ${movement} ${team.ownerName} (${team.teamName}) - ${team.record} - ${team.pointsFor.toFixed(1)} PF - ${team.league}`;
   })
   .join('\n')}`;
@@ -100,7 +93,7 @@ ${biggestRiser ? `${biggestRiser.ownerName} (${biggestRiser.teamName}) - Moved f
 ${biggestFaller ? `${biggestFaller.ownerName} (${biggestFaller.teamName}) - Moved from #${biggestFaller.previousRank} to #${biggestFaller.rank} (↓${Math.abs(biggestFaller.movement)})` : 'None'}
 
 ### Other Notable Changes (moved 3+ spots)
-${notableChanges.map(team => `- ${team.ownerName} (${team.teamName}): #${team.previousRank} → #${team.rank} (${team.movement > 0 ? `↑${team.movement}` : `↓${Math.abs(team.movement)}`})`).join('\n')}
+${notableChanges.map((team) => `- ${team.ownerName} (${team.teamName}): #${team.previousRank} → #${team.rank} (${team.movement > 0 ? `↑${team.movement}` : `↓${Math.abs(team.movement)}`})`).join('\n')}
 
 ${POWER_RANKINGS_PROMPT}
 
@@ -123,7 +116,7 @@ Now write the power rankings narrative based on this data.`;
       responseText = response.content;
     } else if (Array.isArray(response.content)) {
       responseText = response.content
-        .map(item => {
+        .map((item) => {
           if (typeof item === 'string') return item;
           if (typeof item === 'object' && 'text' in item) return item.text;
           return '';
@@ -136,8 +129,7 @@ Now write the power rankings narrative based on this data.`;
     try {
       // Remove markdown code blocks if present
       const jsonMatch =
-        responseText.match(/```json\s*([\s\S]*?)\s*```/) ||
-        responseText.match(/```\s*([\s\S]*?)\s*```/);
+        responseText.match(/```json\s*([\s\S]*?)\s*```/) || responseText.match(/```\s*([\s\S]*?)\s*```/);
       const jsonString = jsonMatch ? jsonMatch[1] : responseText;
 
       const parsedData = JSON.parse(jsonString);
@@ -151,7 +143,7 @@ Now write the power rankings narrative based on this data.`;
     debugLog(`   ✅ Narrative generated (${wordCount} words)`);
 
     // Extract full rankings from tiers for UI rendering
-    const allRankings = tiers.flatMap(tier => tier.teams);
+    const allRankings = tiers.flatMap((tier) => tier.teams);
 
     return {
       powerRankings: rankingsNarrative,
@@ -168,10 +160,7 @@ Now write the power rankings narrative based on this data.`;
 
     return {
       powerRankings: `Power rankings continue to evolve as Week ${week} concludes.`,
-      errors: [
-        ...(state.errors || []),
-        `Power rankings: ${error instanceof Error ? error.message : 'Unknown error'}`,
-      ],
+      errors: [...(state.errors || []), `Power rankings: ${error instanceof Error ? error.message : 'Unknown error'}`],
     };
   }
 };

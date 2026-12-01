@@ -127,9 +127,7 @@ export const FallbackBracket = memo<FallbackBracketProps>(({ bracketTeams, leagu
           </CardTitle>
         </CardHeader>
         <CardContent>
-          <p className="text-sm text-muted-foreground">
-            Not enough teams to render the full playoff bracket.
-          </p>
+          <p className="text-sm text-muted-foreground">Not enough teams to render the full playoff bracket.</p>
         </CardContent>
       </Card>
     );
@@ -171,12 +169,7 @@ export const FallbackBracket = memo<FallbackBracketProps>(({ bracketTeams, leagu
                   team2={upper.week15.wc1Winner || undefined}
                   result={
                     upper.week15.bye1 && upper.week15.wc1Winner
-                      ? getMatchupResult(
-                          league,
-                          upper.week15.bye1.id,
-                          upper.week15.wc1Winner.id,
-                          16,
-                        )
+                      ? getMatchupResult(league, upper.week15.bye1.id, upper.week15.wc1Winner.id, 16)
                       : undefined
                   }
                 />
@@ -186,12 +179,7 @@ export const FallbackBracket = memo<FallbackBracketProps>(({ bracketTeams, leagu
                   team2={upper.week15.wc2Winner || undefined}
                   result={
                     upper.week15.bye2 && upper.week15.wc2Winner
-                      ? getMatchupResult(
-                          league,
-                          upper.week15.bye2.id,
-                          upper.week15.wc2Winner.id,
-                          16,
-                        )
+                      ? getMatchupResult(league, upper.week15.bye2.id, upper.week15.wc2Winner.id, 16)
                       : undefined
                   }
                 />
@@ -204,12 +192,7 @@ export const FallbackBracket = memo<FallbackBracketProps>(({ bracketTeams, leagu
                   team2={upper.week16.sf2Winner || undefined}
                   result={
                     upper.week16.sf1Winner && upper.week16.sf2Winner
-                      ? getMatchupResult(
-                          league,
-                          upper.week16.sf1Winner.id,
-                          upper.week16.sf2Winner.id,
-                          17,
-                        )
+                      ? getMatchupResult(league, upper.week16.sf1Winner.id, upper.week16.sf2Winner.id, 17)
                       : undefined
                   }
                 />
@@ -249,18 +232,8 @@ export const FallbackBracket = memo<FallbackBracketProps>(({ bracketTeams, leagu
               </BracketRound>
 
               <BracketRound title="Week 15 Byes" subtitle="Forced Sacko Spots">
-                <BracketMatchup
-                  matchupLabel="Forced Bye #11"
-                  team1={lower.teams[4]}
-                  isBye
-                  isToiletBowl
-                />
-                <BracketMatchup
-                  matchupLabel="Forced Bye #12"
-                  team1={lower.teams[5]}
-                  isBye
-                  isToiletBowl
-                />
+                <BracketMatchup matchupLabel="Forced Bye #11" team1={lower.teams[4]} isBye isToiletBowl />
+                <BracketMatchup matchupLabel="Forced Bye #12" team1={lower.teams[5]} isBye isToiletBowl />
               </BracketRound>
 
               <BracketRound title="Week 16 Toilet Semifinals" subtitle="Losers Keep Advancing">
@@ -295,12 +268,7 @@ export const FallbackBracket = memo<FallbackBracketProps>(({ bracketTeams, leagu
                   team2={lower.week16.sf2Loser || undefined}
                   result={
                     lower.week16.sf1Loser && lower.week16.sf2Loser
-                      ? getMatchupResult(
-                          league,
-                          lower.week16.sf1Loser.id,
-                          lower.week16.sf2Loser.id,
-                          17,
-                        )
+                      ? getMatchupResult(league, lower.week16.sf1Loser.id, lower.week16.sf2Loser.id, 17)
                       : undefined
                   }
                   isToiletBowl
@@ -330,12 +298,7 @@ export const FallbackBracket = memo<FallbackBracketProps>(({ bracketTeams, leagu
                   team2={upper.week16.sf2Loser || undefined}
                   result={
                     upper.week16.sf1Loser && upper.week16.sf2Loser
-                      ? getMatchupResult(
-                          league,
-                          upper.week16.sf1Loser.id,
-                          upper.week16.sf2Loser.id,
-                          17,
-                        )
+                      ? getMatchupResult(league, upper.week16.sf1Loser.id, upper.week16.sf2Loser.id, 17)
                       : undefined
                   }
                 />
@@ -348,12 +311,7 @@ export const FallbackBracket = memo<FallbackBracketProps>(({ bracketTeams, leagu
                   team2={upper.week15.wc2Loser || undefined}
                   result={
                     upper.week15.wc1Loser && upper.week15.wc2Loser
-                      ? getMatchupResult(
-                          league,
-                          upper.week15.wc1Loser.id,
-                          upper.week15.wc2Loser.id,
-                          17,
-                        )
+                      ? getMatchupResult(league, upper.week15.wc1Loser.id, upper.week15.wc2Loser.id, 17)
                       : undefined
                   }
                 />

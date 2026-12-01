@@ -1,16 +1,10 @@
-import type { NextRequest} from 'next/server';
+import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
-import {
-  getAllTransactionsByLeague,
-  getTransactionsByWeek,
-} from '@/lib/api-replacements';
+import { getAllTransactionsByLeague, getTransactionsByWeek } from '@/lib/api-replacements';
 
 export const dynamic = 'force-dynamic';
 
-export const GET = async (
-  request: NextRequest,
-  props: { params: Promise<{ leagueId: string }> },
-) => {
+export const GET = async (request: NextRequest, props: { params: Promise<{ leagueId: string }> }) => {
   const params = await props.params;
   try {
     const { searchParams } = new URL(request.url);

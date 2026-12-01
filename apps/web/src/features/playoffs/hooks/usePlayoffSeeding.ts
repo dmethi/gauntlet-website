@@ -26,10 +26,7 @@ const DEFAULT_CONFIG: SeedingSimulationConfig = {
 /**
  * Hook to fetch and cache playoff seeding probabilities for both leagues
  */
-export const usePlayoffSeeding = (
-  throughWeek: number = 13,
-  config: SeedingSimulationConfig = DEFAULT_CONFIG,
-) => {
+export const usePlayoffSeeding = (throughWeek: number = 13, config: SeedingSimulationConfig = DEFAULT_CONFIG) => {
   return useQuery({
     queryKey: [SEEDING_QUERY_KEY, throughWeek, config.iterations, config.lockedOutcomes],
     queryFn: async (): Promise<{
@@ -59,13 +56,7 @@ export const usePlayoffSeedingWithScenarios = (
   };
 
   return useQuery({
-    queryKey: [
-      SEEDING_QUERY_KEY,
-      'scenarios',
-      throughWeek,
-      config.iterations,
-      JSON.stringify(lockedOutcomes),
-    ],
+    queryKey: [SEEDING_QUERY_KEY, 'scenarios', throughWeek, config.iterations, JSON.stringify(lockedOutcomes)],
     queryFn: async () => {
       return runBothLeagueSimulations(throughWeek, config);
     },
@@ -115,13 +106,13 @@ export const formatScenarioConditions = (
   const parts: string[] = [];
 
   // Find own result first
-  const ownResult = conditions.find(c => c.type === 'win' || c.type === 'lose');
+  const ownResult = conditions.find((c) => c.type === 'win' || c.type === 'lose');
   if (ownResult) {
     parts.push(ownResult.type === 'win' ? 'WIN' : 'LOSE');
   }
 
   // Then add other team outcomes
-  conditions.forEach(condition => {
+  conditions.forEach((condition) => {
     switch (condition.type) {
       case 'other_team_wins':
         parts.push(`${condition.teamName} wins`);
@@ -155,7 +146,7 @@ export const formatPathConditions = (conditions: readonly PathCondition[]): stri
   const parts: string[] = [];
 
   // Find own result first (win/lose)
-  const ownResult = conditions.find(c => c.type === 'win' || c.type === 'lose');
+  const ownResult = conditions.find((c) => c.type === 'win' || c.type === 'lose');
   if (ownResult) {
     const result = ownResult.type === 'win' ? 'WIN' : 'LOSE';
     if (ownResult.opponentName) {
@@ -166,7 +157,7 @@ export const formatPathConditions = (conditions: readonly PathCondition[]): stri
   }
 
   // Then add other team outcomes
-  conditions.forEach(condition => {
+  conditions.forEach((condition) => {
     switch (condition.type) {
       case 'other_result':
         if (condition.wins !== undefined) {
@@ -181,9 +172,7 @@ export const formatPathConditions = (conditions: readonly PathCondition[]): stri
       case 'points_margin':
         if (condition.marginRequired !== undefined) {
           if (condition.marginRequired > 0) {
-            parts.push(
-              `outscore ${condition.vsTeamName || condition.teamName} by ${condition.marginRequired}+ pts`,
-            );
+            parts.push(`outscore ${condition.vsTeamName || condition.teamName} by ${condition.marginRequired}+ pts`);
           } else if (condition.marginRequired < 0) {
             // Negative margin = be outscored by this team
             parts.push(

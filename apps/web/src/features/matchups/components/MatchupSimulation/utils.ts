@@ -22,10 +22,7 @@ export const formatWinProbability = (probability: number): string => {
  * calculateWinProbFromSpread(3.5, simulationData)
  * // { team1: 0.65, team2: 0.35 }
  */
-export const calculateWinProbFromSpread = (
-  spread: number,
-  simulationData: SimulationData | null,
-) => {
+export const calculateWinProbFromSpread = (spread: number, simulationData: SimulationData | null) => {
   if (!simulationData) return { team1: 0.5, team2: 0.5 };
 
   // Calculate probability of winning by the specified margin or more

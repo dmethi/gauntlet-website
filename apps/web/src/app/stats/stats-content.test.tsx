@@ -72,10 +72,7 @@ describe('StatsContent navigation', () => {
 
     const navigation = screen.getByRole('navigation', { name: 'Stats views' });
     expect(navigation).toHaveAttribute('tabindex', '0');
-    expect(screen.getByRole('button', { name: 'Team Analysis' })).toHaveAttribute(
-      'aria-current',
-      'page',
-    );
+    expect(screen.getByRole('button', { name: 'Team Analysis' })).toHaveAttribute('aria-current', 'page');
     expect(document.querySelector('[data-scroll-cue]')).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Trends' }));

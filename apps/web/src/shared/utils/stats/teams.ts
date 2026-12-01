@@ -44,21 +44,24 @@ export const getTeamAndOpponentPoints = ({
           // Regular matchup with 2 teams
           const [team1, team2] = pair;
 
-          weekTeamData.push({
-            rosterId: team1.roster_id,
-            leagueId,
-            teamPoints: team1.points,
-            opponentPoints: team2.points,
-            matchupId,
-            opponentRosterId: team2.roster_id,
-          }, {
-            rosterId: team2.roster_id,
-            leagueId,
-            teamPoints: team2.points,
-            opponentPoints: team1.points,
-            matchupId,
-            opponentRosterId: team1.roster_id,
-          });
+          weekTeamData.push(
+            {
+              rosterId: team1.roster_id,
+              leagueId,
+              teamPoints: team1.points,
+              opponentPoints: team2.points,
+              matchupId,
+              opponentRosterId: team2.roster_id,
+            },
+            {
+              rosterId: team2.roster_id,
+              leagueId,
+              teamPoints: team2.points,
+              opponentPoints: team1.points,
+              matchupId,
+              opponentRosterId: team1.roster_id,
+            },
+          );
         } else if (pair.length === 1) {
           // Bye week or odd number of teams
           const team = pair[0];
@@ -86,10 +89,7 @@ export const aggregateTeamPoints = (
   weeklyData: Map<number, TeamWeekData[]>,
   weekRange: { from: number; to: number },
 ): Map<string, { teamTotal: number; opponentTotal: number; gamesPlayed: number }> => {
-  const totals = new Map<
-    string,
-    { teamTotal: number; opponentTotal: number; gamesPlayed: number }
-  >();
+  const totals = new Map<string, { teamTotal: number; opponentTotal: number; gamesPlayed: number }>();
 
   for (let week = weekRange.from; week <= weekRange.to; week++) {
     const weekData = weeklyData.get(week);

@@ -125,8 +125,8 @@ export const fetchHallOfShameTool: ReportTool<{ week: number }, HallOfShameResul
 
     // Fetch all matchups and rosters from every registered league
     const [matchupsByLeague, rostersByLeague, players, projections] = await Promise.all([
-      Promise.all(leagues.map(league => sleeperClient.fetchMatchups(league.id, args.week))),
-      Promise.all(leagues.map(league => sleeperClient.fetchRostersWithOwners(league.id))),
+      Promise.all(leagues.map((league) => sleeperClient.fetchMatchups(league.id, args.week))),
+      Promise.all(leagues.map((league) => sleeperClient.fetchRostersWithOwners(league.id))),
       sleeperClient.fetchAllPlayers(),
       sleeperClient.fetchWeeklyProjections(args.week, '2025'),
     ]);
@@ -134,7 +134,7 @@ export const fetchHallOfShameTool: ReportTool<{ week: number }, HallOfShameResul
     // Build roster lookup maps
     const rosterMap = new Map();
     leagues.forEach((league, i) => {
-      rostersByLeague[i].forEach(r => {
+      rostersByLeague[i].forEach((r) => {
         const key = `${r.league_id || league.id}-${r.roster_id}`;
         rosterMap.set(key, r);
       });
@@ -142,10 +142,10 @@ export const fetchHallOfShameTool: ReportTool<{ week: number }, HallOfShameResul
 
     // Find 3-5 worst scoring teams
     const allMatchups = leagues.flatMap((league, i) =>
-      matchupsByLeague[i].map(m => ({
+      matchupsByLeague[i].map((m) => ({
         ...m,
         leagueId: league.id,
-        league: (league.conference || league.name),
+        league: league.conference || league.name,
       })),
     );
 
@@ -154,9 +154,7 @@ export const fetchHallOfShameTool: ReportTool<{ week: number }, HallOfShameResul
       const rosterKey = `${m.leagueId}-${m.roster_id}`;
       const roster = rosterMap.get(rosterKey);
       const manager =
-        getRealNameByRoster(m.leagueId, m.roster_id) ||
-        roster?.owner?.display_name ||
-        `Team ${m.roster_id}`;
+        getRealNameByRoster(m.leagueId, m.roster_id) || roster?.owner?.display_name || `Team ${m.roster_id}`;
       const teamName = roster?.owner?.metadata?.team_name || manager;
 
       return {

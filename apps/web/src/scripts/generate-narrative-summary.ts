@@ -41,10 +41,8 @@ function generateNarrativeSummary() {
           recentWeekPoints: posData.recentTrend?.weekPoints,
           isBestOfSeason: posData.recentTrend?.isBestOfSeason,
           // Only include if significant
-          neverOutsideTop3:
-            posData.consistency?.hasSignificantConsistency && posData.consistency?.neverOutsideTop3,
-          neverOutsideTop5:
-            posData.consistency?.hasSignificantConsistency && posData.consistency?.neverOutsideTop5,
+          neverOutsideTop3: posData.consistency?.hasSignificantConsistency && posData.consistency?.neverOutsideTop3,
+          neverOutsideTop5: posData.consistency?.hasSignificantConsistency && posData.consistency?.neverOutsideTop5,
           currentFirstPlaceStreak: posData.consistency?.hasSignificantStreak
             ? posData.consistency?.currentFirstPlaceStreak
             : 0,
@@ -147,7 +145,7 @@ function generateNarrativeSummary() {
       })),
 
     byTrajectory: [...teamSummaries]
-      .filter(t => t.trajectory?.isSignificant)
+      .filter((t) => t.trajectory?.isSignificant)
       .sort((a, b) => (b.trajectory?.slopePPW || 0) - (a.trajectory?.slopePPW || 0))
       .map((t, i) => ({
         rank: i + 1,
@@ -220,10 +218,7 @@ function generateNarrativeSummary() {
     }
 
     // Boom/bust pattern
-    if (
-      team.winLossPattern.topScoringWeeks >= 2 &&
-      team.winLossPattern.winsInTopScoring === team.record.wins
-    ) {
+    if (team.winLossPattern.topScoringWeeks >= 2 && team.winLossPattern.winsInTopScoring === team.record.wins) {
       interestScore += 7;
       reasons.push('Boom/Bust');
     }
@@ -242,9 +237,7 @@ function generateNarrativeSummary() {
     };
   });
 
-  const topSpotlights = spotlightCandidates
-    .sort((a: any, b: any) => b.interestScore - a.interestScore)
-    .slice(0, 8); // Top 8 candidates (pick 6 for actual narratives)
+  const topSpotlights = spotlightCandidates.sort((a: any, b: any) => b.interestScore - a.interestScore).slice(0, 8); // Top 8 candidates (pick 6 for actual narratives)
 
   // ============================================================================
   // OUTPUT: Slim narrative-focused JSON
@@ -269,8 +262,7 @@ function generateNarrativeSummary() {
         Math.round(
           (teamSummaries.reduce((sum: number, t: any) => {
             const avg = t.trajectory?.weeklyScores
-              ? t.trajectory.weeklyScores.reduce((s: number, v: number) => s + v, 0) /
-                t.trajectory.weeklyScores.length
+              ? t.trajectory.weeklyScores.reduce((s: number, v: number) => s + v, 0) / t.trajectory.weeklyScores.length
               : 0;
             return sum + avg;
           }, 0) /
@@ -283,12 +275,7 @@ function generateNarrativeSummary() {
     // Note about what was trimmed
     _meta: {
       note: 'This is a narrative-focused summary. Full raw data removed to reduce file size from 54K to ~2K lines.',
-      trimmed: [
-        'fullData',
-        'rawStats',
-        'detailed weeklyScores per position',
-        'insignificant patterns',
-      ],
+      trimmed: ['fullData', 'rawStats', 'detailed weeklyScores per position', 'insignificant patterns'],
     },
   };
 

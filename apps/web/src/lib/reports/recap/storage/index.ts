@@ -16,10 +16,4 @@ export {
   listSeasons,
 } from './file-system';
 
-export type {
-  StorageConfig,
-  GenerationMetadata,
-  WeekMetadata,
-  SaveResult,
-  LoadResult,
-} from './file-system';
+export type { StorageConfig, GenerationMetadata, WeekMetadata, SaveResult, LoadResult } from './file-system';

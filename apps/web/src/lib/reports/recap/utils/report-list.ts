@@ -53,8 +53,8 @@ export const getAvailableReports = async (): Promise<ReportListItem[]> => {
     // Get all year directories
     const entries = await fs.readdir(reportsDir, { withFileTypes: true });
     const yearDirs = entries
-      .filter(entry => entry.isDirectory() && /^\d{4}$/.test(entry.name))
-      .map(entry => entry.name);
+      .filter((entry) => entry.isDirectory() && /^\d{4}$/.test(entry.name))
+      .map((entry) => entry.name);
 
     // Scan each year directory for report files
     for (const year of yearDirs) {
@@ -154,7 +154,7 @@ export const getLatestReports = async (count: number = 5): Promise<ReportListIte
  */
 export const getSeasonReports = async (season: number): Promise<ReportListItem[]> => {
   const allReports = await getAvailableReports();
-  return allReports.filter(report => report.season === season);
+  return allReports.filter((report) => report.season === season);
 };
 
 /**
@@ -165,12 +165,7 @@ export const getSeasonReports = async (season: number): Promise<ReportListItem[]
  * @returns True if report exists
  */
 export const reportExists = async (season: number, week: number): Promise<boolean> => {
-  const filePath = path.join(
-    process.cwd(),
-    'data/reports/recap',
-    season.toString(),
-    `week-${week}.json`,
-  );
+  const filePath = path.join(process.cwd(), 'data/reports/recap', season.toString(), `week-${week}.json`);
 
   try {
     await fs.access(filePath);

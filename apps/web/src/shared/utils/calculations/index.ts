@@ -39,7 +39,7 @@ export interface PositionalScoring {
  * Expected wins = (# of teams you would beat) / (total teams - 1)
  */
 const calculateExpectedWins = (yourScore: number, allScores: number[]): number => {
-  const otherScores = allScores.filter(score => score !== yourScore);
+  const otherScores = allScores.filter((score) => score !== yourScore);
   if (otherScores.length === 0) return 0;
 
   let beatenTeams = 0;
@@ -72,16 +72,12 @@ export const calculateTeamStats = (
   users: any[],
 ): TeamSeasonStats[] => {
   const teamStats: Map<number, TeamSeasonStats> = new Map();
-  const userMap = new Map(users.map(u => [u.user_id, u]));
+  const userMap = new Map(users.map((u) => [u.user_id, u]));
 
   // Initialize team stats
-  rosters.forEach(roster => {
+  rosters.forEach((roster) => {
     const user = userMap.get(roster.owner_id);
-    const teamName =
-      user?.metadata?.team_name ||
-      user?.display_name ||
-      user?.username ||
-      `Team ${roster.roster_id}`;
+    const teamName = user?.metadata?.team_name || user?.display_name || user?.username || `Team ${roster.roster_id}`;
 
     teamStats.set(roster.roster_id, {
       rosterId: roster.roster_id,
@@ -102,7 +98,7 @@ export const calculateTeamStats = (
 
     // Group matchups by matchup_id to find opponents
     const matchupGroups = new Map<number, any[]>();
-    weekMatchups.forEach(m => {
+    weekMatchups.forEach((m) => {
       if (!matchupGroups.has(m.matchup_id)) {
         matchupGroups.set(m.matchup_id, []);
       }
@@ -110,10 +106,10 @@ export const calculateTeamStats = (
     });
 
     // Get all scores for the week (for expected wins calculation)
-    const allScores = weekMatchups.map(m => m.points || 0);
+    const allScores = weekMatchups.map((m) => m.points || 0);
 
     // Process each team's result for the week
-    weekMatchups.forEach(matchup => {
+    weekMatchups.forEach((matchup) => {
       const team = teamStats.get(matchup.roster_id);
       if (!team) return;
 
@@ -122,7 +118,7 @@ export const calculateTeamStats = (
 
       // Find opponent
       const matchupGroup = matchupGroups.get(matchup.matchup_id) || [];
-      const opponent = matchupGroup.find(m => m.roster_id !== matchup.roster_id);
+      const opponent = matchupGroup.find((m) => m.roster_id !== matchup.roster_id);
       const opponentPoints = opponent?.points || 0;
       const won = points > opponentPoints;
 
@@ -162,14 +158,12 @@ export const calculatePositionalScoring = (
   playerStats: Map<string, any>,
   rosterId: number,
 ): PositionalScoring[] => {
-  const positionTotals: Map<
-    string,
-    { team: number; opponent: number; leagueTotal: number; teamCount: number }
-  > = new Map();
+  const positionTotals: Map<string, { team: number; opponent: number; leagueTotal: number; teamCount: number }> =
+    new Map();
   const validPositions = ['QB', 'RB', 'WR', 'TE', 'DEF'];
 
   // Initialize position totals
-  validPositions.forEach(pos => {
+  validPositions.forEach((pos) => {
     positionTotals.set(pos, { team: 0, opponent: 0, leagueTotal: 0, teamCount: 0 });
   });
 
@@ -180,7 +174,7 @@ export const calculatePositionalScoring = (
 
     // Group by matchup_id
     const matchupGroups = new Map<number, any[]>();
-    weekMatchups.forEach(m => {
+    weekMatchups.forEach((m) => {
       if (!matchupGroups.has(m.matchup_id)) {
         matchupGroups.set(m.matchup_id, []);
       }
@@ -188,12 +182,10 @@ export const calculatePositionalScoring = (
     });
 
     // Process all matchups for league totals and our team
-    weekMatchups.forEach(matchup => {
+    weekMatchups.forEach((matchup) => {
       const isOurTeam = matchup.roster_id === rosterId;
       const matchupGroup = matchupGroups.get(matchup.matchup_id) || [];
-      const isOpponent = matchupGroup.some(
-        m => m.roster_id === rosterId && m.roster_id !== matchup.roster_id,
-      );
+      const isOpponent = matchupGroup.some((m) => m.roster_id === rosterId && m.roster_id !== matchup.roster_id);
 
       // Process each starter's points by position
       if (matchup.starters_points) {
@@ -228,10 +220,10 @@ export const calculatePositionalScoring = (
   const numTeams = new Set(
     Array.from(matchupsByWeek.values())
       .flat()
-      .map(m => m.roster_id),
+      .map((m) => m.roster_id),
   ).size;
 
-  return validPositions.map(position => {
+  return validPositions.map((position) => {
     const totals = positionTotals.get(position)!;
     return {
       position,

@@ -8,15 +8,7 @@ interface StatsPageProps {
   searchParams: Promise<{
     preview?: string;
     team?: string;
-    view?:
-      | 'team'
-      | 'league'
-      | 'schedule'
-      | 'trends'
-      | 'scatter'
-      | 'transactions'
-      | 'start-sit'
-      | 'waiver-analysis';
+    view?: 'team' | 'league' | 'schedule' | 'trends' | 'scatter' | 'transactions' | 'start-sit' | 'waiver-analysis';
     week?: string;
   }>;
 }

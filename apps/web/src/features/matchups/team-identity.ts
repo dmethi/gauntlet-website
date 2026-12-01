@@ -22,8 +22,8 @@ export const resolveMatchupTeamIdentity = (
   rosters: MatchupIdentityRoster[],
   users: MatchupIdentityUser[],
 ): MatchupTeamIdentity => {
-  const roster = rosters.find(candidate => candidate.roster_id === rosterId);
-  const owner = users.find(candidate => candidate.user_id === roster?.owner_id);
+  const roster = rosters.find((candidate) => candidate.roster_id === rosterId);
+  const owner = users.find((candidate) => candidate.user_id === roster?.owner_id);
   const ownerName = owner?.display_name || owner?.username || `Manager ${rosterId}`;
 
   return {

@@ -7,22 +7,18 @@ import styles from './week-one-recap.module.css';
 const score = (value: number) => value.toFixed(2);
 const percent = (value: number) => `${Math.round(value * 100)}%`;
 
-const getLabel = (
-  labels: ResolvedTeamLabels,
-  leagueId: string,
-  rosterId: number,
-  fallback: string,
-) => labels[`${leagueId}:${rosterId}`] ?? fallback;
+const getLabel = (labels: ResolvedTeamLabels, leagueId: string, rosterId: number, fallback: string) =>
+  labels[`${leagueId}:${rosterId}`] ?? fallback;
 
 const matchupLabels = (matchup: WeekOneMatchup, labels: ResolvedTeamLabels) =>
-  matchup.teams.map(team => ({
+  matchup.teams.map((team) => ({
     rosterId: team.rosterId,
     label: getLabel(labels, matchup.leagueId, team.rosterId, team.fallbackLabel),
   })) as [{ rosterId: number; label: string }, { rosterId: number; label: string }];
 
 const ScoringDistribution = ({ report }: { report: WeekOneRecap }) => {
-  const scores = report.leagues.flatMap(league =>
-    league.matchups.flatMap(matchup => matchup.teams.map(team => team.score)),
+  const scores = report.leagues.flatMap((league) =>
+    league.matchups.flatMap((matchup) => matchup.teams.map((team) => team.score)),
   );
   const average = scores.reduce((sum, value) => sum + value, 0) / scores.length;
   const high = Math.max(...scores);
@@ -37,11 +33,11 @@ const ScoringDistribution = ({ report }: { report: WeekOneRecap }) => {
     { label: '130s', min: 130, max: 140 },
     { label: '140s', min: 140, max: 150 },
     { label: '150+', min: 150, max: Infinity },
-  ].map(bin => ({
+  ].map((bin) => ({
     ...bin,
-    count: scores.filter(value => value >= bin.min && value < bin.max).length,
+    count: scores.filter((value) => value >= bin.min && value < bin.max).length,
   }));
-  const maxCount = Math.max(...bins.map(bin => bin.count));
+  const maxCount = Math.max(...bins.map((bin) => bin.count));
 
   return (
     <figure className={styles.distribution} aria-labelledby="score-distribution-title">
@@ -66,7 +62,7 @@ const ScoringDistribution = ({ report }: { report: WeekOneRecap }) => {
         </p>
       </div>
       <div className={styles.histogram}>
-        {bins.map(bin => (
+        {bins.map((bin) => (
           <div className={styles.histogramBin} key={bin.label}>
             <span className={styles.histogramCount}>{bin.count}</span>
             <span
@@ -78,26 +74,18 @@ const ScoringDistribution = ({ report }: { report: WeekOneRecap }) => {
           </div>
         ))}
       </div>
-      <figcaption>
-        Final scores in 10-point bands. Sleeper totals are the final authority.
-      </figcaption>
+      <figcaption>Final scores in 10-point bands. Sleeper totals are the final authority.</figcaption>
     </figure>
   );
 };
 
-const OpeningLineLedger = ({
-  report,
-  labels,
-}: {
-  report: WeekOneRecap;
-  labels: ResolvedTeamLabels;
-}) => {
+const OpeningLineLedger = ({ report, labels }: { report: WeekOneRecap; labels: ResolvedTeamLabels }) => {
   const upsets = report.leagues
-    .flatMap(league => league.matchups.map(matchup => ({ league, matchup })))
+    .flatMap((league) => league.matchups.map((matchup) => ({ league, matchup })))
     .filter(({ matchup }) => matchup.winnerRosterId !== matchup.openingFavoriteRosterId)
     .map(({ league, matchup }) => {
-      const winner = matchup.teams.find(team => team.rosterId === matchup.winnerRosterId)!;
-      const loser = matchup.teams.find(team => team.rosterId !== matchup.winnerRosterId)!;
+      const winner = matchup.teams.find((team) => team.rosterId === matchup.winnerRosterId)!;
+      const loser = matchup.teams.find((team) => team.rosterId !== matchup.winnerRosterId)!;
       return {
         league: league.shortName,
         winner: getLabel(labels, matchup.leagueId, winner.rosterId, winner.fallbackLabel),
@@ -120,7 +108,7 @@ const OpeningLineLedger = ({
         </p>
       </div>
       <div className={styles.ledgerRows}>
-        {upsets.map(item => (
+        {upsets.map((item) => (
           <div className={styles.ledgerRow} key={`${item.league}:${item.winner}`}>
             <span className={styles.ledgerLeague}>{item.league}</span>
             <div>
@@ -148,8 +136,8 @@ const MatchupStory = ({
   week: number;
 }) => {
   const [teamOne, teamTwo] = matchupLabels(matchup, labels);
-  const winner = matchup.teams.find(team => team.rosterId === matchup.winnerRosterId)!;
-  const loser = matchup.teams.find(team => team.rosterId !== matchup.winnerRosterId)!;
+  const winner = matchup.teams.find((team) => team.rosterId === matchup.winnerRosterId)!;
+  const loser = matchup.teams.find((team) => team.rosterId !== matchup.winnerRosterId)!;
   const winnerName = getLabel(labels, matchup.leagueId, winner.rosterId, winner.fallbackLabel);
   const loserName = getLabel(labels, matchup.leagueId, loser.rosterId, loser.fallbackLabel);
 
@@ -196,10 +184,7 @@ const ReceiptVisual = ({ receipt }: { receipt: HistoricalReceipt }) => {
   const afterWidth = Math.max(8, (Math.abs(receipt.after) / max) * 100);
 
   return (
-    <div
-      className={styles.receiptVisual}
-      aria-label={`${receipt.beforeLabel} compared with ${receipt.afterLabel}`}
-    >
+    <div className={styles.receiptVisual} aria-label={`${receipt.beforeLabel} compared with ${receipt.afterLabel}`}>
       <div>
         <span>{receipt.beforeLabel}</span>
         <i style={{ width: `${beforeWidth}%` }} />
@@ -226,17 +211,15 @@ export const WeekOneRecapView = ({
   leadSupplement?: ReactNode;
 }) => {
   const isOpeningWeek = report.week === 1;
-  const weekWord =
-    ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven'][report.week] ??
-    String(report.week);
-  const allMatchups = report.leagues.flatMap(league => league.matchups);
-  const allScores = allMatchups.flatMap(matchup => matchup.teams.map(team => team.score));
-  const hasOpeningOdds = allMatchups.every(matchup => matchup.openingWinProbability != null);
+  const weekWord = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven'][report.week] ?? String(report.week);
+  const allMatchups = report.leagues.flatMap((league) => league.matchups);
+  const allScores = allMatchups.flatMap((matchup) => matchup.teams.map((team) => team.score));
+  const hasOpeningOdds = allMatchups.every((matchup) => matchup.openingWinProbability != null);
   const totalPoints = allScores.reduce((sum, value) => sum + value, 0);
   const favoriteWins = allMatchups.filter(
-    matchup => matchup.winnerRosterId === matchup.openingFavoriteRosterId,
+    (matchup) => matchup.winnerRosterId === matchup.openingFavoriteRosterId,
   ).length;
-  const closeGames = allMatchups.filter(matchup => {
+  const closeGames = allMatchups.filter((matchup) => {
     const [teamOne, teamTwo] = matchup.teams;
     return Math.abs(teamOne.score - teamTwo.score) <= 5;
   }).length;
@@ -248,9 +231,7 @@ export const WeekOneRecapView = ({
     timeZone: 'America/New_York',
   }).format(new Date(report.publishedAt));
   const matchupByKey = new Map(
-    report.leagues.flatMap(league =>
-      league.matchups.map(matchup => [matchup.key, { league, matchup }]),
-    ),
+    report.leagues.flatMap((league) => league.matchups.map((matchup) => [matchup.key, { league, matchup }])),
   );
 
   return (
@@ -291,9 +272,7 @@ export const WeekOneRecapView = ({
           <span>total points</span>
         </div>
         <div>
-          <strong>
-            {hasOpeningOdds ? `${favoriteWins}–${allMatchups.length - favoriteWins}` : '—'}
-          </strong>
+          <strong>{hasOpeningOdds ? `${favoriteWins}–${allMatchups.length - favoriteWins}` : '—'}</strong>
           <span>{hasOpeningOdds ? 'favorites vs. field' : 'opening odds unavailable'}</span>
         </div>
         <div>
@@ -316,9 +295,7 @@ export const WeekOneRecapView = ({
       <section className={styles.flowDesk} aria-labelledby="flow-desk-title">
         <div className={styles.sectionBanner}>
           <p className={styles.eyebrow}>The game-flow desk</p>
-          <h2 id="flow-desk-title">
-            Eighteen games, sorted by {isOpeningWeek ? 'how they felt' : 'where they hurt'}
-          </h2>
+          <h2 id="flow-desk-title">Eighteen games, sorted by {isOpeningWeek ? 'how they felt' : 'where they hurt'}</h2>
           <p>
             {hasOpeningOdds
               ? 'Final scores flatten time. These case files restore it—using the score curve, the win-probability curve, and who was still waiting to play.'
@@ -336,7 +313,7 @@ export const WeekOneRecapView = ({
               </div>
             </header>
             <div className={styles.storyGrid}>
-              {section.matchupKeys.map(key => {
+              {section.matchupKeys.map((key) => {
                 const entry = matchupByKey.get(key);
                 if (!entry) return null;
                 return (
@@ -361,7 +338,7 @@ export const WeekOneRecapView = ({
           <p>Week {report.week}’s statistical outliers, entered into the ledger.</p>
         </div>
         <div className={styles.recordGrid}>
-          {report.records.map(record => (
+          {report.records.map((record) => (
             <article key={record.title}>
               <span>{record.classification}</span>
               <h3>{record.title}</h3>
@@ -382,7 +359,7 @@ export const WeekOneRecapView = ({
           <p>One legal swap would have changed each verdict.</p>
         </div>
         <div className={styles.autopsyGrid}>
-          {report.autopsies.map(item => {
+          {report.autopsies.map((item) => {
             const label = labels[item.teamKey] ?? item.label;
             const max = Math.max(item.revisedScore, item.opponentScore);
             return (
@@ -420,7 +397,7 @@ export const WeekOneRecapView = ({
             <p>{report.statsDeepDive.deck}</p>
           </div>
           <div className={styles.statsGrid}>
-            {report.statsDeepDive.items.map(item => (
+            {report.statsDeepDive.items.map((item) => (
               <article key={item.view}>
                 <div className={styles.statsCardHeader}>
                   <span>{item.view}</span>
@@ -435,17 +412,13 @@ export const WeekOneRecapView = ({
               </article>
             ))}
           </div>
-          {report.statsDeepDive.note && (
-            <p className={styles.statsNote}>{report.statsDeepDive.note}</p>
-          )}
+          {report.statsDeepDive.note && <p className={styles.statsNote}>{report.statsDeepDive.note}</p>}
         </section>
       )}
 
       <section className={styles.receiptsSection} aria-labelledby="receipts-title">
         <div className={styles.sectionRule}>
-          <p className={styles.eyebrow}>
-            {isOpeningWeek ? 'Yesterday’s paper' : `Through ${weekWord}`}
-          </p>
+          <p className={styles.eyebrow}>{isOpeningWeek ? 'Yesterday’s paper' : `Through ${weekWord}`}</p>
           <h2 id="receipts-title">
             {isOpeningWeek
               ? 'Receipts from 2025'
@@ -461,18 +434,13 @@ export const WeekOneRecapView = ({
         </div>
         <div className={styles.receiptGrid}>
           {report.receipts.map((receipt, index) => {
-            const up =
-              receipt.before != null && receipt.after != null && receipt.after > receipt.before;
+            const up = receipt.before != null && receipt.after != null && receipt.after > receipt.before;
             return (
               <article key={receipt.title}>
                 <span className={styles.receiptNumber}>{String(index + 1).padStart(2, '0')}</span>
                 {receipt.before != null && receipt.after != null && (
                   <span className={styles.receiptArrow}>
-                    {up ? (
-                      <ArrowUpRight aria-hidden="true" />
-                    ) : (
-                      <ArrowDownRight aria-hidden="true" />
-                    )}
+                    {up ? <ArrowUpRight aria-hidden="true" /> : <ArrowDownRight aria-hidden="true" />}
                   </span>
                 )}
                 <h3>{receipt.title}</h3>
@@ -492,9 +460,9 @@ export const WeekOneRecapView = ({
           Final totals and starter points come from Sleeper.
           {hasOpeningOdds &&
             ` Opening odds come from ${report.openingOddsSource ?? `the frozen Week ${report.week} preview`}.`}{' '}
-          Game-flow charts use recorded score and probability feeds when available; panels marked
-          directional or unreliable carry explicit caveats. Team names are preferred, with
-          authenticated member profiles used before Sleeper display names where available.
+          Game-flow charts use recorded score and probability feeds when available; panels marked directional or
+          unreliable carry explicit caveats. Team names are preferred, with authenticated member profiles used before
+          Sleeper display names where available.
           {!isOpeningWeek &&
             report.week < 4 &&
             ' VORP uses the median benched player at the same position, calculated per Legion and week.'}

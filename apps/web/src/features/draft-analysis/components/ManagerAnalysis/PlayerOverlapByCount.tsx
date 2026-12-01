@@ -14,7 +14,7 @@ export const PlayerOverlapByCount = memo<PlayerOverlapByCountProps>(({ overlaps 
   const overlapsByCount = useMemo(() => {
     const grouped: { [count: number]: PlayerOverlap[] } = {};
 
-    overlaps.forEach(overlap => {
+    overlaps.forEach((overlap) => {
       const sharedCount = overlap.shared_players.length;
       if (sharedCount >= 2) {
         if (!grouped[sharedCount]) {
@@ -41,14 +41,10 @@ export const PlayerOverlapByCount = memo<PlayerOverlapByCountProps>(({ overlaps 
             <Users className="h-5 w-5" />
             Player Overlap by Count
           </CardTitle>
-          <CardDescription>
-            Manager pairs grouped by exact number of shared players (cross-league only)
-          </CardDescription>
+          <CardDescription>Manager pairs grouped by exact number of shared players (cross-league only)</CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="text-center py-8 text-muted-foreground">
-            No manager pairs with 2+ shared players found
-          </div>
+          <div className="text-center py-8 text-muted-foreground">No manager pairs with 2+ shared players found</div>
         </CardContent>
       </Card>
     );
@@ -61,13 +57,11 @@ export const PlayerOverlapByCount = memo<PlayerOverlapByCountProps>(({ overlaps 
           <Users className="h-5 w-5" />
           Player Overlap by Count
         </CardTitle>
-        <CardDescription>
-          Manager pairs grouped by exact number of shared players (cross-league only)
-        </CardDescription>
+        <CardDescription>Manager pairs grouped by exact number of shared players (cross-league only)</CardDescription>
       </CardHeader>
       <CardContent>
         <div className="space-y-6">
-          {sortedCounts.map(count => (
+          {sortedCounts.map((count) => (
             <div key={count}>
               <h4 className="font-medium mb-3 flex items-center gap-2">
                 <Badge variant="secondary">{count} Players</Badge>

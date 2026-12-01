@@ -28,10 +28,7 @@ export interface PreviewTeam {
   moneyline: string;
   draftGrade: string;
   draftScore: number;
-  bestDraftValue: Pick<
-    DraftPickReport,
-    'playerName' | 'price' | 'benchmarkValue' | 'valueDelta'
-  > | null;
+  bestDraftValue: Pick<DraftPickReport, 'playerName' | 'price' | 'benchmarkValue' | 'valueDelta'> | null;
   carriers: Array<{
     playerId: string;
     playerName: string;
@@ -106,12 +103,10 @@ export const buildScoringCurve = ({
   players: Array<{ projection: number; windowId: string | null }>;
 }): PreviewTeam['scoringCurve'] => {
   let cumulative = 0;
-  const curve: PreviewTeam['scoringCurve'] = [
-    { windowId: 'kickoff', label: 'Kickoff', projectedPoints: 0 },
-  ];
-  schedule.forEach(window => {
+  const curve: PreviewTeam['scoringCurve'] = [{ windowId: 'kickoff', label: 'Kickoff', projectedPoints: 0 }];
+  schedule.forEach((window) => {
     cumulative += players
-      .filter(player => player.windowId === window.id)
+      .filter((player) => player.windowId === window.id)
       .reduce((sum, player) => sum + player.projection, 0);
     curve.push({
       windowId: window.id,
@@ -120,7 +115,7 @@ export const buildScoringCurve = ({
     });
   });
   const tbdProjection = players
-    .filter(player => player.windowId === null)
+    .filter((player) => player.windowId === null)
     .reduce((sum, player) => sum + player.projection, 0);
   if (tbdProjection > 0) {
     cumulative += tbdProjection;
@@ -133,17 +128,12 @@ export const buildScoringCurve = ({
   return curve;
 };
 
-export const findDraftTeam = (
-  draftReport: DraftReport,
-  leagueId: string,
-  rosterId: number,
-): DraftTeamGrade => {
+export const findDraftTeam = (draftReport: DraftReport, leagueId: string, rosterId: number): DraftTeamGrade => {
   const team = draftReport.teamGrades.find(
-    candidate => candidate.leagueId === leagueId && candidate.rosterId === rosterId,
+    (candidate) => candidate.leagueId === leagueId && candidate.rosterId === rosterId,
   );
   if (!team) throw new Error(`Missing draft context for ${leagueId}:${rosterId}`);
   return team;
 };
 
-export const topRaceCandidates = (race: RaceCandidate[], limit = 5): RaceCandidate[] =>
-  race.slice(0, limit);
+export const topRaceCandidates = (race: RaceCandidate[], limit = 5): RaceCandidate[] => race.slice(0, limit);

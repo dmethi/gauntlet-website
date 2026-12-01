@@ -1,7 +1,6 @@
 // Draft Analytics Engine - Mock data structure matching specification
 // This will be replaced with precomputed DB values after real drafts
 
-
 import type { MockDraft } from '@/lib/draft-generator';
 import type {
   DraftAnalytics,
@@ -41,7 +40,7 @@ const positions = ['QB', 'RB', 'WR', 'TE', 'DEF'];
 // Mock data generator - matches expected structure
 // Helper function to calculate position stats using quartile averages
 const getPositionStats = (draft: MockDraft, position: string) => {
-  const picks = draft.teams.flatMap(t => t.picks).filter(p => p.player.position === position);
+  const picks = draft.teams.flatMap((t) => t.picks).filter((p) => p.player.position === position);
   const totalSpent = picks.reduce((sum, pick) => sum + pick.actualPrice, 0);
 
   // Calculate quartile-based average instead of simple average
@@ -55,29 +54,20 @@ const getPositionStats = (draft: MockDraft, position: string) => {
     const q2Index = Math.floor(sortedPicks.length * 0.5);
     const q3Index = Math.floor(sortedPicks.length * 0.75);
 
-    const q1Avg =
-      sortedPicks.slice(0, q1Index + 1).reduce((sum, pick) => sum + pick.actualPrice, 0) /
-      (q1Index + 1);
+    const q1Avg = sortedPicks.slice(0, q1Index + 1).reduce((sum, pick) => sum + pick.actualPrice, 0) / (q1Index + 1);
     const q2Avg =
-      sortedPicks
-        .slice(q1Index + 1, q2Index + 1)
-        .reduce((sum, pick) => sum + pick.actualPrice, 0) /
+      sortedPicks.slice(q1Index + 1, q2Index + 1).reduce((sum, pick) => sum + pick.actualPrice, 0) /
       (q2Index - q1Index);
     const q3Avg =
-      sortedPicks
-        .slice(q2Index + 1, q3Index + 1)
-        .reduce((sum, pick) => sum + pick.actualPrice, 0) /
+      sortedPicks.slice(q2Index + 1, q3Index + 1).reduce((sum, pick) => sum + pick.actualPrice, 0) /
       (q3Index - q2Index);
     const q4Avg =
       sortedPicks.slice(q3Index + 1).reduce((sum, pick) => sum + pick.actualPrice, 0) /
       (sortedPicks.length - q3Index - 1);
 
     // Average the quartile averages (weighted equally)
-    const validQuartiles = [q1Avg, q2Avg, q3Avg, q4Avg].filter(q => !Number.isNaN(q) && q > 0);
-    avgPrice =
-      validQuartiles.length > 0
-        ? validQuartiles.reduce((sum, q) => sum + q, 0) / validQuartiles.length
-        : 0;
+    const validQuartiles = [q1Avg, q2Avg, q3Avg, q4Avg].filter((q) => !Number.isNaN(q) && q > 0);
+    avgPrice = validQuartiles.length > 0 ? validQuartiles.reduce((sum, q) => sum + q, 0) / validQuartiles.length : 0;
 
     // Debug logging for quartile calculations
     if (position === 'QB') {
@@ -102,7 +92,7 @@ const getPositionStats = (draft: MockDraft, position: string) => {
 
 // Calculate position quartile breakdowns
 const getPositionQuartileBreakdown = (draft: MockDraft, position: string) => {
-  const picks = draft.teams.flatMap(t => t.picks).filter(p => p.player.position === position);
+  const picks = draft.teams.flatMap((t) => t.picks).filter((p) => p.player.position === position);
 
   if (picks.length === 0) {
     return [];
@@ -141,7 +131,7 @@ const getPositionQuartileBreakdown = (draft: MockDraft, position: string) => {
   ];
 
   // Calculate average price for each quartile
-  return quartiles.map(quartile => ({
+  return quartiles.map((quartile) => ({
     label: quartile.label,
     range: quartile.range,
     avgPrice:
@@ -156,9 +146,7 @@ const getPositionQuartileBreakdown = (draft: MockDraft, position: string) => {
 
 // Generate market shape data
 const generateMarketShape = (draft: MockDraft, leagueName: string): MarketShape => {
-  const allPicks = draft.teams
-    .flatMap(t => t.picks)
-    .sort((a, b) => b.actualPrice - a.actualPrice);
+  const allPicks = draft.teams.flatMap((t) => t.picks).sort((a, b) => b.actualPrice - a.actualPrice);
 
   const totalSpent = allPicks.reduce((sum, pick) => sum + pick.actualPrice, 0);
   let cumulativeSpent = 0;
@@ -174,13 +162,11 @@ const generateMarketShape = (draft: MockDraft, leagueName: string): MarketShape 
 
   // Calculate concentration metrics
   const top1_share = allPicks[0]?.actualPrice / totalSpent || 0;
-  const top3_share =
-    allPicks.slice(0, 3).reduce((sum, pick) => sum + pick.actualPrice, 0) / totalSpent;
-  const top10_share =
-    allPicks.slice(0, 10).reduce((sum, pick) => sum + pick.actualPrice, 0) / totalSpent;
+  const top3_share = allPicks.slice(0, 3).reduce((sum, pick) => sum + pick.actualPrice, 0) / totalSpent;
+  const top10_share = allPicks.slice(0, 10).reduce((sum, pick) => sum + pick.actualPrice, 0) / totalSpent;
 
   // Simple Gini calculation
-  const prices = allPicks.map(p => p.actualPrice).sort((a, b) => a - b);
+  const prices = allPicks.map((p) => p.actualPrice).sort((a, b) => a - b);
   const n = prices.length;
   const sum = prices.reduce((a, b) => a + b, 0);
   let gini = 0;
@@ -202,9 +188,9 @@ const generateMarketShape = (draft: MockDraft, leagueName: string): MarketShape 
 const generateReplacementCosts = (draft: MockDraft): ReplacementCost => {
   const getPositionPrices = (pos: string) =>
     draft.teams
-      .flatMap(t => t.picks)
-      .filter(p => p.player.position === pos)
-      .map(p => p.actualPrice)
+      .flatMap((t) => t.picks)
+      .filter((p) => p.player.position === pos)
+      .map((p) => p.actualPrice)
       .sort((a, b) => b - a);
 
   const rbPrices = getPositionPrices('RB');
@@ -223,7 +209,7 @@ const generateReplacementCosts = (draft: MockDraft): ReplacementCost => {
 
 // Generate tier assignments (quantile-based)
 const generateTierAssignments = (draft: MockDraft) => {
-  const picks = draft.teams.flatMap(t => t.picks).sort((a, b) => b.actualPrice - a.actualPrice);
+  const picks = draft.teams.flatMap((t) => t.picks).sort((a, b) => b.actualPrice - a.actualPrice);
   const breaks = [0.1, 0.25, 0.55, 0.85, 1.0];
 
   const assignments: TierAssignment[] = picks.map((pick, index) => {
@@ -249,13 +235,13 @@ const generateTierAssignments = (draft: MockDraft) => {
 
 // Generate cross-league player comparisons
 const generatePlayerComparisons = (draft1: MockDraft, draft2: MockDraft) => {
-  const picks1 = draft1.teams.flatMap(t => t.picks);
-  const picks2 = draft2.teams.flatMap(t => t.picks);
+  const picks1 = draft1.teams.flatMap((t) => t.picks);
+  const picks2 = draft2.teams.flatMap((t) => t.picks);
 
   const comparisons: PlayerComparison[] = [];
 
-  picks1.forEach(pick1 => {
-    const pick2 = picks2.find(p => p.playerId === pick1.playerId);
+  picks1.forEach((pick1) => {
+    const pick2 = picks2.find((p) => p.playerId === pick1.playerId);
     if (pick2) {
       comparisons.push({
         player_id: pick1.playerId,
@@ -272,43 +258,34 @@ const generatePlayerComparisons = (draft1: MockDraft, draft2: MockDraft) => {
   return comparisons;
 };
 
+// Helper function to calculate correlation coefficient
+const calculateCorrelation = (x: number[], y: number[]): number => {
+  const n = x.length;
+  if (n === 0) return 0;
 
-  // Helper function to calculate correlation coefficient
-  const calculateCorrelation = (x: number[], y: number[]): number => {
-    const n = x.length;
-    if (n === 0) return 0;
+  const sumX = x.reduce((a, b) => a + b, 0);
+  const sumY = y.reduce((a, b) => a + b, 0);
+  const sumXY = x.reduce((sum, xi, i) => sum + xi * y[i], 0);
+  const sumX2 = x.reduce((sum, xi) => sum + xi * xi, 0);
+  const sumY2 = y.reduce((sum, yi) => sum + yi * yi, 0);
 
-    const sumX = x.reduce((a, b) => a + b, 0);
-    const sumY = y.reduce((a, b) => a + b, 0);
-    const sumXY = x.reduce((sum, xi, i) => sum + xi * y[i], 0);
-    const sumX2 = x.reduce((sum, xi) => sum + xi * xi, 0);
-    const sumY2 = y.reduce((sum, yi) => sum + yi * yi, 0);
+  const numerator = n * sumXY - sumX * sumY;
+  const denominator = Math.sqrt((n * sumX2 - sumX * sumX) * (n * sumY2 - sumY * sumY));
 
-    const numerator = n * sumXY - sumX * sumY;
-    const denominator = Math.sqrt((n * sumX2 - sumX * sumX) * (n * sumY2 - sumY * sumY));
-
-    return denominator === 0 ? 0 : numerator / denominator;
-  };
+  return denominator === 0 ? 0 : numerator / denominator;
+};
 
 // Generate nomination order analysis
-const generateNominationOrderAnalysis = (
-  draft1: MockDraft,
-  draft2: MockDraft,
-): NominationOrderAnalysis => {
-
+const generateNominationOrderAnalysis = (draft1: MockDraft, draft2: MockDraft): NominationOrderAnalysis => {
   // Get draft order for each pick (assuming picks are in order)
-  const picks1 = draft1.teams
-    .flatMap(t => t.picks)
-    .map((pick, index) => ({ ...pick, draftOrder: index + 1 }));
-  const picks2 = draft2.teams
-    .flatMap(t => t.picks)
-    .map((pick, index) => ({ ...pick, draftOrder: index + 1 }));
+  const picks1 = draft1.teams.flatMap((t) => t.picks).map((pick, index) => ({ ...pick, draftOrder: index + 1 }));
+  const picks2 = draft2.teams.flatMap((t) => t.picks).map((pick, index) => ({ ...pick, draftOrder: index + 1 }));
 
   // Calculate overall correlations
-  const orders1 = picks1.map(p => p.draftOrder);
-  const prices1 = picks1.map(p => p.actualPrice);
-  const orders2 = picks2.map(p => p.draftOrder);
-  const prices2 = picks2.map(p => p.actualPrice);
+  const orders1 = picks1.map((p) => p.draftOrder);
+  const prices1 = picks1.map((p) => p.actualPrice);
+  const orders2 = picks2.map((p) => p.draftOrder);
+  const prices2 = picks2.map((p) => p.actualPrice);
 
   const leagueACorr = calculateCorrelation(orders1, prices1);
   const leagueBCorr = calculateCorrelation(orders2, prices2);
@@ -319,31 +296,27 @@ const generateNominationOrderAnalysis = (
   const combinedCorr = calculateCorrelation(allOrders, allPrices);
 
   // Position-specific analysis
-  const positionEffects = positions.map(position => {
-    const pos1Picks = picks1.filter(p => p.player.position === position);
-    const pos2Picks = picks2.filter(p => p.player.position === position);
+  const positionEffects = positions.map((position) => {
+    const pos1Picks = picks1.filter((p) => p.player.position === position);
+    const pos2Picks = picks2.filter((p) => p.player.position === position);
 
-    const pos1Orders = pos1Picks.map(p => p.draftOrder);
-    const pos1Prices = pos1Picks.map(p => p.actualPrice);
-    const pos2Orders = pos2Picks.map(p => p.draftOrder);
-    const pos2Prices = pos2Picks.map(p => p.actualPrice);
+    const pos1Orders = pos1Picks.map((p) => p.draftOrder);
+    const pos1Prices = pos1Picks.map((p) => p.actualPrice);
+    const pos2Orders = pos2Picks.map((p) => p.draftOrder);
+    const pos2Prices = pos2Picks.map((p) => p.actualPrice);
 
     const pos1Corr = calculateCorrelation(pos1Orders, pos1Prices);
     const pos2Corr = calculateCorrelation(pos2Orders, pos2Prices);
 
     // Calculate early vs late average prices (split at pick 60 for 12-team draft)
     const allPosPicks = [...pos1Picks, ...pos2Picks];
-    const earlyPicks = allPosPicks.filter(p => p.draftOrder <= 60);
-    const latePicks = allPosPicks.filter(p => p.draftOrder > 60);
+    const earlyPicks = allPosPicks.filter((p) => p.draftOrder <= 60);
+    const latePicks = allPosPicks.filter((p) => p.draftOrder > 60);
 
     const avgEarlyPrice =
-      earlyPicks.length > 0
-        ? earlyPicks.reduce((sum, p) => sum + p.actualPrice, 0) / earlyPicks.length
-        : 0;
+      earlyPicks.length > 0 ? earlyPicks.reduce((sum, p) => sum + p.actualPrice, 0) / earlyPicks.length : 0;
     const avgLatePrice =
-      latePicks.length > 0
-        ? latePicks.reduce((sum, p) => sum + p.actualPrice, 0) / latePicks.length
-        : 0;
+      latePicks.length > 0 ? latePicks.reduce((sum, p) => sum + p.actualPrice, 0) / latePicks.length : 0;
 
     // Determine effect strength based on correlation magnitude
     const avgCorr = Math.abs((pos1Corr + pos2Corr) / 2);
@@ -375,8 +348,8 @@ const generateNominationOrderAnalysis = (
     price_diff: number;
     consistent_with_early_premium: boolean;
   }> = [];
-  picks1.forEach(pick1 => {
-    const pick2 = picks2.find(p => p.playerId === pick1.playerId);
+  picks1.forEach((pick1) => {
+    const pick2 = picks2.find((p) => p.playerId === pick1.playerId);
     if (pick2) {
       const orderDiff = Math.abs(pick1.draftOrder - pick2.draftOrder);
       if (orderDiff >= 20) {
@@ -415,9 +388,8 @@ const generateNominationOrderAnalysis = (
 };
 
 export const generateMockAnalytics = (draft1: MockDraft, draft2: MockDraft): DraftAnalytics => {
-
   // Calculate position inflation
-  const positionInflation: PositionInflation[] = positions.map(pos => {
+  const positionInflation: PositionInflation[] = positions.map((pos) => {
     const statsA = getPositionStats(draft1, pos);
     const statsB = getPositionStats(draft2, pos);
 
@@ -434,9 +406,8 @@ export const generateMockAnalytics = (draft1: MockDraft, draft2: MockDraft): Dra
     };
   });
 
-
   // Generate position quartile breakdowns
-  const positionQuartileBreakdowns = positions.map(pos => ({
+  const positionQuartileBreakdowns = positions.map((pos) => ({
     position: pos,
     league_A: getPositionQuartileBreakdown(draft1, pos),
     league_B: getPositionQuartileBreakdown(draft2, pos),
@@ -454,12 +425,12 @@ export const generateMockAnalytics = (draft1: MockDraft, draft2: MockDraft): Dra
     for (let to = 1; to <= 5; to++) {
       if (from !== to) {
         const players = tiersA.assignments
-          .filter(a => a.tier === from)
-          .filter(a => {
-            const tierB = tiersB.assignments.find(b => b.player_id === a.player_id);
+          .filter((a) => a.tier === from)
+          .filter((a) => {
+            const tierB = tiersB.assignments.find((b) => b.player_id === a.player_id);
             return tierB?.tier === to;
           })
-          .map(a => a.player_id);
+          .map((a) => a.player_id);
 
         if (players.length > 0) {
           tierShifts.push({
@@ -508,12 +479,8 @@ export const generateMockAnalytics = (draft1: MockDraft, draft2: MockDraft): Dra
       },
     },
     nomination_order_analysis: nominationOrderAnalysis,
-    consensus_players: playerComparisons
-      .sort((a, b) => a.abs_price_diff - b.abs_price_diff)
-      .slice(0, 10),
-    divergent_players: playerComparisons
-      .sort((a, b) => b.abs_price_diff - a.abs_price_diff)
-      .slice(0, 10),
+    consensus_players: playerComparisons.sort((a, b) => a.abs_price_diff - b.abs_price_diff).slice(0, 10),
+    divergent_players: playerComparisons.sort((a, b) => b.abs_price_diff - a.abs_price_diff).slice(0, 10),
     spearman_rank_correlation: 0.76,
   };
 };

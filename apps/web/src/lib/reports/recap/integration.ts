@@ -76,9 +76,7 @@ export interface GenerateAndSaveResult {
  * }
  * ```
  */
-export const generateAndSave = async (
-  options: GenerateAndSaveOptions,
-): Promise<GenerateAndSaveResult> => {
+export const generateAndSave = async (options: GenerateAndSaveOptions): Promise<GenerateAndSaveResult> => {
   const startTime = Date.now();
   const { week, season, forceRegenerate = false, saveToFile = true } = options;
 
@@ -114,7 +112,7 @@ export const generateAndSave = async (
           ...fullReport.sections.leagueOverview,
           narrative: cleanNarrative(fullReport.sections.leagueOverview.narrative),
         },
-        matchupNarratives: fullReport.sections.matchupNarratives.map(m => ({
+        matchupNarratives: fullReport.sections.matchupNarratives.map((m) => ({
           ...m,
           narrative: cleanNarrative(m.narrative),
         })),
@@ -222,10 +220,7 @@ export const generateAndSave = async (
  * Generate a report without saving (dry run).
  * Useful for testing and validation.
  */
-export const generateDryRun = async (
-  week: number,
-  season: number,
-): Promise<GenerateAndSaveResult> => {
+export const generateDryRun = async (week: number, season: number): Promise<GenerateAndSaveResult> => {
   return generateAndSave({
     week,
     season,
@@ -237,11 +232,7 @@ export const generateDryRun = async (
  * Check if a report needs regeneration.
  * Returns true if report doesn't exist or force regeneration is requested.
  */
-export const needsRegeneration = async (
-  week: number,
-  season: number,
-  force = false,
-): Promise<boolean> => {
+export const needsRegeneration = async (week: number, season: number, force = false): Promise<boolean> => {
   if (force) {
     return true;
   }

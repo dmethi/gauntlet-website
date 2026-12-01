@@ -21,18 +21,18 @@
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { BrowserSleeperClient, CACHE_DURATIONS, CLIENT_CONFIGS } from './browser-client';
-import type { CacheStrategy, DebugStrategy, ErrorStrategy, PlayerStats, RosterWithOwner, SleeperClientConfig } from './browser-client';
-
-// Re-exported so existing `from '@/lib/sleeper/unified-client'` imports keep working.
-export { CACHE_DURATIONS, CLIENT_CONFIGS };
-export type {
+import type {
   CacheStrategy,
   DebugStrategy,
   ErrorStrategy,
   PlayerStats,
   RosterWithOwner,
   SleeperClientConfig,
-};
+} from './browser-client';
+
+// Re-exported so existing `from '@/lib/sleeper/unified-client'` imports keep working.
+export { CACHE_DURATIONS, CLIENT_CONFIGS };
+export type { CacheStrategy, DebugStrategy, ErrorStrategy, PlayerStats, RosterWithOwner, SleeperClientConfig };
 
 // Local-dev fixture replay (SLEEPER_FIXTURES=1) — mirrors driveff's
 // src/lib/sleeper/client.ts pattern. Fixtures live under fixtures/, mirroring
@@ -104,21 +104,17 @@ export const sleeperClient = createDirectClient();
 // From sleeper-direct.ts
 export const getLeague = (leagueId: string) => sleeperClient.fetchLeague(leagueId);
 export const getRosters = (leagueId: string) => sleeperClient.fetchRostersWithOwners(leagueId);
-export const getMatchups = (leagueId: string, week: number) =>
-  sleeperClient.fetchMatchups(leagueId, week);
+export const getMatchups = (leagueId: string, week: number) => sleeperClient.fetchMatchups(leagueId, week);
 export const getUsers = (leagueId: string) => sleeperClient.fetchUsers(leagueId);
 export const getNFLState = () => sleeperClient.fetchNFLState();
 export const getPlayers = () => sleeperClient.fetchAllPlayers();
-export const getProjections = (week: number, season = '2025') =>
-  sleeperClient.fetchWeeklyProjections(week, season);
+export const getProjections = (week: number, season = '2025') => sleeperClient.fetchWeeklyProjections(week, season);
 
 // From sleeper/client.ts
 export const fetchNFLState = () => createStatsClient().fetchNFLState();
 export const fetchLeague = (leagueId: string) => createStatsClient().fetchLeague(leagueId);
 export const fetchUsers = (leagueId: string) => createStatsClient().fetchUsers(leagueId);
 export const fetchRosters = (leagueId: string) => createStatsClient().fetchRosters(leagueId);
-export const fetchMatchups = (leagueId: string, week: number) =>
-  createStatsClient().fetchMatchups(leagueId, week);
+export const fetchMatchups = (leagueId: string, week: number) => createStatsClient().fetchMatchups(leagueId, week);
 export const fetchPlayersIndex = () => createStatsClient().fetchPlayersIndex();
-export const fetchWeeklyPlayerStats = (week: number) =>
-  createStatsClient().fetchWeeklyPlayerStats(week);
+export const fetchWeeklyPlayerStats = (week: number) => createStatsClient().fetchWeeklyPlayerStats(week);

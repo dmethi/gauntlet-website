@@ -11,19 +11,12 @@ interface InfoTooltipProps {
   className?: string;
 }
 
-export const InfoTooltip: React.FC<InfoTooltipProps> = ({
-  title,
-  description,
-  interpretation,
-  className = '',
-}) => {
+export const InfoTooltip: React.FC<InfoTooltipProps> = ({ title, description, interpretation, className = '' }) => {
   return (
     <TooltipProvider>
       <Tooltip>
         <TooltipTrigger asChild>
-          <Info
-            className={`h-4 w-4 text-muted-foreground hover:text-foreground cursor-help ${className}`}
-          />
+          <Info className={`h-4 w-4 text-muted-foreground hover:text-foreground cursor-help ${className}`} />
         </TooltipTrigger>
         <TooltipContent side="top" className="max-w-sm p-4 bg-background text-foreground border">
           <div className="space-y-2">

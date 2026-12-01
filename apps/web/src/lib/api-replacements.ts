@@ -12,7 +12,7 @@ import { debugLog } from '@/lib/debug-log';
  */
 export const getAllLeagues = async () => {
   const leagues = await Promise.all(
-    getCurrentLeagues().map(async config => {
+    getCurrentLeagues().map(async (config) => {
       const sleeperData = await sleeperClient.fetchLeague(config.id);
       return {
         id: config.id,
@@ -156,7 +156,7 @@ export const getTransactionsByWeek = async (leagueId: string, week: number) => {
     // Convert to expected format
     return Array.from(grouped.entries()).map(([rosterId, playerIds]) => ({
       rosterId,
-      players: playerIds.map(playerId => {
+      players: playerIds.map((playerId) => {
         const player = getPlayerById(playerId);
         return {
           id: playerId,
@@ -212,7 +212,7 @@ export const getAllTransactionsByLeague = async (leagueId: string) => {
     // Convert to expected format
     return Array.from(grouped.entries()).map(([rosterId, playerIds]) => ({
       rosterId,
-      players: playerIds.map(playerId => {
+      players: playerIds.map((playerId) => {
         const player = getPlayerById(playerId);
         return {
           id: playerId,
@@ -250,7 +250,7 @@ export const getAllTransactionsByLeague = async (leagueId: string) => {
       allTransactions.push(...transformedTransactions);
 
       // Small delay to be nice to Sleeper API
-      await new Promise<void>(resolve => {
+      await new Promise<void>((resolve) => {
         setTimeout(resolve, 50);
       });
     } catch (error) {
@@ -337,14 +337,14 @@ export const calculateWinProbability = async (
     let team2Score = 0;
 
     // Add random variance to projections
-    team1Starters.forEach(playerId => {
+    team1Starters.forEach((playerId) => {
       const proj = projections[playerId];
       if (proj) {
         team1Score += proj.pts_half_ppr * (0.5 + Math.random());
       }
     });
 
-    team2Starters.forEach(playerId => {
+    team2Starters.forEach((playerId) => {
       const proj = projections[playerId];
       if (proj) {
         team2Score += proj.pts_half_ppr * (0.5 + Math.random());
@@ -375,17 +375,15 @@ export const computeWeeklyRollups = async (leagueId: string, week: number) => {
   ]);
 
   // Build lookup maps
-  const rosterMap = new Map(rosters.map(r => [r.rosterId, r]));
+  const rosterMap = new Map(rosters.map((r) => [r.rosterId, r]));
 
   // League Week Summary calculations
-  const rosterPoints = matchups.map(m => m.points || 0);
+  const rosterPoints = matchups.map((m) => m.points || 0);
   const sorted = [...rosterPoints].sort((a, b) => a - b);
   const n = rosterPoints.length;
-  const median =
-    n === 0 ? 0 : n % 2 ? sorted[(n - 1) / 2] : (sorted[n / 2 - 1] + sorted[n / 2]) / 2;
+  const median = n === 0 ? 0 : n % 2 ? sorted[(n - 1) / 2] : (sorted[n / 2 - 1] + sorted[n / 2]) / 2;
   const avg = n === 0 ? 0 : rosterPoints.reduce((a, b) => a + b, 0) / (n || 1);
-  const variance =
-    n <= 1 ? 0 : rosterPoints.reduce((acc, p) => acc + Math.pow(p - avg, 2), 0) / (n - 1);
+  const variance = n <= 1 ? 0 : rosterPoints.reduce((acc, p) => acc + Math.pow(p - avg, 2), 0) / (n - 1);
   const stdDev = Math.sqrt(variance);
   const maxPoints = n === 0 ? 0 : Math.max(...rosterPoints);
   const minPoints = n === 0 ? 0 : Math.min(...rosterPoints);
@@ -448,12 +446,9 @@ export const computeWeeklyRollups = async (leagueId: string, week: number) => {
   const rosterWeekAggregates = [];
   for (const matchup of matchups) {
     const roster = rosterMap.get(matchup.rosterId);
-    
 
     // Find opponent in this matchup
-    const opponent = matchups.find(
-      m => m.matchupId === matchup.matchupId && m.rosterId !== matchup.rosterId,
-    );
+    const opponent = matchups.find((m) => m.matchupId === matchup.matchupId && m.rosterId !== matchup.rosterId);
 
     // Calculate projected points for this roster's starters
     const starters = matchup.starters || roster?.starters || [];
@@ -464,9 +459,8 @@ export const computeWeeklyRollups = async (leagueId: string, week: number) => {
 
     // Calculate expected wins (simplified - could be more sophisticated)
     const expectedWins =
-      matchups.filter(
-        m => m.rosterId !== matchup.rosterId && (matchup.points || 0) > (m.points || 0),
-      ).length / Math.max(1, matchups.length - 1);
+      matchups.filter((m) => m.rosterId !== matchup.rosterId && (matchup.points || 0) > (m.points || 0)).length /
+      Math.max(1, matchups.length - 1);
 
     rosterWeekAggregates.push({
       leagueId,

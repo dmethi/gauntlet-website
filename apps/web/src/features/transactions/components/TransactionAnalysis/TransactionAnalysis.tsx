@@ -40,7 +40,7 @@ const isFocusableElement = (element: Element | null): element is HTMLElement =>
  * @example
  * <TransactionAnalysis currentWeek={dataset.currentWeek} />
  */
-export const TransactionAnalysis = memo<TransactionAnalysisProps>(props => {
+export const TransactionAnalysis = memo<TransactionAnalysisProps>((props) => {
   const { currentWeek, season } = props;
   const model = useTransactionAnalysisModel(currentWeek, season);
   const [selectedTxn, setSelectedTxn] = useState<GradeTxn | null>(null);
@@ -68,18 +68,10 @@ export const TransactionAnalysis = memo<TransactionAnalysisProps>(props => {
 
   // Get unique values for filters
   const uniqueTeams = useMemo(() => getUniqueValues(model.allData, 'teamName'), [model.allData]);
-  const uniqueLeagues = useMemo(
-    () => getUniqueValues(model.allData, 'leagueName'),
-    [model.allData],
-  );
+  const uniqueLeagues = useMemo(() => getUniqueValues(model.allData, 'leagueName'), [model.allData]);
 
   // Loading state
-  if (
-    model.loading ||
-    !model.teamsLoaded ||
-    !model.transactionsProcessed ||
-    model.allData.length === 0
-  ) {
+  if (model.loading || !model.teamsLoaded || !model.transactionsProcessed || model.allData.length === 0) {
     return <WarRoomLoader show logo={<GauntletLogo size="lg" />} />;
   }
 
@@ -114,9 +106,7 @@ export const TransactionAnalysis = memo<TransactionAnalysisProps>(props => {
                 <TrendingUp className="h-5 w-5" />
                 Transaction Analysis
               </CardTitle>
-              <CardDescription>
-                All transactions ranked by Cost-Adjusted VORP (Raw VORP - FAAB Penalty)
-              </CardDescription>
+              <CardDescription>All transactions ranked by Cost-Adjusted VORP (Raw VORP - FAAB Penalty)</CardDescription>
             </div>
 
             {/* Stats Overview */}

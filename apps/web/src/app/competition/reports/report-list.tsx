@@ -44,7 +44,7 @@ export const ReportList = ({
   if (isLoading) {
     return (
       <div className="space-y-4" aria-label={`Loading ${season} reports`}>
-        {[1, 2].map(item => (
+        {[1, 2].map((item) => (
           <Card key={item}>
             <CardHeader>
               <Skeleton className="h-6 w-52" />
@@ -110,21 +110,16 @@ export const ReportList = ({
             </div>
           </CardHeader>
           <CardContent>
-            {report.description && (
-              <p className="mb-4 text-sm text-muted-foreground">{report.description}</p>
-            )}
+            {report.description && <p className="mb-4 text-sm text-muted-foreground">{report.description}</p>}
             <div className="mb-4 flex flex-wrap gap-2">
-              {report.tags.map(tag => (
+              {report.tags.map((tag) => (
                 <Badge key={tag} variant="secondary">
                   {tag}
                 </Badge>
               ))}
             </div>
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <Link
-                href={report.href}
-                className="inline-flex items-center font-medium text-primary hover:underline"
-              >
+              <Link href={report.href} className="inline-flex items-center font-medium text-primary hover:underline">
                 Read full report <ChevronRight className="ml-1 h-4 w-4" />
               </Link>
               <div className="text-xs text-muted-foreground">

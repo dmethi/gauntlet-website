@@ -39,10 +39,7 @@ export const neutralBadgeClass = 'bg-muted text-muted-foreground';
  * Tiered intensity badge (e.g. competition level, risk level) across three bands.
  * `value` is compared against the two thresholds ascending.
  */
-export const tieredBadgeClass = (
-  value: number,
-  { low, high }: { low: number; high: number },
-): string => {
+export const tieredBadgeClass = (value: number, { low, high }: { low: number; high: number }): string => {
   if (value > high) return 'bg-destructive/15 text-destructive';
   if (value > low) return 'bg-secondary/20 text-secondary';
   return neutralBadgeClass;

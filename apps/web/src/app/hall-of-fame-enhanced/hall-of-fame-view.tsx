@@ -7,13 +7,7 @@ import type { RollingWindowData, SeasonalData, StreakData } from '@/features/hal
 import { PageHeaderHero, WarRoomLoader } from '@gauntlet/ui';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Calendar, Clock, Filter, TrendingDown, Trophy } from 'lucide-react';
 import Link from 'next/link';
 import { getAllLeagues, getAllSeasons, getLeagueConfig } from '@/config/leagues';
@@ -41,21 +35,11 @@ const RecordIdentity = ({
     <Link href={`/team/${teamId}`} className="block truncate text-sm font-semibold hover:underline">
       {managerName}
     </Link>
-    {teamName !== managerName && (
-      <p className="mt-0.5 truncate text-xs leading-4 text-muted-foreground">{teamName}</p>
-    )}
+    {teamName !== managerName && <p className="mt-0.5 truncate text-xs leading-4 text-muted-foreground">{teamName}</p>}
   </div>
 );
 
-const RecordMeta = ({
-  leagueId,
-  season,
-  week,
-}: {
-  leagueId: string;
-  season: string;
-  week?: number;
-}) => (
+const RecordMeta = ({ leagueId, season, week }: { leagueId: string; season: string; week?: number }) => (
   <span className="text-xs text-muted-foreground">
     {season}
     {week ? ` • Week ${week}` : ''} • {getLeagueShortName(leagueId)}
@@ -107,9 +91,7 @@ const RollingWindowCard = ({ title, windows }: { title: string; windows: Rolling
               </div>
               <div className="text-right">
                 <div className="font-bold text-sm">{window.totalPoints.toFixed(2)} pts</div>
-                <div className="text-xs text-muted-foreground">
-                  {window.averagePoints.toFixed(2)}/wk
-                </div>
+                <div className="text-xs text-muted-foreground">{window.averagePoints.toFixed(2)}/wk</div>
               </div>
             </div>
           ))}
@@ -210,15 +192,7 @@ const SeasonalCard = ({
   );
 };
 
-const ViewMatchupLink = ({
-  leagueId,
-  week,
-  matchupId,
-}: {
-  leagueId: string;
-  week: number;
-  matchupId: number;
-}) => (
+const ViewMatchupLink = ({ leagueId, week, matchupId }: { leagueId: string; week: number; matchupId: number }) => (
   <Link
     href={`/matchups/${leagueId}/${week}/${matchupId}`}
     className="inline-flex items-center gap-1 text-xs text-primary hover:underline"
@@ -248,11 +222,7 @@ export const HallOfFameView = (): JSX.Element => {
   if (error) {
     return (
       <div className="max-w-7xl mx-auto py-8">
-        <PageHeaderHero
-          title="Hall of Fame"
-          subtitle="Failed to load records"
-          crestSrc="/gauntlet_logo.svg"
-        />
+        <PageHeaderHero title="Hall of Fame" subtitle="Failed to load records" crestSrc="/gauntlet_logo.svg" />
         <div className="text-center mt-8 text-muted-foreground">
           {error instanceof Error ? error.message : 'An error occurred'}
         </div>
@@ -263,11 +233,7 @@ export const HallOfFameView = (): JSX.Element => {
   if (!data) {
     return (
       <div className="max-w-7xl mx-auto py-8">
-        <PageHeaderHero
-          title="Hall of Fame"
-          subtitle="No records available"
-          crestSrc="/gauntlet_logo.svg"
-        />
+        <PageHeaderHero title="Hall of Fame" subtitle="No records available" crestSrc="/gauntlet_logo.svg" />
       </div>
     );
   }
@@ -284,8 +250,7 @@ export const HallOfFameView = (): JSX.Element => {
   } = data;
 
   const passesFilters = matchesFilters(leagueFilter, seasonFilter);
-  const getWeeklyRecords = (categoryId: string) =>
-    weeklyRecords.get(categoryId)?.filter(passesFilters);
+  const getWeeklyRecords = (categoryId: string) => weeklyRecords.get(categoryId)?.filter(passesFilters);
 
   return (
     <div className="max-w-7xl mx-auto py-8">
@@ -297,8 +262,7 @@ export const HallOfFameView = (): JSX.Element => {
         />
         <div className="mt-4 flex items-center justify-between flex-wrap gap-3">
           <div className="text-sm text-muted-foreground">
-            {totalMatchups.toLocaleString()} matchups • {totalLeagues} leagues • {totalSeasons}{' '}
-            seasons
+            {totalMatchups.toLocaleString()} matchups • {totalLeagues} leagues • {totalSeasons} seasons
           </div>
           <div className="flex items-center gap-2">
             <Filter className="h-4 w-4 text-muted-foreground" />
@@ -308,7 +272,7 @@ export const HallOfFameView = (): JSX.Element => {
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">All Leagues</SelectItem>
-                {ALL_LEAGUES.map(league => (
+                {ALL_LEAGUES.map((league) => (
                   <SelectItem key={league.id} value={league.id}>
                     {league.season} {league.conference ?? league.name}
                   </SelectItem>
@@ -321,7 +285,7 @@ export const HallOfFameView = (): JSX.Element => {
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">All Seasons</SelectItem>
-                {ALL_SEASONS.map(season => (
+                {ALL_SEASONS.map((season) => (
                   <SelectItem key={season} value={season}>
                     {season}
                   </SelectItem>
@@ -362,7 +326,7 @@ export const HallOfFameView = (): JSX.Element => {
                   'smallest_margin_victory',
                   'most_points_loss',
                   'fewest_points_win',
-                ].map(categoryId => {
+                ].map((categoryId) => {
                   const records = getWeeklyRecords(categoryId);
                   const category = getCategoryInfo(categoryId);
                   if (!records || !category || records.length === 0) return null;
@@ -383,9 +347,7 @@ export const HallOfFameView = (): JSX.Element => {
                                 className="flex items-start justify-between gap-2 pb-2 border-b last:border-0"
                               >
                                 <div className="flex items-start gap-2 flex-1">
-                                  <span className="font-mono text-sm mt-0.5">
-                                    {getRankEmoji(index + 1)}
-                                  </span>
+                                  <span className="font-mono text-sm mt-0.5">{getRankEmoji(index + 1)}</span>
                                   <div className="flex-1 min-w-0">
                                     <RecordIdentity
                                       managerName={record.managerName}
@@ -399,9 +361,7 @@ export const HallOfFameView = (): JSX.Element => {
                                         week={record.week}
                                       />
                                       {record.opponent && (
-                                        <span className="text-xs text-muted-foreground">
-                                          vs {record.opponent}
-                                        </span>
+                                        <span className="text-xs text-muted-foreground">vs {record.opponent}</span>
                                       )}
                                       {matchupId && (
                                         <ViewMatchupLink
@@ -438,7 +398,7 @@ export const HallOfFameView = (): JSX.Element => {
                   'te_points_weekly',
                   'def_points_weekly',
                   'highest_single_player_score',
-                ].map(categoryId => {
+                ].map((categoryId) => {
                   const records = getWeeklyRecords(categoryId);
                   const category = getCategoryInfo(categoryId);
                   if (!records || !category || records.length === 0) return null;
@@ -457,9 +417,7 @@ export const HallOfFameView = (): JSX.Element => {
                       <CardContent className="space-y-6">
                         {/* Hall of Fame (Top 5) */}
                         <div>
-                          <h4
-                            className={`font-semibold text-sm mb-3 flex items-center gap-2 ${deltaTextClass(1)}`}
-                          >
+                          <h4 className={`font-semibold text-sm mb-3 flex items-center gap-2 ${deltaTextClass(1)}`}>
                             <Trophy className="h-4 w-4" />
                             Hall of Fame
                           </h4>
@@ -470,9 +428,7 @@ export const HallOfFameView = (): JSX.Element => {
                                 className="flex items-start justify-between gap-2 pb-2 border-b last:border-0"
                               >
                                 <div className="flex items-start gap-2 flex-1">
-                                  <span className="font-mono text-sm mt-0.5">
-                                    {getRankEmoji(index + 1)}
-                                  </span>
+                                  <span className="font-mono text-sm mt-0.5">{getRankEmoji(index + 1)}</span>
                                   <div className="flex-1 min-w-0">
                                     <RecordIdentity
                                       managerName={record.managerName}
@@ -486,9 +442,7 @@ export const HallOfFameView = (): JSX.Element => {
                                         week={record.week}
                                       />
                                       {record.opponent && (
-                                        <span className="text-xs text-muted-foreground">
-                                          vs {record.opponent}
-                                        </span>
+                                        <span className="text-xs text-muted-foreground">vs {record.opponent}</span>
                                       )}
                                       {record.contextData?.matchupId && (
                                         <ViewMatchupLink
@@ -511,9 +465,7 @@ export const HallOfFameView = (): JSX.Element => {
                         {/* Hall of Shame (Bottom 5) - only show for "both" type categories */}
                         {isBothType && bottomRecords.length > 0 && (
                           <div>
-                            <h4
-                              className={`font-semibold text-sm mb-3 flex items-center gap-2 ${deltaTextClass(-1)}`}
-                            >
+                            <h4 className={`font-semibold text-sm mb-3 flex items-center gap-2 ${deltaTextClass(-1)}`}>
                               <TrendingDown className="h-4 w-4" />
                               Hall of Shame
                             </h4>
@@ -527,9 +479,7 @@ export const HallOfFameView = (): JSX.Element => {
                                     className="flex items-start justify-between gap-2 pb-2 border-b last:border-0"
                                   >
                                     <div className="flex items-start gap-2 flex-1">
-                                      <span className="font-mono text-sm mt-0.5">
-                                        {getRankEmoji(index + 1)}
-                                      </span>
+                                      <span className="font-mono text-sm mt-0.5">{getRankEmoji(index + 1)}</span>
                                       <div className="flex-1 min-w-0">
                                         <RecordIdentity
                                           managerName={record.managerName}
@@ -543,9 +493,7 @@ export const HallOfFameView = (): JSX.Element => {
                                             week={record.week}
                                           />
                                           {record.opponent && (
-                                            <span className="text-xs text-muted-foreground">
-                                              vs {record.opponent}
-                                            </span>
+                                            <span className="text-xs text-muted-foreground">vs {record.opponent}</span>
                                           )}
                                           {matchupId && (
                                             <ViewMatchupLink
@@ -558,9 +506,7 @@ export const HallOfFameView = (): JSX.Element => {
                                       </div>
                                     </div>
                                     <div className="text-right">
-                                      <div className="font-bold text-sm">
-                                        {formatRecord(record)}
-                                      </div>
+                                      <div className="font-bold text-sm">{formatRecord(record)}</div>
                                     </div>
                                   </div>
                                 );
@@ -595,7 +541,7 @@ export const HallOfFameView = (): JSX.Element => {
                   'bench_blunder',
                   'highest_top3_sum',
                   'lowest_bottom3_sum',
-                ].map(categoryId => {
+                ].map((categoryId) => {
                   const records = getWeeklyRecords(categoryId);
                   const category = getCategoryInfoExpanded(categoryId);
                   if (!records || !category || records.length === 0) return null;
@@ -614,9 +560,7 @@ export const HallOfFameView = (): JSX.Element => {
                         {/* Hall of Fame (Top 5) */}
                         <div>
                           {isBothType && (
-                            <h4
-                              className={`font-semibold text-sm mb-3 flex items-center gap-2 ${deltaTextClass(1)}`}
-                            >
+                            <h4 className={`font-semibold text-sm mb-3 flex items-center gap-2 ${deltaTextClass(1)}`}>
                               <Trophy className="h-4 w-4" />
                               Hall of Fame
                             </h4>
@@ -628,9 +572,7 @@ export const HallOfFameView = (): JSX.Element => {
                                 className="flex items-start justify-between gap-2 pb-2 border-b last:border-0"
                               >
                                 <div className="flex items-start gap-2 flex-1">
-                                  <span className="font-mono text-sm mt-0.5">
-                                    {getRankEmoji(index + 1)}
-                                  </span>
+                                  <span className="font-mono text-sm mt-0.5">{getRankEmoji(index + 1)}</span>
                                   <div className="flex-1 min-w-0">
                                     <RecordIdentity
                                       managerName={record.managerName}
@@ -644,9 +586,7 @@ export const HallOfFameView = (): JSX.Element => {
                                         week={record.week}
                                       />
                                       {record.opponent && (
-                                        <span className="text-xs text-muted-foreground">
-                                          vs {record.opponent}
-                                        </span>
+                                        <span className="text-xs text-muted-foreground">vs {record.opponent}</span>
                                       )}
                                       {record.contextData?.matchupId && (
                                         <ViewMatchupLink
@@ -669,9 +609,7 @@ export const HallOfFameView = (): JSX.Element => {
                         {/* Hall of Shame (Bottom 5) - only show for "both" type categories */}
                         {isBothType && bottomRecords.length > 0 && (
                           <div>
-                            <h4
-                              className={`font-semibold text-sm mb-3 flex items-center gap-2 ${deltaTextClass(-1)}`}
-                            >
+                            <h4 className={`font-semibold text-sm mb-3 flex items-center gap-2 ${deltaTextClass(-1)}`}>
                               <TrendingDown className="h-4 w-4" />
                               Hall of Shame
                             </h4>
@@ -685,9 +623,7 @@ export const HallOfFameView = (): JSX.Element => {
                                     className="flex items-start justify-between gap-2 pb-2 border-b last:border-0"
                                   >
                                     <div className="flex items-start gap-2 flex-1">
-                                      <span className="font-mono text-sm mt-0.5">
-                                        {getRankEmoji(index + 1)}
-                                      </span>
+                                      <span className="font-mono text-sm mt-0.5">{getRankEmoji(index + 1)}</span>
                                       <div className="flex-1 min-w-0">
                                         <RecordIdentity
                                           managerName={record.managerName}
@@ -701,9 +637,7 @@ export const HallOfFameView = (): JSX.Element => {
                                             week={record.week}
                                           />
                                           {record.opponent && (
-                                            <span className="text-xs text-muted-foreground">
-                                              vs {record.opponent}
-                                            </span>
+                                            <span className="text-xs text-muted-foreground">vs {record.opponent}</span>
                                           )}
                                           {matchupId && (
                                             <ViewMatchupLink
@@ -716,9 +650,7 @@ export const HallOfFameView = (): JSX.Element => {
                                       </div>
                                     </div>
                                     <div className="text-right">
-                                      <div className="font-bold text-sm">
-                                        {formatRecord(record)}
-                                      </div>
+                                      <div className="font-bold text-sm">{formatRecord(record)}</div>
                                     </div>
                                   </div>
                                 );
@@ -754,7 +686,7 @@ export const HallOfFameView = (): JSX.Element => {
                   'lowest_combined_te',
                   'highest_combined_def',
                   'lowest_combined_def',
-                ].map(categoryId => {
+                ].map((categoryId) => {
                   const records = getWeeklyRecords(categoryId);
                   const category = getCategoryInfo(categoryId);
                   if (!records || !category || records.length === 0) return null;
@@ -777,25 +709,17 @@ export const HallOfFameView = (): JSX.Element => {
                                 className="flex items-start justify-between gap-2 pb-2 border-b last:border-0"
                               >
                                 <div className="flex items-start gap-2 flex-1">
-                                  <span className="font-mono text-sm mt-0.5">
-                                    {getRankEmoji(index + 1)}
-                                  </span>
+                                  <span className="font-mono text-sm mt-0.5">{getRankEmoji(index + 1)}</span>
                                   <div className="flex-1 min-w-0">
                                     {isMatchupRecord && bothTeams ? (
                                       // Display for matchup records - show both teams
                                       <div>
                                         <div className="text-sm font-semibold">
-                                          <Link
-                                            href={`/team/${bothTeams.teamA.id}`}
-                                            className="hover:underline"
-                                          >
+                                          <Link href={`/team/${bothTeams.teamA.id}`} className="hover:underline">
                                             {bothTeams.teamA.managerName}
                                           </Link>
                                           <span className="text-muted-foreground mx-2">vs</span>
-                                          <Link
-                                            href={`/team/${bothTeams.teamB.id}`}
-                                            className="hover:underline"
-                                          >
+                                          <Link href={`/team/${bothTeams.teamB.id}`} className="hover:underline">
                                             {bothTeams.teamB.managerName}
                                           </Link>
                                         </div>
@@ -817,8 +741,7 @@ export const HallOfFameView = (): JSX.Element => {
                                           )}
                                         </div>
                                         <div className="text-xs text-muted-foreground mt-1">
-                                          ({bothTeams.teamA.points?.toFixed(1)} -{' '}
-                                          {bothTeams.teamB.points?.toFixed(1)})
+                                          ({bothTeams.teamA.points?.toFixed(1)} - {bothTeams.teamB.points?.toFixed(1)})
                                         </div>
                                       </div>
                                     ) : (
@@ -836,9 +759,7 @@ export const HallOfFameView = (): JSX.Element => {
                                             week={record.week}
                                           />
                                           {record.opponent && (
-                                            <span className="text-xs text-muted-foreground">
-                                              vs {record.opponent}
-                                            </span>
+                                            <span className="text-xs text-muted-foreground">vs {record.opponent}</span>
                                           )}
                                           {matchupId && (
                                             <ViewMatchupLink
@@ -873,7 +794,7 @@ export const HallOfFameView = (): JSX.Element => {
                 The largest scoring gaps between teams at each position within a single matchup
               </p>
               <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-                {(['QB', 'RB', 'WR', 'TE', 'K', 'DEF'] as const).map(position => {
+                {(['QB', 'RB', 'WR', 'TE', 'K', 'DEF'] as const).map((position) => {
                   const records = positionalDifferences[position].filter(passesFilters);
                   if (!records || records.length === 0) return null;
 
@@ -881,9 +802,7 @@ export const HallOfFameView = (): JSX.Element => {
                     <Card key={position} className="h-full">
                       <CardHeader>
                         <CardTitle className="text-lg">{position} Dominance</CardTitle>
-                        <CardDescription>
-                          Biggest single-matchup advantage at {position}
-                        </CardDescription>
+                        <CardDescription>Biggest single-matchup advantage at {position}</CardDescription>
                       </CardHeader>
                       <CardContent>
                         <div className="space-y-3">
@@ -893,9 +812,7 @@ export const HallOfFameView = (): JSX.Element => {
                               className="flex items-start justify-between gap-2 pb-2 border-b last:border-0"
                             >
                               <div className="flex items-start gap-2 flex-1">
-                                <span className="font-mono text-sm mt-0.5">
-                                  {getRankEmoji(index + 1)}
-                                </span>
+                                <span className="font-mono text-sm mt-0.5">{getRankEmoji(index + 1)}</span>
                                 <div className="flex-1 min-w-0">
                                   <div className="text-sm font-semibold">
                                     <Link
@@ -916,11 +833,7 @@ export const HallOfFameView = (): JSX.Element => {
                                     {record.teamName} vs {record.opponentName}
                                   </p>
                                   <div className="flex items-center gap-2 mt-1 flex-wrap">
-                                    <RecordMeta
-                                      leagueId={record.leagueId}
-                                      season={record.season}
-                                      week={record.week}
-                                    />
+                                    <RecordMeta leagueId={record.leagueId} season={record.season} week={record.week} />
                                     {record.matchupId && (
                                       <ViewMatchupLink
                                         leagueId={record.leagueId}
@@ -930,8 +843,7 @@ export const HallOfFameView = (): JSX.Element => {
                                     )}
                                   </div>
                                   <div className="text-xs text-muted-foreground mt-1">
-                                    {record.teamScore.toFixed(1)} -{' '}
-                                    {record.opponentScore.toFixed(1)}
+                                    {record.teamScore.toFixed(1)} - {record.opponentScore.toFixed(1)}
                                   </div>
                                 </div>
                               </div>
@@ -1007,37 +919,37 @@ export const HallOfFameView = (): JSX.Element => {
                   title="Most Wins"
                   records={seasonal.mostWins.filter(passesFilters)}
                   statKey="wins"
-                  formatFn={v => `${v} wins`}
+                  formatFn={(v) => `${v} wins`}
                 />
                 <SeasonalCard
                   title="Most Points"
                   records={seasonal.mostPoints.filter(passesFilters)}
                   statKey="totalPoints"
-                  formatFn={v => `${v.toFixed(2)} pts`}
+                  formatFn={(v) => `${v.toFixed(2)} pts`}
                 />
                 <SeasonalCard
                   title="Luckiest Teams"
                   records={seasonal.luckiest.filter(passesFilters)}
                   statKey="luckDelta"
-                  formatFn={v => `+${v.toFixed(2)} luck`}
+                  formatFn={(v) => `+${v.toFixed(2)} luck`}
                 />
                 <SeasonalCard
                   title="Unluckiest Teams"
                   records={seasonal.unluckiest.filter(passesFilters)}
                   statKey="luckDelta"
-                  formatFn={v => `${v.toFixed(2)} luck`}
+                  formatFn={(v) => `${v.toFixed(2)} luck`}
                 />
                 <SeasonalCard
                   title="Most Donuts"
                   records={seasonal.mostDonuts.filter(passesFilters)}
                   statKey="totalDonuts"
-                  formatFn={v => `${v} donuts`}
+                  formatFn={(v) => `${v} donuts`}
                 />
                 <SeasonalCard
                   title="Most Blowout Wins"
                   records={seasonal.mostBlowouts.filter(passesFilters)}
                   statKey="blowoutWins"
-                  formatFn={v => `${v} blowouts`}
+                  formatFn={(v) => `${v} blowouts`}
                 />
               </div>
             </div>
@@ -1046,14 +958,8 @@ export const HallOfFameView = (): JSX.Element => {
             <div>
               <h3 className="text-lg font-semibold mb-4">Winning & Losing Streaks</h3>
               <div className="grid gap-6 md:grid-cols-2">
-                <StreakCard
-                  title="Longest Win Streaks"
-                  streaks={streaks.winStreaks.filter(passesFilters)}
-                />
-                <StreakCard
-                  title="Longest Losing Streaks"
-                  streaks={streaks.lossStreaks.filter(passesFilters)}
-                />
+                <StreakCard title="Longest Win Streaks" streaks={streaks.winStreaks.filter(passesFilters)} />
+                <StreakCard title="Longest Losing Streaks" streaks={streaks.lossStreaks.filter(passesFilters)} />
               </div>
             </div>
           </div>
@@ -1100,14 +1006,8 @@ export const HallOfFameView = (): JSX.Element => {
               return (
                 <>
                   <div className="text-2xl font-bold">{winStreaks[0]?.length || 0} games</div>
-                  <p className="mt-1 truncate text-sm font-semibold">
-                    {winStreaks[0]?.managerName || 'N/A'}
-                  </p>
-                  {winStreaks[0] && (
-                    <p className="truncate text-xs text-muted-foreground">
-                      {winStreaks[0].teamName}
-                    </p>
-                  )}
+                  <p className="mt-1 truncate text-sm font-semibold">{winStreaks[0]?.managerName || 'N/A'}</p>
+                  {winStreaks[0] && <p className="truncate text-xs text-muted-foreground">{winStreaks[0].teamName}</p>}
                 </>
               );
             })()}
@@ -1123,15 +1023,9 @@ export const HallOfFameView = (): JSX.Element => {
               const highest = rollingWindows.threeWeek.highest.filter(passesFilters);
               return (
                 <>
-                  <div className="text-2xl font-bold">
-                    {highest[0]?.totalPoints.toFixed(2) || 'N/A'} pts
-                  </div>
-                  <p className="mt-1 truncate text-sm font-semibold">
-                    {highest[0]?.managerName || 'N/A'}
-                  </p>
-                  {highest[0] && (
-                    <p className="truncate text-xs text-muted-foreground">{highest[0].teamName}</p>
-                  )}
+                  <div className="text-2xl font-bold">{highest[0]?.totalPoints.toFixed(2) || 'N/A'} pts</div>
+                  <p className="mt-1 truncate text-sm font-semibold">{highest[0]?.managerName || 'N/A'}</p>
+                  {highest[0] && <p className="truncate text-xs text-muted-foreground">{highest[0].teamName}</p>}
                 </>
               );
             })()}
@@ -1147,12 +1041,8 @@ export const HallOfFameView = (): JSX.Element => {
               const mostPoints = seasonal.mostPoints.filter(passesFilters);
               return (
                 <>
-                  <div className="text-2xl font-bold">
-                    {mostPoints[0]?.totalPoints.toFixed(2) || 'N/A'} pts
-                  </div>
-                  <p className="mt-1 truncate text-sm font-semibold">
-                    {mostPoints[0]?.managerName || 'N/A'}
-                  </p>
+                  <div className="text-2xl font-bold">{mostPoints[0]?.totalPoints.toFixed(2) || 'N/A'} pts</div>
+                  <p className="mt-1 truncate text-sm font-semibold">{mostPoints[0]?.managerName || 'N/A'}</p>
                   {mostPoints[0] && (
                     <p className="truncate text-xs text-muted-foreground">
                       {mostPoints[0].teamName} • {mostPoints[0].season}

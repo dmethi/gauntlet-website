@@ -81,7 +81,6 @@ const createMockTransaction = (score: number): GradeTxn =>
   }) as GradeTxn;
 
 describe('assignLetterGrades', () => {
-
   it('assigns grades based on score distribution', () => {
     const transactions = [10, 20, 30, 40, 50].map(createMockTransaction);
     const graded = assignLetterGrades(transactions);
@@ -104,7 +103,7 @@ describe('assignLetterGrades', () => {
     ];
     const graded = assignLetterGrades(transactions);
 
-    const grades = new Set(graded.map(t => t.grade));
+    const grades = new Set(graded.map((t) => t.grade));
     // With extreme values, we should see the full range of grades
     expect(grades.has('A+') || grades.has('A')).toBe(true); // High grades present
     expect(grades.has('F') || grades.has('D')).toBe(true); // Low grades present

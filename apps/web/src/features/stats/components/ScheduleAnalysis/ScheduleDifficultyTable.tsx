@@ -90,16 +90,10 @@ export const ScheduleDifficultyTable = memo<ScheduleDifficultyTableProps>(({ dat
                   </td>
                   <td className="px-4 py-3">
                     <div className="font-medium">{row.scheduleOwnerInfo.teamName}</div>
-                    <div className="text-xs text-muted-foreground">
-                      {row.scheduleOwnerInfo.leagueName}
-                    </div>
+                    <div className="text-xs text-muted-foreground">{row.scheduleOwnerInfo.leagueName}</div>
                   </td>
-                  <td className="px-4 py-3 text-center font-mono">
-                    {(row.avgWinPct * 100).toFixed(1)}%
-                  </td>
-                  <td className="px-4 py-3 text-center font-mono text-muted-foreground">
-                    {row.totalGames}
-                  </td>
+                  <td className="px-4 py-3 text-center font-mono">{(row.avgWinPct * 100).toFixed(1)}%</td>
+                  <td className="px-4 py-3 text-center font-mono text-muted-foreground">{row.totalGames}</td>
                 </tr>
               );
             })}

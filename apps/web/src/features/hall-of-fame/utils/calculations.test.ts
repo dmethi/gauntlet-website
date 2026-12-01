@@ -82,7 +82,7 @@ describe('calculations', () => {
 
     it('should create record entries for each category', () => {
       const records = calculateHallOfFameRecords(mockMatchups);
-      HALL_OF_FAME_CATEGORIES.forEach(category => {
+      HALL_OF_FAME_CATEGORIES.forEach((category) => {
         expect(records.has(category.id)).toBe(true);
         const categoryRecords = records.get(category.id);
         expect(Array.isArray(categoryRecords)).toBe(true);
@@ -110,8 +110,8 @@ describe('calculations', () => {
       // Count unique matchup IDs for week 1
       const week1MatchupIds = new Set(
         blowoutRecords
-          ?.filter(r => r.week === 1)
-          .map(r => r.contextData?.matchupId)
+          ?.filter((r) => r.week === 1)
+          .map((r) => r.contextData?.matchupId)
           .filter(Boolean),
       );
       expect(week1MatchupIds.size).toBeLessThanOrEqual(1);
@@ -119,8 +119,8 @@ describe('calculations', () => {
 
     it('should filter out null and NaN values', () => {
       const records = calculateHallOfFameRecords(mockMatchups);
-      records.forEach(categoryRecords => {
-        categoryRecords.forEach(record => {
+      records.forEach((categoryRecords) => {
+        categoryRecords.forEach((record) => {
           expect(record.value).not.toBeNull();
           expect(Number.isNaN(record.value)).toBe(false);
         });
@@ -274,13 +274,13 @@ describe('calculations', () => {
     });
 
     it('should have calculateValue as a function', () => {
-      HALL_OF_FAME_CATEGORIES.forEach(category => {
+      HALL_OF_FAME_CATEGORIES.forEach((category) => {
         expect(typeof category.calculateValue).toBe('function');
       });
     });
 
     it('should have formatValue as a function', () => {
-      HALL_OF_FAME_CATEGORIES.forEach(category => {
+      HALL_OF_FAME_CATEGORIES.forEach((category) => {
         expect(typeof category.formatValue).toBe('function');
       });
     });

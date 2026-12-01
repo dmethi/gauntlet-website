@@ -1,10 +1,5 @@
 import { useMemo } from 'react';
-import type {
-  DecisionDetail,
-  ManagerEfficiency,
-  PositionBreakdown,
-  StartSitData,
-} from '@/features/start-sit/types';
+import type { DecisionDetail, ManagerEfficiency, PositionBreakdown, StartSitData } from '@/features/start-sit/types';
 import { getLeagueConfig } from '@/config/leagues';
 
 export interface ManagerOption {
@@ -53,8 +48,8 @@ export const calculateOptimalLineup = (decisions: DecisionDetail[]): OptimalLine
     (acc, decision) => {
       acc.startedPoints += decision.selectedPlayer.actualPoints;
       const optimalActual =
-        (decision.optimalPlayer)?.adjustedActualPoints ??
-        (decision.optimalPlayer)?.actualPoints ??
+        decision.optimalPlayer?.adjustedActualPoints ??
+        decision.optimalPlayer?.actualPoints ??
         decision.selectedPlayer.actualPoints;
       acc.optimalPoints += optimalActual;
       return acc;
@@ -69,9 +64,7 @@ export const calculateOptimalLineup = (decisions: DecisionDetail[]): OptimalLine
   };
 };
 
-export const calculatePositionalEfficiency = (
-  manager: ManagerEfficiency,
-): PositionalEfficiency[] => {
+export const calculatePositionalEfficiency = (manager: ManagerEfficiency): PositionalEfficiency[] => {
   return Object.entries(manager.positionBreakdown)
     .map(([position, metrics]) => ({ position, metrics }))
     .sort((a, b) => b.metrics.decisionRate - a.metrics.decisionRate);
@@ -82,8 +75,8 @@ export const calculateWeeklyEfficiency = (decisions: DecisionDetail[]): WeeklyEf
 
   for (const decision of decisions) {
     const optimalActual =
-      (decision.optimalPlayer)?.adjustedActualPoints ??
-      (decision.optimalPlayer)?.actualPoints ??
+      decision.optimalPlayer?.adjustedActualPoints ??
+      decision.optimalPlayer?.actualPoints ??
       decision.selectedPlayer.actualPoints;
     const bucket = weeks.get(decision.week) || { started: 0, optimal: 0 };
     bucket.started += decision.selectedPlayer.actualPoints;
@@ -117,29 +110,29 @@ export const calculateReplacementValue = (decision: DecisionDetail): number => {
 export const collectPlayerIds = (data: StartSitData): string[] => {
   const playerIds = new Set<string>();
 
-  data.managerEfficiencies.forEach(manager => {
-    manager.decisions.forEach(decision => {
+  data.managerEfficiencies.forEach((manager) => {
+    manager.decisions.forEach((decision) => {
       playerIds.add(decision.selectedPlayer.playerId);
       if (decision.optimalPlayer?.playerId) playerIds.add(decision.optimalPlayer.playerId);
     });
   });
 
-  data.worstDecisions?.forEach(decision => {
+  data.worstDecisions?.forEach((decision) => {
     playerIds.add(decision.selectedPlayer.playerId);
     if (decision.optimalPlayer?.playerId) playerIds.add(decision.optimalPlayer.playerId);
-    decision.alternatives?.forEach(alt => playerIds.add(alt.playerId));
+    decision.alternatives?.forEach((alt) => playerIds.add(alt.playerId));
   });
 
-  data.bestRiskyDecisions?.forEach(decision => {
+  data.bestRiskyDecisions?.forEach((decision) => {
     playerIds.add(decision.selectedPlayer.playerId);
     if (decision.optimalPlayer?.playerId) playerIds.add(decision.optimalPlayer.playerId);
-    decision.alternatives?.forEach(alt => playerIds.add(alt.playerId));
+    decision.alternatives?.forEach((alt) => playerIds.add(alt.playerId));
   });
 
-  data.rosterContext?.forEach(context => {
-    context.startingLineup?.forEach(starter => playerIds.add(starter.player.playerId));
-    context.benchPlayers?.forEach(bench => playerIds.add(bench.player.playerId));
-    context.waiverAlternatives?.forEach(waiver => playerIds.add(waiver.player.playerId));
+  data.rosterContext?.forEach((context) => {
+    context.startingLineup?.forEach((starter) => playerIds.add(starter.player.playerId));
+    context.benchPlayers?.forEach((bench) => playerIds.add(bench.player.playerId));
+    context.waiverAlternatives?.forEach((waiver) => playerIds.add(waiver.player.playerId));
   });
 
   return Array.from(playerIds.values());
@@ -152,16 +145,13 @@ export const getLeagueLabel = (leagueId: string): string => {
 };
 
 export const buildManagerOptions = (managers: ManagerEfficiency[]): ManagerOption[] =>
-  managers.map(manager => ({
+  managers.map((manager) => ({
     value: manager.managerId,
     label: manager.managerName,
     leagueLabel: getLeagueLabel(manager.leagueId),
   }));
 
-export const calculateSummaryMetrics = (
-  managers: ManagerEfficiency[],
-  totalDecisions: number,
-): SummaryMetrics => {
+export const calculateSummaryMetrics = (managers: ManagerEfficiency[], totalDecisions: number): SummaryMetrics => {
   if (managers.length === 0) {
     return {
       averageWeightedScore: 0,
@@ -212,5 +202,4 @@ export const getPlayerDisplayName = (playerId: string, players: PlayerNameLookup
   );
 };
 
-export const useMemoizedPlayerLookup = (players: PlayerNameLookup) =>
-  useMemo(() => players, [players]);
+export const useMemoizedPlayerLookup = (players: PlayerNameLookup) => useMemo(() => players, [players]);

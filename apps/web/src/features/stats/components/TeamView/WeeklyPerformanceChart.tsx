@@ -13,7 +13,7 @@ interface WeeklyPerformanceChartProps {
 export const WeeklyPerformanceChart = memo(({ rows, teamCount }: WeeklyPerformanceChartProps) => {
   const maxScore = useMemo(() => {
     if (rows.length === 0) return 0;
-    return Math.max(...rows.map(row => Math.max(row.teamScore, row.opponentScore)));
+    return Math.max(...rows.map((row) => Math.max(row.teamScore, row.opponentScore)));
   }, [rows]);
 
   if (rows.length === 0) {
@@ -29,13 +29,11 @@ export const WeeklyPerformanceChart = memo(({ rows, teamCount }: WeeklyPerforman
     <section className="space-y-4 border-b border-border/70 pb-8">
       <header>
         <h3 className="text-lg font-semibold text-primary">Weekly Performance</h3>
-        <p className="text-sm text-muted-foreground">
-          Weekly scores with opponent comparisons and league deltas
-        </p>
+        <p className="text-sm text-muted-foreground">Weekly scores with opponent comparisons and league deltas</p>
       </header>
 
       <div className="space-y-3">
-        {rows.map(row => {
+        {rows.map((row) => {
           const teamWidth = maxScore > 0 ? Math.round((row.teamScore / maxScore) * 100) : 0;
           const oppWidth = maxScore > 0 ? Math.round((row.opponentScore / maxScore) * 100) : 0;
 
@@ -56,9 +54,7 @@ export const WeeklyPerformanceChart = memo(({ rows, teamCount }: WeeklyPerforman
                     {row.result}
                   </span>
                   {row.opponentKey ? (
-                    <span className="break-all text-xs text-muted-foreground">
-                      vs {row.opponentKey}
-                    </span>
+                    <span className="break-all text-xs text-muted-foreground">vs {row.opponentKey}</span>
                   ) : null}
                 </div>
 
@@ -123,26 +119,19 @@ export const WeeklyPerformanceChart = memo(({ rows, teamCount }: WeeklyPerforman
               >
                 <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between px-3 text-xs font-semibold text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
                   League and opponent detail
-                  <ChevronDown
-                    aria-hidden="true"
-                    className="h-4 w-4 transition-transform group-open:rotate-180"
-                  />
+                  <ChevronDown aria-hidden="true" className="h-4 w-4 transition-transform group-open:rotate-180" />
                 </summary>
                 <div className="grid gap-2 border-t border-border/70 p-2 text-xs">
                   <div className="flex items-center justify-between p-2">
                     <span className="text-muted-foreground">vs League Avg</span>
-                    <span
-                      className={`font-mono font-semibold ${deltaTextClass(row.vsLeagueAverage)}`}
-                    >
+                    <span className={`font-mono font-semibold ${deltaTextClass(row.vsLeagueAverage)}`}>
                       {row.vsLeagueAverage > 0 ? '+' : ''}
                       {row.vsLeagueAverage.toFixed(1)}
                     </span>
                   </div>
                   <div className="flex items-center justify-between p-2">
                     <span className="text-muted-foreground">vs League Median</span>
-                    <span
-                      className={`font-mono font-semibold ${deltaTextClass(row.vsLeagueMedian)}`}
-                    >
+                    <span className={`font-mono font-semibold ${deltaTextClass(row.vsLeagueMedian)}`}>
                       {row.vsLeagueMedian > 0 ? '+' : ''}
                       {row.vsLeagueMedian.toFixed(1)}
                     </span>

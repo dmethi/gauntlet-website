@@ -57,9 +57,7 @@ const loadStaticSummaries = async (): Promise<StaticSummariesFile | null> => {
     return cachedSummaries;
   } catch {
     // File doesn't exist yet - that's okay
-    console.warn(
-      'Scenario summaries file not found. Run: npx tsx scripts/generate-scenario-summaries.ts',
-    );
+    console.warn('Scenario summaries file not found. Run: npx tsx scripts/generate-scenario-summaries.ts');
     return null;
   }
 };
@@ -67,10 +65,7 @@ const loadStaticSummaries = async (): Promise<StaticSummariesFile | null> => {
 /**
  * Get summary for a specific team from static data
  */
-const getTeamSummary = async (
-  rosterId: number,
-  leagueName: string,
-): Promise<ScenarioSummaryOutput | null> => {
+const getTeamSummary = async (rosterId: number, leagueName: string): Promise<ScenarioSummaryOutput | null> => {
   const summaries = await loadStaticSummaries();
   if (!summaries) return null;
 
@@ -86,11 +81,7 @@ const getTeamSummary = async (
  * Hook to load pre-generated AI summary for a team
  * Uses static JSON data, not dynamic API calls
  */
-export const useScenarioSummary = (
-  rosterId: number | null,
-  leagueName: string | null,
-  enabled: boolean = true,
-) => {
+export const useScenarioSummary = (rosterId: number | null, leagueName: string | null, enabled: boolean = true) => {
   return useQuery({
     queryKey: ['static-scenario-summary', rosterId, leagueName],
     queryFn: async () => {

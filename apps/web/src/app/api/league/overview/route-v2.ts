@@ -3,7 +3,7 @@
  * This is the new version that directly queries Sleeper API instead of database
  */
 
-import type { NextRequest} from 'next/server';
+import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 import { sleeperClient } from '@/lib/sleeper/unified-client';
 
@@ -16,11 +16,8 @@ const getCurrentWeek = async (): Promise<number> => {
 };
 
 export const GET = async (request: NextRequest) => {
-  const { searchParams } = request.url
-    ? new URL(request.url)
-    : { searchParams: new URLSearchParams() };
+  const { searchParams } = request.url ? new URL(request.url) : { searchParams: new URLSearchParams() };
   const leagueId = searchParams.get('leagueId') || '1263744209295245312'; // AFC
-  
 
   try {
     const startTime = Date.now();
@@ -41,14 +38,14 @@ export const GET = async (request: NextRequest) => {
     // Fetch all matchups for the season in parallel
     const weeks = Array.from({ length: currentWeek }, (_, i) => i + 1);
     const allMatchups = (await Promise.all(
-      weeks.map(week => sleeperClient.fetchMatchups(leagueId, week)),
+      weeks.map((week) => sleeperClient.fetchMatchups(leagueId, week)),
     )) as any[][];
 
     // Build user map for quick lookups
-    const userMap = new Map(users.map(u => [u.user_id, u]));
+    const userMap = new Map(users.map((u) => [u.user_id, u]));
 
     // Process rosters with owner information
-    const enrichedRosters = rosters.map(roster => {
+    const enrichedRosters = rosters.map((roster) => {
       const owner = userMap.get(roster.owner_id) || null;
 
       // Format matchups for this roster
@@ -59,7 +56,7 @@ export const GET = async (request: NextRequest) => {
       }> = [];
       allMatchups.forEach((weekMatchups, weekIndex) => {
         const week = weekIndex + 1;
-        const matchup = weekMatchups.find(m => m.roster_id === roster.roster_id);
+        const matchup = weekMatchups.find((m) => m.roster_id === roster.roster_id);
         if (matchup) {
           rosterMatchups.push({
             week,
@@ -110,11 +107,11 @@ export const GET = async (request: NextRequest) => {
     });
 
     // Calculate wins/losses
-    allMatchups.forEach(weekMatchups => {
+    allMatchups.forEach((weekMatchups) => {
       const matchupGroups = new Map<number, any[]>();
 
       // Group by matchup_id
-      weekMatchups.forEach(m => {
+      weekMatchups.forEach((m) => {
         if (!matchupGroups.has(m.matchup_id)) {
           matchupGroups.set(m.matchup_id, []);
         }
@@ -122,14 +119,14 @@ export const GET = async (request: NextRequest) => {
       });
 
       // Determine winners
-      matchupGroups.forEach(pair => {
+      matchupGroups.forEach((pair) => {
         if (pair.length === 2) {
           const [team1, team2] = pair;
           const winner = (team1.points || 0) > (team2.points || 0) ? team1 : team2;
           const loser = winner === team1 ? team2 : team1;
 
-          const winnerRoster = enrichedRosters.find(r => r.id === winner.roster_id);
-          const loserRoster = enrichedRosters.find(r => r.id === loser.roster_id);
+          const winnerRoster = enrichedRosters.find((r) => r.id === winner.roster_id);
+          const loserRoster = enrichedRosters.find((r) => r.id === loser.roster_id);
 
           if (winnerRoster) winnerRoster.stats.wins++;
           if (loserRoster) loserRoster.stats.losses++;

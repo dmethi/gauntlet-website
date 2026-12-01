@@ -1,4 +1,4 @@
-import type { NextRequest} from 'next/server';
+import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 import { getRostersByLeague, getUsersByLeague } from '@/lib/api-replacements';
 import { getCurrentLeagues, getLeaguesForSeason } from '@/config/leagues';
@@ -23,10 +23,7 @@ export const GET = async (request: NextRequest) => {
 
     for (const league of currentLeagues) {
       // Fetch rosters and users from Sleeper API (no database!)
-      const [rosters, users] = await Promise.all([
-        getRostersByLeague(league.id),
-        getUsersByLeague(league.id),
-      ]);
+      const [rosters, users] = await Promise.all([getRostersByLeague(league.id), getUsersByLeague(league.id)]);
 
       // Map users to rosters
       const usersMap = new Map(users.map((u: any) => [u.id, u]));

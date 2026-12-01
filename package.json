@@ -3,7 +3,6 @@
   "version": "1.0.0",
   "private": true,
   "description": "High-stakes fantasy football platform with advanced simulation and dynamic scoring",
-  "packageManager": "pnpm@9.6.0",
   "scripts": {
     "build": "turbo run build",
     "dev": "turbo run dev",
@@ -20,6 +19,7 @@
     "check": "scripts/check.sh",
     "signoff": "scripts/signoff.sh"
   },
+  "dependencies": {},
   "devDependencies": {
     "@cloudflare/oxlint-config": "^0.2.0",
     "@interfere/landmines": "^0.4.0",
@@ -37,6 +37,7 @@
     "node": "22.x",
     "pnpm": ">=8.0.0"
   },
+  "packageManager": "pnpm@9.6.0",
   "pnpm": {
     "overrides": {
       "vite": "^6.0.7",
@@ -52,6 +53,5 @@
       "next>postcss": "^8.5.32",
       "next>sharp": "^0.35.5"
     }
-  },
-  "dependencies": {}
+  }
 }

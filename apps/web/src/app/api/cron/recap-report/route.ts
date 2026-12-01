@@ -1,4 +1,4 @@
-import type { NextRequest} from 'next/server';
+import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 import { debugLog } from '@/lib/debug-log';
 import { authorizeBearer, createFixedWindowGate } from '@/lib/api-security';
@@ -28,10 +28,7 @@ const replayGate = createFixedWindowGate({ limit: 1, windowMs: 6 * 60_000 });
  * ```
  */
 export const POST = async (request: NextRequest) => {
-  const authorization = authorizeBearer(
-    request.headers.get('authorization'),
-    process.env.CRON_SECRET,
-  );
+  const authorization = authorizeBearer(request.headers.get('authorization'), process.env.CRON_SECRET);
   if (authorization === 'misconfigured') {
     return NextResponse.json({ error: 'Cron authentication unavailable' }, { status: 503 });
   }

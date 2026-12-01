@@ -1,4 +1,4 @@
-import type { NextRequest} from 'next/server';
+import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 import { computeWeeklyRollups, getRostersByLeague, getUsersByLeague } from '@/lib/api-replacements';
 import { sleeperClient } from '@/lib/sleeper/unified-client';
@@ -6,10 +6,7 @@ import { resolveCompletedWeeks } from '@/shared/utils/season-weeks';
 
 export const dynamic = 'force-dynamic';
 
-export const GET = async (
-  _request: NextRequest,
-  props: { params: Promise<{ leagueId: string; season: string }> },
-) => {
+export const GET = async (_request: NextRequest, props: { params: Promise<{ leagueId: string; season: string }> }) => {
   const params = await props.params;
   try {
     const { leagueId, season } = params;
@@ -31,7 +28,7 @@ export const GET = async (
 
     // Compute rollups for all weeks
     const rollups = await Promise.all(
-      weeks.map(async week => {
+      weeks.map(async (week) => {
         try {
           const rollup = await computeWeeklyRollups(leagueId, week);
           return { week, ...rollup };
@@ -42,9 +39,9 @@ export const GET = async (
       }),
     );
 
-    const validRollups = rollups.filter(r => r !== null);
-    const allRosterAggregates = validRollups.flatMap(r => r.rosterWeekAggregates);
-    const allMatchupSummaries = validRollups.flatMap(r => r.matchupSummaries);
+    const validRollups = rollups.filter((r) => r !== null);
+    const allRosterAggregates = validRollups.flatMap((r) => r.rosterWeekAggregates);
+    const allMatchupSummaries = validRollups.flatMap((r) => r.matchupSummaries);
 
     // Build user/roster lookup
     const userMap = new Map(users.map((u: any) => [u.id, u]));
@@ -55,19 +52,18 @@ export const GET = async (
       const roster = rosterMap.get(rosterId);
       if (!roster) return `Team ${rosterId}`;
       const owner = userMap.get(roster.ownerId);
-      return (
-        owner?.metadata?.team_name || owner?.displayName || owner?.username || `Team ${rosterId}`
-      );
+      return owner?.metadata?.team_name || owner?.displayName || owner?.username || `Team ${rosterId}`;
     };
 
     // Calculate superlatives
     const superlatives = {
       // Highest single-week score
       highestScore: (() => {
-        const best = allRosterAggregates.reduce(
-          (max, agg) => (agg.points > max.points ? agg : max),
-          { points: -1, rosterId: 0, week: 0 },
-        );
+        const best = allRosterAggregates.reduce((max, agg) => (agg.points > max.points ? agg : max), {
+          points: -1,
+          rosterId: 0,
+          week: 0,
+        });
 
         return {
           category: 'Highest Single-Week Score',
@@ -98,18 +94,15 @@ export const GET = async (
 
       // Biggest blowout
       biggestBlowout: (() => {
-        const biggest = allMatchupSummaries.reduce(
-          (max, matchup) => (matchup.margin > max.margin ? matchup : max),
-          {
-            margin: -1,
-            winnerRosterId: 0,
-            pointsA: 0,
-            pointsB: 0,
-            week: 0,
-            rosterAId: 0,
-            rosterBId: 0,
-          },
-        );
+        const biggest = allMatchupSummaries.reduce((max, matchup) => (matchup.margin > max.margin ? matchup : max), {
+          margin: -1,
+          winnerRosterId: 0,
+          pointsA: 0,
+          pointsB: 0,
+          week: 0,
+          rosterAId: 0,
+          rosterBId: 0,
+        });
 
         const winner = biggest.pointsA > biggest.pointsB ? biggest.rosterAId : biggest.rosterBId;
         const loser = biggest.pointsA > biggest.pointsB ? biggest.rosterBId : biggest.rosterAId;
@@ -160,7 +153,7 @@ export const GET = async (
       mostConsistent: (() => {
         const rosterStats = new Map<number, { points: number[]; rosterId: number }>();
 
-        allRosterAggregates.forEach(agg => {
+        allRosterAggregates.forEach((agg) => {
           if (!rosterStats.has(agg.rosterId)) {
             rosterStats.set(agg.rosterId, { points: [], rosterId: agg.rosterId });
           }
@@ -173,8 +166,7 @@ export const GET = async (
           if (stats.points.length < 3) continue; // Need at least 3 games
 
           const avg = stats.points.reduce((a, b) => a + b, 0) / stats.points.length;
-          const variance =
-            stats.points.reduce((acc, p) => acc + Math.pow(p - avg, 2), 0) / stats.points.length;
+          const variance = stats.points.reduce((acc, p) => acc + Math.pow(p - avg, 2), 0) / stats.points.length;
           const stdDev = Math.sqrt(variance);
 
           if (stdDev < mostConsistent.stdDev) {

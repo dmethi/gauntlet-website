@@ -70,11 +70,7 @@ const isLegitimateCompetingBid = (failureReason?: string): boolean => {
   const reason = failureReason.toLowerCase();
 
   // These are legitimate competitive losses
-  if (
-    reason.includes('claimed by another owner') ||
-    reason.includes('outbid') ||
-    reason.includes('higher bid')
-  ) {
+  if (reason.includes('claimed by another owner') || reason.includes('outbid') || reason.includes('higher bid')) {
     return true;
   }
 
@@ -102,7 +98,7 @@ export const enrichWithCompetingBids = (transactions: WaiverTransaction[]): Waiv
   // Group by player + week
   const playerWeekMap = new Map<string, WaiverTransaction[]>();
 
-  transactions.forEach(txn => {
+  transactions.forEach((txn) => {
     const key = `${txn.leagueId}-${txn.week}-${txn.playerId}`;
     if (!playerWeekMap.has(key)) {
       playerWeekMap.set(key, []);
@@ -113,21 +109,19 @@ export const enrichWithCompetingBids = (transactions: WaiverTransaction[]): Waiv
   // Process each group
   const enriched: WaiverTransaction[] = [];
 
-  playerWeekMap.forEach(group => {
+  playerWeekMap.forEach((group) => {
     // Separate transaction types
-    const winningWaivers = group.filter(t => t.isWinningBid && t.transactionType === 'waiver');
-    const losingWaivers = group.filter(t => !t.isWinningBid && t.transactionType === 'waiver');
-    const freeAgents = group.filter(t => t.isWinningBid && t.transactionType === 'free_agent');
+    const winningWaivers = group.filter((t) => t.isWinningBid && t.transactionType === 'waiver');
+    const losingWaivers = group.filter((t) => !t.isWinningBid && t.transactionType === 'waiver');
+    const freeAgents = group.filter((t) => t.isWinningBid && t.transactionType === 'free_agent');
 
     // Process waiver transactions with competition
     if (winningWaivers.length > 0 && losingWaivers.length > 0) {
-      winningWaivers.forEach(winner => {
+      winningWaivers.forEach((winner) => {
         // Filter to only legitimate competing bids (not roster issues, etc.)
-        const legitimateLosingBids = losingWaivers.filter(loser =>
-          isLegitimateCompetingBid(loser.failureReason),
-        );
+        const legitimateLosingBids = losingWaivers.filter((loser) => isLegitimateCompetingBid(loser.failureReason));
 
-        const competingBids: CompetingBid[] = legitimateLosingBids.map(loser => ({
+        const competingBids: CompetingBid[] = legitimateLosingBids.map((loser) => ({
           rosterId: loser.rosterId,
           teamName: loser.teamName,
           managerName: loser.managerName,
@@ -141,8 +135,7 @@ export const enrichWithCompetingBids = (transactions: WaiverTransaction[]): Waiv
 
         // Calculate excess spend based on legitimate competing bids only
         const nextHighestBid = competingBids[0]?.amount ?? 0;
-        const excessSpend =
-          competingBids.length > 0 ? winner.faabBid - nextHighestBid : winner.faabBid; // No legitimate competition = full bid is excess
+        const excessSpend = competingBids.length > 0 ? winner.faabBid - nextHighestBid : winner.faabBid; // No legitimate competition = full bid is excess
 
         enriched.push({
           ...winner,
@@ -157,7 +150,7 @@ export const enrichWithCompetingBids = (transactions: WaiverTransaction[]): Waiv
       enriched.push(...losingWaivers);
     } else if (winningWaivers.length > 0) {
       // Waiver with no competition - full bid amount is excess (could have gotten for $0)
-      winningWaivers.forEach(winner => {
+      winningWaivers.forEach((winner) => {
         enriched.push({
           ...winner,
           excessSpend: winner.faabBid, // Full bid is excess when no competition
@@ -171,7 +164,7 @@ export const enrichWithCompetingBids = (transactions: WaiverTransaction[]): Waiv
 
     // Process free agents - no excess spend (they're free)
     if (freeAgents.length > 0) {
-      freeAgents.forEach(fa => {
+      freeAgents.forEach((fa) => {
         enriched.push({
           ...fa,
           excessSpend: 0, // Free agents have no excess
@@ -189,11 +182,8 @@ export const enrichWithCompetingBids = (transactions: WaiverTransaction[]): Waiv
 /**
  * Build player waiver history from transactions
  */
-export const buildPlayerWaiverHistory = (
-  playerId: string,
-  transactions: WaiverTransaction[],
-): PlayerWaiverHistory => {
-  const playerTxns = transactions.filter(t => t.playerId === playerId);
+export const buildPlayerWaiverHistory = (playerId: string, transactions: WaiverTransaction[]): PlayerWaiverHistory => {
+  const playerTxns = transactions.filter((t) => t.playerId === playerId);
 
   if (playerTxns.length === 0) {
     throw new Error(`No transactions found for player ${playerId}`);
@@ -202,7 +192,7 @@ export const buildPlayerWaiverHistory = (
   const firstTxn = playerTxns[0];
 
   // Build attempts array
-  const allAttempts = playerTxns.map(txn => ({
+  const allAttempts = playerTxns.map((txn) => ({
     week: txn.week,
     rosterId: txn.rosterId,
     teamName: txn.teamName,
@@ -219,18 +209,15 @@ export const buildPlayerWaiverHistory = (
   }));
 
   // Calculate metrics
-  const successfulAcquisitions = allAttempts.filter(a => a.result === 'won');
-  const failedAttempts = allAttempts.filter(a => a.result !== 'won');
-  const winningBids = successfulAcquisitions.map(a => a.bidAmount);
-  const losingBids = failedAttempts.map(a => a.bidAmount);
+  const successfulAcquisitions = allAttempts.filter((a) => a.result === 'won');
+  const failedAttempts = allAttempts.filter((a) => a.result !== 'won');
+  const winningBids = successfulAcquisitions.map((a) => a.bidAmount);
+  const losingBids = failedAttempts.map((a) => a.bidAmount);
 
   const avgWinningBid =
-    winningBids.length > 0
-      ? winningBids.reduce((sum, bid) => sum + bid, 0) / winningBids.length
-      : 0;
+    winningBids.length > 0 ? winningBids.reduce((sum, bid) => sum + bid, 0) / winningBids.length : 0;
 
-  const avgLosingBid =
-    losingBids.length > 0 ? losingBids.reduce((sum, bid) => sum + bid, 0) / losingBids.length : 0;
+  const avgLosingBid = losingBids.length > 0 ? losingBids.reduce((sum, bid) => sum + bid, 0) / losingBids.length : 0;
 
   // Find current owner (most recent successful acquisition)
   const currentOwner =
@@ -256,12 +243,11 @@ export const buildPlayerWaiverHistory = (
     totalAttempts: allAttempts.length,
     successfulAcquisitions: successfulAcquisitions.length,
     failedAttempts: failedAttempts.length,
-    highestBid: Math.max(...allAttempts.map(a => a.bidAmount), 0),
+    highestBid: Math.max(...allAttempts.map((a) => a.bidAmount), 0),
     lowestWinningBid: Math.min(...winningBids, Infinity),
     avgWinningBid,
     avgLosingBid,
-    demandIndex:
-      successfulAcquisitions.length > 0 ? failedAttempts.length / successfulAcquisitions.length : 0,
+    demandIndex: successfulAcquisitions.length > 0 ? failedAttempts.length / successfulAcquisitions.length : 0,
     currentOwner,
   };
 };
@@ -275,7 +261,7 @@ export const calculateRemainingFAAB = (
   startingBudget = 200,
 ): number => {
   const rosterTxns = transactions.filter(
-    t => t.rosterId === rosterId && t.isWinningBid && t.transactionType === 'waiver',
+    (t) => t.rosterId === rosterId && t.isWinningBid && t.transactionType === 'waiver',
   );
 
   const totalSpent = rosterTxns.reduce((sum, txn) => sum + txn.faabBid, 0);
@@ -286,12 +272,10 @@ export const calculateRemainingFAAB = (
 /**
  * Group transactions by position
  */
-export const groupByPosition = (
-  transactions: WaiverTransaction[],
-): Map<string, WaiverTransaction[]> => {
+export const groupByPosition = (transactions: WaiverTransaction[]): Map<string, WaiverTransaction[]> => {
   const map = new Map<string, WaiverTransaction[]>();
 
-  transactions.forEach(txn => {
+  transactions.forEach((txn) => {
     if (!map.has(txn.position)) {
       map.set(txn.position, []);
     }
@@ -304,12 +288,10 @@ export const groupByPosition = (
 /**
  * Group transactions by week
  */
-export const groupByWeek = (
-  transactions: WaiverTransaction[],
-): Map<number, WaiverTransaction[]> => {
+export const groupByWeek = (transactions: WaiverTransaction[]): Map<number, WaiverTransaction[]> => {
   const map = new Map<number, WaiverTransaction[]>();
 
-  transactions.forEach(txn => {
+  transactions.forEach((txn) => {
     if (!map.has(txn.week)) {
       map.set(txn.week, []);
     }
@@ -322,12 +304,10 @@ export const groupByWeek = (
 /**
  * Group transactions by manager/roster
  */
-export const groupByManager = (
-  transactions: WaiverTransaction[],
-): Map<number, WaiverTransaction[]> => {
+export const groupByManager = (transactions: WaiverTransaction[]): Map<number, WaiverTransaction[]> => {
   const map = new Map<number, WaiverTransaction[]>();
 
-  transactions.forEach(txn => {
+  transactions.forEach((txn) => {
     if (!map.has(txn.rosterId)) {
       map.set(txn.rosterId, []);
     }
@@ -341,12 +321,12 @@ export const groupByManager = (
  * Filter to only successful waivers (not free agents, not failed)
  */
 export const filterSuccessfulWaivers = (transactions: WaiverTransaction[]): WaiverTransaction[] => {
-  return transactions.filter(t => t.isWinningBid && t.transactionType === 'waiver');
+  return transactions.filter((t) => t.isWinningBid && t.transactionType === 'waiver');
 };
 
 /**
  * Filter to only failed waivers (competing bids)
  */
 export const filterFailedWaivers = (transactions: WaiverTransaction[]): WaiverTransaction[] => {
-  return transactions.filter(t => !t.isWinningBid && t.transactionType === 'waiver');
+  return transactions.filter((t) => !t.isWinningBid && t.transactionType === 'waiver');
 };

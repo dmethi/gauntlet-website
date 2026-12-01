@@ -17,11 +17,7 @@ const createMockDataset = (): PlainStatsDataset => ({
   weeklyAverages: {},
 });
 
-const createMockTeamEntry = (
-  key: string,
-  teamName: string,
-  leagueName: string,
-): [string, TeamData] => [
+const createMockTeamEntry = (key: string, teamName: string, leagueName: string): [string, TeamData] => [
   key,
   {
     teamInfo: {
@@ -55,9 +51,7 @@ describe('ScheduleAnalysis', () => {
       render(<ScheduleAnalysis {...props} />);
 
       expect(screen.getByText('Schedule Analysis')).toBeInTheDocument();
-      expect(
-        screen.getByText(/Hypothetical records and schedule strength comparisons/i),
-      ).toBeInTheDocument();
+      expect(screen.getByText(/Hypothetical records and schedule strength comparisons/i)).toBeInTheDocument();
     });
 
     it('renders schedule matrix table', () => {
@@ -92,12 +86,8 @@ describe('ScheduleAnalysis', () => {
       await user.click(overallDisclosure);
 
       expect(overallDisclosure).toHaveAttribute('aria-expanded', 'true');
-      expect(overallDisclosure).toHaveAccessibleName(
-        /Hide full 2 × 2 Hypothetical Records Matrix/i,
-      );
-      expect(
-        screen.getByRole('region', { name: 'Hypothetical Records Matrix comparison matrix' }),
-      ).toBeInTheDocument();
+      expect(overallDisclosure).toHaveAccessibleName(/Hide full 2 × 2 Hypothetical Records Matrix/i);
+      expect(screen.getByRole('region', { name: 'Hypothetical Records Matrix comparison matrix' })).toBeInTheDocument();
     });
   });
 
@@ -140,9 +130,7 @@ describe('ScheduleAnalysis', () => {
 
       // Query by heading role: "Schedule Difficulty" also appears as an
       // unrelated InfoCard label (h4) inside LuckDistributionSection.
-      expect(
-        screen.getByRole('heading', { name: /Schedule Difficulty Rankings/i }),
-      ).toBeInTheDocument();
+      expect(screen.getByRole('heading', { name: /Schedule Difficulty Rankings/i })).toBeInTheDocument();
     });
   });
 

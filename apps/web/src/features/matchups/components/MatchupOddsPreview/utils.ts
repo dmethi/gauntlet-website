@@ -49,11 +49,7 @@ export const formatWinProbability = (prob: number): string => {
  * formatSpreadDisplay(0, 'Chiefs', 'Bills') // 'PK'
  * ```
  */
-export const formatSpreadDisplay = (
-  spread: number,
-  team1Name: string,
-  team2Name: string,
-): string => {
+export const formatSpreadDisplay = (spread: number, team1Name: string, team2Name: string): string => {
   if (Math.abs(spread) < 0.5) {
     return 'PK';
   }

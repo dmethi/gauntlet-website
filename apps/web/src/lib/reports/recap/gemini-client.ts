@@ -56,9 +56,9 @@ export const validateGeminiAPI = async (): Promise<boolean> => {
 
     return true;
   } catch (error) {
-    throw new Error(
-      `Gemini API validation failed: ${error instanceof Error ? error.message : 'Unknown error'}`, { cause: error },
-    );
+    throw new Error(`Gemini API validation failed: ${error instanceof Error ? error.message : 'Unknown error'}`, {
+      cause: error,
+    });
   }
 };
 
@@ -88,7 +88,7 @@ export const rateLimitedDelay = async (requestCount: number): Promise<void> => {
   if (requestCount % 10 === 0) {
     // Every 10 requests, wait 5 seconds
     debugLog('[RATE LIMIT] Pausing for 5s to avoid limits...');
-    await new Promise(resolve => {
+    await new Promise((resolve) => {
       setTimeout(resolve, 5000);
     });
   }

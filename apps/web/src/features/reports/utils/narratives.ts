@@ -4,7 +4,13 @@
  * Converts raw stats into contextual stories for weekly recaps
  */
 
-import { LUCK_THRESHOLDS, POSITIONAL_THRESHOLDS, SCATTER_THRESHOLDS, START_SIT_THRESHOLDS, TRANSACTION_THRESHOLDS } from '@/config/narrative-thresholds';
+import {
+  LUCK_THRESHOLDS,
+  POSITIONAL_THRESHOLDS,
+  SCATTER_THRESHOLDS,
+  START_SIT_THRESHOLDS,
+  TRANSACTION_THRESHOLDS,
+} from '@/config/narrative-thresholds';
 import type { NarrativeSeverity } from '@/config/narrative-thresholds';
 
 // ============================================================================
@@ -107,7 +113,7 @@ export interface Narrative {
 const calculateVariance = (values: number[]): number => {
   if (values.length === 0) return 0;
   const mean = values.reduce((sum, val) => sum + val, 0) / values.length;
-  const squaredDiffs = values.map(val => Math.pow(val - mean, 2));
+  const squaredDiffs = values.map((val) => Math.pow(val - mean, 2));
   return squaredDiffs.reduce((sum, val) => sum + val, 0) / values.length;
 };
 
@@ -118,8 +124,7 @@ const calculateVariance = (values: number[]): number => {
 export const generatePositionalTrendNarrative = (data: PositionalTrendData): Narrative | null => {
   const rankChange = data.previousWeeks.avgRank - data.currentWeek.rank;
   const pointsChange = data.currentWeek.points - data.previousWeeks.avgPoints;
-  const pointsChangePct =
-    data.previousWeeks.avgPoints > 0 ? pointsChange / data.previousWeeks.avgPoints : 0;
+  const pointsChangePct = data.previousWeeks.avgPoints > 0 ? pointsChange / data.previousWeeks.avgPoints : 0;
 
   // THRESHOLD 1: Massive Breakout
   if (
@@ -189,9 +194,9 @@ export const generatePositionalTrendNarrative = (data: PositionalTrendData): Nar
   }
 
   // THRESHOLD 6: Inconsistent
-  const rankVariance = calculateVariance(data.previousWeeks.weekByWeek.map(w => w.rank));
+  const rankVariance = calculateVariance(data.previousWeeks.weekByWeek.map((w) => w.rank));
   if (rankVariance > POSITIONAL_THRESHOLDS.volatility.minRankVariance) {
-    const ranks = data.previousWeeks.weekByWeek.map(w => w.rank).join(', ');
+    const ranks = data.previousWeeks.weekByWeek.map((w) => w.rank).join(', ');
     return {
       severity: 'minor',
       type: 'volatility',
@@ -211,11 +216,8 @@ export const generateLuckNarrative = (data: LuckData): Narrative | null => {
   const luckRating = data.record.wins - data.record.expectedWins;
   const scheduleEase = 25 - data.schedule.difficultyRank; // Higher = easier
   const totalTeams =
-    data.counterfactual.teamsWithSameRecord +
-    data.counterfactual.teamsWithBetter +
-    data.counterfactual.teamsWithWorse;
-  const percentile =
-    totalTeams > 0 ? ((data.counterfactual.teamsWithWorse / totalTeams) * 100).toFixed(0) : 50;
+    data.counterfactual.teamsWithSameRecord + data.counterfactual.teamsWithBetter + data.counterfactual.teamsWithWorse;
+  const percentile = totalTeams > 0 ? ((data.counterfactual.teamsWithWorse / totalTeams) * 100).toFixed(0) : 50;
 
   // SCENARIO 1: Lucky + Easy Schedule = Inflated Record
   if (luckRating > LUCK_THRESHOLDS.lucky && scheduleEase >= 18) {
@@ -267,8 +269,7 @@ export const generateLuckNarrative = (data: LuckData): Narrative | null => {
 
 export const generateScatterOutlierNarrative = (data: ScatterOutlierData): Narrative | null => {
   const isOutlier =
-    Math.abs(data.zX) > SCATTER_THRESHOLDS.outlierZScore ||
-    Math.abs(data.zY) > SCATTER_THRESHOLDS.outlierZScore;
+    Math.abs(data.zX) > SCATTER_THRESHOLDS.outlierZScore || Math.abs(data.zY) > SCATTER_THRESHOLDS.outlierZScore;
 
   if (!isOutlier) return null;
 
@@ -341,8 +342,8 @@ export const generateScatterOutlierNarrative = (data: ScatterOutlierData): Narra
 // ============================================================================
 
 export const generateTransactionNarrative = (txn: TransactionData): Narrative | null => {
-  const addedPlayer = txn.players.find(p => p.role === 'add');
-  const droppedPlayer = txn.players.find(p => p.role === 'drop');
+  const addedPlayer = txn.players.find((p) => p.role === 'add');
+  const droppedPlayer = txn.players.find((p) => p.role === 'drop');
 
   if (!addedPlayer) return null;
 
@@ -411,11 +412,7 @@ export const generateTransactionNarrative = (txn: TransactionData): Narrative | 
     }
 
     // FAAB BARGAIN
-    if (
-      txn.faabCost > 0 &&
-      txn.faabCost < TRANSACTION_THRESHOLDS.notable.bargainFaabThreshold &&
-      txn.score > 15
-    ) {
+    if (txn.faabCost > 0 && txn.faabCost < TRANSACTION_THRESHOLDS.notable.bargainFaabThreshold && txn.score > 15) {
       return {
         severity: 'moderate',
         type: 'faab-bargain',
@@ -459,10 +456,7 @@ export const generateStartSitNarrative = (decision: StartSitData): Narrative | n
   }
 
   // GOOD START (nailed it)
-  if (
-    decision.decision === 'start' &&
-    decision.pointDifferential > START_SIT_THRESHOLDS.goodStart.good
-  ) {
+  if (decision.decision === 'start' && decision.pointDifferential > START_SIT_THRESHOLDS.goodStart.good) {
     if (decision.pointDifferential > START_SIT_THRESHOLDS.goodStart.excellent) {
       return {
         severity: 'moderate',

@@ -72,15 +72,14 @@ export const ProfileForm = ({ mode, teamOptions, defaults }: ProfileFormProps) =
   return (
     <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_18rem]">
       <form
-        onSubmit={event => {
+        onSubmit={(event) => {
           void saveProfile(event);
         }}
-        className="space-y-8">
+        className="space-y-8"
+      >
         <section className="space-y-4">
           <div>
-            <p className="font-display text-sm uppercase tracking-[0.2em] text-secondary">
-              Identity
-            </p>
+            <p className="font-display text-sm uppercase tracking-[0.2em] text-secondary">Identity</p>
             <h2 className="mt-1 text-2xl font-bold">Connect your Gauntlet seat</h2>
           </div>
           <div>
@@ -97,7 +96,7 @@ export const ProfileForm = ({ mode, teamOptions, defaults }: ProfileFormProps) =
               <option value="" disabled>
                 Choose your Sleeper identity
               </option>
-              {teamOptions.map(option => (
+              {teamOptions.map((option) => (
                 <option key={option.key} value={option.key}>
                   {option.leagueName} · {option.teamName} · {option.sleeperDisplayName}
                 </option>
@@ -126,9 +125,7 @@ export const ProfileForm = ({ mode, teamOptions, defaults }: ProfileFormProps) =
 
         <section className="space-y-4 border-t border-border pt-8">
           <div>
-            <p className="font-display text-sm uppercase tracking-[0.2em] text-secondary">
-              Beyond football
-            </p>
+            <p className="font-display text-sm uppercase tracking-[0.2em] text-secondary">Beyond football</p>
             <h2 className="mt-1 text-2xl font-bold">Give people an opening</h2>
           </div>
           <div className="grid gap-5 sm:grid-cols-2">
@@ -170,7 +167,7 @@ export const ProfileForm = ({ mode, teamOptions, defaults }: ProfileFormProps) =
                 className={fieldClassName}
               >
                 <option value="">No favorite selected</option>
-                {NFL_TEAMS.map(team => (
+                {NFL_TEAMS.map((team) => (
                   <option key={team.code} value={team.code}>
                     {team.name}
                   </option>

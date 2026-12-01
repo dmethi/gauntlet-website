@@ -387,13 +387,7 @@ export interface CompressedGameFlowPoint {
   teamBScore: number;
   teamAWinProbability: number;
   gameProgress: number; // 0.0-1.0
-  significance:
-    | 'game_start'
-    | 'lead_change'
-    | 'scoring_run'
-    | 'win_prob_swing'
-    | 'comeback'
-    | 'game_end';
+  significance: 'game_start' | 'lead_change' | 'scoring_run' | 'win_prob_swing' | 'comeback' | 'game_end';
   description: string; // Human-readable description
 }
 

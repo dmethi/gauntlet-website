@@ -8,6 +8,11 @@
     ".agents/**",
     ".claude/**",
     "public/**",
-    "prisma/migrations/**"
+    "prisma/migrations/**",
+    "**/data/**",
+    "apps/web/src/features/weekly-recap/*.json",
+    "**/*.toml",
+    "**/*.mdx",
+    "**/*.yaml"
   ]
 }

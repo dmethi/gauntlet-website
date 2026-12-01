@@ -6,8 +6,7 @@ import type { DraftReport } from '@/features/opening-reports';
 
 export const metadata: Metadata = {
   title: '2026 Draft Report — The Gauntlet',
-  description:
-    'Grades, superlatives, shared rosters and price differences from all three 2026 Gauntlet auctions.',
+  description: 'Grades, superlatives, shared rosters and price differences from all three 2026 Gauntlet auctions.',
 };
 
 export default function DraftAnalysisPage() {

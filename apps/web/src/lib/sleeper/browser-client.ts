@@ -264,9 +264,7 @@ export class BrowserSleeperClient {
       });
 
       if (!response.ok) {
-        const error = new Error(
-          `Sleeper API error: ${response.status} ${response.statusText} for ${url}`,
-        );
+        const error = new Error(`Sleeper API error: ${response.status} ${response.statusText} for ${url}`);
         return this.handleError(error, endpoint);
       }
 
@@ -377,7 +375,7 @@ export class BrowserSleeperClient {
    * Rate limiting delay
    */
   private async delay(ms: number): Promise<void> {
-    return new Promise(resolve => {
+    return new Promise((resolve) => {
       setTimeout(resolve, ms);
     });
   }
@@ -394,18 +392,12 @@ export class BrowserSleeperClient {
     return this.fetchFromSleeper(`/league/${leagueId}`);
   }
 
-  async fetchUsers(
-    leagueId: string,
-    next?: { revalidate?: number | false },
-  ): Promise<SleeperUser[]> {
+  async fetchUsers(leagueId: string, next?: { revalidate?: number | false }): Promise<SleeperUser[]> {
     assertSleeperId(leagueId, 'league');
     return this.fetchFromSleeper(`/league/${leagueId}/users`, undefined, next);
   }
 
-  async fetchRosters(
-    leagueId: string,
-    next?: { revalidate?: number | false },
-  ): Promise<SleeperRoster[]> {
+  async fetchRosters(leagueId: string, next?: { revalidate?: number | false }): Promise<SleeperRoster[]> {
     assertSleeperId(leagueId, 'league');
     return this.fetchFromSleeper(`/league/${leagueId}/rosters`, undefined, next);
   }
@@ -458,8 +450,7 @@ export class BrowserSleeperClient {
       if (player.position && ['QB', 'RB', 'WR', 'TE', 'DEF'].includes(player.position)) {
         playerIndex[playerId] = {
           position: player.position,
-          full_name:
-            player.full_name || `${player.first_name || ''} ${player.last_name || ''}`.trim(),
+          full_name: player.full_name || `${player.first_name || ''} ${player.last_name || ''}`.trim(),
           team: player.team,
         };
       }
@@ -478,32 +469,15 @@ export class BrowserSleeperClient {
   /**
    * Stats and projections
    */
-  async fetchWeeklyPlayerStats(
-    week: number,
-    season = '2025',
-    seasonType = 'regular',
-  ): Promise<SleeperStatsById> {
-    return this.fetchFromSleeper(
-      `/stats/nfl/${seasonType}/${season}/${week}`,
-      CACHE_DURATIONS.ONE_HOUR,
-    );
+  async fetchWeeklyPlayerStats(week: number, season = '2025', seasonType = 'regular'): Promise<SleeperStatsById> {
+    return this.fetchFromSleeper(`/stats/nfl/${seasonType}/${season}/${week}`, CACHE_DURATIONS.ONE_HOUR);
   }
 
-  async fetchWeeklyProjections(
-    week: number,
-    season = '2025',
-    seasonType = 'regular',
-  ): Promise<SleeperStatsById> {
-    return this.fetchFromSleeper(
-      `/projections/nfl/${seasonType}/${season}/${week}`,
-      CACHE_DURATIONS.ONE_HOUR,
-    );
+  async fetchWeeklyProjections(week: number, season = '2025', seasonType = 'regular'): Promise<SleeperStatsById> {
+    return this.fetchFromSleeper(`/projections/nfl/${seasonType}/${season}/${week}`, CACHE_DURATIONS.ONE_HOUR);
   }
 
-  async fetchSeasonStats(
-    season = '2025',
-    seasonType = 'regular',
-  ): Promise<SleeperStatsById> {
+  async fetchSeasonStats(season = '2025', seasonType = 'regular'): Promise<SleeperStatsById> {
     return this.fetchFromSleeper(`/stats/nfl/${seasonType}/${season}`, CACHE_DURATIONS.ONE_DAY);
   }
 
@@ -525,10 +499,7 @@ export class BrowserSleeperClient {
    */
   async fetchRostersWithOwners(leagueId: string): Promise<any[]> {
     assertSleeperId(leagueId, 'league');
-    const [rosters, users] = await Promise.all([
-      this.fetchRosters(leagueId),
-      this.fetchUsers(leagueId),
-    ]);
+    const [rosters, users] = await Promise.all([this.fetchRosters(leagueId), this.fetchUsers(leagueId)]);
 
     if (!Array.isArray(rosters)) {
       this.log(`No rosters found for league ${leagueId}. Response was:`, rosters, 'error');

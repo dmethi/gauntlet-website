@@ -1,4 +1,4 @@
-import type { NextRequest} from 'next/server';
+import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 import { analyzeStartSitEfficiency } from '@/features/start-sit/utils';
 import { getLeaguesForSeason } from '@/config/leagues';

@@ -30,7 +30,7 @@ const SwingRow = memo<{
   readonly swing: SwingPoint;
   readonly teamAName: string;
   readonly teamBName: string;
-}>(props => {
+}>((props) => {
   const { swing, teamAName, teamBName } = props;
 
   const beneficiary = getSwingBeneficiary(swing);
@@ -108,14 +108,8 @@ const SwingRow = memo<{
 
 SwingRow.displayName = 'SwingRow';
 
-export const SwingPointsDisplay = memo<SwingPointsDisplayProps>(props => {
-  const {
-    series,
-    teamAName,
-    teamBName,
-    teamARosterId,
-    rosterAIdFromDB,
-    } = props;
+export const SwingPointsDisplay = memo<SwingPointsDisplayProps>((props) => {
+  const { series, teamAName, teamBName, teamARosterId, rosterAIdFromDB } = props;
 
   // Determine if we need to swap team names based on roster ID mapping
   const needsSwap = useMemo(() => {
@@ -185,9 +179,7 @@ export const SwingPointsDisplay = memo<SwingPointsDisplayProps>(props => {
       <CardContent>
         <Tabs defaultValue="consecutive" className="w-full">
           <TabsList className="grid w-full grid-cols-2">
-            <TabsTrigger value="consecutive">
-              Sample-to-Sample ({swings.consecutive.length})
-            </TabsTrigger>
+            <TabsTrigger value="consecutive">Sample-to-Sample ({swings.consecutive.length})</TabsTrigger>
             <TabsTrigger value="window">15-Min Windows ({swings.window.length})</TabsTrigger>
           </TabsList>
 
@@ -197,19 +189,12 @@ export const SwingPointsDisplay = memo<SwingPointsDisplayProps>(props => {
                 <p className="text-sm text-muted-foreground mb-4">
                   Win probability changes &gt;5% between consecutive data samples
                 </p>
-                {swings.consecutive.map(swing => (
-                  <SwingRow
-                    key={swing.id}
-                    swing={swing}
-                    teamAName={correctTeamAName}
-                    teamBName={correctTeamBName}
-                  />
+                {swings.consecutive.map((swing) => (
+                  <SwingRow key={swing.id} swing={swing} teamAName={correctTeamAName} teamBName={correctTeamBName} />
                 ))}
               </>
             ) : (
-              <p className="text-sm text-muted-foreground text-center py-8">
-                No consecutive swings &gt;5% detected
-              </p>
+              <p className="text-sm text-muted-foreground text-center py-8">No consecutive swings &gt;5% detected</p>
             )}
           </TabsContent>
 
@@ -219,19 +204,12 @@ export const SwingPointsDisplay = memo<SwingPointsDisplayProps>(props => {
                 <p className="text-sm text-muted-foreground mb-4">
                   Win probability changes &gt;20% within any 15-minute window
                 </p>
-                {swings.window.map(swing => (
-                  <SwingRow
-                    key={swing.id}
-                    swing={swing}
-                    teamAName={correctTeamAName}
-                    teamBName={correctTeamBName}
-                  />
+                {swings.window.map((swing) => (
+                  <SwingRow key={swing.id} swing={swing} teamAName={correctTeamAName} teamBName={correctTeamBName} />
                 ))}
               </>
             ) : (
-              <p className="text-sm text-muted-foreground text-center py-8">
-                No 15-minute swings &gt;20% detected
-              </p>
+              <p className="text-sm text-muted-foreground text-center py-8">No 15-minute swings &gt;20% detected</p>
             )}
           </TabsContent>
         </Tabs>

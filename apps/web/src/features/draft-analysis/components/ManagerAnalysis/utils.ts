@@ -30,7 +30,7 @@ export const getHeatmapColor = (value: number, max: number, min: number): string
  * @returns Relative luminance (0-1)
  */
 const calculateLuminance = (r: number, g: number, b: number): number => {
-  const [rs, gs, bs] = [r, g, b].map(val => {
+  const [rs, gs, bs] = [r, g, b].map((val) => {
     const sRGB = val / 255;
     return sRGB <= 0.03928 ? sRGB / 12.92 : Math.pow((sRGB + 0.055) / 1.055, 2.4);
   });
@@ -70,7 +70,7 @@ const parseRgb = (color: string) => {
       hex.length === 3
         ? hex
             .split('')
-            .map(c => c + c)
+            .map((c) => c + c)
             .join('')
         : hex,
       16,
@@ -122,9 +122,7 @@ export const getContrastingTextColor = (backgroundColor: string): string => {
  * @param clusterLabel - Cluster name
  * @returns Badge variant string
  */
-export const getClusterBadgeVariant = (
-  clusterLabel: string,
-): 'destructive' | 'default' | 'secondary' | 'outline' => {
+export const getClusterBadgeVariant = (clusterLabel: string): 'destructive' | 'default' | 'secondary' | 'outline' => {
   switch (clusterLabel) {
     case 'Stars & Scrubs':
       return 'destructive';

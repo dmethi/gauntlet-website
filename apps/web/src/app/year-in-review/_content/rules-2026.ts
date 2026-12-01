@@ -5,8 +5,7 @@ export const rules2026Meta = {
   title: 'League Overview & Foundational Contract',
   subtitle:
     'The operating format for Year Two: three leagues, 36 managers, promotion and relegation, and an $18,000 prize pool.',
-  banner:
-    'Fees, schedule dates, and draft date are subject to change. Rule change proposal deadline: July 16, 2026.',
+  banner: 'Fees, schedule dates, and draft date are subject to change. Rule change proposal deadline: July 16, 2026.',
   highlights: [
     { value: '36', label: 'Teams' },
     { value: '3', label: 'Leagues' },
@@ -47,16 +46,7 @@ export const rules2026PromotionNotes = [
   'If a higher-tier manager drops out, the highest-finishing eligible team from the tier below fills the spot. Total regular-season points break ties.',
 ];
 
-export const rules2026Roster = [
-  '1 QB',
-  '2 RB',
-  '2 WR',
-  '1 TE',
-  '2 FLEX (WR/RB/TE)',
-  '1 DEF',
-  '6 Bench',
-  '2 IR',
-];
+export const rules2026Roster = ['1 QB', '2 RB', '2 WR', '1 TE', '2 FLEX (WR/RB/TE)', '1 DEF', '6 Bench', '2 IR'];
 
 export const rules2026ScoringGroups = [
   {

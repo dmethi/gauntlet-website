@@ -52,9 +52,7 @@ export const formatRecapReport = async (state: RecapReportState): Promise<Weekly
       closing: formatClosingSection(state),
     },
     // Add top-level standingsData for UI (Week 5 format: array [afc, nfc])
-    standingsData: state.standingsData
-      ? [state.standingsData.afc, state.standingsData.nfc]
-      : undefined,
+    standingsData: state.standingsData ? [state.standingsData.afc, state.standingsData.nfc] : undefined,
   };
 
   return report;
@@ -67,7 +65,7 @@ const calculateTotalTokens = (state: RecapReportState): number => {
   const metadata = state.sectionMetadata || {};
   let total = 0;
 
-  Object.values(metadata).forEach(sectionMeta => {
+  Object.values(metadata).forEach((sectionMeta) => {
     if (sectionMeta?.tokensUsed) {
       total += sectionMeta.tokensUsed;
     }
@@ -92,8 +90,8 @@ const determineReportStatus = (state: RecapReportState): 'success' | 'partial' |
     return 'failed';
   }
 
-  const completed = sections.filter(s => s.status === 'completed').length;
-  const failed = sections.filter(s => s.status === 'failed').length;
+  const completed = sections.filter((s) => s.status === 'completed').length;
+  const failed = sections.filter((s) => s.status === 'failed').length;
 
   if (failed === sections.length) {
     return 'failed';
@@ -130,9 +128,7 @@ const collectErrors = (state: RecapReportState): string[] => {
 /**
  * Format League Overview section.
  */
-const formatLeagueOverviewSection = (
-  state: RecapReportState,
-): WeeklyRecapReport['sections']['leagueOverview'] => {
+const formatLeagueOverviewSection = (state: RecapReportState): WeeklyRecapReport['sections']['leagueOverview'] => {
   const narrative = state.leagueOverview || 'League overview not available.';
   const metadata = state.sectionMetadata?.leagueOverview;
 
@@ -147,9 +143,7 @@ const formatLeagueOverviewSection = (
       blowouts: state.leagueOverviewData?.blowouts || 0,
       closeGames: state.leagueOverviewData?.closeGames || 0,
     },
-    generatedAt: metadata?.endTime
-      ? new Date(metadata.endTime).toISOString()
-      : new Date().toISOString(),
+    generatedAt: metadata?.endTime ? new Date(metadata.endTime).toISOString() : new Date().toISOString(),
   };
 };
 
@@ -172,7 +166,7 @@ const formatMatchupNarratives = async (
 
   // Process all matchups in parallel
   return Promise.all(
-    state.matchupNarratives.map(async matchup => {
+    state.matchupNarratives.map(async (matchup) => {
       const data = matchup.data;
 
       // Build boxScore from fetched data
@@ -257,14 +251,10 @@ const formatMatchupNarratives = async (
         // Fetch FULL time series from database for charts (not compressed keyMoments)
         timeSeries: await (async () => {
           try {
-            const rawTimeSeries = await getMatchupWinProbTimeSeries(
-              matchup.leagueId,
-              state.week,
-              matchup.matchupId,
-            );
+            const rawTimeSeries = await getMatchupWinProbTimeSeries(matchup.leagueId, state.week, matchup.matchupId);
 
             // Transform to chart format
-            return rawTimeSeries.map(sample => ({
+            return rawTimeSeries.map((sample) => ({
               timestamp: sample.timestamp.toISOString(),
               team1Score: sample.currentScoreA,
               team2Score: sample.currentScoreB,
@@ -272,10 +262,7 @@ const formatMatchupNarratives = async (
               gameProgress: sample.gameProgress,
             }));
           } catch (error) {
-            console.warn(
-              `Failed to fetch timeSeries for ${matchup.leagueId}-${matchup.matchupId}:`,
-              error,
-            );
+            console.warn(`Failed to fetch timeSeries for ${matchup.leagueId}-${matchup.matchupId}:`, error);
             return [];
           }
         })(),
@@ -288,9 +275,7 @@ const formatMatchupNarratives = async (
 /**
  * Format Hall of Fame section.
  */
-const formatHallOfFameSection = (
-  state: RecapReportState,
-): WeeklyRecapReport['sections']['hallOfFame'] => {
+const formatHallOfFameSection = (state: RecapReportState): WeeklyRecapReport['sections']['hallOfFame'] => {
   const narrative = state.hallOfFame || 'Hall of Fame not available.';
   const metadata = state.sectionMetadata?.hallOfFame;
 
@@ -305,7 +290,7 @@ const formatHallOfFameSection = (
   };
 
   if (state.hallOfFameData?.topPerformers) {
-    Object.keys(topPerformers).forEach(position => {
+    Object.keys(topPerformers).forEach((position) => {
       const performers = state.hallOfFameData?.topPerformers[position] || [];
       topPerformers[position] = performers.map((p: any) => ({
         playerName: p.playerName,
@@ -337,18 +322,14 @@ const formatHallOfFameSection = (
       },
       topPerformers,
     },
-    generatedAt: metadata?.endTime
-      ? new Date(metadata.endTime).toISOString()
-      : new Date().toISOString(),
+    generatedAt: metadata?.endTime ? new Date(metadata.endTime).toISOString() : new Date().toISOString(),
   } as any; // Cast to any since we're adding extra fields
 };
 
 /**
  * Format Hall of Shame section.
  */
-const formatHallOfShameSection = (
-  state: RecapReportState,
-): WeeklyRecapReport['sections']['hallOfShame'] => {
+const formatHallOfShameSection = (state: RecapReportState): WeeklyRecapReport['sections']['hallOfShame'] => {
   const narrative = state.hallOfShame || 'Hall of Shame not available.';
   const metadata = state.sectionMetadata?.hallOfShame;
 
@@ -385,18 +366,14 @@ const formatHallOfShameSection = (
       biggestBusts,
       badBeatLosses: [],
     },
-    generatedAt: metadata?.endTime
-      ? new Date(metadata.endTime).toISOString()
-      : new Date().toISOString(),
+    generatedAt: metadata?.endTime ? new Date(metadata.endTime).toISOString() : new Date().toISOString(),
   };
 };
 
 /**
  * Format Power Rankings section.
  */
-const formatPowerRankingsSection = (
-  state: RecapReportState,
-): WeeklyRecapReport['sections']['powerRankings'] => {
+const formatPowerRankingsSection = (state: RecapReportState): WeeklyRecapReport['sections']['powerRankings'] => {
   const narrative = state.powerRankings || 'Power rankings not available.';
   const metadata = state.sectionMetadata?.powerRankings;
 
@@ -412,21 +389,14 @@ const formatPowerRankingsSection = (
       points: team.pointsFor,
       tier: team.tier,
       powerScore: team.powerScore,
-      movement:
-        team.movement > 0
-          ? ('up' as const)
-          : team.movement < 0
-            ? ('down' as const)
-            : ('same' as const),
+      movement: team.movement > 0 ? ('up' as const) : team.movement < 0 ? ('down' as const) : ('same' as const),
       movementAmount: Math.abs(team.movement),
     })) || [];
 
   return {
     narrative,
     rankings,
-    generatedAt: metadata?.endTime
-      ? new Date(metadata.endTime).toISOString()
-      : new Date().toISOString(),
+    generatedAt: metadata?.endTime ? new Date(metadata.endTime).toISOString() : new Date().toISOString(),
   };
 };
 
@@ -443,9 +413,7 @@ const formatTeamStanding = (team: any): any => ({
 /**
  * Format Standings section.
  */
-const formatStandingsSection = (
-  state: RecapReportState,
-): WeeklyRecapReport['sections']['standings'] => {
+const formatStandingsSection = (state: RecapReportState): WeeklyRecapReport['sections']['standings'] => {
   const narrative = state.standings || 'Standings not available.';
   const metadata = state.sectionMetadata?.standings;
 
@@ -468,44 +436,34 @@ const formatStandingsSection = (
       inHunt: [],
       eliminated: [],
     },
-    generatedAt: metadata?.endTime
-      ? new Date(metadata.endTime).toISOString()
-      : new Date().toISOString(),
+    generatedAt: metadata?.endTime ? new Date(metadata.endTime).toISOString() : new Date().toISOString(),
   };
 };
 
 /**
  * Format Upcoming Matchups section.
  */
-const formatUpcomingSection = (
-  state: RecapReportState,
-): WeeklyRecapReport['sections']['upcoming'] => {
+const formatUpcomingSection = (state: RecapReportState): WeeklyRecapReport['sections']['upcoming'] => {
   const narrative = state.upcoming || 'Upcoming matchups not available.';
   const metadata = state.sectionMetadata?.upcoming;
 
   return {
     narrative,
     matchups: [],
-    generatedAt: metadata?.endTime
-      ? new Date(metadata.endTime).toISOString()
-      : new Date().toISOString(),
+    generatedAt: metadata?.endTime ? new Date(metadata.endTime).toISOString() : new Date().toISOString(),
   };
 };
 
 /**
  * Format Closing Commentary section.
  */
-const formatClosingSection = (
-  state: RecapReportState,
-): WeeklyRecapReport['sections']['closing'] => {
+const formatClosingSection = (state: RecapReportState): WeeklyRecapReport['sections']['closing'] => {
   const narrative = state.closing || 'Closing commentary not available.';
   const metadata = state.sectionMetadata?.closing;
 
   return {
     narrative,
-    generatedAt: metadata?.endTime
-      ? new Date(metadata.endTime).toISOString()
-      : new Date().toISOString(),
+    generatedAt: metadata?.endTime ? new Date(metadata.endTime).toISOString() : new Date().toISOString(),
   };
 };
 

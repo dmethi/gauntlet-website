@@ -11,9 +11,9 @@ export const loadWeeklyRecapTeamLabels = async (
   includeProfileNames: boolean,
 ): Promise<ResolvedTeamLabels> => {
   const fallbackLabels = Object.fromEntries(
-    report.leagues.flatMap(league =>
-      league.matchups.flatMap(matchup =>
-        matchup.teams.map(team => [`${league.leagueId}:${team.rosterId}`, team.fallbackLabel]),
+    report.leagues.flatMap((league) =>
+      league.matchups.flatMap((matchup) =>
+        matchup.teams.map((team) => [`${league.leagueId}:${team.rosterId}`, team.fallbackLabel]),
       ),
     ),
   );
@@ -27,7 +27,7 @@ export const loadWeeklyRecapTeamLabels = async (
     );
 
     const leagueLabels = await Promise.all(
-      report.leagues.map(async league => {
+      report.leagues.map(async (league) => {
         const [rosters, users] = await Promise.all([
           sleeperClient.fetchRosters(league.leagueId),
           sleeperClient.fetchUsers(league.leagueId),
@@ -43,6 +43,5 @@ export const loadWeeklyRecapTeamLabels = async (
   }
 };
 
-export const loadWeekOneTeamLabels = async (
-  includeProfileNames: boolean,
-): Promise<ResolvedTeamLabels> => loadWeeklyRecapTeamLabels(WEEK_ONE_RECAP, includeProfileNames);
+export const loadWeekOneTeamLabels = async (includeProfileNames: boolean): Promise<ResolvedTeamLabels> =>
+  loadWeeklyRecapTeamLabels(WEEK_ONE_RECAP, includeProfileNames);

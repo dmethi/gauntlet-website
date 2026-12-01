@@ -5,7 +5,6 @@
  * Falls back to real-time computation if precomputed data is not available.
  */
 
-
 import type { DraftAnalytics } from '@/features/draft-analysis/utils';
 import type { ManagerAnalytics } from './manager-analytics';
 import type { MockDraft } from './draft-generator';

@@ -31,9 +31,7 @@ export const ManagerLeaderboard = memo(({ managers }: ManagerLeaderboardProps) =
 
             <div className="grid w-full grid-cols-2 gap-3 border-t border-border pt-3 sm:w-auto sm:border-0 sm:pt-0">
               <div className="text-right">
-                <div className="font-semibold text-primary">
-                  {(manager.weightedDecisionScore * 100).toFixed(1)}%
-                </div>
+                <div className="font-semibold text-primary">{(manager.weightedDecisionScore * 100).toFixed(1)}%</div>
                 <div className="text-xs text-muted-foreground">Weighted Score</div>
               </div>
 

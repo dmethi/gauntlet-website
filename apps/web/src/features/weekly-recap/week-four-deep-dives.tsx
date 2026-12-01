@@ -23,8 +23,7 @@ export const rankScheduleLuck = (teams: Team[]) => ({
 });
 
 export const thrillerIndex = (game: Game, allGames: Game[]) => {
-  const scorePercentile =
-    allGames.filter(other => other.combined <= game.combined).length / allGames.length;
+  const scorePercentile = allGames.filter((other) => other.combined <= game.combined).length / allGames.length;
   const closeness = 1 - Math.min(game.margin / 20, 1);
   return Math.round(50 * scorePercentile + 50 * closeness);
 };
@@ -40,15 +39,12 @@ export const finishIndex = (game: Game) => {
 
 export const rankGames = (games: Game[]) => ({
   thrillers: games
-    .flatMap(game => (game.margin <= 10 ? [{ game, index: thrillerIndex(game, games) }] : []))
+    .flatMap((game) => (game.margin <= 10 ? [{ game, index: thrillerIndex(game, games) }] : []))
     .sort((a, b) => b.index - a.index)
     .slice(0, 5),
   finishes: games
-    .flatMap(game =>
-      game.finalFeedAligned &&
-      game.lateRescue &&
-      game.lateRescue.from <= 0.25 &&
-      game.lateRescue.to >= 0.65
+    .flatMap((game) =>
+      game.finalFeedAligned && game.lateRescue && game.lateRescue.from <= 0.25 && game.lateRescue.to >= 0.65
         ? [{ game, index: finishIndex(game) ?? 0 }]
         : [],
     )
@@ -112,10 +108,8 @@ const GameLine = ({
 export const WeekFourDeepDives = () => {
   const { luckiest, unluckiest } = rankScheduleLuck(snapshot.teams);
   const { thrillers, finishes } = rankGames(snapshot.games);
-  const gibuttersnaps = snapshot.teams.find(
-    team => team.league === 'Forge' && team.rosterId === 5,
-  )!;
-  const harry = snapshot.teams.find(team => team.league === 'Keep' && team.rosterId === 5)!;
+  const gibuttersnaps = snapshot.teams.find((team) => team.league === 'Forge' && team.rosterId === 5)!;
+  const harry = snapshot.teams.find((team) => team.league === 'Keep' && team.rosterId === 5)!;
 
   return (
     <div className={styles.supplement}>
@@ -124,9 +118,9 @@ export const WeekFourDeepDives = () => {
           <span className={styles.eyebrow}>Supplement I · Schedule desk</span>
           <h2 id="luck-desk-title">Fortune chose its favorites</h2>
           <p>
-            Gibuttersnaps is 4–0. Put those same four scores on the other 35 schedules and the team
-            averages only {format(gibuttersnaps.scheduleExpected)} wins. Harry has{' '}
-            {format(harry.allPlayExpected)} all-play expected wins and a 2–2 record.
+            Gibuttersnaps is 4–0. Put those same four scores on the other 35 schedules and the team averages only{' '}
+            {format(gibuttersnaps.scheduleExpected)} wins. Harry has {format(harry.allPlayExpected)} all-play expected
+            wins and a 2–2 record.
           </p>
         </header>
         <div className={styles.luckColumns}>
@@ -148,10 +142,9 @@ export const WeekFourDeepDives = () => {
           </div>
         </div>
         <p className={styles.method}>
-          Expected wins here are the average of each team’s four-week record against the other 35
-          teams’ actual opponent schedules. Luck is actual minus expected wins. Ties count as half
-          wins. The all-play figure compares each weekly score with the other 11 teams in its
-          Legion. All values use Sleeper’s completed Weeks 1–4.{' '}
+          Expected wins here are the average of each team’s four-week record against the other 35 teams’ actual opponent
+          schedules. Luck is actual minus expected wins. Ties count as half wins. The all-play figure compares each
+          weekly score with the other 11 teams in its Legion. All values use Sleeper’s completed Weeks 1–4.{' '}
           <Link href="/stats?view=schedule">Explore the schedule analysis →</Link>
         </p>
       </section>
@@ -161,9 +154,9 @@ export const WeekFourDeepDives = () => {
           <span className={styles.eyebrow}>Supplement II · Game ledger</span>
           <h2 id="games-desk-title">The games worth replaying</h2>
           <p>
-            Ashwin owns the two highest-scoring nail-biters through Week 4: 261.50 combined points
-            with a 0.66 margin, then 260.44 with a 0.78 margin. The second one flipped from 5% to
-            94% in a two-minute sample near the end of the matchup.
+            Ashwin owns the two highest-scoring nail-biters through Week 4: 261.50 combined points with a 0.66 margin,
+            then 260.44 with a 0.78 margin. The second one flipped from 5% to 94% in a two-minute sample near the end of
+            the matchup.
           </p>
         </header>
         <div className={styles.gamesColumns}>
@@ -196,13 +189,12 @@ export const WeekFourDeepDives = () => {
           </div>
         </div>
         <p className={styles.method}>
-          Thriller index: 50 points for combined-score percentile among all 72 games, plus 50 for
-          closeness (full credit for a tie, zero at a 20-point margin). The list requires a margin
-          of ten or fewer. Finish index: 50 points for the eventual winner’s largest upward
-          probability swing in a sample of five minutes or less after 95% matchup progress, 25 for
-          how late it happened, and 25 for a margin under ten. Finish candidates must climb from 25%
-          or lower to at least 65%; their last recorded scores must match Sleeper’s final. Progress
-          measures the fantasy matchup, not time left on the NFL game clock.
+          Thriller index: 50 points for combined-score percentile among all 72 games, plus 50 for closeness (full credit
+          for a tie, zero at a 20-point margin). The list requires a margin of ten or fewer. Finish index: 50 points for
+          the eventual winner’s largest upward probability swing in a sample of five minutes or less after 95% matchup
+          progress, 25 for how late it happened, and 25 for a margin under ten. Finish candidates must climb from 25% or
+          lower to at least 65%; their last recorded scores must match Sleeper’s final. Progress measures the fantasy
+          matchup, not time left on the NFL game clock.
         </p>
       </section>
     </div>

@@ -98,9 +98,7 @@ export const useManagerSorting = (
         }
 
         if (typeof aValue === 'string' && typeof bValue === 'string') {
-          return sortConfig.direction === 'asc'
-            ? aValue.localeCompare(bValue)
-            : bValue.localeCompare(aValue);
+          return sortConfig.direction === 'asc' ? aValue.localeCompare(bValue) : bValue.localeCompare(aValue);
         } else {
           return sortConfig.direction === 'asc'
             ? (aValue as number) - (bValue as number)

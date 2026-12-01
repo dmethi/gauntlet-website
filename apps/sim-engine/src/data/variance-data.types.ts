@@ -9,10 +9,4 @@ import type {
 } from '@gauntlet/types';
 
 // Re-export for backwards compatibility
-export type {
-  PositionVarianceRecord,
-  PlayerVarianceRecord,
-  ProjectionErrorRecord,
-  VarianceData,
-  DataQualityMetrics,
-};
+export type { PositionVarianceRecord, PlayerVarianceRecord, ProjectionErrorRecord, VarianceData, DataQualityMetrics };

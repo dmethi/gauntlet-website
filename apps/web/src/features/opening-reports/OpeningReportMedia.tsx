@@ -7,7 +7,7 @@ const initials = (name: string): string =>
   name
     .split(/\s+/)
     .slice(0, 2)
-    .map(part => part[0] ?? '')
+    .map((part) => part[0] ?? '')
     .join('')
     .toUpperCase();
 
@@ -17,15 +17,7 @@ export const nflTeamLogoUrl = (team: string): string =>
 export const playerHeadshotUrl = (playerId: string): string =>
   `https://sleepercdn.com/content/nfl/players/${playerId}.jpg`;
 
-export const TeamAvatar = ({
-  src,
-  name,
-  size = 44,
-}: {
-  src: string | null;
-  name: string;
-  size?: number;
-}) => {
+export const TeamAvatar = ({ src, name, size = 44 }: { src: string | null; name: string; size?: number }) => {
   const [failed, setFailed] = useState(false);
   return (
     <div
@@ -80,10 +72,7 @@ export const PlayerPortrait = ({
 }) => {
   const [failed, setFailed] = useState(false);
   return (
-    <div
-      className="relative shrink-0 overflow-hidden rounded-md bg-muted"
-      style={{ width: size, height: size }}
-    >
+    <div className="relative shrink-0 overflow-hidden rounded-md bg-muted" style={{ width: size, height: size }}>
       {!failed ? (
         <Image
           src={playerHeadshotUrl(playerId)}

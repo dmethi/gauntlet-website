@@ -99,10 +99,10 @@ describe('inferStarters', () => {
     expect(bench[0].player.name).toBe('RB1');
 
     // Verify the two most expensive RBs are in starter slots
-    const rbStarters = starters.filter(s => s.player.position === 'RB');
+    const rbStarters = starters.filter((s) => s.player.position === 'RB');
     expect(rbStarters.length).toBeGreaterThanOrEqual(2);
-    expect(rbStarters.some(s => s.actualPrice === 50)).toBe(true);
-    expect(rbStarters.some(s => s.actualPrice === 30)).toBe(true);
+    expect(rbStarters.some((s) => s.actualPrice === 50)).toBe(true);
+    expect(rbStarters.some((s) => s.actualPrice === 30)).toBe(true);
   });
 });
 
@@ -294,11 +294,11 @@ describe('calculatePlayerOverlap', () => {
 
     const team1 = createMockTeam(
       'Team A',
-      sharedPlayers.map(p => createMockPick(p, 50)),
+      sharedPlayers.map((p) => createMockPick(p, 50)),
     );
     const team2 = createMockTeam(
       'Team B',
-      sharedPlayers.map(p => createMockPick(p, 48)),
+      sharedPlayers.map((p) => createMockPick(p, 48)),
     );
 
     const draft1 = createMockDraft('AFC', [team1]);
@@ -311,12 +311,8 @@ describe('calculatePlayerOverlap', () => {
   });
 
   it('should calculate average overlap percentage', () => {
-    const team1 = createMockTeam('Team A', [
-      createMockPick(createMockPlayer('p1', 'Player 1', 'RB', 100), 50),
-    ]);
-    const team2 = createMockTeam('Team B', [
-      createMockPick(createMockPlayer('p2', 'Player 2', 'WR', 90), 45),
-    ]);
+    const team1 = createMockTeam('Team A', [createMockPick(createMockPlayer('p1', 'Player 1', 'RB', 100), 50)]);
+    const team2 = createMockTeam('Team B', [createMockPick(createMockPlayer('p2', 'Player 2', 'WR', 90), 45)]);
 
     const draft1 = createMockDraft('AFC', [team1]);
     const draft2 = createMockDraft('NFC', [team2]);
@@ -335,12 +331,12 @@ describe('calculatePlayerOverlap', () => {
 
     const team1 = createMockTeam('Copycat', [
       createMockPick(commonPlayer, 50),
-      ...uniquePlayers.slice(0, 2).map(p => createMockPick(p, 40)),
+      ...uniquePlayers.slice(0, 2).map((p) => createMockPick(p, 40)),
     ]);
 
     const team2 = createMockTeam('Maverick', [
       createMockPick(commonPlayer, 48),
-      ...uniquePlayers.slice(2, 9).map(p => createMockPick(p, 35)),
+      ...uniquePlayers.slice(2, 9).map((p) => createMockPick(p, 35)),
     ]);
 
     const draft1 = createMockDraft('AFC', [team1]);
@@ -363,10 +359,7 @@ describe('calculatePlayerLevelAnalytics', () => {
     const player2 = createMockPlayer('p2', 'Player 2', 'WR', 90);
 
     const team1 = createMockTeam('Team A', [createMockPick(player1, 50)]);
-    const team2 = createMockTeam('Team B', [
-      createMockPick(player1, 45),
-      createMockPick(player2, 40),
-    ]);
+    const team2 = createMockTeam('Team B', [createMockPick(player1, 45), createMockPick(player2, 40)]);
 
     const draft1 = createMockDraft('AFC', [team1]);
     const draft2 = createMockDraft('NFC', [team2]);
@@ -396,9 +389,7 @@ describe('calculatePlayerLevelAnalytics', () => {
   });
 
   it('should generate tier assignments', () => {
-    const players = Array.from({ length: 20 }, (_, i) =>
-      createMockPlayer(`p${i}`, `Player ${i}`, 'RB', 100 - i * 5),
-    );
+    const players = Array.from({ length: 20 }, (_, i) => createMockPlayer(`p${i}`, `Player ${i}`, 'RB', 100 - i * 5));
 
     const team1 = createMockTeam(
       'Team A',
@@ -415,11 +406,11 @@ describe('calculatePlayerLevelAnalytics', () => {
     const analytics = calculatePlayerLevelAnalytics(draft1, draft2);
 
     // Check tier assignments exist and are valid (1-4)
-    const leagueATiers = analytics.players.flatMap(player =>
+    const leagueATiers = analytics.players.flatMap((player) =>
       player.tiers.LEAGUE_A === null ? [] : [player.tiers.LEAGUE_A],
     );
     expect(leagueATiers.length).toBeGreaterThan(0);
-    leagueATiers.forEach(tier => {
+    leagueATiers.forEach((tier) => {
       expect(tier).toBeGreaterThanOrEqual(1);
       expect(tier).toBeLessThanOrEqual(4);
     });
@@ -429,14 +420,8 @@ describe('calculatePlayerLevelAnalytics', () => {
     const player1 = createMockPlayer('p1', 'Big Gap Player', 'RB', 100);
     const player2 = createMockPlayer('p2', 'Small Gap Player', 'WR', 90);
 
-    const team1 = createMockTeam('Team A', [
-      createMockPick(player1, 60),
-      createMockPick(player2, 30),
-    ]);
-    const team2 = createMockTeam('Team B', [
-      createMockPick(player1, 40),
-      createMockPick(player2, 28),
-    ]);
+    const team1 = createMockTeam('Team A', [createMockPick(player1, 60), createMockPick(player2, 30)]);
+    const team2 = createMockTeam('Team B', [createMockPick(player1, 40), createMockPick(player2, 28)]);
 
     const draft1 = createMockDraft('AFC', [team1]);
     const draft2 = createMockDraft('NFC', [team2]);
@@ -449,9 +434,7 @@ describe('calculatePlayerLevelAnalytics', () => {
   });
 
   it('should generate league summary tiles', () => {
-    const players = Array.from({ length: 12 }, (_, i) =>
-      createMockPlayer(`p${i}`, `Player ${i}`, 'RB', 100),
-    );
+    const players = Array.from({ length: 12 }, (_, i) => createMockPlayer(`p${i}`, `Player ${i}`, 'RB', 100));
 
     const team = createMockTeam(
       'Team',
@@ -471,14 +454,8 @@ describe('calculatePlayerLevelAnalytics', () => {
     const player1 = createMockPlayer('p1', 'Player 1', 'RB', 100);
     const player2 = createMockPlayer('p2', 'Player 2', 'WR', 90);
 
-    const team1 = createMockTeam('Team A', [
-      createMockPick(player1, 50),
-      createMockPick(player2, 30),
-    ]);
-    const team2 = createMockTeam('Team B', [
-      createMockPick(player1, 45),
-      createMockPick(player2, 28),
-    ]);
+    const team1 = createMockTeam('Team A', [createMockPick(player1, 50), createMockPick(player2, 30)]);
+    const team2 = createMockTeam('Team B', [createMockPick(player1, 45), createMockPick(player2, 28)]);
 
     const draft1 = createMockDraft('AFC', [team1]);
     const draft2 = createMockDraft('NFC', [team2]);

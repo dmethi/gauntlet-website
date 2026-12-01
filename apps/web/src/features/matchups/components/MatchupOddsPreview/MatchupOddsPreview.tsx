@@ -29,7 +29,7 @@ import { BettingLinesDisplay } from './BettingLinesDisplay';
  * />
  * ```
  */
-export const MatchupOddsPreview = memo<MatchupOddsPreviewProps>(props => {
+export const MatchupOddsPreview = memo<MatchupOddsPreviewProps>((props) => {
   const { leagueId, week, matchupId, teamAName, teamBName, className = '' } = props;
 
   const { oddsData, loading, error } = useMatchupOdds({

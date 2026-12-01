@@ -15,12 +15,8 @@ describe('the frozen six-week rankings', () => {
 
   it('excludes the next Wednesday waiver run regardless of Sleeper transaction leg', () => {
     for (const league of WEEK_SIX_RANKINGS.leagues) {
-      expect(league.transactions.every(move => move.acquiredAt <= Date.parse(source.cutoff))).toBe(
-        true,
-      );
-      expect(new Set(league.transactions.map(move => move.key)).size).toBe(
-        league.transactions.length,
-      );
+      expect(league.transactions.every((move) => move.acquiredAt <= Date.parse(source.cutoff))).toBe(true);
+      expect(new Set(league.transactions.map((move) => move.key)).size).toBe(league.transactions.length);
     }
   });
 
@@ -34,13 +30,7 @@ describe('the frozen six-week rankings', () => {
       player: 'Emanuel Wilson',
       cost: 0,
     });
-    expect(WEEK_SIX_RANKINGS.byPosition.map(row => row.position)).toEqual([
-      'QB',
-      'RB',
-      'WR',
-      'TE',
-      'DEF',
-    ]);
+    expect(WEEK_SIX_RANKINGS.byPosition.map((row) => row.position)).toEqual(['QB', 'RB', 'WR', 'TE', 'DEF']);
     expect(WEEK_SIX_RANKINGS.positions.best[0].edge).toBeCloseTo(22.45);
   });
 });

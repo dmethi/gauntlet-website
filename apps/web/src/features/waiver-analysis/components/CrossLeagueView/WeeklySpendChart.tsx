@@ -14,26 +14,22 @@ interface WeeklySpendChartProps {
   readonly comparisons: WeeklySpendComparison[];
 }
 
-export const WeeklySpendChart = memo<WeeklySpendChartProps>(props => {
+export const WeeklySpendChart = memo<WeeklySpendChartProps>((props) => {
   const { comparisons } = props;
 
   // Find max spend for scaling
-  const maxSpend = Math.max(
-    ...comparisons.map(w => Math.max(w.afcData.totalSpent, w.nfcData.totalSpent)),
-  );
+  const maxSpend = Math.max(...comparisons.map((w) => Math.max(w.afcData.totalSpent, w.nfcData.totalSpent)));
 
   return (
     <Card mobileFlat>
       <CardHeader>
         <CardTitle>Week-by-Week Spending Trends</CardTitle>
-        <CardDescription>
-          FAAB spending comparison across {comparisons.length} weeks
-        </CardDescription>
+        <CardDescription>FAAB spending comparison across {comparisons.length} weeks</CardDescription>
       </CardHeader>
 
       <CardContent>
         <div className="space-y-4">
-          {comparisons.map(week => {
+          {comparisons.map((week) => {
             const afcHeight = maxSpend > 0 ? (week.afcData.totalSpent / maxSpend) * 100 : 0;
             const nfcHeight = maxSpend > 0 ? (week.nfcData.totalSpent / maxSpend) * 100 : 0;
 
@@ -91,13 +87,9 @@ export const WeeklySpendChart = memo<WeeklySpendChartProps>(props => {
                 {(week.afcData.topPlayer || week.nfcData.topPlayer) && (
                   <div className="grid grid-cols-1 gap-1 text-xs text-muted-foreground sm:grid-cols-2">
                     <span className="sm:text-right">
-                      {week.afcData.topPlayer &&
-                        `AFC: ${week.afcData.topPlayer} ($${week.afcData.topBid})`}
+                      {week.afcData.topPlayer && `AFC: ${week.afcData.topPlayer} ($${week.afcData.topBid})`}
                     </span>
-                    <span>
-                      {week.nfcData.topPlayer &&
-                        `NFC: ${week.nfcData.topPlayer} ($${week.nfcData.topBid})`}
-                    </span>
+                    <span>{week.nfcData.topPlayer && `NFC: ${week.nfcData.topPlayer} ($${week.nfcData.topBid})`}</span>
                   </div>
                 )}
               </div>

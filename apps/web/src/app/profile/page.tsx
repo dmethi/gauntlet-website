@@ -38,11 +38,7 @@ const ProfilePage = async ({ searchParams }: ProfilePageProps) => {
           mode="edit"
           teamOptions={teamOptions}
           defaults={{
-            identityKey: profileIdentityKey(
-              profile.leagueId,
-              profile.rosterId,
-              profile.sleeperUserId,
-            ),
+            identityKey: profileIdentityKey(profile.leagueId, profile.rosterId, profile.sleeperUserId),
             fullName: profile.fullName,
             jobTitle: profile.jobTitle ?? '',
             city: profile.city ?? '',

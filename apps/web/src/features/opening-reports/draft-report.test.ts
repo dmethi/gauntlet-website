@@ -182,26 +182,22 @@ describe('buildDraftReport', () => {
     });
 
     expect(report.leagues).toHaveLength(3);
-    expect(new Set(report.teamGrades.map(team => team.teamId)).size).toBe(6);
+    expect(new Set(report.teamGrades.map((team) => team.teamId)).size).toBe(6);
     expect(report.priceDivergences[0]).toMatchObject({
       playerId: 'p2',
       lowPrice: 35,
       highPrice: 55,
       spread: 20,
     });
-    expect(report.rootingInterests.find(item => item.ownerId === 'owner-a')).toMatchObject({
-      repeatedPlayers: [
-        { playerId: 'p3', playerName: 'Player Three', leagues: ['Legion I', 'Legion II'] },
-      ],
+    expect(report.rootingInterests.find((item) => item.ownerId === 'owner-a')).toMatchObject({
+      repeatedPlayers: [{ playerId: 'p3', playerName: 'Player Three', leagues: ['Legion I', 'Legion II'] }],
     });
     expect(report.rosterSimilarities[0]).toMatchObject({ sharedPlayerIds: ['p3'] });
     expect(report.marketAnalytics.leagues).toHaveLength(3);
     expect(report.marketAnalytics.leagueAgreement).toHaveLength(3);
-    expect(
-      report.marketAnalytics.positionMarkets.find(item => item.position === 'RB'),
-    ).toBeDefined();
+    expect(report.marketAnalytics.positionMarkets.find((item) => item.position === 'RB')).toBeDefined();
     expect(report.managerAnalytics).toHaveLength(6);
-    expect(report.teamGrades.flatMap(team => team.picks)).toHaveLength(12);
+    expect(report.teamGrades.flatMap((team) => team.picks)).toHaveLength(12);
   });
 
   it('grades benchmark value as 70% starters and 30% bench', () => {
@@ -217,7 +213,7 @@ describe('buildDraftReport', () => {
       },
     });
 
-    const alpha = report.teamGrades.find(team => team.teamId === 'league-1:1');
+    const alpha = report.teamGrades.find((team) => team.teamId === 'league-1:1');
     expect(alpha).toMatchObject({
       starterPlayerIds: ['p1', 'p3'],
       benchmarkStarterValue: 70,

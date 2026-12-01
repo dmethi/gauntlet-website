@@ -15,7 +15,5 @@ export const WeekFourRecapPage = async () => {
   const userId = process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY ? (await auth()).userId : null;
   const labels = await loadWeeklyRecapTeamLabels(WEEK_FOUR_RECAP, Boolean(userId));
 
-  return (
-    <WeekOneRecapView report={WEEK_FOUR_RECAP} labels={labels} supplement={<WeekFourDeepDives />} />
-  );
+  return <WeekOneRecapView report={WEEK_FOUR_RECAP} labels={labels} supplement={<WeekFourDeepDives />} />;
 };

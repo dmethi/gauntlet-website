@@ -159,15 +159,15 @@ export const WEEK_SEVEN_RECAP = {
     'Ten of 18 opening underdogs won, including Team Lil Bros from a 5.4% opening chance. The Throne now has four teams at 5–2; the Keep has three; and the Forge has two. Aditya owns the season scoring lead and has finally drawn level with gibuttersnaps on record. Nobody has more than five wins.',
   ],
   openingOddsSource: 'the first recorded Week 7 driveFF sample, October 22 at 8:16 p.m. ET',
-  leagues: source.leagues.map(league => ({
+  leagues: source.leagues.map((league) => ({
     leagueId: league.leagueId,
     name: league.name,
     shortName: league.shortName as 'Throne' | 'Keep' | 'Forge',
-    matchups: league.matchups.map(game => ({
+    matchups: league.matchups.map((game) => ({
       key: game.key,
       leagueId: league.leagueId,
       matchupId: game.matchupId,
-      teams: game.teams.map(team => ({
+      teams: game.teams.map((team) => ({
         rosterId: team.rosterId,
         fallbackLabel: team.label,
         score: team.score,
@@ -187,11 +187,7 @@ export const WEEK_SEVEN_RECAP = {
       id: 'the-wrong-opponent',
       title: 'The Wrong Opponent',
       deck: 'The weekly scoring crown, the 0.57-point payout boundary, and the high scores that found higher ones.',
-      matchupKeys: [
-        '1387520168866885632:7:1',
-        '1387520086092312576:7:4',
-        '1387520236663615488:7:3',
-      ],
+      matchupKeys: ['1387520168866885632:7:1', '1387520086092312576:7:4', '1387520236663615488:7:3'],
     },
     {
       id: 'the-escape-artists',
@@ -208,11 +204,7 @@ export const WEEK_SEVEN_RECAP = {
       id: 'the-crown-moved',
       title: 'The Crown Moved',
       deck: 'The biggest opening upset, the Forge lead reopening, and a balanced comeback.',
-      matchupKeys: [
-        '1387520168866885632:7:6',
-        '1387520236663615488:7:1',
-        '1387520236663615488:7:4',
-      ],
+      matchupKeys: ['1387520168866885632:7:6', '1387520236663615488:7:1', '1387520236663615488:7:4'],
     },
     {
       id: 'the-supporting-cast',
@@ -264,17 +256,17 @@ export const WEEK_SEVEN_RECAP = {
         'Luke scored 137.97 against Varun’s 84.62. His 50.92-point rebound from Week 6 moved him into the Keep’s three-team tie at 5–2.',
     },
   ],
-  autopsies: source.leagues.flatMap(league =>
-    league.matchups.flatMap(game =>
+  autopsies: source.leagues.flatMap((league) =>
+    league.matchups.flatMap((game) =>
       game.teams
-        .filter(team => team.winningSwaps.length > 0)
-        .map(team => {
+        .filter((team) => team.winningSwaps.length > 0)
+        .map((team) => {
           const swap = team.winningSwaps[0];
           return {
             teamKey: `${league.leagueId}:${team.rosterId}`,
             label: team.label,
             actualScore: team.score,
-            opponentScore: game.teams.find(other => other.rosterId !== team.rosterId)!.score,
+            opponentScore: game.teams.find((other) => other.rosterId !== team.rosterId)!.score,
             revisedScore: swap.revisedScore,
             swap: `${swap.in.name} over ${swap.out.name}`,
           };

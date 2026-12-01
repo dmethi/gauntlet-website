@@ -116,9 +116,9 @@ const FANTASYPROS_ADP_CSV = `"Rank","Player","Team","Bye","POS","Yahoo","Sleeper
 // Parse CSV data and populate the map
 const parseADPData = () => {
   const lines = FANTASYPROS_ADP_CSV.trim().split('\n');
-  lines.slice(1).forEach(line => {
+  lines.slice(1).forEach((line) => {
     // Skip header
-    const values = line.split(',').map(val => val.replaceAll('"', ''));
+    const values = line.split(',').map((val) => val.replaceAll('"', ''));
 
     const entry: FantasyProADPEntry = {
       rank: Number.parseInt(values[0]),
@@ -158,8 +158,8 @@ export const findADPByFuzzyMatch = (playerName: string): FantasyProADPEntry | nu
 
   // Try removing common variations
   const variations = [
-    playerName.replaceAll('\'', "'"), // Smart quote to regular quote
-    playerName.replaceAll('\'', ''), // Remove apostrophe entirely
+    playerName.replaceAll("'", "'"), // Smart quote to regular quote
+    playerName.replaceAll("'", ''), // Remove apostrophe entirely
     playerName.replaceAll('.', ''), // Remove periods
     playerName.replaceAll(/Jr\.?/g, 'Jr.'), // Standardize Jr
     playerName.replaceAll(/Jr\.?/g, ''), // Remove Jr entirely

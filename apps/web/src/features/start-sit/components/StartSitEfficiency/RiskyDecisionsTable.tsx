@@ -1,12 +1,6 @@
 import { memo, useMemo, useState } from 'react';
 import { Card } from '@/components/ui/card';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import type { DecisionDetail } from '@/features/start-sit/types';
 import { getLeagueLabel, getPlayerDisplayName } from './utils';
 import type { PlayerNameLookup } from './utils';
@@ -22,7 +16,7 @@ export const RiskyDecisionsTable = memo(({ decisions, players }: RiskyDecisionsT
   const [threshold, setThreshold] = useState<number>(5);
 
   const weeks = useMemo(
-    () => Array.from(new Set(decisions.map(decision => decision.week))).sort((a, b) => a - b),
+    () => Array.from(new Set(decisions.map((decision) => decision.week))).sort((a, b) => a - b),
     [decisions],
   );
 
@@ -30,19 +24,17 @@ export const RiskyDecisionsTable = memo(({ decisions, players }: RiskyDecisionsT
     let current = decisions;
     if (selectedWeek !== 'all') {
       const week = Number(selectedWeek);
-      current = current.filter(decision => decision.week === week);
+      current = current.filter((decision) => decision.week === week);
     }
-    return current.filter(decision => (decision.actualOutcome || 0) >= threshold);
+    return current.filter((decision) => (decision.actualOutcome || 0) >= threshold);
   }, [decisions, selectedWeek, threshold]);
 
   return (
     <div className="space-y-4">
       <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-        <h3 className="text-lg font-semibold text-foreground">
-          Best Risky Decisions • {filtered.length} cases
-        </h3>
+        <h3 className="text-lg font-semibold text-foreground">Best Risky Decisions • {filtered.length} cases</h3>
         <div className="grid grid-cols-2 gap-2">
-          <Select value={threshold.toString()} onValueChange={value => setThreshold(Number(value))}>
+          <Select value={threshold.toString()} onValueChange={(value) => setThreshold(Number(value))}>
             <SelectTrigger className="h-11 w-full sm:w-32">
               <SelectValue />
             </SelectTrigger>
@@ -59,7 +51,7 @@ export const RiskyDecisionsTable = memo(({ decisions, players }: RiskyDecisionsT
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="all">All Weeks</SelectItem>
-              {weeks.map(week => (
+              {weeks.map((week) => (
                 <SelectItem key={week} value={week.toString()}>
                   Week {week}
                 </SelectItem>
@@ -70,7 +62,7 @@ export const RiskyDecisionsTable = memo(({ decisions, players }: RiskyDecisionsT
       </div>
 
       <div className="divide-y divide-border/70 border-y border-border/70 sm:space-y-3 sm:divide-y-0 sm:border-y-0">
-        {filtered.map(decision => {
+        {filtered.map((decision) => {
           const league = getLeagueLabel(decision.leagueId);
           const selectedName = getPlayerDisplayName(decision.selectedPlayer.playerId, players);
           return (
@@ -110,10 +102,9 @@ export const RiskyDecisionsTable = memo(({ decisions, players }: RiskyDecisionsT
                     <ChevronDown className="h-4 w-4 transition-transform group-open:rotate-180" />
                   </summary>
                   <div className="divide-y divide-border/70 border-y border-border/70 text-xs text-muted-foreground">
-                    {decision.alternatives.slice(0, 5).map(alt => {
+                    {decision.alternatives.slice(0, 5).map((alt) => {
                       const altName = getPlayerDisplayName(alt.playerId, players);
-                      const projDiff =
-                        alt.projectedPoints - decision.selectedPlayer.projectedPoints;
+                      const projDiff = alt.projectedPoints - decision.selectedPlayer.projectedPoints;
                       const outcome = decision.selectedPlayer.actualPoints - alt.actualPoints;
 
                       return (
@@ -129,12 +120,8 @@ export const RiskyDecisionsTable = memo(({ decisions, players }: RiskyDecisionsT
                               {alt.projectedPoints.toFixed(1)} ({projDiff >= 0 ? '+' : ''}
                               {projDiff.toFixed(1)})
                             </span>
-                            <span className="font-medium text-foreground">
-                              {alt.actualPoints.toFixed(1)}
-                            </span>
-                            <span className="font-medium text-foreground">
-                              +{outcome.toFixed(1)}
-                            </span>
+                            <span className="font-medium text-foreground">{alt.actualPoints.toFixed(1)}</span>
+                            <span className="font-medium text-foreground">+{outcome.toFixed(1)}</span>
                           </div>
                         </div>
                       );

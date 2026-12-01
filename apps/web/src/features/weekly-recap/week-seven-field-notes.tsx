@@ -9,10 +9,7 @@ type Team = (typeof analysis.leagues)[number]['teams'][number];
 
 export const WeekSevenFieldNotes = ({ labels }: { labels: ResolvedTeamLabels }) => {
   const label = (team: { key: string; label: string }): string => labels[team.key] ?? team.label;
-  const gapExtremes = [
-    ...analysis.scheduleGaps.slice(0, 3),
-    ...analysis.scheduleGaps.slice(-3).reverse(),
-  ];
+  const gapExtremes = [...analysis.scheduleGaps.slice(0, 3), ...analysis.scheduleGaps.slice(-3).reverse()];
   const formTable = (teams: Team[], caption: string) => (
     <table className={styles.table}>
       <caption>{caption}</caption>
@@ -25,7 +22,7 @@ export const WeekSevenFieldNotes = ({ labels }: { labels: ResolvedTeamLabels }) 
         </tr>
       </thead>
       <tbody>
-        {teams.map(team => (
+        {teams.map((team) => (
           <tr key={team.key}>
             <th scope="row">
               {label(team)}
@@ -61,11 +58,7 @@ export const WeekSevenFieldNotes = ({ labels }: { labels: ResolvedTeamLabels }) 
   ];
 
   return (
-    <section
-      className={styles.notes}
-      id="seven-week-reality-check"
-      aria-labelledby="reality-check-title"
-    >
+    <section className={styles.notes} id="seven-week-reality-check" aria-labelledby="reality-check-title">
       <header className={styles.header}>
         <p className={styles.eyebrow}>Special report · Seven-week reality check</p>
         <h2 id="reality-check-title">
@@ -89,8 +82,8 @@ export const WeekSevenFieldNotes = ({ labels }: { labels: ResolvedTeamLabels }) 
         <p className={styles.eyebrow}>The weekly scoring podium</p>
         <h3 id="podium-title">Second place came down to 0.57.</h3>
         <p>
-          Checkout had 13.98 points of room at the top. The gap between second and third was much
-          less forgiving. These are final Week 7 scores across all three Legions.
+          Checkout had 13.98 points of room at the top. The gap between second and third was much less forgiving. These
+          are final Week 7 scores across all three Legions.
         </p>
         <ol className={styles.podium}>
           {analysis.podium.map((team, index) => (
@@ -107,8 +100,8 @@ export const WeekSevenFieldNotes = ({ labels }: { labels: ResolvedTeamLabels }) 
           ))}
         </ol>
         <p className={styles.method}>
-          Payout places show scoring order only. Final totals were captured from Sleeper on October
-          27; later stat corrections can change a close finish.
+          Payout places show scoring order only. Final totals were captured from Sleeper on October 27; later stat
+          corrections can change a close finish.
         </p>
       </section>
 
@@ -116,9 +109,9 @@ export const WeekSevenFieldNotes = ({ labels }: { labels: ResolvedTeamLabels }) 
         <p className={styles.eyebrow}>The schedule dividend</p>
         <h3 id="schedule-title">Same scores. Different win totals.</h3>
         <p>
-          Gibuttersnaps has five wins from a scoring profile worth 2.82 against the full Forge
-          field. Harry has three wins from one worth 5.00 against the Keep. Their records are two
-          games apart; the scoring baseline points in the other direction.
+          Gibuttersnaps has five wins from a scoring profile worth 2.82 against the full Forge field. Harry has three
+          wins from one worth 5.00 against the Keep. Their records are two games apart; the scoring baseline points in
+          the other direction.
         </p>
         <table className={styles.table}>
           <caption>The three largest positive and negative record gaps</caption>
@@ -131,7 +124,7 @@ export const WeekSevenFieldNotes = ({ labels }: { labels: ResolvedTeamLabels }) 
             </tr>
           </thead>
           <tbody>
-            {gapExtremes.map(team => (
+            {gapExtremes.map((team) => (
               <tr key={team.key}>
                 <th scope="row">
                   {label(team)}
@@ -147,10 +140,9 @@ export const WeekSevenFieldNotes = ({ labels }: { labels: ResolvedTeamLabels }) 
           </tbody>
         </table>
         <p className={styles.method}>
-          For each week, compare a team with its eleven Legion peers: teams beaten plus half of
-          ties, divided by eleven. Add all seven weeks for all-play expected wins (xW). Win gap is
-          actual wins minus xW. A positive gap means the actual schedule yielded more wins. This
-          describes past results; it is not a playoff forecast.
+          For each week, compare a team with its eleven Legion peers: teams beaten plus half of ties, divided by eleven.
+          Add all seven weeks for all-play expected wins (xW). Win gap is actual wins minus xW. A positive gap means the
+          actual schedule yielded more wins. This describes past results; it is not a playoff forecast.
         </p>
       </section>
 
@@ -158,19 +150,17 @@ export const WeekSevenFieldNotes = ({ labels }: { labels: ResolvedTeamLabels }) 
         <p className={styles.eyebrow}>The form guide</p>
         <h3 id="form-title">Checkout’s surge is bigger than one week.</h3>
         <p>
-          The scoring leader has averaged 140.43 since Week 5, up 33.06 from the opening four weeks.
-          Mexican Cartel is close behind in improvement. Marginal Returns still makes the rising
-          list despite this week’s 83.97—a reminder that a three-week average can conceal a rough
-          latest result.
+          The scoring leader has averaged 140.43 since Week 5, up 33.06 from the opening four weeks. Mexican Cartel is
+          close behind in improvement. Marginal Returns still makes the rising list despite this week’s 83.97—a reminder
+          that a three-week average can conceal a rough latest result.
         </p>
         <div className={styles.columns}>
           {formTable(analysis.rising, 'Largest increases')}
           {formTable(analysis.falling, 'Largest decreases')}
         </div>
         <p className={styles.method}>
-          Weeks 5–7 average minus Weeks 1–4 average, in points per week. Scores use each Legion’s
-          own rules; no opponent or bye adjustment. This is a retrospective comparison, not a
-          projection.
+          Weeks 5–7 average minus Weeks 1–4 average, in points per week. Scores use each Legion’s own rules; no opponent
+          or bye adjustment. This is a retrospective comparison, not a projection.
         </p>
       </section>
 
@@ -178,9 +168,8 @@ export const WeekSevenFieldNotes = ({ labels }: { labels: ResolvedTeamLabels }) 
         <p className={styles.eyebrow}>The star test</p>
         <h3 id="star-title">Five winners could have benched their best score.</h3>
         <p>
-          Set each winner’s highest-scoring starter to zero and leave everything else alone. Only
-          these five still beat their actual opponent. Luke had the most insulation; Neil had just
-          0.83 to spare.
+          Set each winner’s highest-scoring starter to zero and leave everything else alone. Only these five still beat
+          their actual opponent. Luke had the most insulation; Neil had just 0.83 to spare.
         </p>
         <table className={styles.table}>
           <caption>A subtraction experiment, not a lineup recommendation</caption>
@@ -193,7 +182,7 @@ export const WeekSevenFieldNotes = ({ labels }: { labels: ResolvedTeamLabels }) 
             </tr>
           </thead>
           <tbody>
-            {analysis.starIndependentWins.map(team => (
+            {analysis.starIndependentWins.map((team) => (
               <tr key={team.key}>
                 <th scope="row">
                   {label(team)}
@@ -209,9 +198,8 @@ export const WeekSevenFieldNotes = ({ labels }: { labels: ResolvedTeamLabels }) 
           </tbody>
         </table>
         <p className={styles.method}>
-          The other thirteen winners needed at least some of their top starter’s points. This
-          measures margin and score concentration in one matchup; it does not measure roster depth
-          or injury resilience.
+          The other thirteen winners needed at least some of their top starter’s points. This measures margin and score
+          concentration in one matchup; it does not measure roster depth or injury resilience.
         </p>
       </section>
 
@@ -219,12 +207,11 @@ export const WeekSevenFieldNotes = ({ labels }: { labels: ResolvedTeamLabels }) 
         <p className={styles.eyebrow}>The full table</p>
         <h3 id="standings-title">Nine teams, three Legions, five wins apiece.</h3>
         <p>
-          Four share the Throne lead, three share the Keep lead, and two share the Forge lead. Ben
-          leads the Throne in points from fifth in this record-first listing. Harry is third in
-          Gauntlet scoring from eighth in the Keep.
+          Four share the Throne lead, three share the Keep lead, and two share the Forge lead. Ben leads the Throne in
+          points from fifth in this record-first listing. Harry is third in Gauntlet scoring from eighth in the Keep.
         </p>
         <div className={styles.standings}>
-          {analysis.leagues.map(league => (
+          {analysis.leagues.map((league) => (
             <table className={styles.table} key={league.leagueId}>
               <caption>{league.name}</caption>
               <thead>
@@ -236,7 +223,7 @@ export const WeekSevenFieldNotes = ({ labels }: { labels: ResolvedTeamLabels }) 
                 </tr>
               </thead>
               <tbody>
-                {league.teams.map(team => (
+                {league.teams.map((team) => (
                   <tr key={team.key}>
                     <th scope="row">{label(team)}</th>
                     <td>
@@ -251,9 +238,8 @@ export const WeekSevenFieldNotes = ({ labels }: { labels: ResolvedTeamLabels }) 
           ))}
         </div>
         <p className={styles.method}>
-          Records recomputed from corrected Weeks 1–7 matchup totals. Ordered by wins, then points
-          for within each Legion; division seeding and playoff tiebreakers are not applied. xW uses
-          only peers in the same Legion.
+          Records recomputed from corrected Weeks 1–7 matchup totals. Ordered by wins, then points for within each
+          Legion; division seeding and playoff tiebreakers are not applied. xW uses only peers in the same Legion.
         </p>
       </section>
 
@@ -261,17 +247,15 @@ export const WeekSevenFieldNotes = ({ labels }: { labels: ResolvedTeamLabels }) 
         <p className={styles.eyebrow}>Next on the docket · Week 8</p>
         <h3 id="watch-title">The crowded tables get another test.</h3>
         <div className={styles.watchlist}>
-          {watchlist.map(item => {
-            const league = analysis.leagues.find(league => league.shortName === item.legion)!;
-            const game = league.nextWeek.find(game => game.matchupId === item.matchupId)!;
+          {watchlist.map((item) => {
+            const league = analysis.leagues.find((league) => league.shortName === item.legion)!;
+            const game = league.nextWeek.find((game) => game.matchupId === item.matchupId)!;
             return (
               <article key={item.legion}>
                 <p className={styles.eyebrow}>{item.legion}</p>
                 <h4>{item.title}</h4>
                 <p>{item.copy}</p>
-                <a href={`/matchups/${league.leagueId}/8/${game.matchupId}`}>
-                  {game.teams.map(label).join(' vs. ')} ↗
-                </a>
+                <a href={`/matchups/${league.leagueId}/8/${game.matchupId}`}>{game.teams.map(label).join(' vs. ')} ↗</a>
               </article>
             );
           })}
@@ -279,11 +263,11 @@ export const WeekSevenFieldNotes = ({ labels }: { labels: ResolvedTeamLabels }) 
         <details className={styles.details}>
           <summary>All eighteen Week 8 matchups</summary>
           <div className={styles.watchlist}>
-            {analysis.leagues.map(league => (
+            {analysis.leagues.map((league) => (
               <div key={league.leagueId}>
                 <h4>{league.shortName}</h4>
                 <ul>
-                  {league.nextWeek.map(game => (
+                  {league.nextWeek.map((game) => (
                     <li key={game.matchupId}>
                       <a href={`/matchups/${league.leagueId}/8/${game.matchupId}`}>
                         {game.teams.map(label).join(' vs. ')}
@@ -296,20 +280,19 @@ export const WeekSevenFieldNotes = ({ labels }: { labels: ResolvedTeamLabels }) 
           </div>
         </details>
         <p className={styles.method}>
-          Week 8 pairings are from Sleeper’s schedule. All records and scoring comparisons above
-          stop at Week 7; no Week 8 points or live projections enter this edition.
+          Week 8 pairings are from Sleeper’s schedule. All records and scoring comparisons above stop at Week 7; no Week
+          8 points or live projections enter this edition.
         </p>
       </section>
       <details className={styles.details}>
         <summary>Sources and the publication cutoff</summary>
         <p className={styles.method}>
-          This edition freezes public Sleeper scores, starters, bench points, roster identities, and
-          Week 8 pairings as captured at {source.capturedAt}. The Week 7 driveFF feed supplies
-          opening probabilities and chart qualifications. All standings and seven-week analysis stop
-          after Week 7.
+          This edition freezes public Sleeper scores, starters, bench points, roster identities, and Week 8 pairings as
+          captured at {source.capturedAt}. The Week 7 driveFF feed supplies opening probabilities and chart
+          qualifications. All standings and seven-week analysis stop after Week 7.
         </p>
         <ul>
-          {analysis.leagues.map(league => (
+          {analysis.leagues.map((league) => (
             <li key={league.leagueId}>
               <a href={`https://api.sleeper.app/v1/league/${league.leagueId}/matchups/7`}>
                 {league.shortName} · Week 7 box scores
@@ -318,9 +301,8 @@ export const WeekSevenFieldNotes = ({ labels }: { labels: ResolvedTeamLabels }) 
           ))}
         </ul>
         <p className={styles.method}>
-          Lineup autopsies use the week’s recorded roster and actual eligible slots, permitting flex
-          reassignment. They describe alternatives in hindsight, not what was knowable or available
-          before kickoff.
+          Lineup autopsies use the week’s recorded roster and actual eligible slots, permitting flex reassignment. They
+          describe alternatives in hindsight, not what was knowable or available before kickoff.
         </p>
       </details>
     </section>

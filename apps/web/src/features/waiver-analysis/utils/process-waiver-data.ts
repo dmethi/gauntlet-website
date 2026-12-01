@@ -43,15 +43,9 @@ export const processWaiverData = async (
 
   // Roster IDs are only unique inside a league, so enrichment and competing
   // bid analysis must stay isolated until every league has been processed.
-  const processedLeagues = leagues.map(league => {
+  const processedLeagues = leagues.map((league) => {
     const enriched = enrichWithCompetingBids(
-      processLeagueTransactions(
-        league.leagueId,
-        league.leagueName,
-        league.weeklyTransactions,
-        teamsMap,
-        playerLoader,
-      ),
+      processLeagueTransactions(league.leagueId, league.leagueName, league.weeklyTransactions, teamsMap, playerLoader),
     );
     const managers = buildManagerStatsForLeague(league.leagueId, enriched, teamsMap);
     const trends = buildLeagueWaiverTrends(league.leagueId, league.leagueName, enriched, managers);
@@ -59,35 +53,22 @@ export const processWaiverData = async (
   });
 
   const [firstLeague, secondLeague] = processedLeagues;
-  const leagueTrends = processedLeagues.map(league => league.trends);
+  const leagueTrends = processedLeagues.map((league) => league.trends);
 
   // Preserve the original two-league comparison views for the 2025 archive.
   // Three-league seasons use the generic league summaries and complete table.
-  const playerComparisons = buildCrossLeaguePlayerComparisons(
-    firstLeague.enriched,
-    secondLeague.enriched,
-  );
+  const playerComparisons = buildCrossLeaguePlayerComparisons(firstLeague.enriched, secondLeague.enriched);
 
-  const positionComparisons = buildPositionalSpendComparison(
-    firstLeague.enriched,
-    secondLeague.enriched,
-  );
+  const positionComparisons = buildPositionalSpendComparison(firstLeague.enriched, secondLeague.enriched);
 
   const weeksAnalyzed = Array.from({ length: currentWeek }, (_, i) => i + 1);
-  const weeklyComparisons = buildWeeklySpendComparison(
-    firstLeague.enriched,
-    secondLeague.enriched,
-    weeksAnalyzed,
-  );
+  const weeklyComparisons = buildWeeklySpendComparison(firstLeague.enriched, secondLeague.enriched, weeksAnalyzed);
 
   // Player movement analysis
-  const allTransactions = processedLeagues.flatMap(league => league.enriched);
+  const allTransactions = processedLeagues.flatMap((league) => league.enriched);
   const topMovers = findTopMovers(allTransactions, 50);
   const topMoversByLeague = Object.fromEntries(
-    processedLeagues.map(league => [
-      league.leagueId,
-      findTopMoversByLeague(league.leagueId, allTransactions, 20),
-    ]),
+    processedLeagues.map((league) => [league.leagueId, findTopMoversByLeague(league.leagueId, allTransactions, 20)]),
   );
 
   return {
@@ -119,7 +100,7 @@ const processLeagueTransactions = (
   const enriched: WaiverTransaction[] = [];
 
   weeklyTransactions.forEach((transactions, week) => {
-    transactions.forEach(txn => {
+    transactions.forEach((txn) => {
       // Only process waiver and free agent transactions
       if (txn.type !== 'waiver' && txn.type !== 'free_agent') {
         return;
@@ -128,7 +109,7 @@ const processLeagueTransactions = (
       // Extract player IDs from adds
       const playerIds = Object.keys(txn.adds || {});
 
-      playerIds.forEach(playerId => {
+      playerIds.forEach((playerId) => {
         const rosterId = txn.adds![playerId];
         const teamKey = `${leagueId}-${rosterId}`;
         const teamInfo = teamsMap.get(teamKey);

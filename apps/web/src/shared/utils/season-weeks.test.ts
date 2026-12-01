@@ -23,11 +23,9 @@ describe('resolveCompletedWeeks', () => {
 
   it('can still include the current week for live score displays', () => {
     expect(
-      resolveCompletedWeeks(
-        league as never,
-        { season: '2026', league_season: '2026', week: 1 } as never,
-        { includeCurrentWeek: true },
-      ),
+      resolveCompletedWeeks(league as never, { season: '2026', league_season: '2026', week: 1 } as never, {
+        includeCurrentWeek: true,
+      }),
     ).toBe(1);
   });
 });

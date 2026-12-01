@@ -14,7 +14,7 @@ export const GET = async () => {
   try {
     // Get league details from Sleeper for current leagues
     const leagueDetails = await Promise.all(
-      getCurrentLeagues().map(async config => {
+      getCurrentLeagues().map(async (config) => {
         try {
           const sleeperData = await sleeperClient.fetchLeague(config.id);
 

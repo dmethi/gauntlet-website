@@ -187,9 +187,7 @@ describe('createHallOfFameDataService', () => {
     const matchups = await service.getAllHistoricalMatchups(true);
 
     const leagueIds = new Set(matchups.map((m: EnhancedMatchup) => m.leagueId));
-    expect(leagueIds).toEqual(
-      new Set(['lg-2023-a', 'lg-2024-a', 'lg-2024-b', 'lg-2024-c', 'lg-2025-a', 'lg-2025-b']),
-    );
+    expect(leagueIds).toEqual(new Set(['lg-2023-a', 'lg-2024-a', 'lg-2024-b', 'lg-2024-c', 'lg-2025-a', 'lg-2025-b']));
   });
 
   it('excludes only the leagues in the most recent played season when includeCurrent is false', async () => {

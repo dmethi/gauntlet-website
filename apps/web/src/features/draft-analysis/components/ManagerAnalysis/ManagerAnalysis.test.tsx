@@ -44,7 +44,7 @@ describe('ManagerAnalysis', () => {
     it('renders ConcentrationMetricsTable component', () => {
       render(<ManagerAnalysis analytics={mockAnalytics} />);
       // ConcentrationMetricsTable should render managers
-      mockAnalytics.profiles.forEach(profile => {
+      mockAnalytics.profiles.forEach((profile) => {
         expectTextPresent(profile.manager);
       });
     });
@@ -67,7 +67,7 @@ describe('ManagerAnalysis', () => {
       render(<ManagerAnalysis analytics={mockAnalytics} />);
 
       // Verify all manager names are present
-      mockAnalytics.profiles.forEach(profile => {
+      mockAnalytics.profiles.forEach((profile) => {
         expectTextPresent(profile.manager);
       });
     });
@@ -107,7 +107,7 @@ describe('ManagerAnalysis', () => {
       render(<ManagerAnalysis analytics={mockAnalytics} />);
 
       // Check that league names appear (AFC/NFC)
-      mockAnalytics.profiles.forEach(profile => {
+      mockAnalytics.profiles.forEach((profile) => {
         expect(['AFC', 'NFC']).toContain(profile.league);
       });
     });
@@ -126,7 +126,7 @@ describe('ManagerAnalysis', () => {
       render(<ManagerAnalysis analytics={mockAnalytics} />);
 
       // All managers should appear in the main table
-      mockAnalytics.profiles.forEach(profile => {
+      mockAnalytics.profiles.forEach((profile) => {
         expectTextPresent(profile.manager);
       });
     });

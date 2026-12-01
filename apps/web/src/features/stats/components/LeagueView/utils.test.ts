@@ -283,7 +283,7 @@ describe('LeagueView utilities', () => {
       const rankings = calculateLeagueRankings(entriesWithZero, mockPositionsMap, 1, false);
 
       expect(rankings).toHaveLength(3); // Should not include team4
-      expect(rankings.every(r => r.key !== 'team4')).toBe(true);
+      expect(rankings.every((r) => r.key !== 'team4')).toBe(true);
     });
 
     it('should handle empty position data gracefully', () => {
@@ -308,13 +308,7 @@ describe('LeagueView utilities', () => {
     });
 
     it('should calculate season position rankings', () => {
-      const rankings = calculatePositionRankings(
-        mockTeamEntries,
-        mockPositionsMap,
-        'QB',
-        null,
-        true,
-      );
+      const rankings = calculatePositionRankings(mockTeamEntries, mockPositionsMap, 'QB', null, true);
 
       expect(rankings).toHaveLength(3);
       expect(rankings[0].key).toBe('team1'); // 55 points total
@@ -338,13 +332,7 @@ describe('LeagueView utilities', () => {
         ],
       ]);
 
-      const rankings = calculatePositionRankings(
-        mockTeamEntries,
-        limitedPositionsMap,
-        'QB',
-        1,
-        false,
-      );
+      const rankings = calculatePositionRankings(mockTeamEntries, limitedPositionsMap, 'QB', 1, false);
 
       expect(rankings).toHaveLength(1); // Only team1 has QB data
       expect(rankings[0].key).toBe('team1');
@@ -354,13 +342,7 @@ describe('LeagueView utilities', () => {
       const positions: TrackedPosition[] = ['QB', 'RB', 'WR', 'TE', 'DEF'];
 
       for (const position of positions) {
-        const rankings = calculatePositionRankings(
-          mockTeamEntries,
-          mockPositionsMap,
-          position,
-          1,
-          false,
-        );
+        const rankings = calculatePositionRankings(mockTeamEntries, mockPositionsMap, position, 1, false);
         expect(rankings.length).toBeGreaterThan(0);
         expect(rankings[0].posScore).toBeGreaterThan(0);
       }
@@ -389,13 +371,7 @@ describe('LeagueView utilities', () => {
         ],
       ]);
 
-      const rankings = calculatePositionRankings(
-        mockTeamEntries,
-        positionsWithZero,
-        'QB',
-        1,
-        false,
-      );
+      const rankings = calculatePositionRankings(mockTeamEntries, positionsWithZero, 'QB', 1, false);
 
       expect(rankings).toHaveLength(1); // team2 has zero score
       expect(rankings[0].key).toBe('team1');
@@ -414,8 +390,8 @@ describe('LeagueView utilities', () => {
     it('should filter out zero scores', () => {
       const data = getSparklineData(mockTeamData);
 
-      expect(data.every(d => d.score > 0)).toBe(true);
-      expect(data.find(d => d.week === 3)).toBeUndefined(); // Week 3 has 0 score
+      expect(data.every((d) => d.score > 0)).toBe(true);
+      expect(data.find((d) => d.week === 3)).toBeUndefined(); // Week 3 has 0 score
     });
 
     it('should handle undefined team data', () => {
@@ -462,7 +438,7 @@ describe('LeagueView utilities', () => {
       const data = getPositionSparklineData(mockPositionsMap, 'DEF', 'team1');
 
       // DEF has week 2 with -2, which should be included (not zero)
-      expect(data.every(d => d.score !== 0)).toBe(true);
+      expect(data.every((d) => d.score !== 0)).toBe(true);
     });
   });
 

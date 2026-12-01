@@ -23,23 +23,11 @@ export const metadata = {
     'The Year Two format for The Gauntlet: three leagues, 36 teams, promotion and relegation, scoring, playoffs, payouts, and commissioner governance.',
 };
 
-const SectionHeading = ({
-  kicker,
-  title,
-  body,
-}: {
-  kicker: string;
-  title: string;
-  body?: string;
-}) => {
+const SectionHeading = ({ kicker, title, body }: { kicker: string; title: string; body?: string }) => {
   return (
     <div className="mb-10 max-w-3xl">
-      <p className="text-[#d4af37] text-xs font-semibold uppercase tracking-[0.28em] mb-3">
-        {kicker}
-      </p>
-      <h2 className="font-geizer text-3xl sm:text-4xl tracking-widest uppercase text-white">
-        {title}
-      </h2>
+      <p className="text-[#d4af37] text-xs font-semibold uppercase tracking-[0.28em] mb-3">{kicker}</p>
+      <h2 className="font-geizer text-3xl sm:text-4xl tracking-widest uppercase text-white">{title}</h2>
       {body && <p className="mt-4 text-sm leading-7 text-white/58">{body}</p>}
     </div>
   );
@@ -48,7 +36,7 @@ const SectionHeading = ({
 const DetailList = ({ items }: { items: string[] }) => {
   return (
     <div className="space-y-3">
-      {items.map(item => (
+      {items.map((item) => (
         <div
           key={item}
           className="border border-white/8 bg-white/[0.03] rounded-xl px-4 py-4 text-sm leading-7 text-white/70"
@@ -66,9 +54,7 @@ export default function Rules2026Page() {
       <nav className="fixed top-0 left-0 right-0 z-50 flex items-center justify-between px-6 py-4 bg-[#111]/85 backdrop-blur-md border-b border-white/5">
         <div className="flex items-center gap-3">
           <GauntletLogo size="sm" />
-          <span className="hidden sm:block font-geizer tracking-widest text-sm text-white/80">
-            THE GAUNTLET
-          </span>
+          <span className="hidden sm:block font-geizer tracking-widest text-sm text-white/80">THE GAUNTLET</span>
         </div>
         <div className="flex items-center gap-3">
           <Link
@@ -118,27 +104,20 @@ export default function Rules2026Page() {
             <div>
               <div className="mb-8 flex items-center gap-5">
                 <div className="relative flex h-20 w-20 items-center justify-center rounded-full border border-[#d4af37]/20 bg-white/[0.03] shadow-[0_0_50px_rgba(212,175,55,0.1)]">
-                  <GauntletLogo
-                    size="xl"
-                    className="h-14 w-14 drop-shadow-[0_0_20px_rgba(212,175,55,0.18)]"
-                  />
+                  <GauntletLogo size="xl" className="h-14 w-14 drop-shadow-[0_0_20px_rgba(212,175,55,0.18)]" />
                 </div>
                 <div className="space-y-2">
                   <p className="text-[#d4af37] text-xs font-semibold uppercase tracking-[0.32em]">
                     {rules2026Meta.seasonLabel}
                   </p>
-                  <p className="text-white/45 text-sm uppercase tracking-[0.18em]">
-                    Foundational Rules + Format
-                  </p>
+                  <p className="text-white/45 text-sm uppercase tracking-[0.18em]">Foundational Rules + Format</p>
                 </div>
               </div>
 
               <h1 className="max-w-4xl font-geizer text-4xl leading-none tracking-[0.12em] text-white uppercase sm:text-6xl lg:text-7xl">
                 {rules2026Meta.title}
               </h1>
-              <p className="mt-6 max-w-2xl text-base leading-8 text-white/62 sm:text-lg">
-                {rules2026Meta.subtitle}
-              </p>
+              <p className="mt-6 max-w-2xl text-base leading-8 text-white/62 sm:text-lg">{rules2026Meta.subtitle}</p>
 
               <div className="mt-8 inline-flex max-w-3xl items-start gap-3 rounded-2xl border border-[#d4af37]/18 bg-[#d4af37]/[0.05] px-5 py-4 text-sm leading-7 text-white/72">
                 <Shield className="mt-1 h-4 w-4 shrink-0 text-[#d4af37]/75" strokeWidth={1.6} />
@@ -162,21 +141,12 @@ export default function Rules2026Page() {
             </div>
 
             <div className="rounded-[1.75rem] border border-white/8 bg-white/[0.035] p-6">
-              <p className="text-xs font-semibold uppercase tracking-[0.3em] text-white/42">
-                Quick Read
-              </p>
+              <p className="text-xs font-semibold uppercase tracking-[0.3em] text-white/42">Quick Read</p>
               <div className="mt-6 grid grid-cols-2 gap-4">
-                {rules2026Meta.highlights.map(item => (
-                  <div
-                    key={item.label}
-                    className="rounded-2xl border border-white/8 bg-black/20 px-4 py-5"
-                  >
-                    <p className="font-geizer text-3xl tracking-wide text-[#d4af37]">
-                      {item.value}
-                    </p>
-                    <p className="mt-2 text-[11px] uppercase tracking-[0.22em] text-white/45">
-                      {item.label}
-                    </p>
+                {rules2026Meta.highlights.map((item) => (
+                  <div key={item.label} className="rounded-2xl border border-white/8 bg-black/20 px-4 py-5">
+                    <p className="font-geizer text-3xl tracking-wide text-[#d4af37]">{item.value}</p>
+                    <p className="mt-2 text-[11px] uppercase tracking-[0.22em] text-white/45">{item.label}</p>
                   </div>
                 ))}
               </div>
@@ -199,18 +169,11 @@ export default function Rules2026Page() {
           <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,0.9fr)]">
             <DetailList items={rules2026Structure} />
             <div className="rounded-[1.5rem] border border-white/8 bg-[#0d0d0d] p-6">
-              <p className="text-xs font-semibold uppercase tracking-[0.28em] text-[#d4af37]">
-                Promotion + Relegation
-              </p>
+              <p className="text-xs font-semibold uppercase tracking-[0.28em] text-[#d4af37]">Promotion + Relegation</p>
               <div className="mt-6 space-y-3">
-                {rules2026PromotionRows.map(row => (
-                  <div
-                    key={row.league}
-                    className="rounded-2xl border border-white/8 bg-white/[0.03] px-4 py-4"
-                  >
-                    <p className="text-sm font-semibold uppercase tracking-[0.18em] text-white">
-                      {row.league}
-                    </p>
+                {rules2026PromotionRows.map((row) => (
+                  <div key={row.league} className="rounded-2xl border border-white/8 bg-white/[0.03] px-4 py-4">
+                    <p className="text-sm font-semibold uppercase tracking-[0.18em] text-white">{row.league}</p>
                     <p className="mt-2 text-sm leading-7 text-white/60">
                       <span className="text-[#d4af37]">Up:</span> {row.promoted}
                     </p>
@@ -239,11 +202,9 @@ export default function Rules2026Page() {
 
           <div className="grid gap-6 lg:grid-cols-[18rem_minmax(0,1fr)]">
             <div className="rounded-[1.5rem] border border-[#d4af37]/20 bg-[#d4af37]/[0.04] p-6">
-              <p className="text-xs font-semibold uppercase tracking-[0.28em] text-[#d4af37]">
-                Roster
-              </p>
+              <p className="text-xs font-semibold uppercase tracking-[0.28em] text-[#d4af37]">Roster</p>
               <div className="mt-5 grid grid-cols-2 gap-3">
-                {rules2026Roster.map(slot => (
+                {rules2026Roster.map((slot) => (
                   <div
                     key={slot}
                     className="rounded-xl border border-white/8 bg-black/20 px-3 py-3 text-sm uppercase tracking-[0.16em] text-white/72"
@@ -258,14 +219,11 @@ export default function Rules2026Page() {
             </div>
 
             <div className="grid gap-4 md:grid-cols-2">
-              {rules2026ScoringGroups.map(group => (
-                <div
-                  key={group.title}
-                  className="rounded-[1.5rem] border border-white/8 bg-white/[0.03] p-6"
-                >
+              {rules2026ScoringGroups.map((group) => (
+                <div key={group.title} className="rounded-[1.5rem] border border-white/8 bg-white/[0.03] p-6">
                   <h3 className="text-lg font-semibold text-white">{group.title}</h3>
                   <div className="mt-4 space-y-2 text-sm leading-7 text-white/62">
-                    {group.rows.map(row => (
+                    {group.rows.map((row) => (
                       <p key={row}>{row}</p>
                     ))}
                   </div>
@@ -285,14 +243,9 @@ export default function Rules2026Page() {
           />
 
           <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-            {rules2026LeagueOps.map(item => (
-              <div
-                key={item.title}
-                className="rounded-[1.5rem] border border-white/8 bg-white/[0.03] p-6"
-              >
-                <p className="text-xs font-semibold uppercase tracking-[0.28em] text-[#d4af37]">
-                  {item.title}
-                </p>
+            {rules2026LeagueOps.map((item) => (
+              <div key={item.title} className="rounded-[1.5rem] border border-white/8 bg-white/[0.03] p-6">
+                <p className="text-xs font-semibold uppercase tracking-[0.28em] text-[#d4af37]">{item.title}</p>
                 <p className="mt-4 text-sm leading-7 text-white/60">{item.body}</p>
               </div>
             ))}
@@ -300,11 +253,9 @@ export default function Rules2026Page() {
 
           <div className="mt-10 grid gap-8 lg:grid-cols-2">
             <div className="rounded-[1.5rem] border border-white/8 bg-[#0d0d0d] p-6">
-              <p className="text-xs font-semibold uppercase tracking-[0.28em] text-[#d4af37]">
-                Schedule Format
-              </p>
+              <p className="text-xs font-semibold uppercase tracking-[0.28em] text-[#d4af37]">Schedule Format</p>
               <div className="mt-5 space-y-3">
-                {rules2026Schedule.map(item => (
+                {rules2026Schedule.map((item) => (
                   <div
                     key={item}
                     className="rounded-xl border border-white/8 bg-white/[0.03] px-4 py-4 text-sm leading-7 text-white/68"
@@ -316,11 +267,9 @@ export default function Rules2026Page() {
             </div>
 
             <div className="rounded-[1.5rem] border border-white/8 bg-[#0d0d0d] p-6">
-              <p className="text-xs font-semibold uppercase tracking-[0.28em] text-[#d4af37]">
-                Playoff Structure
-              </p>
+              <p className="text-xs font-semibold uppercase tracking-[0.28em] text-[#d4af37]">Playoff Structure</p>
               <div className="mt-5 space-y-3">
-                {rules2026PlayoffNotes.map(item => (
+                {rules2026PlayoffNotes.map((item) => (
                   <div
                     key={item}
                     className="rounded-xl border border-white/8 bg-white/[0.03] px-4 py-4 text-sm leading-7 text-white/68"
@@ -345,20 +294,16 @@ export default function Rules2026Page() {
           <div className="grid gap-8 lg:grid-cols-[minmax(0,1.1fr)_24rem]">
             <div className="rounded-[1.75rem] border border-[#d4af37]/20 bg-[#d4af37]/[0.04] p-6 sm:p-8">
               <div className="space-y-3">
-                {rules2026PayoutRows.map(row => (
+                {rules2026PayoutRows.map((row) => (
                   <div
                     key={row.category}
                     className="flex flex-col gap-2 rounded-2xl border border-white/8 bg-black/20 px-4 py-4 sm:flex-row sm:items-center sm:justify-between"
                   >
                     <div>
                       <p className="text-sm font-semibold text-white">{row.category}</p>
-                      <p className="mt-1 text-xs uppercase tracking-[0.18em] text-white/40">
-                        {row.note}
-                      </p>
+                      <p className="mt-1 text-xs uppercase tracking-[0.18em] text-white/40">{row.note}</p>
                     </div>
-                    <p className="font-geizer text-3xl tracking-wide text-[#d4af37]">
-                      {row.amount}
-                    </p>
+                    <p className="font-geizer text-3xl tracking-wide text-[#d4af37]">{row.amount}</p>
                   </div>
                 ))}
               </div>
@@ -373,16 +318,15 @@ export default function Rules2026Page() {
                   </p>
                 </div>
                 <div className="mt-5 space-y-3 text-sm leading-7 text-white/64">
-                  {rules2026WeeklyPrizeNotes.map(item => (
+                  {rules2026WeeklyPrizeNotes.map((item) => (
                     <p key={item}>{item}</p>
                   ))}
                 </div>
               </div>
 
               <div className="rounded-[1.5rem] border border-white/8 bg-white/[0.03] p-6 text-sm leading-7 text-white/64">
-                All payouts are sent by Wednesday of the week after the qualifying event. Default
-                payout method matches the manager&apos;s buy-in method unless another arrangement is
-                made.
+                All payouts are sent by Wednesday of the week after the qualifying event. Default payout method matches
+                the manager&apos;s buy-in method unless another arrangement is made.
               </div>
             </div>
           </div>
@@ -401,12 +345,10 @@ export default function Rules2026Page() {
             <div className="rounded-[1.75rem] border border-white/8 bg-white/[0.03] p-6 sm:p-8">
               <div className="flex items-center gap-3">
                 <Gavel className="h-5 w-5 text-[#d4af37]/75" strokeWidth={1.6} />
-                <p className="text-sm font-semibold uppercase tracking-[0.2em] text-white">
-                  Governance Rules
-                </p>
+                <p className="text-sm font-semibold uppercase tracking-[0.2em] text-white">Governance Rules</p>
               </div>
               <div className="mt-6 space-y-3">
-                {rules2026Governance.map(item => (
+                {rules2026Governance.map((item) => (
                   <div
                     key={item}
                     className="rounded-xl border border-white/8 bg-black/20 px-4 py-4 text-sm leading-7 text-white/66"
@@ -425,7 +367,7 @@ export default function Rules2026Page() {
                 </p>
               </div>
               <div className="mt-6 space-y-3">
-                {rules2026CommissionerPowers.map(item => (
+                {rules2026CommissionerPowers.map((item) => (
                   <div
                     key={item}
                     className="rounded-xl border border-white/8 bg-white/[0.03] px-4 py-4 text-sm leading-7 text-white/66"
@@ -438,13 +380,10 @@ export default function Rules2026Page() {
           </div>
 
           <div className="mt-10 rounded-[1.75rem] border border-[#8b1538]/35 bg-[#8b1538]/[0.08] p-6 sm:p-8">
-            <p className="text-xs font-semibold uppercase tracking-[0.28em] text-[#d4af37]">
-              Closing Clause
-            </p>
+            <p className="text-xs font-semibold uppercase tracking-[0.28em] text-[#d4af37]">Closing Clause</p>
             <p className="mt-4 max-w-3xl text-sm leading-8 text-white/70">
-              This document is the base from which all 2026 rule change proposals will be evaluated.
-              It defines the starting format for Year Two and the standards managers are agreeing to
-              play under.
+              This document is the base from which all 2026 rule change proposals will be evaluated. It defines the
+              starting format for Year Two and the standards managers are agreeing to play under.
             </p>
             <div className="mt-8 flex flex-col gap-4 sm:flex-row">
               <Link

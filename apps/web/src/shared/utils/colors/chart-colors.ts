@@ -242,8 +242,7 @@ export const getPositionColor = (position: string, theme: 'light' | 'dark' = 'li
  */
 export const assignTeamColor = (teamId: string): number => {
   // Try to get from explicit mapping first
-  const assignedColor =
-    teamColorData.teamColorAssignments[teamId as keyof typeof teamColorData.teamColorAssignments];
+  const assignedColor = teamColorData.teamColorAssignments[teamId as keyof typeof teamColorData.teamColorAssignments];
 
   if (assignedColor !== undefined) {
     return assignedColor;
@@ -288,8 +287,7 @@ export const chartColorGuidelines = {
   usage: {
     primary: 'Use for single data series, non-comparative charts',
     secondary: 'Use for secondary data in non-comparative contexts',
-    teamComparison:
-      'Use getTeamColor() for team vs team comparisons - ensures consistent assignment',
+    teamComparison: 'Use getTeamColor() for team vs team comparisons - ensures consistent assignment',
     brandPrimary: 'Use for UI elements: tooltip borders, highlights, accents',
     brandSecondary: 'Use for secondary UI elements, labels, decorative accents',
     userTeam: 'Use only for user team identification (not comparisons)',

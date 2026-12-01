@@ -34,7 +34,7 @@ const ArchiveLink = ({
 
 const Archive2025Page = () => {
   const leagues = getLeaguesForSeason('2025');
-  const leagueNames = leagues.map(l => l.name).join(' & ');
+  const leagueNames = leagues.map((l) => l.name).join(' & ');
 
   return (
     <Container flushOnMobile className="py-5 md:py-8">

@@ -3,12 +3,7 @@ import { DollarSign } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import type { SimulationData } from '@/features/matchups/types';
 import { formatOdds } from '@/shared/utils/formatting';
-import {
-  calculateWinProbFromSpread,
-  formatMargin,
-  getWinProbColor,
-  probToMoneyline,
-} from './utils';
+import { calculateWinProbFromSpread, formatMargin, getWinProbColor, probToMoneyline } from './utils';
 
 interface WinMarginCalculatorProps {
   readonly simulationData: SimulationData;
@@ -19,7 +14,7 @@ interface WinMarginCalculatorProps {
 /**
  * WinMarginCalculator - Interactive margin slider to calculate win probabilities at different spreads
  */
-export const WinMarginCalculator = memo<WinMarginCalculatorProps>(props => {
+export const WinMarginCalculator = memo<WinMarginCalculatorProps>((props) => {
   const { simulationData, marginSlider, onMarginChange } = props;
 
   const winProbs = calculateWinProbFromSpread(marginSlider[0], simulationData);
@@ -36,18 +31,14 @@ export const WinMarginCalculator = memo<WinMarginCalculatorProps>(props => {
         <div className="flex items-center justify-between">
           <span className="text-sm font-medium">Win Margin</span>
           <Badge variant="outline">
-            {formatMargin(
-              marginSlider[0],
-              simulationData.teams[0].teamName,
-              simulationData.teams[1].teamName,
-            )}
+            {formatMargin(marginSlider[0], simulationData.teams[0].teamName, simulationData.teams[1].teamName)}
           </Badge>
         </div>
 
         <input
           type="range"
           value={marginSlider[0]}
-          onChange={e => onMarginChange([Number.parseFloat(e.target.value)])}
+          onChange={(e) => onMarginChange([Number.parseFloat(e.target.value)])}
           min={-21}
           max={21}
           step={0.5}
@@ -58,21 +49,13 @@ export const WinMarginCalculator = memo<WinMarginCalculatorProps>(props => {
         <div className="grid grid-cols-2 gap-2 text-sm">
           <div className="text-center">
             <div className="font-medium">{simulationData.teams[0].teamName}</div>
-            <div className={getWinProbColor(winProbs.team1)}>
-              {(winProbs.team1 * 100).toFixed(1)}%
-            </div>
-            <div className="text-xs text-muted-foreground">
-              {formatOdds(probToMoneyline(winProbs.team1))}
-            </div>
+            <div className={getWinProbColor(winProbs.team1)}>{(winProbs.team1 * 100).toFixed(1)}%</div>
+            <div className="text-xs text-muted-foreground">{formatOdds(probToMoneyline(winProbs.team1))}</div>
           </div>
           <div className="text-center">
             <div className="font-medium">{simulationData.teams[1].teamName}</div>
-            <div className={getWinProbColor(winProbs.team2)}>
-              {(winProbs.team2 * 100).toFixed(1)}%
-            </div>
-            <div className="text-xs text-muted-foreground">
-              {formatOdds(probToMoneyline(winProbs.team2))}
-            </div>
+            <div className={getWinProbColor(winProbs.team2)}>{(winProbs.team2 * 100).toFixed(1)}%</div>
+            <div className="text-xs text-muted-foreground">{formatOdds(probToMoneyline(winProbs.team2))}</div>
           </div>
         </div>
       </div>

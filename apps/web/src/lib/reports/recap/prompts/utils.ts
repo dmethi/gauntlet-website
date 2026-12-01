@@ -84,10 +84,7 @@ export type ToolData = Record<string, JsonValue> | Array<Record<string, JsonValu
  * @param data - Tool result data
  * @param format - Output format
  */
-export const formatToolDataForPrompt = (
-  data: ToolData,
-  format: 'table' | 'list' | 'json' = 'list',
-): string => {
+export const formatToolDataForPrompt = (data: ToolData, format: 'table' | 'list' | 'json' = 'list'): string => {
   if (format === 'json') {
     return '```json\n' + JSON.stringify(data, null, 2) + '\n```';
   }
@@ -131,9 +128,9 @@ const formatArrayAsTable = (data: readonly Record<string, JsonValue>[]): string 
   const keys = Object.keys(data[0]);
   const header = `| ${keys.join(' | ')} |`;
   const separator = `| ${keys.map(() => '---').join(' | ')} |`;
-  const rows = data.map(row => {
+  const rows = data.map((row) => {
     const fields = new Map(Object.entries(row));
-    return `| ${keys.map(key => formatValue(fields.get(key))).join(' | ')} |`;
+    return `| ${keys.map((key) => formatValue(fields.get(key))).join(' | ')} |`;
   });
 
   return [header, separator, ...rows].join('\n');

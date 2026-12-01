@@ -11,12 +11,7 @@
  * 4. Return compressed output (3-5 points)
  */
 
-import type {
-  CompressedGameFlow,
-  CompressedGameFlowPoint,
-  ExcitementMetrics,
-  LiveMatchupUpdate,
-} from '../types';
+import type { CompressedGameFlow, CompressedGameFlowPoint, ExcitementMetrics, LiveMatchupUpdate } from '../types';
 
 /**
  * Filter time series to in-game samples only.
@@ -24,7 +19,7 @@ import type {
  */
 const filterToInGameSamples = (samples: LiveMatchupUpdate[]): LiveMatchupUpdate[] => {
   return samples.filter(
-    s =>
+    (s) =>
       // Include samples where scoring has started
       s.currentScoreA > 0 ||
       s.currentScoreB > 0 ||
@@ -58,10 +53,7 @@ const calculateExcitementMetrics = (samples: LiveMatchupUpdate[]): ExcitementMet
   for (let i = 1; i < samples.length; i++) {
     const prevLeader = samples[i - 1].currentScoreA > samples[i - 1].currentScoreB ? 'A' : 'B';
     const currLeader = samples[i].currentScoreA > samples[i].currentScoreB ? 'A' : 'B';
-    if (
-      prevLeader !== currLeader &&
-      Math.abs(samples[i].currentScoreA - samples[i].currentScoreB) > 3
-    ) {
+    if (prevLeader !== currLeader && Math.abs(samples[i].currentScoreA - samples[i].currentScoreB) > 3) {
       leadChanges++;
     }
   }
@@ -205,7 +197,7 @@ const extractKeyMoments = (samples: LiveMatchupUpdate[]): CompressedGameFlowPoin
   });
 
   // Remove duplicates by timestamp
-  const uniqueMoments = Array.from(new Map(keyMoments.map(m => [m.timestamp, m])).values());
+  const uniqueMoments = Array.from(new Map(keyMoments.map((m) => [m.timestamp, m])).values());
 
   // Sort chronologically
   uniqueMoments.sort((a, b) => new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime());

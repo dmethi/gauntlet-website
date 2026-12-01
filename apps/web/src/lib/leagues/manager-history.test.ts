@@ -39,12 +39,8 @@ const OWNER_ID = 'owner_42';
 const makeClient = (overrides: Partial<SleeperHistoryClient> = {}): SleeperHistoryClient => ({
   fetchRostersWithOwners: vi.fn().mockResolvedValue([]),
   fetchMatchups: vi.fn().mockResolvedValue([]),
-  fetchLeague: vi
-    .fn()
-    .mockRejectedValue(new Error('fetchLeague should not be called with an override')),
-  fetchNFLState: vi
-    .fn()
-    .mockRejectedValue(new Error('fetchNFLState should not be called with an override')),
+  fetchLeague: vi.fn().mockRejectedValue(new Error('fetchLeague should not be called with an override')),
+  fetchNFLState: vi.fn().mockRejectedValue(new Error('fetchNFLState should not be called with an override')),
   ...overrides,
 });
 
@@ -115,7 +111,7 @@ describe('getManagerHistory', () => {
     const result = await getManagerHistory(OWNER_ID, client, 1);
 
     expect(result!.displayName).toBe('New Name');
-    expect(result!.seasons.map(s => s.season)).toEqual(['2025', '2024']);
+    expect(result!.seasons.map((s) => s.season)).toEqual(['2025', '2024']);
   });
 
   it('aggregates wins/losses/points across leagues correctly', async () => {
@@ -256,7 +252,7 @@ describe('listManagers', () => {
     const result = await listManagers(client);
 
     expect(result).toHaveLength(2);
-    const alice = result.find(m => m.ownerId === 'owner_a');
+    const alice = result.find((m) => m.ownerId === 'owner_a');
     expect(alice).toEqual({
       ownerId: 'owner_a',
       displayName: 'Alice',
@@ -282,7 +278,7 @@ describe('listManagers', () => {
 
     const result = await listManagers(client);
 
-    expect(result.map(m => m.displayName)).toEqual(['Amy', 'Zeke']);
+    expect(result.map((m) => m.displayName)).toEqual(['Amy', 'Zeke']);
   });
 
   it('lists primary owners and co-managers as distinct people on the same roster', async () => {
@@ -305,10 +301,8 @@ describe('listManagers', () => {
 
     const result = await listManagers(client);
 
-    expect(result.map(manager => manager.ownerId).sort()).toEqual(['owner_a', 'owner_b']);
-    expect(result.find(manager => manager.ownerId === 'owner_b')?.displayName).toBe(
-      'Co-manager Bob',
-    );
-    expect(result.every(manager => manager.seasonsPlayed === 1)).toBe(true);
+    expect(result.map((manager) => manager.ownerId).sort()).toEqual(['owner_a', 'owner_b']);
+    expect(result.find((manager) => manager.ownerId === 'owner_b')?.displayName).toBe('Co-manager Bob');
+    expect(result.every((manager) => manager.seasonsPlayed === 1)).toBe(true);
   });
 });

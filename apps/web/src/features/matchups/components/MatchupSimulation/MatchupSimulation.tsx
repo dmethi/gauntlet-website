@@ -22,11 +22,7 @@ interface MatchupSimulationProps {
   className?: string;
 }
 
-const fetchSimulationData = async (
-  leagueId: string,
-  week: number,
-  matchupId: number,
-): Promise<SimulationData> => {
+const fetchSimulationData = async (leagueId: string, week: number, matchupId: number): Promise<SimulationData> => {
   const response = await fetch(`/api/matchups/${leagueId}/${week}/${matchupId}/simulate`, {
     cache: 'no-store',
   });
@@ -48,12 +44,7 @@ const fetchSimulationData = async (
  * MatchupSimulation - Main component for displaying live driveFF model results
  * Shows win probabilities, score distributions, betting lines, and interactive calculators
  */
-export const MatchupSimulation = ({
-  leagueId,
-  week,
-  matchupId,
-  className = '',
-}: MatchupSimulationProps) => {
+export const MatchupSimulation = ({ leagueId, week, matchupId, className = '' }: MatchupSimulationProps) => {
   const [simulationData, setSimulationData] = useState<SimulationData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -99,7 +90,7 @@ export const MatchupSimulation = ({
   useEffect(() => {
     let cancelled = false;
     fetchSimulationData(leagueId, week, matchupId)
-      .then(simulation => {
+      .then((simulation) => {
         if (!cancelled) applySimulation(simulation);
       })
       .catch((error_: unknown) => {

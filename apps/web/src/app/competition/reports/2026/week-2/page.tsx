@@ -1,7 +1,4 @@
-import {
-  WEEK_TWO_RECAP_METADATA,
-  WeekTwoRecapPage,
-} from '@/features/weekly-recap/week-two-report-page';
+import { WEEK_TWO_RECAP_METADATA, WeekTwoRecapPage } from '@/features/weekly-recap/week-two-report-page';
 
 export const metadata = WEEK_TWO_RECAP_METADATA;
 

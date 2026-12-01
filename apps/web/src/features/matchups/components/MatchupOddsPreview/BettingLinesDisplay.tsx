@@ -21,14 +21,13 @@ export interface BettingLinesDisplayProps {
  * />
  * ```
  */
-export const BettingLinesDisplay = memo<BettingLinesDisplayProps>(props => {
+export const BettingLinesDisplay = memo<BettingLinesDisplayProps>((props) => {
   const { spread, total, team1Name, team2Name } = props;
 
   return (
     <div className="flex justify-between text-xs text-muted-foreground">
       <div>
-        <span className="font-medium">Spread:</span>{' '}
-        {formatSpreadDisplay(spread, team1Name, team2Name)}
+        <span className="font-medium">Spread:</span> {formatSpreadDisplay(spread, team1Name, team2Name)}
       </div>
       <div>
         <span className="font-medium">O/U:</span> {formatTotalDisplay(total)}

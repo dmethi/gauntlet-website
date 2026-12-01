@@ -52,9 +52,7 @@ const fetchAllPlayers = vi.fn(async () => ({
   p1: { position: 'QB' },
   p2: { position: 'QB' },
 }));
-const fetchMatchups = vi.fn(async () => [
-  { roster_id: 1, starters: ['p1'], players: ['p1', 'p2'] },
-]);
+const fetchMatchups = vi.fn(async () => [{ roster_id: 1, starters: ['p1'], players: ['p1', 'p2'] }]);
 const fetchWeeklyProjections = vi.fn(async () => ({ p1: { rec: 5 }, p2: { rec: 5 } }));
 const fetchWeeklyPlayerStats = vi.fn(async () => ({ p1: { rec: 4 }, p2: { rec: 6 } }));
 const fetchUsers = vi.fn(async () => [{ user_id: 'u1', display_name: 'Manager One' }]);
@@ -89,8 +87,8 @@ describe('analyzeStartSitEfficiency (parallel league/week processing)', () => {
     // 2 leagues x 2 weeks x 1 roster with a swappable bench alternative.
     expect(result.leagueStats.totalDecisions).toBe(4);
 
-    const leagueIds = new Set(result.worstDecisions.map(d => d.leagueId));
-    const weeks = new Set(result.worstDecisions.map(d => d.week));
+    const leagueIds = new Set(result.worstDecisions.map((d) => d.leagueId));
+    const weeks = new Set(result.worstDecisions.map((d) => d.week));
     expect(leagueIds).toEqual(new Set(['league-a', 'league-b']));
     expect(weeks).toEqual(new Set([1, 2]));
   });

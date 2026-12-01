@@ -33,16 +33,7 @@ export const colors = {
   // 📊 Data Visualization Palettes
 
   // Sequential palette (neutral to brand accent)
-  sequentialWarm: [
-    '#fff7ed',
-    '#ffedd5',
-    '#fed7aa',
-    '#fdba74',
-    '#fb923c',
-    '#f97316',
-    '#ea580c',
-    '#c2410c',
-  ],
+  sequentialWarm: ['#fff7ed', '#ffedd5', '#fed7aa', '#fdba74', '#fb923c', '#f97316', '#ea580c', '#c2410c'],
 
   // Red→Yellow→Green scale for performance (ColorBrewer-inspired RdYlGn 11-step)
   rdylgn: [
@@ -68,39 +59,9 @@ export const colors = {
 
   // Sequential palettes for data ranges
   sequential: {
-    reds: [
-      '#FFF5F0',
-      '#FEE0D2',
-      '#FCBBA1',
-      '#FC9272',
-      '#FB6A4A',
-      '#EF3B2C',
-      '#CB181D',
-      '#A31621',
-      '#8B1538',
-    ],
-    golds: [
-      '#FFFBF0',
-      '#FEF0D9',
-      '#FDD49E',
-      '#FDBB84',
-      '#FC8D59',
-      '#EF6548',
-      '#D7301F',
-      '#B30000',
-      '#7F0000',
-    ],
-    neutrals: [
-      '#FFFFFF',
-      '#F8F8F8',
-      '#E8E8E8',
-      '#D3D3D3',
-      '#BEBEBE',
-      '#969696',
-      '#737373',
-      '#525252',
-      '#252525',
-    ],
+    reds: ['#FFF5F0', '#FEE0D2', '#FCBBA1', '#FC9272', '#FB6A4A', '#EF3B2C', '#CB181D', '#A31621', '#8B1538'],
+    golds: ['#FFFBF0', '#FEF0D9', '#FDD49E', '#FDBB84', '#FC8D59', '#EF6548', '#D7301F', '#B30000', '#7F0000'],
+    neutrals: ['#FFFFFF', '#F8F8F8', '#E8E8E8', '#D3D3D3', '#BEBEBE', '#969696', '#737373', '#525252', '#252525'],
   },
 };
 

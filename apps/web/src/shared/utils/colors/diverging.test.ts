@@ -35,14 +35,14 @@ describe('getDivergingBg', () => {
   });
 
   it('should interpolate smoothly', () => {
-    const colors = [-1, -0.5, 0, 0.5, 1].map(v => getDivergingBg(v));
+    const colors = [-1, -0.5, 0, 0.5, 1].map((v) => getDivergingBg(v));
     // All colors should be unique (smooth gradient)
     expect(new Set(colors).size).toBeGreaterThan(1);
   });
 
   it('should return valid hex colors for all inputs', () => {
     const testValues = [-1, -0.75, -0.5, -0.25, 0, 0.25, 0.5, 0.75, 1];
-    testValues.forEach(value => {
+    testValues.forEach((value) => {
       const color = getDivergingBg(value);
       expect(color).toMatch(/^#[0-9a-f]{6}$/);
     });

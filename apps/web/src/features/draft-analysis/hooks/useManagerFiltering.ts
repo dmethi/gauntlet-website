@@ -34,7 +34,7 @@ export const useManagerFiltering = (
 
   const filteredProfiles = useMemo(() => {
     if (selectedCluster === 'all') return profiles;
-    return profiles.filter(p => p.cluster.cluster_label === selectedCluster);
+    return profiles.filter((p) => p.cluster.cluster_label === selectedCluster);
   }, [profiles, selectedCluster]);
 
   return {

@@ -13,7 +13,7 @@
  * console.log(result.message); // "This will simulate an entire fantasy season with playoff brackets"
  */
 export const runSeasonSimulation = async (
-  weeks: number
+  weeks: number,
 ): Promise<{
   totalWeeks: number;
   status: string;

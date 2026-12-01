@@ -25,8 +25,8 @@ const useConsistencyData = (allTeamEntries: [string, TeamData][]): ConsistencyRo
     return allTeamEntries
       .flatMap(([teamKey, team]) => {
         const weeklyScores = team.teamScores
-          .filter(score => score.value > 0)
-          .map(score => score.value)
+          .filter((score) => score.value > 0)
+          .map((score) => score.value)
           .sort((a, b) => a - b);
 
         if (weeklyScores.length === 0) {
@@ -39,8 +39,7 @@ const useConsistencyData = (allTeamEntries: [string, TeamData][]): ConsistencyRo
         const maxScore = weeklyScores.at(-1) ?? minScore;
         const range = maxScore - minScore;
         const stdDev = Math.sqrt(
-          weeklyScores.reduce((sum, score) => sum + Math.pow(score - meanValue, 2), 0) /
-            weeklyScores.length,
+          weeklyScores.reduce((sum, score) => sum + Math.pow(score - meanValue, 2), 0) / weeklyScores.length,
         );
 
         return [
@@ -70,9 +69,7 @@ const getConsistencyDescriptor = (stdDev: number) => {
   return 'Highly volatile';
 };
 
-export const TeamConsistencyAnalysis = ({
-  allTeamEntries,
-}: Pick<TrendsViewProps, 'allTeamEntries'>) => {
+export const TeamConsistencyAnalysis = ({ allTeamEntries }: Pick<TrendsViewProps, 'allTeamEntries'>) => {
   const data = useConsistencyData(allTeamEntries);
 
   return (
@@ -80,27 +77,19 @@ export const TeamConsistencyAnalysis = ({
       <CardHeader>
         <CardTitle>Team Consistency Analysis</CardTitle>
         <CardDescription>
-          Consistency scores showing scoring reliability vs volatility. Higher bars = more
-          predictable teams.
+          Consistency scores showing scoring reliability vs volatility. Higher bars = more predictable teams.
         </CardDescription>
       </CardHeader>
       <CardContent>
         <div className="h-96">
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={data} margin={{ top: 20, right: 30, left: 20, bottom: 80 }}>
-              <XAxis
-                dataKey="teamName"
-                angle={-45}
-                textAnchor="end"
-                height={80}
-                interval={0}
-                tick={{ fontSize: 12 }}
-              />
+              <XAxis dataKey="teamName" angle={-45} textAnchor="end" height={80} interval={0} tick={{ fontSize: 12 }} />
               <YAxis
                 label={{ value: 'Consistency Score', angle: -90, position: 'insideLeft' }}
                 tick={{ fontSize: 12 }}
                 domain={[0, 100]}
-                tickFormatter={value => Number(value).toFixed(0)}
+                tickFormatter={(value) => Number(value).toFixed(0)}
               />
               <Tooltip
                 content={({ active, payload }) => {
@@ -118,12 +107,8 @@ export const TeamConsistencyAnalysis = ({
                         <div className="grid grid-cols-2 gap-4">
                           <div>
                             <div className="font-semibold">Consistency Score</div>
-                            <div className="text-lg font-bold">
-                              {row.consistency.toFixed(1)}/100
-                            </div>
-                            <div className="text-xs text-muted-foreground">
-                              {getConsistencyDescriptor(row.stdDev)}
-                            </div>
+                            <div className="text-lg font-bold">{row.consistency.toFixed(1)}/100</div>
+                            <div className="text-xs text-muted-foreground">{getConsistencyDescriptor(row.stdDev)}</div>
                           </div>
                           <div>
                             <div className="font-semibold">Score Range</div>
@@ -142,8 +127,7 @@ export const TeamConsistencyAnalysis = ({
                               Mean: <span className="font-semibold">{row.mean.toFixed(1)}</span>
                             </div>
                             <div>
-                              Std Dev:{' '}
-                              <span className="font-semibold">{row.stdDev.toFixed(1)}</span>
+                              Std Dev: <span className="font-semibold">{row.stdDev.toFixed(1)}</span>
                             </div>
                             <div>
                               Games: <span className="font-semibold">{row.gamesPlayed}</span>
@@ -156,7 +140,7 @@ export const TeamConsistencyAnalysis = ({
                 }}
               />
               <Bar dataKey="consistency">
-                {data.map(row => (
+                {data.map((row) => (
                   <Cell key={row.teamKey} fill={colors.core.regalGold} />
                 ))}
               </Bar>
@@ -168,16 +152,16 @@ export const TeamConsistencyAnalysis = ({
           <h4 className="font-semibold mb-2">How to Read Consistency</h4>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-muted-foreground">
             <div>
-              <span className="font-semibold">Steady teams:</span> Low standard deviation (&lt;15),
-              narrow score ranges. Reliable for playoffs.
+              <span className="font-semibold">Steady teams:</span> Low standard deviation (&lt;15), narrow score ranges.
+              Reliable for playoffs.
             </div>
             <div>
-              <span className="font-semibold">Average teams:</span> Medium volatility (15-25 std
-              dev). Some variance but predictable.
+              <span className="font-semibold">Average teams:</span> Medium volatility (15-25 std dev). Some variance but
+              predictable.
             </div>
             <div>
-              <span className="font-semibold">Volatile teams:</span> High volatility (&gt;25 std
-              dev). Boom-or-bust potential.
+              <span className="font-semibold">Volatile teams:</span> High volatility (&gt;25 std dev). Boom-or-bust
+              potential.
             </div>
           </div>
         </div>

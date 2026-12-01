@@ -13,7 +13,7 @@ export interface ErrorStateProps {
  * <ErrorState className="p-4" />
  * ```
  */
-export const ErrorState = memo<ErrorStateProps>(props => {
+export const ErrorState = memo<ErrorStateProps>((props) => {
   const { className = '' } = props;
 
   return (

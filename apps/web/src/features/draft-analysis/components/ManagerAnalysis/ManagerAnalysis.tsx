@@ -30,11 +30,7 @@ export const ManagerAnalysis: React.FC<ManagerAnalysisProps> = ({ analytics }) =
       </div>
 
       {/* Concentration Metrics */}
-      <ConcentrationMetricsTable
-        profiles={sortedProfiles}
-        sortConfig={sortConfig}
-        onSort={handleSort}
-      />
+      <ConcentrationMetricsTable profiles={sortedProfiles} sortConfig={sortConfig} onSort={handleSort} />
 
       {/* Player Overlap Analysis */}
       <PlayerOverlapAnalysis analytics={analytics} />
@@ -46,11 +42,7 @@ export const ManagerAnalysis: React.FC<ManagerAnalysisProps> = ({ analytics }) =
       <CrossLeaguePriceDiff analytics={analytics} sortConfig={sortConfig} onSort={handleSort} />
 
       {/* Positional Allocation Heatmap */}
-      <PositionalAllocationHeatmap
-        profiles={sortedProfiles}
-        sortBy={sortBy}
-        onSortChange={setSortBy}
-      />
+      <PositionalAllocationHeatmap profiles={sortedProfiles} sortBy={sortBy} onSortChange={setSortBy} />
 
       {/* Detailed Performance Metrics */}
       <DetailedPerformanceMetrics profiles={sortedProfiles} />

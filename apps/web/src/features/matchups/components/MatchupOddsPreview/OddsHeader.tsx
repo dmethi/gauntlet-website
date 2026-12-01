@@ -14,7 +14,7 @@ export interface OddsHeaderProps {
  * <OddsHeader iterationCount={10000} />
  * ```
  */
-export const OddsHeader = memo<OddsHeaderProps>(props => {
+export const OddsHeader = memo<OddsHeaderProps>((props) => {
   const { iterationCount = 10000 } = props;
 
   return (

@@ -1,4 +1,4 @@
-import type { NextRequest} from 'next/server';
+import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 import { getMatchupsByWeek, getRostersByLeague, getUsersByLeague } from '@/lib/api-replacements';
 import { sleeperClient } from '@/lib/sleeper/unified-client';
@@ -41,9 +41,7 @@ export const GET = async (
 
     // Fetch matchups for all weeks to get full season data
     const weeks = Array.from({ length: Math.min(currentWeek, 18) }, (_, i) => i + 1);
-    const allMatchups = await Promise.all(
-      weeks.map(week => getMatchupsByWeek(leagueId, week).catch(() => [])),
-    );
+    const allMatchups = await Promise.all(weeks.map((week) => getMatchupsByWeek(leagueId, week).catch(() => [])));
 
     // Process matchup history for this roster
     const matchupHistory = [];
@@ -57,10 +55,10 @@ export const GET = async (
       const week = weekIndex + 1;
       const weekMatchups = allMatchups[weekIndex];
 
-      const rosterMatchup = weekMatchups.find(m => m.rosterId === rosterIdNumber);
+      const rosterMatchup = weekMatchups.find((m) => m.rosterId === rosterIdNumber);
       if (rosterMatchup) {
         const opponent = weekMatchups.find(
-          m => m.matchupId === rosterMatchup.matchupId && m.rosterId !== rosterIdNumber,
+          (m) => m.matchupId === rosterMatchup.matchupId && m.rosterId !== rosterIdNumber,
         );
 
         const rosterPoints = rosterMatchup.points || 0;
@@ -93,8 +91,7 @@ export const GET = async (
 
     // Calculate additional stats
     const avgPoints = matchupHistory.length > 0 ? totalPoints / matchupHistory.length : 0;
-    const avgOpponentPoints =
-      matchupHistory.length > 0 ? totalOpponentPoints / matchupHistory.length : 0;
+    const avgOpponentPoints = matchupHistory.length > 0 ? totalOpponentPoints / matchupHistory.length : 0;
 
     // Calculate record and winning percentage
     const totalGames = wins + losses + ties;

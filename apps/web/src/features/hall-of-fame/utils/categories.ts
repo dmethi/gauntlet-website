@@ -41,7 +41,7 @@ const getOptimalScore = (matchup: ProcessedMatchup): number => {
   });
 
   // Sort each position by points
-  byPosition.forEach(players => players.sort((a, b) => b.points - a.points));
+  byPosition.forEach((players) => players.sort((a, b) => b.points - a.points));
 
   // Select optimal lineup based on standard roster requirements
   // This is simplified - would need actual league settings for perfect accuracy
@@ -87,8 +87,8 @@ export const WEEKLY_TEAM_CATEGORIES: HallOfFameCategory[] = [
     description: 'Highest team points in any week',
     group: 'weekly_team',
     type: 'highest',
-    calculateValue: matchup => matchup.points || 0,
-    formatValue: value => `${value.toFixed(2)} pts`,
+    calculateValue: (matchup) => matchup.points || 0,
+    formatValue: (value) => `${value.toFixed(2)} pts`,
   },
   {
     id: 'lowest_team_points',
@@ -96,11 +96,11 @@ export const WEEKLY_TEAM_CATEGORIES: HallOfFameCategory[] = [
     description: 'Lowest team points in any week (above 0)',
     group: 'weekly_team',
     type: 'lowest',
-    calculateValue: matchup => {
+    calculateValue: (matchup) => {
       const points = matchup.points || 0;
       return points > 0 ? points : null;
     },
-    formatValue: value => `${value.toFixed(2)} pts`,
+    formatValue: (value) => `${value.toFixed(2)} pts`,
   },
   {
     id: 'most_points_loss',
@@ -108,11 +108,11 @@ export const WEEKLY_TEAM_CATEGORIES: HallOfFameCategory[] = [
     description: 'Highest score by a losing team',
     group: 'weekly_team',
     type: 'highest',
-    calculateValue: matchup => {
+    calculateValue: (matchup) => {
       if (matchup.won !== false) return null;
       return matchup.points || 0;
     },
-    formatValue: value => `Lost with ${value.toFixed(2)} pts`,
+    formatValue: (value) => `Lost with ${value.toFixed(2)} pts`,
   },
   {
     id: 'fewest_points_win',
@@ -120,11 +120,11 @@ export const WEEKLY_TEAM_CATEGORIES: HallOfFameCategory[] = [
     description: 'Lowest score by a winning team',
     group: 'weekly_team',
     type: 'lowest',
-    calculateValue: matchup => {
+    calculateValue: (matchup) => {
       if (matchup.won !== true) return null;
       return matchup.points || 0;
     },
-    formatValue: value => `Won with ${value.toFixed(2)} pts`,
+    formatValue: (value) => `Won with ${value.toFixed(2)} pts`,
   },
   {
     id: 'largest_margin_victory',
@@ -132,11 +132,11 @@ export const WEEKLY_TEAM_CATEGORIES: HallOfFameCategory[] = [
     description: 'Biggest margin of victory',
     group: 'weekly_team',
     type: 'highest',
-    calculateValue: matchup => {
+    calculateValue: (matchup) => {
       if (!matchup.opponentPoints || !matchup.won) return null;
       return matchup.points - matchup.opponentPoints;
     },
-    formatValue: value => `Won by ${value.toFixed(2)} pts`,
+    formatValue: (value) => `Won by ${value.toFixed(2)} pts`,
   },
   {
     id: 'smallest_margin_victory',
@@ -144,12 +144,12 @@ export const WEEKLY_TEAM_CATEGORIES: HallOfFameCategory[] = [
     description: 'Smallest margin of victory',
     group: 'weekly_team',
     type: 'lowest',
-    calculateValue: matchup => {
+    calculateValue: (matchup) => {
       if (!matchup.opponentPoints || !matchup.won) return null;
       const margin = matchup.points - matchup.opponentPoints;
       return margin > 0 ? margin : null;
     },
-    formatValue: value => `Won by ${value.toFixed(2)} pts`,
+    formatValue: (value) => `Won by ${value.toFixed(2)} pts`,
   },
 
   // 2. Lineup Quality
@@ -159,12 +159,12 @@ export const WEEKLY_TEAM_CATEGORIES: HallOfFameCategory[] = [
     description: 'Largest difference between optimal and actual lineup',
     group: 'weekly_team',
     type: 'highest',
-    calculateValue: matchup => {
+    calculateValue: (matchup) => {
       const optimal = getOptimalScore(matchup);
       const actual = matchup.points || 0;
       return optimal - actual;
     },
-    formatValue: value => `${value.toFixed(2)} pts left on bench`,
+    formatValue: (value) => `${value.toFixed(2)} pts left on bench`,
   },
   {
     id: 'total_donuts',
@@ -172,8 +172,8 @@ export const WEEKLY_TEAM_CATEGORIES: HallOfFameCategory[] = [
     description: 'Most starters with 0 points',
     group: 'weekly_team',
     type: 'highest',
-    calculateValue: matchup => countDonuts(matchup),
-    formatValue: value => `${value} donuts`,
+    calculateValue: (matchup) => countDonuts(matchup),
+    formatValue: (value) => `${value} donuts`,
   },
   {
     id: 'most_negative_starters',
@@ -181,11 +181,11 @@ export const WEEKLY_TEAM_CATEGORIES: HallOfFameCategory[] = [
     description: 'Most starters with negative points',
     group: 'weekly_team',
     type: 'highest',
-    calculateValue: matchup => {
+    calculateValue: (matchup) => {
       if (!matchup.starters_points) return 0;
       return matchup.starters_points.filter((pts: number) => pts < 0).length;
     },
-    formatValue: value => `${value} negative starters`,
+    formatValue: (value) => `${value} negative starters`,
   },
 
   // 3. Positional Splits (starters only)
@@ -195,11 +195,11 @@ export const WEEKLY_TEAM_CATEGORIES: HallOfFameCategory[] = [
     description: 'QB starter points in a week - highest and lowest',
     group: 'weekly_team',
     type: 'both',
-    calculateValue: matchup => {
+    calculateValue: (matchup) => {
       const pts = getPositionalPoints(matchup, 'QB');
       return pts > 0 ? pts : null; // Exclude weeks with no QB
     },
-    formatValue: value => `${value.toFixed(2)} QB pts`,
+    formatValue: (value) => `${value.toFixed(2)} QB pts`,
   },
   {
     id: 'rb_points_weekly',
@@ -207,11 +207,11 @@ export const WEEKLY_TEAM_CATEGORIES: HallOfFameCategory[] = [
     description: 'RB starter points in a week - highest and lowest',
     group: 'weekly_team',
     type: 'both',
-    calculateValue: matchup => {
+    calculateValue: (matchup) => {
       const pts = getPositionalPoints(matchup, 'RB');
       return pts > 0 ? pts : null;
     },
-    formatValue: value => `${value.toFixed(2)} RB pts`,
+    formatValue: (value) => `${value.toFixed(2)} RB pts`,
   },
   {
     id: 'wr_points_weekly',
@@ -219,11 +219,11 @@ export const WEEKLY_TEAM_CATEGORIES: HallOfFameCategory[] = [
     description: 'WR starter points in a week - highest and lowest',
     group: 'weekly_team',
     type: 'both',
-    calculateValue: matchup => {
+    calculateValue: (matchup) => {
       const pts = getPositionalPoints(matchup, 'WR');
       return pts > 0 ? pts : null;
     },
-    formatValue: value => `${value.toFixed(2)} WR pts`,
+    formatValue: (value) => `${value.toFixed(2)} WR pts`,
   },
   {
     id: 'te_points_weekly',
@@ -231,11 +231,11 @@ export const WEEKLY_TEAM_CATEGORIES: HallOfFameCategory[] = [
     description: 'TE starter points in a week - highest and lowest',
     group: 'weekly_team',
     type: 'both',
-    calculateValue: matchup => {
+    calculateValue: (matchup) => {
       const pts = getPositionalPoints(matchup, 'TE');
       return pts > 0 ? pts : null;
     },
-    formatValue: value => `${value.toFixed(2)} TE pts`,
+    formatValue: (value) => `${value.toFixed(2)} TE pts`,
   },
   {
     id: 'def_points_weekly',
@@ -243,11 +243,11 @@ export const WEEKLY_TEAM_CATEGORIES: HallOfFameCategory[] = [
     description: 'DEF starter points in a week - highest and lowest',
     group: 'weekly_team',
     type: 'both',
-    calculateValue: matchup => {
+    calculateValue: (matchup) => {
       const pts = getPositionalPoints(matchup, 'DEF');
       return pts > 0 ? pts : null;
     },
-    formatValue: value => `${value.toFixed(2)} DEF pts`,
+    formatValue: (value) => `${value.toFixed(2)} DEF pts`,
   },
   {
     id: 'highest_top3_sum',
@@ -255,12 +255,12 @@ export const WEEKLY_TEAM_CATEGORIES: HallOfFameCategory[] = [
     description: 'Highest combined points from top 3 starters',
     group: 'weekly_team',
     type: 'highest',
-    calculateValue: matchup => {
+    calculateValue: (matchup) => {
       if (!matchup.starters_points) return 0;
       const sorted = [...matchup.starters_points].sort((a, b) => b - a);
       return sorted.slice(0, 3).reduce((sum, pts) => sum + pts, 0);
     },
-    formatValue: value => `${value.toFixed(2)} pts (top 3)`,
+    formatValue: (value) => `${value.toFixed(2)} pts (top 3)`,
   },
   {
     id: 'lowest_bottom3_sum',
@@ -268,12 +268,12 @@ export const WEEKLY_TEAM_CATEGORIES: HallOfFameCategory[] = [
     description: 'Lowest combined points from bottom 3 starters',
     group: 'weekly_team',
     type: 'lowest',
-    calculateValue: matchup => {
+    calculateValue: (matchup) => {
       if (!matchup.starters_points) return null;
       const sorted = [...matchup.starters_points].sort((a, b) => a - b);
       return sorted.slice(0, 3).reduce((sum, pts) => sum + pts, 0);
     },
-    formatValue: value => `${value.toFixed(2)} pts (bottom 3)`,
+    formatValue: (value) => `${value.toFixed(2)} pts (bottom 3)`,
   },
 
   // 4. Volatility / Consistency
@@ -283,13 +283,13 @@ export const WEEKLY_TEAM_CATEGORIES: HallOfFameCategory[] = [
     description: 'Highest % of points from top 2 starters',
     group: 'weekly_team',
     type: 'highest',
-    calculateValue: matchup => {
+    calculateValue: (matchup) => {
       if (!matchup.starters_points || matchup.points === 0) return 0;
       const sorted = [...matchup.starters_points].sort((a, b) => b - a);
       const top2 = sorted.slice(0, 2).reduce((sum, pts) => sum + pts, 0);
       return (top2 / matchup.points) * 100;
     },
-    formatValue: value => `${value.toFixed(1)}% from top 2`,
+    formatValue: (value) => `${value.toFixed(1)}% from top 2`,
   },
   // Note: Boom/bust counts would require positional baselines which need historical data
 ];
@@ -306,7 +306,7 @@ const getCombinedPositionalPoints = (
   // If we have access to all matchups, find the opponent
   if (allMatchups && matchup.matchupId && matchup.leagueId && matchup.week) {
     const opponentMatchup = allMatchups.find(
-      m =>
+      (m) =>
         m.matchupId === matchup.matchupId &&
         m.leagueId === matchup.leagueId &&
         m.week === matchup.week &&
@@ -334,7 +334,7 @@ export const WEEKLY_MATCHUP_CATEGORIES: HallOfFameCategory[] = [
     description: 'Composite of close margin and high scoring',
     group: 'weekly_matchup',
     type: 'highest',
-    calculateValue: matchup => {
+    calculateValue: (matchup) => {
       if (!matchup.opponentPoints) return null;
       const totalPoints = matchup.points + matchup.opponentPoints;
       const margin = Math.abs(matchup.points - matchup.opponentPoints);
@@ -343,7 +343,7 @@ export const WEEKLY_MATCHUP_CATEGORIES: HallOfFameCategory[] = [
       const excitement = (totalPoints / 300) * (1 - Math.min(margin / 100, 1));
       return excitement * 100; // Convert to percentage
     },
-    formatValue: value => `${value.toFixed(1)} excitement score`,
+    formatValue: (value) => `${value.toFixed(1)} excitement score`,
   },
   {
     id: 'biggest_blowout',
@@ -351,11 +351,11 @@ export const WEEKLY_MATCHUP_CATEGORIES: HallOfFameCategory[] = [
     description: 'Largest margin in any matchup',
     group: 'weekly_matchup',
     type: 'highest',
-    calculateValue: matchup => {
+    calculateValue: (matchup) => {
       if (!matchup.opponentPoints) return null;
       return Math.abs(matchup.points - matchup.opponentPoints);
     },
-    formatValue: value => `${value.toFixed(2)} pt margin`,
+    formatValue: (value) => `${value.toFixed(2)} pt margin`,
   },
   {
     id: 'closest_game',
@@ -363,12 +363,12 @@ export const WEEKLY_MATCHUP_CATEGORIES: HallOfFameCategory[] = [
     description: 'Smallest margin in any matchup',
     group: 'weekly_matchup',
     type: 'lowest',
-    calculateValue: matchup => {
+    calculateValue: (matchup) => {
       if (!matchup.opponentPoints) return null;
       const margin = Math.abs(matchup.points - matchup.opponentPoints);
       return margin > 0 ? margin : null;
     },
-    formatValue: value => `${value.toFixed(2)} pt margin`,
+    formatValue: (value) => `${value.toFixed(2)} pt margin`,
   },
   {
     id: 'highest_combined',
@@ -376,11 +376,11 @@ export const WEEKLY_MATCHUP_CATEGORIES: HallOfFameCategory[] = [
     description: 'Most total points in a matchup',
     group: 'weekly_matchup',
     type: 'highest',
-    calculateValue: matchup => {
+    calculateValue: (matchup) => {
       if (!matchup.opponentPoints) return null;
       return matchup.points + matchup.opponentPoints;
     },
-    formatValue: value => `${value.toFixed(2)} combined pts`,
+    formatValue: (value) => `${value.toFixed(2)} combined pts`,
   },
   {
     id: 'lowest_combined',
@@ -388,12 +388,12 @@ export const WEEKLY_MATCHUP_CATEGORIES: HallOfFameCategory[] = [
     description: 'Fewest total points in a matchup',
     group: 'weekly_matchup',
     type: 'lowest',
-    calculateValue: matchup => {
+    calculateValue: (matchup) => {
       if (!matchup.opponentPoints) return null;
       const total = matchup.points + matchup.opponentPoints;
       return total > 0 ? total : null;
     },
-    formatValue: value => `${value.toFixed(2)} combined pts`,
+    formatValue: (value) => `${value.toFixed(2)} combined pts`,
   },
   {
     id: 'most_one_sided',
@@ -401,14 +401,14 @@ export const WEEKLY_MATCHUP_CATEGORIES: HallOfFameCategory[] = [
     description: 'Large margin with embarrassingly low loser score',
     group: 'weekly_matchup',
     type: 'highest',
-    calculateValue: matchup => {
+    calculateValue: (matchup) => {
       if (!matchup.opponentPoints) return null;
       const loserScore = Math.min(matchup.points, matchup.opponentPoints);
       const margin = Math.abs(matchup.points - matchup.opponentPoints);
       // Penalize low loser scores more heavily
       return margin * (2 - loserScore / 100);
     },
-    formatValue: value => `${value.toFixed(1)} dominance score`,
+    formatValue: (value) => `${value.toFixed(1)} dominance score`,
   },
 
   // Combined Positional Superlatives
@@ -422,7 +422,7 @@ export const WEEKLY_MATCHUP_CATEGORIES: HallOfFameCategory[] = [
       const combined = getCombinedPositionalPoints(matchup, 'QB', allMatchups);
       return combined > 0 ? combined : null;
     },
-    formatValue: value => `${value.toFixed(2)} combined QB pts`,
+    formatValue: (value) => `${value.toFixed(2)} combined QB pts`,
   },
   {
     id: 'lowest_combined_qb',
@@ -434,7 +434,7 @@ export const WEEKLY_MATCHUP_CATEGORIES: HallOfFameCategory[] = [
       const combined = getCombinedPositionalPoints(matchup, 'QB', allMatchups);
       return combined > 0 ? combined : null;
     },
-    formatValue: value => `${value.toFixed(2)} combined QB pts`,
+    formatValue: (value) => `${value.toFixed(2)} combined QB pts`,
   },
   {
     id: 'highest_combined_rb',
@@ -446,7 +446,7 @@ export const WEEKLY_MATCHUP_CATEGORIES: HallOfFameCategory[] = [
       const combined = getCombinedPositionalPoints(matchup, 'RB', allMatchups);
       return combined > 0 ? combined : null;
     },
-    formatValue: value => `${value.toFixed(2)} combined RB pts`,
+    formatValue: (value) => `${value.toFixed(2)} combined RB pts`,
   },
   {
     id: 'lowest_combined_rb',
@@ -458,7 +458,7 @@ export const WEEKLY_MATCHUP_CATEGORIES: HallOfFameCategory[] = [
       const combined = getCombinedPositionalPoints(matchup, 'RB', allMatchups);
       return combined > 0 ? combined : null;
     },
-    formatValue: value => `${value.toFixed(2)} combined RB pts`,
+    formatValue: (value) => `${value.toFixed(2)} combined RB pts`,
   },
   {
     id: 'highest_combined_wr',
@@ -470,7 +470,7 @@ export const WEEKLY_MATCHUP_CATEGORIES: HallOfFameCategory[] = [
       const combined = getCombinedPositionalPoints(matchup, 'WR', allMatchups);
       return combined > 0 ? combined : null;
     },
-    formatValue: value => `${value.toFixed(2)} combined WR pts`,
+    formatValue: (value) => `${value.toFixed(2)} combined WR pts`,
   },
   {
     id: 'lowest_combined_wr',
@@ -482,7 +482,7 @@ export const WEEKLY_MATCHUP_CATEGORIES: HallOfFameCategory[] = [
       const combined = getCombinedPositionalPoints(matchup, 'WR', allMatchups);
       return combined > 0 ? combined : null;
     },
-    formatValue: value => `${value.toFixed(2)} combined WR pts`,
+    formatValue: (value) => `${value.toFixed(2)} combined WR pts`,
   },
   {
     id: 'highest_combined_te',
@@ -494,7 +494,7 @@ export const WEEKLY_MATCHUP_CATEGORIES: HallOfFameCategory[] = [
       const combined = getCombinedPositionalPoints(matchup, 'TE', allMatchups);
       return combined > 0 ? combined : null;
     },
-    formatValue: value => `${value.toFixed(2)} combined TE pts`,
+    formatValue: (value) => `${value.toFixed(2)} combined TE pts`,
   },
   {
     id: 'lowest_combined_te',
@@ -506,7 +506,7 @@ export const WEEKLY_MATCHUP_CATEGORIES: HallOfFameCategory[] = [
       const combined = getCombinedPositionalPoints(matchup, 'TE', allMatchups);
       return combined > 0 ? combined : null;
     },
-    formatValue: value => `${value.toFixed(2)} combined TE pts`,
+    formatValue: (value) => `${value.toFixed(2)} combined TE pts`,
   },
   {
     id: 'highest_combined_def',
@@ -518,7 +518,7 @@ export const WEEKLY_MATCHUP_CATEGORIES: HallOfFameCategory[] = [
       const combined = getCombinedPositionalPoints(matchup, 'DEF', allMatchups);
       return combined > 0 ? combined : null;
     },
-    formatValue: value => `${value.toFixed(2)} combined DEF pts`,
+    formatValue: (value) => `${value.toFixed(2)} combined DEF pts`,
   },
   {
     id: 'lowest_combined_def',
@@ -530,7 +530,7 @@ export const WEEKLY_MATCHUP_CATEGORIES: HallOfFameCategory[] = [
       const combined = getCombinedPositionalPoints(matchup, 'DEF', allMatchups);
       return combined > 0 ? combined : null;
     },
-    formatValue: value => `${value.toFixed(2)} combined DEF pts`,
+    formatValue: (value) => `${value.toFixed(2)} combined DEF pts`,
   },
 ];
 
@@ -551,7 +551,7 @@ export const getCategoriesGrouped = (): Map<string, HallOfFameCategory[]> => {
   const grouped = new Map<string, HallOfFameCategory[]>();
 
   // Group A: Weekly Team Subject
-  const weeklyTeamScoring = WEEKLY_TEAM_CATEGORIES.filter(c =>
+  const weeklyTeamScoring = WEEKLY_TEAM_CATEGORIES.filter((c) =>
     [
       'highest_team_points',
       'lowest_team_points',
@@ -563,13 +563,13 @@ export const getCategoriesGrouped = (): Map<string, HallOfFameCategory[]> => {
   );
   grouped.set('Score & Margin', weeklyTeamScoring);
 
-  const weeklyTeamLineup = WEEKLY_TEAM_CATEGORIES.filter(c =>
+  const weeklyTeamLineup = WEEKLY_TEAM_CATEGORIES.filter((c) =>
     ['bench_blunder', 'total_donuts', 'most_negative_starters'].includes(c.id),
   );
   grouped.set('Lineup Quality', weeklyTeamLineup);
 
   const weeklyTeamPositional = WEEKLY_TEAM_CATEGORIES.filter(
-    c =>
+    (c) =>
       c.id.includes('_qb_') ||
       c.id.includes('_rb_') ||
       c.id.includes('_wr_') ||
@@ -580,9 +580,7 @@ export const getCategoriesGrouped = (): Map<string, HallOfFameCategory[]> => {
   );
   grouped.set('Positional Splits', weeklyTeamPositional);
 
-  const weeklyTeamVolatility = WEEKLY_TEAM_CATEGORIES.filter(c =>
-    ['star_concentration'].includes(c.id),
-  );
+  const weeklyTeamVolatility = WEEKLY_TEAM_CATEGORIES.filter((c) => ['star_concentration'].includes(c.id));
   grouped.set('Volatility/Consistency', weeklyTeamVolatility);
 
   // Group B: Weekly Matchup Subject

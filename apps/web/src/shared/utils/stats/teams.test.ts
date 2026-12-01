@@ -40,8 +40,8 @@ describe('Team Stats Utilities', () => {
       expect(week1Data).toBeDefined();
       expect(week1Data).toHaveLength(2);
 
-      const team1 = week1Data?.find(d => d.rosterId === 1);
-      const team2 = week1Data?.find(d => d.rosterId === 2);
+      const team1 = week1Data?.find((d) => d.rosterId === 1);
+      const team2 = week1Data?.find((d) => d.rosterId === 2);
 
       expect(team1?.teamPoints).toBe(120);
       expect(team1?.opponentPoints).toBe(110);
@@ -109,12 +109,12 @@ describe('Team Stats Utilities', () => {
       expect(week1Data).toHaveLength(4); // 2 teams per league, 2 leagues
 
       // AFC matchup
-      const afcTeam1 = week1Data?.find(d => d.leagueId === 'afc' && d.rosterId === 1);
+      const afcTeam1 = week1Data?.find((d) => d.leagueId === 'afc' && d.rosterId === 1);
       expect(afcTeam1?.teamPoints).toBe(120);
       expect(afcTeam1?.opponentPoints).toBe(110);
 
       // NFC matchup
-      const nfcTeam1 = week1Data?.find(d => d.leagueId === 'nfc' && d.rosterId === 1);
+      const nfcTeam1 = week1Data?.find((d) => d.leagueId === 'nfc' && d.rosterId === 1);
       expect(nfcTeam1?.teamPoints).toBe(150);
       expect(nfcTeam1?.opponentPoints).toBe(140);
     });
@@ -184,7 +184,7 @@ describe('Team Stats Utilities', () => {
       expect(result.get(1)).toHaveLength(2);
       expect(result.get(2)).toHaveLength(2);
 
-      const week2Team1 = result.get(2)?.find(d => d.rosterId === 1);
+      const week2Team1 = result.get(2)?.find((d) => d.rosterId === 1);
       expect(week2Team1?.teamPoints).toBe(130);
       expect(week2Team1?.opponentPoints).toBe(125);
     });
@@ -263,8 +263,8 @@ describe('Team Stats Utilities', () => {
 
       expect(week1Data).toHaveLength(4); // 2 matchups, 2 teams each
 
-      const matchup1Teams = week1Data?.filter(d => d.matchupId === 1);
-      const matchup2Teams = week1Data?.filter(d => d.matchupId === 2);
+      const matchup1Teams = week1Data?.filter((d) => d.matchupId === 1);
+      const matchup2Teams = week1Data?.filter((d) => d.matchupId === 2);
 
       expect(matchup1Teams).toHaveLength(2);
       expect(matchup2Teams).toHaveLength(2);

@@ -99,12 +99,8 @@ export const ScheduleStrengthTable = memo<ScheduleStrengthTableProps>(({ data })
                   <td className="px-4 py-3 text-center font-mono font-bold">
                     {row.totalWins}-{row.totalLosses}
                   </td>
-                  <td className="px-4 py-3 text-center font-mono">
-                    {(row.winPct * 100).toFixed(1)}%
-                  </td>
-                  <td className="px-4 py-3 text-center font-mono text-muted-foreground">
-                    {row.totalGames}
-                  </td>
+                  <td className="px-4 py-3 text-center font-mono">{(row.winPct * 100).toFixed(1)}%</td>
+                  <td className="px-4 py-3 text-center font-mono text-muted-foreground">{row.totalGames}</td>
                 </tr>
               );
             })}

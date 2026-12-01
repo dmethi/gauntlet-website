@@ -53,10 +53,7 @@ export const MatchupFactory = {
    * });
    * ```
    */
-  generateMatchupPair: (overrides?: {
-    team1?: Partial<TestMatchup>;
-    team2?: Partial<TestMatchup>;
-  }): TestMatchup[] => {
+  generateMatchupPair: (overrides?: { team1?: Partial<TestMatchup>; team2?: Partial<TestMatchup> }): TestMatchup[] => {
     const matchup_id = 1;
     return [
       MatchupFactory.generateMatchup({

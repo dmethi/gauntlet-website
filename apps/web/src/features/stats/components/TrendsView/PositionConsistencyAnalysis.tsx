@@ -31,8 +31,7 @@ const buildPositionConsistency = (
   const rows: PositionConsistencyRow[] = allTeamEntries
     .flatMap(([teamKey, team]) => {
       const teamPosition = positionTeams.get(teamKey);
-      const weeklyScores =
-        teamPosition?.scores.filter(score => score.value !== 0).map(score => score.value) ?? [];
+      const weeklyScores = teamPosition?.scores.filter((score) => score.value !== 0).map((score) => score.value) ?? [];
 
       if (!weeklyScores.length) {
         return [];
@@ -44,8 +43,7 @@ const buildPositionConsistency = (
       const maxScore = Math.max(...weeklyScores);
       const range = maxScore - minScore;
       const stdDev = Math.sqrt(
-        weeklyScores.reduce((sum, score) => sum + Math.pow(score - meanValue, 2), 0) /
-          weeklyScores.length,
+        weeklyScores.reduce((sum, score) => sum + Math.pow(score - meanValue, 2), 0) / weeklyScores.length,
       );
 
       return [
@@ -77,7 +75,7 @@ const usePositionConsistency = (
   return useMemo(() => {
     const positions: TrackedPosition[] = ['QB', 'RB', 'WR', 'TE', 'DEF'];
 
-    return positions.map(position => ({
+    return positions.map((position) => ({
       position,
       rows: buildPositionConsistency(position, positionsMap.get(position), allTeamEntries),
     }));
@@ -103,8 +101,8 @@ export const PositionConsistencyAnalysis = ({
           <CardHeader>
             <CardTitle>{position} Consistency Analysis</CardTitle>
             <CardDescription>
-              {position} scoring consistency across all teams. Green = reliable {position}{' '}
-              production, Red = volatile {position} performance.
+              {position} scoring consistency across all teams. Green = reliable {position} production, Red = volatile{' '}
+              {position} performance.
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -123,7 +121,7 @@ export const PositionConsistencyAnalysis = ({
                     label={{ value: `${position} Consistency`, angle: -90, position: 'insideLeft' }}
                     tick={{ fontSize: 12 }}
                     domain={[0, 100]}
-                    tickFormatter={value => Number(value).toFixed(0)}
+                    tickFormatter={(value) => Number(value).toFixed(0)}
                   />
                   <Tooltip
                     content={({ active, payload }) => {
@@ -134,20 +132,14 @@ export const PositionConsistencyAnalysis = ({
                       const row = payload[0].payload as PositionConsistencyRow;
                       return (
                         <div className="min-w-[280px] rounded-lg border border-border bg-popover p-4 text-popover-foreground shadow-xl">
-                          <div className="mb-1 text-lg font-bold text-secondary">
-                            {row.teamName}
-                          </div>
+                          <div className="mb-1 text-lg font-bold text-secondary">{row.teamName}</div>
                           <div className="mb-3 text-xs text-muted-foreground">{row.leagueName}</div>
                           <div className="space-y-3 text-sm">
                             <div className="grid grid-cols-2 gap-4">
                               <div>
                                 <div className="font-semibold">{position} Consistency</div>
-                                <div className="text-lg font-bold">
-                                  {row.consistency.toFixed(1)}/100
-                                </div>
-                                <div className="text-xs text-muted-foreground">
-                                  {getPositionDescriptor(row.stdDev)}
-                                </div>
+                                <div className="text-lg font-bold">{row.consistency.toFixed(1)}/100</div>
+                                <div className="text-xs text-muted-foreground">{getPositionDescriptor(row.stdDev)}</div>
                               </div>
                               <div>
                                 <div className="font-semibold">{position} Range</div>
@@ -160,15 +152,13 @@ export const PositionConsistencyAnalysis = ({
                             <div className="border-t border-border pt-2">
                               <div className="grid grid-cols-2 gap-3 text-xs">
                                 <div>
-                                  Median:{' '}
-                                  <span className="font-semibold">{row.median.toFixed(1)}</span>
+                                  Median: <span className="font-semibold">{row.median.toFixed(1)}</span>
                                 </div>
                                 <div>
                                   Mean: <span className="font-semibold">{row.mean.toFixed(1)}</span>
                                 </div>
                                 <div>
-                                  Std Dev:{' '}
-                                  <span className="font-semibold">{row.stdDev.toFixed(1)}</span>
+                                  Std Dev: <span className="font-semibold">{row.stdDev.toFixed(1)}</span>
                                 </div>
                                 <div>
                                   Games: <span className="font-semibold">{row.gamesPlayed}</span>
@@ -181,7 +171,7 @@ export const PositionConsistencyAnalysis = ({
                     }}
                   />
                   <Bar dataKey="consistency">
-                    {rows.map(row => (
+                    {rows.map((row) => (
                       <Cell key={row.teamKey} fill={colors.core.regalGold} />
                     ))}
                   </Bar>
@@ -193,16 +183,14 @@ export const PositionConsistencyAnalysis = ({
               <h4 className="font-semibold mb-2">{position} Consistency Guide</h4>
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-muted-foreground">
                 <div>
-                  <span className="font-semibold">Steady {position}:</span> Low week-to-week
-                  variance. Reliable production.
+                  <span className="font-semibold">Steady {position}:</span> Low week-to-week variance. Reliable
+                  production.
                 </div>
                 <div>
-                  <span className="font-semibold">Average {position}:</span> Some volatility but
-                  generally predictable.
+                  <span className="font-semibold">Average {position}:</span> Some volatility but generally predictable.
                 </div>
                 <div>
-                  <span className="font-semibold">Volatile {position}:</span> High variance.
-                  Boom-or-bust potential.
+                  <span className="font-semibold">Volatile {position}:</span> High variance. Boom-or-bust potential.
                 </div>
               </div>
             </div>

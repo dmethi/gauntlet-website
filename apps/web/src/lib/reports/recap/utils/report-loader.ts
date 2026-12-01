@@ -24,7 +24,7 @@ interface CodeFenceParseResult {
 
 // The leagueOverview JSON a generator may embed in a code fence: only numeric
 // metrics are used, and a field of any other type is ignored.
-const numberOrUndefined = z.unknown().transform(value => (typeof value === 'number' ? value : undefined));
+const numberOrUndefined = z.unknown().transform((value) => (typeof value === 'number' ? value : undefined));
 const embeddedLeagueOverviewSchema = z.object({
   metrics: z.looseObject({
     totalPoints: numberOrUndefined,
@@ -95,7 +95,7 @@ const normalizeReport = (report: WeeklyRecapReport): WeeklyRecapReport => {
   // Matchup narratives: narrative may be code-fenced JSON; extract text
   let derivedHighestScore: number | null = null;
   if (Array.isArray(copy.sections?.matchupNarratives)) {
-    copy.sections.matchupNarratives = copy.sections.matchupNarratives.map(m => {
+    copy.sections.matchupNarratives = copy.sections.matchupNarratives.map((m) => {
       const next: typeof m & { narrative: string } = { ...m };
       const { parsed, narrative } = parseCodeFencedJson(m.narrative);
       if (narrative) next.narrative = narrative;
@@ -110,8 +110,7 @@ const normalizeReport = (report: WeeklyRecapReport): WeeklyRecapReport => {
             const b = Number.parseFloat(match[2]);
             const high = Math.max(a, b);
             if (!Number.isNaN(high)) {
-              derivedHighestScore =
-                derivedHighestScore == null ? high : Math.max(derivedHighestScore, high);
+              derivedHighestScore = derivedHighestScore == null ? high : Math.max(derivedHighestScore, high);
             }
           }
         }
@@ -123,16 +122,13 @@ const normalizeReport = (report: WeeklyRecapReport): WeeklyRecapReport => {
       if (derivedHighestScore == null || derivedHighestScore === 0) {
         try {
           const text = typeof next.narrative === 'string' ? next.narrative : '';
-          const m1 = text.match(
-            /Final\s+score:\s*([0-9]+(?:\.[0-9]+)?)\s*(?:-|to)\s*([0-9]+(?:\.[0-9]+)?)/i,
-          );
+          const m1 = text.match(/Final\s+score:\s*([0-9]+(?:\.[0-9]+)?)\s*(?:-|to)\s*([0-9]+(?:\.[0-9]+)?)/i);
           if (m1) {
             const a = Number.parseFloat(m1[1]);
             const b = Number.parseFloat(m1[2]);
             const high = Math.max(a, b);
             if (!Number.isNaN(high)) {
-              derivedHighestScore =
-                derivedHighestScore == null ? high : Math.max(derivedHighestScore, high);
+              derivedHighestScore = derivedHighestScore == null ? high : Math.max(derivedHighestScore, high);
             }
           }
         } catch {
@@ -154,11 +150,7 @@ const normalizeReport = (report: WeeklyRecapReport): WeeklyRecapReport => {
   }
 
   // Power rankings/standings/closing narratives may also be code-fenced JSON
-  for (const section of [
-    copy.sections?.powerRankings,
-    copy.sections?.standings,
-    copy.sections?.closing,
-  ]) {
+  for (const section of [copy.sections?.powerRankings, copy.sections?.standings, copy.sections?.closing]) {
     if (section?.narrative) {
       const { narrative } = parseCodeFencedJson(section.narrative);
       if (narrative) section.narrative = narrative;
@@ -239,8 +231,8 @@ export const getAvailableReports = async (): Promise<ReportListItem[]> => {
       await access(reportsDir);
       const entries = await readdir(reportsDir, { withFileTypes: true });
       const seasons = entries
-        .filter(entry => entry.isDirectory() && /^\d{4}$/.test(entry.name))
-        .map(entry => entry.name);
+        .filter((entry) => entry.isDirectory() && /^\d{4}$/.test(entry.name))
+        .map((entry) => entry.name);
 
       for (const season of seasons) {
         const seasonPath = path.join(reportsDir, season);
@@ -285,7 +277,7 @@ export const getAvailableReports = async (): Promise<ReportListItem[]> => {
     const legacyDir = path.join(process.cwd(), 'data');
     try {
       const files = await readdir(legacyDir);
-      const legacyReports = files.filter(f => f.startsWith('report-week') && f.endsWith('.json'));
+      const legacyReports = files.filter((f) => f.startsWith('report-week') && f.endsWith('.json'));
 
       for (const file of legacyReports) {
         const weekMatch = file.match(/report-week(\d+)\.json/);
@@ -299,7 +291,7 @@ export const getAvailableReports = async (): Promise<ReportListItem[]> => {
 
             if (isLegacyReport(data)) {
               // Assume 2025 season for legacy reports (or parse if present)
-              const season = Number.parseInt((data.season) || '2025', 10);
+              const season = Number.parseInt(data.season || '2025', 10);
 
               // Skip if new format already exists for this week
               if (!newFormatWeeks.has(`${season}-${week}`)) {
@@ -308,7 +300,7 @@ export const getAvailableReports = async (): Promise<ReportListItem[]> => {
                   week,
                   title: `Week ${week} Report — ${season}`,
                   href: `/competition/reports/${season}/week-${week}`,
-                  date: (data.lastUpdated) || new Date().toISOString(),
+                  date: data.lastUpdated || new Date().toISOString(),
                   tags: ['Week ' + week, 'AFC', 'NFC'],
                   status: 'success',
                 });
@@ -336,7 +328,7 @@ export const getAvailableReports = async (): Promise<ReportListItem[]> => {
  */
 export const getStaticReportParams = async (): Promise<{ season: string; week: string }[]> => {
   const reports = await getAvailableReports();
-  return reports.map(r => ({
+  return reports.map((r) => ({
     season: r.season.toString(),
     week: r.week.toString(),
   }));

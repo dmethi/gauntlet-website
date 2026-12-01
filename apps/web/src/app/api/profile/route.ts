@@ -47,9 +47,6 @@ export const PUT = async (request: Request) => {
     }
 
     console.error('Failed to save member profile', error);
-    return NextResponse.json(
-      { error: 'We could not save your profile. Try again in a moment.' },
-      { status: 500 },
-    );
+    return NextResponse.json({ error: 'We could not save your profile. Try again in a moment.' }, { status: 500 });
   }
 };

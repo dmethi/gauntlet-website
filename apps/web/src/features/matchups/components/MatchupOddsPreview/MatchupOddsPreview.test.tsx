@@ -44,15 +44,7 @@ describe('MatchupOddsPreview', () => {
       error: null,
     });
 
-    render(
-      <MatchupOddsPreview
-        leagueId="12345"
-        week={5}
-        matchupId={1}
-        teamAName="Chiefs"
-        teamBName="Bills"
-      />,
-    );
+    render(<MatchupOddsPreview leagueId="12345" week={5} matchupId={1} teamAName="Chiefs" teamBName="Bills" />);
 
     expect(screen.getByText('Loading odds...')).toBeInTheDocument();
   });
@@ -64,15 +56,7 @@ describe('MatchupOddsPreview', () => {
       error: 'Failed to load odds',
     });
 
-    render(
-      <MatchupOddsPreview
-        leagueId="12345"
-        week={5}
-        matchupId={1}
-        teamAName="Chiefs"
-        teamBName="Bills"
-      />,
-    );
+    render(<MatchupOddsPreview leagueId="12345" week={5} matchupId={1} teamAName="Chiefs" teamBName="Bills" />);
 
     expect(screen.getByText('Odds unavailable')).toBeInTheDocument();
   });
@@ -84,15 +68,7 @@ describe('MatchupOddsPreview', () => {
       error: null,
     });
 
-    render(
-      <MatchupOddsPreview
-        leagueId="12345"
-        week={5}
-        matchupId={1}
-        teamAName="Chiefs"
-        teamBName="Bills"
-      />,
-    );
+    render(<MatchupOddsPreview leagueId="12345" week={5} matchupId={1} teamAName="Chiefs" teamBName="Bills" />);
 
     expect(screen.getByText('Odds unavailable')).toBeInTheDocument();
   });
@@ -104,15 +80,7 @@ describe('MatchupOddsPreview', () => {
       error: null,
     });
 
-    render(
-      <MatchupOddsPreview
-        leagueId="12345"
-        week={5}
-        matchupId={1}
-        teamAName="Chiefs"
-        teamBName="Bills"
-      />,
-    );
+    render(<MatchupOddsPreview leagueId="12345" week={5} matchupId={1} teamAName="Chiefs" teamBName="Bills" />);
 
     // Check header
     expect(screen.getByText('Live Odds')).toBeInTheDocument();
@@ -165,15 +133,7 @@ describe('MatchupOddsPreview', () => {
       error: null,
     });
 
-    render(
-      <MatchupOddsPreview
-        leagueId="abc123"
-        week={10}
-        matchupId={5}
-        teamAName="Chiefs"
-        teamBName="Bills"
-      />,
-    );
+    render(<MatchupOddsPreview leagueId="abc123" week={10} matchupId={5} teamAName="Chiefs" teamBName="Bills" />);
 
     expect(mockUseMatchupOdds).toHaveBeenCalledWith({
       leagueId: 'abc123',

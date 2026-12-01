@@ -121,10 +121,7 @@ export interface LeagueProjection {
 /**
  * Calculate fantasy points for a single player using league scoring settings
  */
-export const calculateLeagueProjection = (
-  rawProjection: any,
-  scoringSettings: ScoringSettings,
-): LeagueProjection => {
+export const calculateLeagueProjection = (rawProjection: any, scoringSettings: ScoringSettings): LeagueProjection => {
   const breakdown: Record<string, number> = {};
   let totalPoints = 0;
 
@@ -247,15 +244,10 @@ export const calculateLeagueProjection = (
 /**
  * Calculate projections for multiple players
  */
-export const calculateLeagueProjections = (
-  rawProjections: any[],
-  scoringSettings: ScoringSettings,
-) =>
+export const calculateLeagueProjections = (rawProjections: any[], scoringSettings: ScoringSettings) =>
   Object.fromEntries(
-    rawProjections.flatMap(rawProjection => {
+    rawProjections.flatMap((rawProjection) => {
       const playerId: string | undefined = rawProjection.player_id;
-      return playerId
-        ? [[playerId, calculateLeagueProjection(rawProjection, scoringSettings)] as const]
-        : [];
+      return playerId ? [[playerId, calculateLeagueProjection(rawProjection, scoringSettings)] as const] : [];
     }),
   );

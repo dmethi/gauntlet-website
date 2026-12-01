@@ -61,7 +61,7 @@ export const ProfilePhotoField = () => {
           type="file"
           accept="image/png,image/jpeg,image/webp"
           className="sr-only"
-          onChange={event => {
+          onChange={(event) => {
             void uploadPhoto(event);
           }}
         />

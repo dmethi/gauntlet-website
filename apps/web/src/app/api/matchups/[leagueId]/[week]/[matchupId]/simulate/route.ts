@@ -1,11 +1,7 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 import { resolveMatchupTeamIdentity } from '@/features/matchups/team-identity';
-import {
-  getDriveFFLiveOdds,
-  getTeamScoreDistribution,
-  toAmericanMoneyline,
-} from '@/lib/driveff-live-odds';
+import { getDriveFFLiveOdds, getTeamScoreDistribution, toAmericanMoneyline } from '@/lib/driveff-live-odds';
 import { sleeperClient } from '@/lib/sleeper/unified-client';
 
 export const dynamic = 'force-dynamic';
@@ -40,7 +36,7 @@ export const GET = async (
       );
     }
 
-    const pair = (matchups || []).filter(matchup => matchup.matchup_id === matchupId);
+    const pair = (matchups || []).filter((matchup) => matchup.matchup_id === matchupId);
     if (pair.length !== 2) {
       return NextResponse.json({ success: false, error: 'Matchup not found' }, { status: 404 });
     }
@@ -50,12 +46,8 @@ export const GET = async (
     const team1IsRosterA = String(sleeperTeam1.roster_id) === latest.rosterAId;
     const team1RosterId = String(sleeperTeam1.roster_id);
     const team2RosterId = String(sleeperTeam2.roster_id);
-    const team1Distributions = feed.latest.playerDistributions.filter(
-      player => player.rosterId === team1RosterId,
-    );
-    const team2Distributions = feed.latest.playerDistributions.filter(
-      player => player.rosterId === team2RosterId,
-    );
+    const team1Distributions = feed.latest.playerDistributions.filter((player) => player.rosterId === team1RosterId);
+    const team2Distributions = feed.latest.playerDistributions.filter((player) => player.rosterId === team2RosterId);
     const team1Identity = resolveMatchupTeamIdentity(sleeperTeam1.roster_id, rosters, users);
     const team2Identity = resolveMatchupTeamIdentity(sleeperTeam2.roster_id, rosters, users);
     const team1WinPct = team1IsRosterA ? latest.winProbA : latest.winProbB;
@@ -65,7 +57,7 @@ export const GET = async (
     const playerMap = players || {};
 
     const toTeamPlayers = (distributions: typeof team1Distributions) =>
-      distributions.map(player => ({
+      distributions.map((player) => ({
         id: player.playerId,
         name: playerMap[player.playerId]?.full_name || player.playerId,
         position: player.position,
@@ -78,7 +70,7 @@ export const GET = async (
         },
       }));
 
-    const allDistributions = feed.latest.playerDistributions.map(player => ({
+    const allDistributions = feed.latest.playerDistributions.map((player) => ({
       playerId: player.playerId,
       playerName: playerMap[player.playerId]?.full_name || player.playerId,
       position: player.position,

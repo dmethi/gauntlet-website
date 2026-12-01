@@ -365,8 +365,7 @@ export const WEEK_TWO_RECAP = {
             'Lisan Al-Caleb opened at 22.1 percent, fell to 4.6, and still won 125.47–105.68 after four lead changes. Eight starters reached double figures, led by Stefon Diggs, Omarion Hampton, Chris Olave, and Jaylen Waddle. Lineeth’s Patrick Mahomes and Derrick Henry could not hold the line.',
           decisiveLabel: 'Eight starters in double figures',
           probabilityQuality: 'directional',
-          probabilityNote:
-            'The recorded tail still projected unfinished points after the final score.',
+          probabilityNote: 'The recorded tail still projected unfinished points after the final score.',
           featured: true,
         },
       ],
@@ -377,14 +376,7 @@ export const WEEK_TWO_RECAP = {
       id: 'heartbreak-desk',
       title: 'The Heartbreak Desk',
       deck: 'Six games inside five points. Six losing managers with a winning lineup available.',
-      matchupKeys: [
-        `${FORGE}:2:3`,
-        `${KEEP}:2:5`,
-        `${KEEP}:2:2`,
-        `${KEEP}:2:1`,
-        `${KEEP}:2:3`,
-        `${FORGE}:2:4`,
-      ],
+      matchupKeys: [`${FORGE}:2:3`, `${KEEP}:2:5`, `${KEEP}:2:2`, `${KEEP}:2:1`, `${KEEP}:2:3`, `${FORGE}:2:4`],
     },
     {
       id: 'one-offense',
@@ -396,14 +388,7 @@ export const WEEK_TWO_RECAP = {
       id: 'underdog-ledger',
       title: 'The Underdog Ledger',
       deck: 'The opening market finished 7–11 and several reversals were not remotely close.',
-      matchupKeys: [
-        `${THRONE}:2:2`,
-        `${THRONE}:2:3`,
-        `${THRONE}:2:4`,
-        `${FORGE}:2:1`,
-        `${FORGE}:2:5`,
-        `${FORGE}:2:6`,
-      ],
+      matchupKeys: [`${THRONE}:2:2`, `${THRONE}:2:3`, `${THRONE}:2:4`, `${FORGE}:2:1`, `${FORGE}:2:5`, `${FORGE}:2:6`],
     },
     {
       id: 'scoring-winter',
@@ -418,8 +403,7 @@ export const WEEK_TWO_RECAP = {
       classification: 'Hall of Fame',
       rank: 4,
       rankLabel: 'No. 4 · Highest team score',
-      summary:
-        'King Henry’s Court scored 166.52 in a week where the other 35 teams averaged 105.01.',
+      summary: 'King Henry’s Court scored 166.52 in a week where the other 35 teams averaged 105.01.',
     },
     {
       title: 'The 0.66-Point Receipt',
@@ -434,8 +418,7 @@ export const WEEK_TWO_RECAP = {
       classification: 'Hall of Shame',
       rank: 3,
       rankLabel: 'No. 3 · Fewest points in a win',
-      summary:
-        'Gibuttersnaps won with 81.72. The 159.28 combined score is also the third-lowest matchup total.',
+      summary: 'Gibuttersnaps won with 81.72. The 159.28 combined score is also the third-lowest matchup total.',
     },
     {
       title: 'The Close-Game Census',
@@ -512,8 +495,7 @@ export const WEEK_TWO_RECAP = {
     },
     {
       title: 'The $1 Kelce position',
-      summary:
-        'Ben paid one dollar for Travis Kelce and has received 29.20 points and +19.60 VORP through two starts.',
+      summary: 'Ben paid one dollar for Travis Kelce and has received 29.20 points and +19.60 VORP through two starts.',
     },
     {
       title: 'Josh Allen is the blue-chip bargain',
@@ -533,5 +515,4 @@ export const WEEK_TWO_RECAP = {
   ],
 } as const satisfies WeeklyRecap;
 
-export const getWeekTwoMatchups = () =>
-  (WEEK_TWO_RECAP as WeeklyRecap).leagues.flatMap(league => league.matchups);
+export const getWeekTwoMatchups = () => (WEEK_TWO_RECAP as WeeklyRecap).leagues.flatMap((league) => league.matchups);

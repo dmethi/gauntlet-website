@@ -545,11 +545,7 @@ export const WEEK_FOUR_RECAP = {
       id: 'the-avalanche',
       title: 'The Avalanche',
       deck: 'Margins of 30 points or more made these verdicts plain.',
-      matchupKeys: [
-        '1387520168866885632:4:6',
-        '1387520236663615488:4:1',
-        '1387520086092312576:4:4',
-      ],
+      matchupKeys: ['1387520168866885632:4:6', '1387520236663615488:4:1', '1387520086092312576:4:4'],
     },
     {
       id: 'the-rest-of-the-week',
@@ -574,16 +570,14 @@ export const WEEK_FOUR_RECAP = {
       classification: 'Statistical oddity',
       rank: null,
       rankLabel: 'Week 4 scoring leader',
-      summary:
-        'JimothyGreene scored 166.77 against HarrytheHitman9 in the Keep, the highest total of the week.',
+      summary: 'JimothyGreene scored 166.77 against HarrytheHitman9 in the Keep, the highest total of the week.',
     },
     {
       title: 'The Perfect Field Shrinks',
       classification: 'Statistical oddity',
       rank: null,
       rankLabel: 'Five unbeaten became one',
-      summary:
-        'Shivang, Checkout, Rithik, and Lisan Al-Caleb all lost. Gibuttersnaps stands alone at 4–0.',
+      summary: 'Shivang, Checkout, Rithik, and Lisan Al-Caleb all lost. Gibuttersnaps stands alone at 4–0.',
     },
     {
       title: 'The Forge’s Fraction',

@@ -9,13 +9,7 @@
   color: var(--ink);
   background:
     radial-gradient(circle at 18% 8%, rgb(255 255 255 / 45%), transparent 26rem),
-    repeating-linear-gradient(
-      0deg,
-      rgb(83 67 42 / 2%) 0,
-      rgb(83 67 42 / 2%) 1px,
-      transparent 1px,
-      transparent 4px
-    ),
+    repeating-linear-gradient(0deg, rgb(83 67 42 / 2%) 0, rgb(83 67 42 / 2%) 1px, transparent 1px, transparent 4px),
     var(--paper);
   font-family: 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, serif;
   margin-inline: calc(50% - 50vw);

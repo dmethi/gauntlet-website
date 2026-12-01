@@ -2,13 +2,7 @@
 
 import { memo, useMemo } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import type { TrackedPosition } from '@/shared/utils/stats';
 import type { PlainStatsDataset } from '@/shared/utils/stats';
 import type { PositionData, TeamData } from './utils';
@@ -29,17 +23,9 @@ interface LeagueViewProps {
   readonly toWeek: number;
 }
 
-export const LeagueView = memo<LeagueViewProps>(props => {
-  const {
-    selectedWeek,
-    allTeamEntries,
-    positionsMap,
-    setSelectedWeek,
-    availableWeeks,
-    dataset,
-    fromWeek,
-    toWeek,
-  } = props;
+export const LeagueView = memo<LeagueViewProps>((props) => {
+  const { selectedWeek, allTeamEntries, positionsMap, setSelectedWeek, availableWeeks, dataset, fromWeek, toWeek } =
+    props;
 
   const isSeasonView = selectedWeek === 'season';
   const weekNum = isSeasonView ? null : Number.parseInt(selectedWeek, 10);
@@ -70,7 +56,7 @@ export const LeagueView = memo<LeagueViewProps>(props => {
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="season">Season Overview</SelectItem>
-                {availableWeeks.map(week => (
+                {availableWeeks.map((week) => (
                   <SelectItem key={week} value={String(week)}>
                     Week {week}
                   </SelectItem>
@@ -99,9 +85,7 @@ export const LeagueView = memo<LeagueViewProps>(props => {
       </Card>
 
       {/* Positional Advantages Overview - Only show for season view */}
-      {isSeasonView && (
-        <PositionalAdvantagesCard dataset={dataset} fromWeek={fromWeek} toWeek={toWeek} />
-      )}
+      {isSeasonView && <PositionalAdvantagesCard dataset={dataset} fromWeek={fromWeek} toWeek={toWeek} />}
     </div>
   );
 });

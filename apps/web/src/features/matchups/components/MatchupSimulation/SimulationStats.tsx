@@ -8,7 +8,7 @@ interface SimulationStatsProps {
 /**
  * SimulationStats - Shows summary statistics from the simulation
  */
-export const SimulationStats = memo<SimulationStatsProps>(props => {
+export const SimulationStats = memo<SimulationStatsProps>((props) => {
   const { simulationData } = props;
 
   return (
@@ -16,9 +16,7 @@ export const SimulationStats = memo<SimulationStatsProps>(props => {
       <div className="grid grid-cols-3 gap-4 text-center text-sm">
         <div>
           <div className="font-medium">Median Margin</div>
-          <div className="text-muted-foreground">
-            {Math.abs(simulationData.medianMargin).toFixed(1)} pts
-          </div>
+          <div className="text-muted-foreground">{Math.abs(simulationData.medianMargin).toFixed(1)} pts</div>
         </div>
         <div>
           <div className="font-medium">Projected Total</div>

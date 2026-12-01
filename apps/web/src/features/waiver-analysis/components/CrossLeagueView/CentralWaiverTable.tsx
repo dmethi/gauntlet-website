@@ -9,22 +9,9 @@
 
 import React, { memo, useCallback, useMemo, useState } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Input } from '@/components/ui/input';
-import {
-  ArrowUpDown,
-  ChevronDown,
-  ChevronRight,
-  Search,
-  TrendingDown,
-  TrendingUp,
-} from 'lucide-react';
+import { ArrowUpDown, ChevronDown, ChevronRight, Search, TrendingDown, TrendingUp } from 'lucide-react';
 import {
   DataList,
   DataListDescription,
@@ -36,27 +23,16 @@ import {
   DataListMetricValue,
   DataListTitle,
 } from '@/components/ui/data-list';
-import {
-  deltaTextClass,
-  leagueBadgeClass,
-  neutralBadgeClass,
-  tieredBadgeClass,
-} from '@/lib/stat-colors';
+import { deltaTextClass, leagueBadgeClass, neutralBadgeClass, tieredBadgeClass } from '@/lib/stat-colors';
 import type { WaiverAnalysisData, WaiverTransaction } from '../../types';
 
 interface CentralWaiverTableProps {
   readonly data: WaiverAnalysisData;
 }
 
-type SortField =
-  | 'playerName'
-  | 'week'
-  | 'faabBid'
-  | 'excessSpend'
-  | 'competition'
-  | 'crossLeagueDelta';
+type SortField = 'playerName' | 'week' | 'faabBid' | 'excessSpend' | 'competition' | 'crossLeagueDelta';
 
-export const CentralWaiverTable = memo<CentralWaiverTableProps>(props => {
+export const CentralWaiverTable = memo<CentralWaiverTableProps>((props) => {
   const { data } = props;
 
   // Filters
@@ -74,14 +50,14 @@ export const CentralWaiverTable = memo<CentralWaiverTableProps>(props => {
 
   // Get all successful waiver transactions (only FAAB waivers, not free agents)
   const allWaiverTransactions = useMemo(() => {
-    return data.allTransactions.filter(t => t.isWinningBid && t.transactionType === 'waiver');
+    return data.allTransactions.filter((t) => t.isWinningBid && t.transactionType === 'waiver');
   }, [data.allTransactions]);
 
   // Build cross-league lookup: player+week -> transaction by league.
   const crossLeagueMap = useMemo(() => {
     const map = new Map<string, Map<string, WaiverTransaction>>();
 
-    allWaiverTransactions.forEach(txn => {
+    allWaiverTransactions.forEach((txn) => {
       const key = `${txn.playerId}-${txn.week}`;
       if (!map.has(key)) {
         map.set(key, new Map());
@@ -98,12 +74,11 @@ export const CentralWaiverTable = memo<CentralWaiverTableProps>(props => {
       const key = `${txn.playerId}-${txn.week}`;
       const leagueTransactions = crossLeagueMap.get(key);
       const otherBids = Array.from(leagueTransactions?.values() ?? [])
-        .filter(other => other.leagueId !== txn.leagueId)
-        .map(other => other.faabBid);
+        .filter((other) => other.leagueId !== txn.leagueId)
+        .map((other) => other.faabBid);
       if (otherBids.length === 0) return null;
 
-      const otherLeagueAverage =
-        otherBids.reduce((total, bid) => total + bid, 0) / otherBids.length;
+      const otherLeagueAverage = otherBids.reduce((total, bid) => total + bid, 0) / otherBids.length;
       return txn.faabBid - otherLeagueAverage;
     },
     [crossLeagueMap],
@@ -115,18 +90,18 @@ export const CentralWaiverTable = memo<CentralWaiverTableProps>(props => {
 
     // League filter
     if (leagueFilter !== 'all') {
-      filtered = filtered.filter(t => t.leagueId === leagueFilter);
+      filtered = filtered.filter((t) => t.leagueId === leagueFilter);
     }
 
     // Position filter
     if (positionFilter !== 'all') {
-      filtered = filtered.filter(t => t.position === positionFilter);
+      filtered = filtered.filter((t) => t.position === positionFilter);
     }
 
     // Owner search
     if (ownerSearch) {
       filtered = filtered.filter(
-        t =>
+        (t) =>
           t.teamName.toLowerCase().includes(ownerSearch.toLowerCase()) ||
           t.managerName.toLowerCase().includes(ownerSearch.toLowerCase()),
       );
@@ -134,7 +109,7 @@ export const CentralWaiverTable = memo<CentralWaiverTableProps>(props => {
 
     // Week filter
     if (weekFilter !== 'all') {
-      filtered = filtered.filter(t => t.week === Number.parseInt(weekFilter));
+      filtered = filtered.filter((t) => t.week === Number.parseInt(weekFilter));
     }
 
     return filtered;
@@ -148,9 +123,7 @@ export const CentralWaiverTable = memo<CentralWaiverTableProps>(props => {
 
       switch (sortField) {
         case 'playerName':
-          return sortAsc
-            ? a.playerName.localeCompare(b.playerName)
-            : b.playerName.localeCompare(a.playerName);
+          return sortAsc ? a.playerName.localeCompare(b.playerName) : b.playerName.localeCompare(a.playerName);
         case 'week':
           aVal = a.week;
           bVal = b.week;
@@ -200,16 +173,12 @@ export const CentralWaiverTable = memo<CentralWaiverTableProps>(props => {
 
   const getSortIcon = (field: SortField) => {
     if (sortField !== field) return <TrendingUp className="inline h-3 w-3 opacity-30" />;
-    return sortAsc ? (
-      <TrendingUp className="inline h-3 w-3" />
-    ) : (
-      <TrendingDown className="inline h-3 w-3" />
-    );
+    return sortAsc ? <TrendingUp className="inline h-3 w-3" /> : <TrendingDown className="inline h-3 w-3" />;
   };
 
   // Get unique positions for filter
   const positions = useMemo(() => {
-    const posSet = new Set(allWaiverTransactions.map(t => t.position));
+    const posSet = new Set(allWaiverTransactions.map((t) => t.position));
     return Array.from(posSet).sort();
   }, [allWaiverTransactions]);
 
@@ -221,8 +190,8 @@ export const CentralWaiverTable = memo<CentralWaiverTableProps>(props => {
           Complete Waiver Wire Activity
         </CardTitle>
         <CardDescription>
-          All waiver acquisitions across {data.leagueTrends.length} leagues •{' '}
-          {sortedTransactions.length} shown of {allWaiverTransactions.length} total
+          All waiver acquisitions across {data.leagueTrends.length} leagues • {sortedTransactions.length} shown of{' '}
+          {allWaiverTransactions.length} total
         </CardDescription>
 
         {/* Filters */}
@@ -233,7 +202,7 @@ export const CentralWaiverTable = memo<CentralWaiverTableProps>(props => {
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="all">All Leagues</SelectItem>
-              {data.leagueTrends.map(league => (
+              {data.leagueTrends.map((league) => (
                 <SelectItem key={league.leagueId} value={league.leagueId}>
                   {league.leagueName}
                 </SelectItem>
@@ -247,7 +216,7 @@ export const CentralWaiverTable = memo<CentralWaiverTableProps>(props => {
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="all">All Positions</SelectItem>
-              {positions.map(pos => (
+              {positions.map((pos) => (
                 <SelectItem key={pos} value={pos}>
                   {pos}
                 </SelectItem>
@@ -261,7 +230,7 @@ export const CentralWaiverTable = memo<CentralWaiverTableProps>(props => {
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="all">All Weeks</SelectItem>
-              {data.weeksAnalyzed.map(week => (
+              {data.weeksAnalyzed.map((week) => (
                 <SelectItem key={week} value={week.toString()}>
                   Week {week}
                 </SelectItem>
@@ -274,7 +243,7 @@ export const CentralWaiverTable = memo<CentralWaiverTableProps>(props => {
             <Input
               placeholder="Search owner..."
               value={ownerSearch}
-              onChange={e => setOwnerSearch(e.target.value)}
+              onChange={(e) => setOwnerSearch(e.target.value)}
               aria-label="Search waiver activity by owner"
               className="h-11 pl-9"
             />
@@ -282,7 +251,7 @@ export const CentralWaiverTable = memo<CentralWaiverTableProps>(props => {
         </div>
 
         <div className="grid grid-cols-[1fr_44px] gap-2 pt-3 sm:hidden">
-          <Select value={sortField} onValueChange={value => setSortField(value as SortField)}>
+          <Select value={sortField} onValueChange={(value) => setSortField(value as SortField)}>
             <SelectTrigger className="h-11" aria-label="Sort waiver activity">
               <SelectValue />
             </SelectTrigger>
@@ -297,7 +266,7 @@ export const CentralWaiverTable = memo<CentralWaiverTableProps>(props => {
           </Select>
           <button
             type="button"
-            onClick={() => setSortAsc(current => !current)}
+            onClick={() => setSortAsc((current) => !current)}
             aria-label={sortAsc ? 'Sort descending' : 'Sort ascending'}
             className="inline-flex h-11 w-11 items-center justify-center rounded-md border border-input hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
@@ -313,7 +282,7 @@ export const CentralWaiverTable = memo<CentralWaiverTableProps>(props => {
               No transactions match your filters
             </DataListItem>
           ) : (
-            sortedTransactions.map(txn => {
+            sortedTransactions.map((txn) => {
               const crossLeagueDelta = getCrossLeagueDelta(txn);
               const hasCompetition = (txn.competingBids?.length ?? 0) > 0;
 
@@ -371,9 +340,7 @@ export const CentralWaiverTable = memo<CentralWaiverTableProps>(props => {
                             >
                               <div className="min-w-0">
                                 <div className="truncate font-medium">{bid.teamName}</div>
-                                <div className="text-xs text-muted-foreground">
-                                  {bid.failureReason}
-                                </div>
+                                <div className="text-xs text-muted-foreground">{bid.failureReason}</div>
                               </div>
                               <div className="font-mono font-semibold">${bid.amount}</div>
                             </div>
@@ -447,10 +414,9 @@ export const CentralWaiverTable = memo<CentralWaiverTableProps>(props => {
                   </td>
                 </tr>
               ) : (
-                sortedTransactions.map(txn => {
+                sortedTransactions.map((txn) => {
                   const isExpanded = expandedRows.has(txn.transactionId);
-                  const hasCompetition =
-                    (txn.competingBids?.length ?? 0) > 0 && txn.transactionType === 'waiver';
+                  const hasCompetition = (txn.competingBids?.length ?? 0) > 0 && txn.transactionType === 'waiver';
                   const crossLeagueDelta = getCrossLeagueDelta(txn);
 
                   return (
@@ -463,15 +429,9 @@ export const CentralWaiverTable = memo<CentralWaiverTableProps>(props => {
                               type="button"
                               onClick={() => toggleRow(txn.transactionId)}
                               className="text-muted-foreground hover:text-foreground"
-                              aria-label={
-                                isExpanded ? 'Collapse competing bids' : 'Show competing bids'
-                              }
+                              aria-label={isExpanded ? 'Collapse competing bids' : 'Show competing bids'}
                             >
-                              {isExpanded ? (
-                                <ChevronDown className="h-4 w-4" />
-                              ) : (
-                                <ChevronRight className="h-4 w-4" />
-                              )}
+                              {isExpanded ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
                             </button>
                           )}
                         </td>
@@ -540,30 +500,20 @@ export const CentralWaiverTable = memo<CentralWaiverTableProps>(props => {
                             <div className="flex items-center justify-end gap-1">
                               {txn.excessSpend > 5 ? (
                                 <>
-                                  <TrendingUp
-                                    className={`h-3 w-3 ${deltaTextClass(-txn.excessSpend)}`}
-                                  />
-                                  <span
-                                    className={`font-mono font-semibold ${deltaTextClass(-txn.excessSpend)}`}
-                                  >
+                                  <TrendingUp className={`h-3 w-3 ${deltaTextClass(-txn.excessSpend)}`} />
+                                  <span className={`font-mono font-semibold ${deltaTextClass(-txn.excessSpend)}`}>
                                     +${txn.excessSpend.toFixed(0)}
                                   </span>
                                 </>
                               ) : txn.excessSpend < -5 ? (
                                 <>
-                                  <TrendingDown
-                                    className={`h-3 w-3 ${deltaTextClass(-txn.excessSpend)}`}
-                                  />
-                                  <span
-                                    className={`font-mono font-semibold ${deltaTextClass(-txn.excessSpend)}`}
-                                  >
+                                  <TrendingDown className={`h-3 w-3 ${deltaTextClass(-txn.excessSpend)}`} />
+                                  <span className={`font-mono font-semibold ${deltaTextClass(-txn.excessSpend)}`}>
                                     ${txn.excessSpend.toFixed(0)}
                                   </span>
                                 </>
                               ) : (
-                                <span className="text-muted-foreground font-mono">
-                                  ${txn.excessSpend.toFixed(0)}
-                                </span>
+                                <span className="text-muted-foreground font-mono">${txn.excessSpend.toFixed(0)}</span>
                               )}
                             </div>
                           ) : (
@@ -577,30 +527,20 @@ export const CentralWaiverTable = memo<CentralWaiverTableProps>(props => {
                             <div className="flex items-center justify-center gap-1">
                               {crossLeagueDelta > 0 ? (
                                 <>
-                                  <TrendingUp
-                                    className={`h-3 w-3 ${deltaTextClass(crossLeagueDelta)}`}
-                                  />
-                                  <span
-                                    className={`font-mono font-semibold ${deltaTextClass(crossLeagueDelta)}`}
-                                  >
+                                  <TrendingUp className={`h-3 w-3 ${deltaTextClass(crossLeagueDelta)}`} />
+                                  <span className={`font-mono font-semibold ${deltaTextClass(crossLeagueDelta)}`}>
                                     +${Math.abs(crossLeagueDelta).toFixed(0)}
                                   </span>
                                 </>
                               ) : crossLeagueDelta < 0 ? (
                                 <>
-                                  <TrendingDown
-                                    className={`h-3 w-3 ${deltaTextClass(crossLeagueDelta)}`}
-                                  />
-                                  <span
-                                    className={`font-mono font-semibold ${deltaTextClass(crossLeagueDelta)}`}
-                                  >
+                                  <TrendingDown className={`h-3 w-3 ${deltaTextClass(crossLeagueDelta)}`} />
+                                  <span className={`font-mono font-semibold ${deltaTextClass(crossLeagueDelta)}`}>
                                     -${Math.abs(crossLeagueDelta).toFixed(0)}
                                   </span>
                                 </>
                               ) : (
-                                <span className="text-muted-foreground font-mono text-sm">
-                                  Same
-                                </span>
+                                <span className="text-muted-foreground font-mono text-sm">Same</span>
                               )}
                             </div>
                           ) : (
@@ -620,12 +560,8 @@ export const CentralWaiverTable = memo<CentralWaiverTableProps>(props => {
                                   <div key={idx} className="flex items-center gap-2">
                                     <span className="text-muted-foreground">#{idx + 1}</span>
                                     <span className="font-medium">{bid.teamName}</span>
-                                    <span className="font-mono text-destructive">
-                                      ${bid.amount}
-                                    </span>
-                                    <span className="text-muted-foreground italic">
-                                      ({bid.failureReason})
-                                    </span>
+                                    <span className="font-mono text-destructive">${bid.amount}</span>
+                                    <span className="text-muted-foreground italic">({bid.failureReason})</span>
                                   </div>
                                 ))}
                               </div>

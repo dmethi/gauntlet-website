@@ -66,9 +66,9 @@ export const buildLeagueRankings = (league: RankingLeague, players: PlayerLookup
   const weeks = [...league.weeks].sort((a, b) => a.week - b.week);
   const cutoff = weeks.at(-1)?.endsAt ?? 0;
   const transactions = league.transactions
-    .filter(transaction => transaction.completedAt <= cutoff)
+    .filter((transaction) => transaction.completedAt <= cutoff)
     .sort((a, b) => a.completedAt - b.completedAt || a.id.localeCompare(b.id));
-  const labels = new Map(league.teams.map(team => [team.rosterId, team.label]));
+  const labels = new Map(league.teams.map((team) => [team.rosterId, team.label]));
   const moves: PlayerReturn[] = [];
   const ownership = new Map<string, PlayerReturn>();
   const createMove = (
@@ -127,10 +127,7 @@ export const buildLeagueRankings = (league: RankingLeague, players: PlayerLookup
   for (const week of weeks) {
     const weekIndex = weeks.indexOf(week);
     const startsAt = weeks[weekIndex - 1]?.endsAt ?? week.endsAt - 7 * 24 * 60 * 60 * 1000;
-    while (
-      transactionIndex < transactions.length &&
-      transactions[transactionIndex].completedAt <= week.endsAt
-    ) {
+    while (transactionIndex < transactions.length && transactions[transactionIndex].completedAt <= week.endsAt) {
       const transaction = transactions[transactionIndex++];
       for (const [playerId, rosterId] of definedEntries(transaction.drops)) {
         const previous = ownership.get(playerId);
@@ -170,9 +167,7 @@ export const buildLeagueRankings = (league: RankingLeague, players: PlayerLookup
         });
       }
     }
-    const replacement = new Map(
-      [...benchByPosition].map(([position, values]) => [position, median(values)]),
-    );
+    const replacement = new Map([...benchByPosition].map(([position, values]) => [position, median(values)]));
     for (const [position, values] of benchByPosition) {
       baselines.push({
         week: week.week,
@@ -196,7 +191,7 @@ export const buildLeagueRankings = (league: RankingLeague, players: PlayerLookup
         const move = [...moves]
           .reverse()
           .find(
-            candidate =>
+            (candidate) =>
               candidate.playerId === playerId &&
               candidate.teamKey === teamKey &&
               candidate.acquiredAt <= week.endsAt &&
@@ -215,7 +210,7 @@ export const buildLeagueRankings = (league: RankingLeague, players: PlayerLookup
     }
   }
 
-  const draftPicks = moves.filter(move => move.kind === 'draft');
+  const draftPicks = moves.filter((move) => move.kind === 'draft');
   const draftCost = draftPicks.reduce((sum, pick) => sum + pick.cost, 0);
   const draftVorp = draftPicks.reduce((sum, pick) => sum + pick.vorp, 0);
   const marketRate = draftCost > 0 ? draftVorp / draftCost : 0;
@@ -226,9 +221,9 @@ export const buildLeagueRankings = (league: RankingLeague, players: PlayerLookup
     move.score = move.vorp - (league.faabBudget > 0 ? (move.cost / league.faabBudget) * 25 : 0);
   }
 
-  const drafts = league.teams.map(team => {
+  const drafts = league.teams.map((team) => {
     const teamKey = `${league.leagueId}:${team.rosterId}`;
-    const picks = draftPicks.filter(pick => pick.teamKey === teamKey);
+    const picks = draftPicks.filter((pick) => pick.teamKey === teamKey);
     const cost = picks.reduce((sum, pick) => sum + pick.cost, 0);
     const vorp = picks.reduce((sum, pick) => sum + pick.vorp, 0);
     return {
@@ -241,21 +236,20 @@ export const buildLeagueRankings = (league: RankingLeague, players: PlayerLookup
       vorpPerDollar: cost > 0 ? vorp / cost : 0,
     };
   });
-  const positions = ['QB', 'RB', 'WR', 'TE', 'DEF'].flatMap(position => {
-    const rows = league.teams.map(team => ({
+  const positions = ['QB', 'RB', 'WR', 'TE', 'DEF'].flatMap((position) => {
+    const rows = league.teams.map((team) => ({
       teamKey: `${league.leagueId}:${team.rosterId}`,
       label: team.label,
       legion: league.shortName,
       position,
-      average:
-        (positionTotals.get(`${league.leagueId}:${team.rosterId}:${position}`) ?? 0) / weeks.length,
+      average: (positionTotals.get(`${league.leagueId}:${team.rosterId}:${position}`) ?? 0) / weeks.length,
     }));
-    const baseline = median(rows.map(row => row.average));
-    return rows.map(row => ({ ...row, baseline, edge: row.average - baseline }));
+    const baseline = median(rows.map((row) => row.average));
+    return rows.map((row) => ({ ...row, baseline, edge: row.average - baseline }));
   });
-  const teamOutliers = league.teams.map(team => {
+  const teamOutliers = league.teams.map((team) => {
     const teamKey = `${league.leagueId}:${team.rosterId}`;
-    const scores = weeks.map(week => week.teams.find(row => row.rosterId === team.rosterId)!.score);
+    const scores = weeks.map((week) => week.teams.find((row) => row.rosterId === team.rosterId)!.score);
     const total = scores.reduce((sum, score) => sum + score, 0);
     const mean = total / scores.length;
     const leader = [...(allStartedPoints.get(teamKey) ?? [])].sort((a, b) => b[1] - a[1])[0];
@@ -273,38 +267,30 @@ export const buildLeagueRankings = (league: RankingLeague, players: PlayerLookup
     };
   });
   const trades = transactions
-    .filter(transaction => transaction.type === 'trade')
-    .map(transaction => ({
+    .filter((transaction) => transaction.type === 'trade')
+    .map((transaction) => ({
       key: `${league.leagueId}:${transaction.id}`,
       legion: league.shortName,
       draftPicks: transaction.draftPicks,
-      sides: [...new Set(definedEntries(transaction.adds).map(([, rosterId]) => rosterId))].map(
-        rosterId => {
-          const received = moves.filter(
-            move =>
-              move.transactionId === transaction.id &&
-              move.teamKey === `${league.leagueId}:${rosterId}`,
-          );
-          const sent = moves.filter(
-            move =>
-              move.transactionId === transaction.id &&
-              transaction.drops[move.playerId] === rosterId,
-          );
-          return {
-            rosterId,
-            label: labels.get(rosterId) ?? '',
-            received: received.map(move => move.player).join(', '),
-            netVorp:
-              received.reduce((sum, move) => sum + move.vorp, 0) -
-              sent.reduce((sum, move) => sum + move.vorp, 0),
-          };
-        },
-      ),
+      sides: [...new Set(definedEntries(transaction.adds).map(([, rosterId]) => rosterId))].map((rosterId) => {
+        const received = moves.filter(
+          (move) => move.transactionId === transaction.id && move.teamKey === `${league.leagueId}:${rosterId}`,
+        );
+        const sent = moves.filter(
+          (move) => move.transactionId === transaction.id && transaction.drops[move.playerId] === rosterId,
+        );
+        return {
+          rosterId,
+          label: labels.get(rosterId) ?? '',
+          received: received.map((move) => move.player).join(', '),
+          netVorp: received.reduce((sum, move) => sum + move.vorp, 0) - sent.reduce((sum, move) => sum + move.vorp, 0),
+        };
+      }),
     }));
   return {
     drafts,
     draftPicks,
-    transactions: moves.filter(move => ['waiver', 'free_agent'].includes(move.kind)),
+    transactions: moves.filter((move) => ['waiver', 'free_agent'].includes(move.kind)),
     positions,
     teamOutliers,
     benchBombs,

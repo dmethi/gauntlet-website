@@ -147,9 +147,7 @@ describe('useTeamViewModel', () => {
   });
 
   it('honors a valid team from a deep link', () => {
-    const { result } = renderHook(() =>
-      useTeamViewModel({ ...mockProps, initialTeamKey: 'league1-team2' }),
-    );
+    const { result } = renderHook(() => useTeamViewModel({ ...mockProps, initialTeamKey: 'league1-team2' }));
 
     expect(result.current.selectedTeamKey).toBe('league1-team2');
   });

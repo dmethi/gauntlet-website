@@ -10,10 +10,7 @@ export default function ReportsPage() {
   return (
     <Container flushOnMobile className="py-5 md:py-8">
       <div className="mb-10 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-        <PageHeader
-          title="Reports"
-          subtitle="Previews, recaps, and live coverage for the 2026 Gauntlet season"
-        />
+        <PageHeader title="Reports" subtitle="Previews, recaps, and live coverage for the 2026 Gauntlet season" />
         <Button asChild variant="outline" className="shrink-0 self-start">
           <Link href={REPORT_ARCHIVE_LINK.href}>
             <Archive className="h-4 w-4" />
@@ -23,7 +20,7 @@ export default function ReportsPage() {
       </div>
 
       <div className="space-y-12">
-        {REPORT_HUB_SECTIONS.map(section => (
+        {REPORT_HUB_SECTIONS.map((section) => (
           <section key={section.id} aria-labelledby={`${section.id}-heading`}>
             <div className="mb-4 border-b pb-3">
               <h2 id={`${section.id}-heading`} className="text-xl font-bold">
@@ -33,7 +30,7 @@ export default function ReportsPage() {
             </div>
 
             <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-              {section.links.map(link => (
+              {section.links.map((link) => (
                 <Link key={link.href} href={link.href}>
                   <Card className="h-full transition-shadow hover:shadow-md">
                     <CardHeader>

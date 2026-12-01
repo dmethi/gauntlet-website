@@ -55,7 +55,7 @@ const fixture = (): RankingLeague => ({
       draftPicks: 0,
     },
   ],
-  weeks: [1, 2, 3].map(week => ({
+  weeks: [1, 2, 3].map((week) => ({
     week,
     endsAt: week * 10,
     teams: [
@@ -77,7 +77,7 @@ describe('recap rankings', () => {
     expect(first.draftPicks[0].vorp).toBe(20);
     const second = fixture();
     second.leagueId = 'second';
-    second.weeks.forEach(week => {
+    second.weeks.forEach((week) => {
       week.teams[1].points.bench = 40;
     });
     expect(buildLeagueRankings(second, players).draftPicks[0].vorp).toBe(-70);
@@ -87,9 +87,9 @@ describe('recap rankings', () => {
   it('credits separate ownership stints once and excludes future claims', () => {
     const result = buildLeagueRankings(fixture(), players);
     const adds = result.transactions;
-    expect(adds.map(add => add.transactionId)).toEqual(['early', 'return']);
-    expect(adds.map(add => add.starts)).toEqual([1, 1]);
-    expect(adds.map(add => add.vorp)).toEqual([16, 16]);
+    expect(adds.map((add) => add.transactionId)).toEqual(['early', 'return']);
+    expect(adds.map((add) => add.starts)).toEqual([1, 1]);
+    expect(adds.map((add) => add.vorp)).toEqual([16, 16]);
     expect(adds[0].score).toBe(14); // 16 VORP minus 16/200 * 25.
     expect(result.unattributedStarts).toBe(0);
   });
@@ -128,7 +128,7 @@ describe('recap rankings', () => {
     league.weeks[1].teams[0].starters = [];
     const result = buildLeagueRankings(league, players);
     expect(result.draftPicks[0].starts).toBe(1);
-    expect(result.transactions.find(move => move.transactionId === 'readd-draft')?.starts).toBe(1);
+    expect(result.transactions.find((move) => move.transactionId === 'readd-draft')?.starts).toBe(1);
   });
 
   it('keeps a midweek trade from moving points already locked to the original lineup', () => {

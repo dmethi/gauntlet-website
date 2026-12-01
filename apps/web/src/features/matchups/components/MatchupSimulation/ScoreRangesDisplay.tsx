@@ -10,7 +10,7 @@ interface ScoreRangesDisplayProps {
 /**
  * ScoreRangesDisplay - Shows score projections with box plot visualizations
  */
-export const ScoreRangesDisplay = memo<ScoreRangesDisplayProps>(props => {
+export const ScoreRangesDisplay = memo<ScoreRangesDisplayProps>((props) => {
   const { simulationData } = props;
 
   const maxScale = Math.max(200, simulationData.team1Scores.p90, simulationData.team2Scores.p90);
@@ -28,8 +28,7 @@ export const ScoreRangesDisplay = memo<ScoreRangesDisplayProps>(props => {
           <div className="text-sm font-medium">{simulationData.teams[0].teamName}</div>
           <div className="text-2xl font-bold">{simulationData.team1Scores.median.toFixed(1)}</div>
           <div className="text-xs text-muted-foreground">
-            Range: {simulationData.team1Scores.p10.toFixed(1)} -{' '}
-            {simulationData.team1Scores.p90.toFixed(1)}
+            Range: {simulationData.team1Scores.p10.toFixed(1)} - {simulationData.team1Scores.p90.toFixed(1)}
           </div>
           <div className="mt-2">
             <ScoreBoxPlot
@@ -47,8 +46,7 @@ export const ScoreRangesDisplay = memo<ScoreRangesDisplayProps>(props => {
           <div className="text-sm font-medium">{simulationData.teams[1].teamName}</div>
           <div className="text-2xl font-bold">{simulationData.team2Scores.median.toFixed(1)}</div>
           <div className="text-xs text-muted-foreground">
-            Range: {simulationData.team2Scores.p10.toFixed(1)} -{' '}
-            {simulationData.team2Scores.p90.toFixed(1)}
+            Range: {simulationData.team2Scores.p10.toFixed(1)} - {simulationData.team2Scores.p90.toFixed(1)}
           </div>
           <div className="mt-2">
             <ScoreBoxPlot

@@ -57,14 +57,10 @@ export const ScheduleAnalysis = ({ allTeamEntries, dataset }: ScheduleAnalysisPr
     [allTeamEntries],
   );
 
-  const { afcTeams, nfcTeams } = useMemo(
-    () => splitTeamsByConference(allTeamEntries),
-    [allTeamEntries],
-  );
+  const { afcTeams, nfcTeams } = useMemo(() => splitTeamsByConference(allTeamEntries), [allTeamEntries]);
 
   const teamLuckDetail = useMemo(
-    () =>
-      calculateTeamLuckDistribution(selectedTeamKey, allTeamEntries, scheduleMatrix, summaryStats),
+    () => calculateTeamLuckDistribution(selectedTeamKey, allTeamEntries, scheduleMatrix, summaryStats),
     [selectedTeamKey, allTeamEntries, scheduleMatrix, summaryStats],
   );
 

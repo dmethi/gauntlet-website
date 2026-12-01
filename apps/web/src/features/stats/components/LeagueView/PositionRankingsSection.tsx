@@ -16,7 +16,7 @@ interface PositionRankingsSectionProps {
   readonly dataset: PlainStatsDataset;
 }
 
-export const PositionRankingsSection = memo<PositionRankingsSectionProps>(props => {
+export const PositionRankingsSection = memo<PositionRankingsSectionProps>((props) => {
   const { allTeamEntries, positionsMap, weekNum, isSeasonView, dataset } = props;
 
   // Track expanded player breakdown rows
@@ -26,14 +26,8 @@ export const PositionRankingsSection = memo<PositionRankingsSectionProps>(props 
     <div className="mt-8 space-y-6">
       <h3 className="text-lg font-semibold text-primary">Position Rankings</h3>
 
-      {(['QB', 'RB', 'WR', 'TE', 'DEF'] as TrackedPosition[]).map(position => {
-        const positionData = calculatePositionRankings(
-          allTeamEntries,
-          positionsMap,
-          position,
-          weekNum,
-          isSeasonView,
-        );
+      {(['QB', 'RB', 'WR', 'TE', 'DEF'] as TrackedPosition[]).map((position) => {
+        const positionData = calculatePositionRankings(allTeamEntries, positionsMap, position, weekNum, isSeasonView);
 
         return (
           <section key={position} className="border-y md:rounded-md md:border">
@@ -41,20 +35,16 @@ export const PositionRankingsSection = memo<PositionRankingsSectionProps>(props 
               <h4 className="font-semibold text-foreground">
                 {position} Rankings
                 {!isSeasonView && (
-                  <span className="ml-2 text-xs text-muted-foreground">
-                    (Tap a team to see players)
-                  </span>
+                  <span className="ml-2 text-xs text-muted-foreground">(Tap a team to see players)</span>
                 )}
               </h4>
             </div>
 
             <div className="divide-y sm:hidden">
-              {positionData.map(team => {
+              {positionData.map((team) => {
                 const rowKey = `league-${position}-${team.key}`;
                 const isExpanded = expandedLeagueRows.has(rowKey);
-                const weekPlayerData = weekNum
-                  ? dataset.weeklyPlayerData[weekNum]?.[team.key]
-                  : null;
+                const weekPlayerData = weekNum ? dataset.weeklyPlayerData[weekNum]?.[team.key] : null;
                 const playersForPosition = weekPlayerData?.positions[position] || [];
 
                 return (
@@ -82,21 +72,15 @@ export const PositionRankingsSection = memo<PositionRankingsSectionProps>(props 
                         {team.rank}
                       </span>
                       <span className="min-w-0">
-                        <span className="block truncate text-sm font-medium">
-                          {team.teamInfo.teamName}
-                        </span>
-                        <span className="block truncate text-xs text-muted-foreground">
-                          {team.teamInfo.leagueName}
-                        </span>
+                        <span className="block truncate text-sm font-medium">{team.teamInfo.teamName}</span>
+                        <span className="block truncate text-xs text-muted-foreground">{team.teamInfo.leagueName}</span>
                       </span>
                       <span className="text-right">
                         <span className="block font-mono text-sm font-bold text-secondary">
                           {team.posScore.toFixed(1)}
                         </span>
                         {!isSeasonView ? (
-                          <span className="block text-xs text-muted-foreground">
-                            {isExpanded ? 'Hide' : 'Players'}
-                          </span>
+                          <span className="block text-xs text-muted-foreground">{isExpanded ? 'Hide' : 'Players'}</span>
                         ) : null}
                       </span>
                     </button>
@@ -122,7 +106,7 @@ export const PositionRankingsSection = memo<PositionRankingsSectionProps>(props 
                     </tr>
                   </thead>
                   <tbody>
-                    {positionData.flatMap(team => {
+                    {positionData.flatMap((team) => {
                       const rowKey = `league-${position}-${team.key}`;
                       const isExpanded = expandedLeagueRows.has(rowKey);
                       const rows = [];
@@ -161,14 +145,10 @@ export const PositionRankingsSection = memo<PositionRankingsSectionProps>(props 
                             <div className="flex items-center gap-1">
                               <div>
                                 <div className="font-medium">{team.teamInfo.teamName}</div>
-                                <div className="text-xs text-muted-foreground">
-                                  {team.teamInfo.leagueName}
-                                </div>
+                                <div className="text-xs text-muted-foreground">{team.teamInfo.leagueName}</div>
                               </div>
                               {!isSeasonView && (
-                                <span className="text-xs text-muted-foreground ml-auto">
-                                  {isExpanded ? '▼' : '▶'}
-                                </span>
+                                <span className="text-xs text-muted-foreground ml-auto">{isExpanded ? '▼' : '▶'}</span>
                               )}
                             </div>
                           </td>
@@ -176,9 +156,7 @@ export const PositionRankingsSection = memo<PositionRankingsSectionProps>(props 
                             {team.posScore.toFixed(1)}
                           </td>
                           {!isSeasonView && (
-                            <td className="px-3 py-2 text-center text-xs text-muted-foreground">
-                              Click to expand
-                            </td>
+                            <td className="px-3 py-2 text-center text-xs text-muted-foreground">Click to expand</td>
                           )}
                         </tr>,
                       );
@@ -191,10 +169,7 @@ export const PositionRankingsSection = memo<PositionRankingsSectionProps>(props 
                         rows.push(
                           <tr key={`${team.key}-breakdown`} className="bg-muted/5">
                             <td colSpan={4} className="p-0">
-                              <PlayerBreakdownRow
-                                players={playersForPosition}
-                                position={position}
-                              />
+                              <PlayerBreakdownRow players={playersForPosition} position={position} />
                             </td>
                           </tr>,
                         );

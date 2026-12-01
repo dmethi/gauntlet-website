@@ -75,15 +75,7 @@ const resolveStatus = ({
 };
 
 export const BracketMatchup = memo<BracketMatchupProps>(
-  ({
-    team1,
-    team2,
-    matchupLabel,
-    isBye = false,
-    result,
-    isToiletBowl = false,
-    highlightPending,
-  }) => {
+  ({ team1, team2, matchupLabel, isBye = false, result, isToiletBowl = false, highlightPending }) => {
     if (isBye) {
       const byeTeam = team1 ?? team2;
       return renderByeCard(byeTeam, matchupLabel);
@@ -155,9 +147,7 @@ export const BracketMatchup = memo<BracketMatchupProps>(
           )}
 
           {!team1 && !team2 && (
-            <div className="px-3 py-2 text-xs text-muted-foreground text-center border rounded-md">
-              Matchup TBD
-            </div>
+            <div className="px-3 py-2 text-xs text-muted-foreground text-center border rounded-md">Matchup TBD</div>
           )}
         </div>
       </div>

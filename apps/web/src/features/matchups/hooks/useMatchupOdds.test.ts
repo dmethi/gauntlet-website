@@ -183,12 +183,9 @@ describe('useMatchupOdds', () => {
       json: async () => ({ success: true, simulation: mockOddsData }),
     });
 
-    const { rerender } = renderHook(
-      ({ leagueId, week, matchupId }) => useMatchupOdds({ leagueId, week, matchupId }),
-      {
-        initialProps: { leagueId: '12345', week: 5, matchupId: 1 },
-      },
-    );
+    const { rerender } = renderHook(({ leagueId, week, matchupId }) => useMatchupOdds({ leagueId, week, matchupId }), {
+      initialProps: { leagueId: '12345', week: 5, matchupId: 1 },
+    });
 
     await waitFor(() => {
       expect(global.fetch).toHaveBeenCalledTimes(1);

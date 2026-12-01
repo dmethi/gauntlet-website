@@ -17,10 +17,7 @@ export type DedicatedReportRoute =
   | '2026-week-6'
   | '2026-week-7';
 
-export const getDedicatedReportRoute = (
-  season: string,
-  slug: string,
-): DedicatedReportRoute | null => {
+export const getDedicatedReportRoute = (season: string, slug: string): DedicatedReportRoute | null => {
   if (season === '2026' && slug === 'week-1') return '2026-week-1';
   if (season === '2026' && slug === 'week-2') return '2026-week-2';
   if (season === '2026' && slug === 'week-3') return '2026-week-3';
@@ -39,8 +36,7 @@ export const DEDICATED_REPORTS: ReportListItem[] = [
     date: '2026-10-27T12:00:00-04:00',
     tags: ['Week 7', 'Scoring podium', 'Schedule luck', 'Recent form'],
     status: 'success',
-    description:
-      'Ten underdog wins, a 0.57-point payout boundary, and a seven-week reality check across all 36 teams.',
+    description: 'Ten underdog wins, a 0.57-point payout boundary, and a seven-week reality check across all 36 teams.',
   },
   {
     season: 2026,
@@ -50,8 +46,7 @@ export const DEDICATED_REPORTS: ReportListItem[] = [
     date: '2026-10-22T11:20:00-04:00',
     tags: ['Week 6', 'Scoring drought', 'Standings', 'Lineup autopsy'],
     status: 'success',
-    description:
-      'Twenty sub-100 lineups, eight blowouts, one photo finish, and a five-way tie atop the Keep.',
+    description: 'Twenty sub-100 lineups, eight blowouts, one photo finish, and a five-way tie atop the Keep.',
   },
   {
     season: 2026,
@@ -72,8 +67,7 @@ export const DEDICATED_REPORTS: ReportListItem[] = [
     date: '2026-10-01T12:00:00-04:00',
     tags: ['Week 3', 'Scoring extremes', 'Standings', 'Auction value'],
     status: 'success',
-    description:
-      'Four teams above 140, fifteen below 100, five unbeaten teams, and four still searching for a win.',
+    description: 'Four teams above 140, fifteen below 100, five unbeaten teams, and four still searching for a win.',
   },
   {
     season: 2026,
@@ -83,8 +77,7 @@ export const DEDICATED_REPORTS: ReportListItem[] = [
     date: '2026-09-22T12:00:00-04:00',
     tags: ['Week 2', 'Close games', 'Lineup autopsy', 'Auction value'],
     status: 'success',
-    description:
-      'Six close finishes, a league-wide scoring reversal, and a winning lineup on every losing bench.',
+    description: 'Six close finishes, a league-wide scoring reversal, and a winning lineup on every losing bench.',
   },
   {
     season: 2026,
@@ -109,11 +102,9 @@ export const DEDICATED_REPORTS: ReportListItem[] = [
 ];
 
 export const mergeDedicatedReports = (discovered: ReportListItem[]): ReportListItem[] => {
-  const byHref = new Map(discovered.map(report => [report.href, report]));
+  const byHref = new Map(discovered.map((report) => [report.href, report]));
 
   for (const report of DEDICATED_REPORTS) byHref.set(report.href, report);
 
-  return [...byHref.values()].sort(
-    (a, b) => new Date(b.date).getTime() - new Date(a.date).getTime(),
-  );
+  return [...byHref.values()].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
 };

@@ -86,7 +86,7 @@ export const createMetrics = (): Metrics => {
               min: Math.min(...values),
               max: Math.max(...values),
             },
-          ])
+          ]),
         ),
       };
     },
@@ -122,11 +122,7 @@ export const createMetrics = (): Metrics => {
  * });
  * ```
  */
-export const measureDuration = async <T>(
-  metrics: Metrics,
-  metricName: string,
-  fn: () => Promise<T>
-): Promise<T> => {
+export const measureDuration = async <T>(metrics: Metrics, metricName: string, fn: () => Promise<T>): Promise<T> => {
   const start = Date.now();
   try {
     return await fn();

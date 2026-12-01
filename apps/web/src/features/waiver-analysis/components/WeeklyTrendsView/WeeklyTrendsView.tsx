@@ -16,7 +16,7 @@ interface WeeklyTrendsViewProps {
 }
 
 const LeagueTrendsCard = memo<{ trends: LeagueWaiverTrends }>(({ trends }) => {
-  const maxSpend = Math.max(...trends.weeklyTrends.map(w => w.totalSpent));
+  const maxSpend = Math.max(...trends.weeklyTrends.map((w) => w.totalSpent));
 
   return (
     <div className="space-y-6">
@@ -28,7 +28,7 @@ const LeagueTrendsCard = memo<{ trends: LeagueWaiverTrends }>(({ trends }) => {
         </CardHeader>
         <CardContent>
           <div className="space-y-4">
-            {trends.weeklyTrends.map(week => {
+            {trends.weeklyTrends.map((week) => {
               const spendHeight = maxSpend > 0 ? (week.totalSpent / maxSpend) * 100 : 0;
 
               return (
@@ -54,9 +54,7 @@ const LeagueTrendsCard = memo<{ trends: LeagueWaiverTrends }>(({ trends }) => {
                       {week.totalSpent > 0 && (
                         <span
                           className={`text-xs font-medium ${
-                            trends.leagueName.includes('AFC')
-                              ? 'text-primary-foreground'
-                              : 'text-secondary-foreground'
+                            trends.leagueName.includes('AFC') ? 'text-primary-foreground' : 'text-secondary-foreground'
                           }`}
                         >
                           ${week.totalSpent}
@@ -79,7 +77,7 @@ const LeagueTrendsCard = memo<{ trends: LeagueWaiverTrends }>(({ trends }) => {
         </CardHeader>
         <CardContent>
           <div className="space-y-4">
-            {trends.positionTrends.map(pos => (
+            {trends.positionTrends.map((pos) => (
               <div key={pos.position} className="space-y-2">
                 <div className="flex items-center justify-between">
                   <span className="font-medium">{pos.position}</span>
@@ -97,9 +95,7 @@ const LeagueTrendsCard = memo<{ trends: LeagueWaiverTrends }>(({ trends }) => {
                     {pos.percentOfTotalSpend > 10 && (
                       <span
                         className={`text-xs font-medium ${
-                          trends.leagueName.includes('AFC')
-                            ? 'text-primary-foreground'
-                            : 'text-secondary-foreground'
+                          trends.leagueName.includes('AFC') ? 'text-primary-foreground' : 'text-secondary-foreground'
                         }`}
                       >
                         {pos.percentOfTotalSpend.toFixed(0)}%
@@ -146,7 +142,7 @@ const LeagueTrendsCard = memo<{ trends: LeagueWaiverTrends }>(({ trends }) => {
 
 LeagueTrendsCard.displayName = 'LeagueTrendsCard';
 
-export const WeeklyTrendsView = memo<WeeklyTrendsViewProps>(props => {
+export const WeeklyTrendsView = memo<WeeklyTrendsViewProps>((props) => {
   const { data } = props;
 
   return (

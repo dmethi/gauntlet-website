@@ -12,7 +12,7 @@ interface OverUnderDisplayProps {
 /**
  * OverUnderDisplay - Shows over/under probabilities for total points
  */
-export const OverUnderDisplay = memo<OverUnderDisplayProps>(props => {
+export const OverUnderDisplay = memo<OverUnderDisplayProps>((props) => {
   const { simulationData } = props;
 
   const ouDisplay = getOverUnderDisplay(simulationData);
@@ -33,9 +33,7 @@ export const OverUnderDisplay = memo<OverUnderDisplayProps>(props => {
           <div className={`text-lg font-semibold ${getWinProbColor(ouDisplay.over)}`}>
             {(ouDisplay.over * 100).toFixed(1)}%
           </div>
-          <div className="text-xs text-muted-foreground">
-            {formatOdds(probToMoneyline(ouDisplay.over))}
-          </div>
+          <div className="text-xs text-muted-foreground">{formatOdds(probToMoneyline(ouDisplay.over))}</div>
         </div>
         <div className="text-center p-3 bg-muted/30 rounded-lg">
           <div className="font-medium flex items-center justify-center gap-1">
@@ -45,9 +43,7 @@ export const OverUnderDisplay = memo<OverUnderDisplayProps>(props => {
           <div className={`text-lg font-semibold ${getWinProbColor(ouDisplay.under)}`}>
             {(ouDisplay.under * 100).toFixed(1)}%
           </div>
-          <div className="text-xs text-muted-foreground">
-            {formatOdds(probToMoneyline(ouDisplay.under))}
-          </div>
+          <div className="text-xs text-muted-foreground">{formatOdds(probToMoneyline(ouDisplay.under))}</div>
         </div>
       </div>
     </div>

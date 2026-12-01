@@ -16,7 +16,7 @@ interface CrossLeagueViewProps {
   readonly data: WaiverAnalysisData;
 }
 
-export const CrossLeagueView = memo<CrossLeagueViewProps>(props => {
+export const CrossLeagueView = memo<CrossLeagueViewProps>((props) => {
   const { data } = props;
 
   return (

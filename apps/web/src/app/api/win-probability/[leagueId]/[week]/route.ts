@@ -1,17 +1,10 @@
-import type { NextRequest} from 'next/server';
+import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
-import {
-  calculateWinProbability,
-  getMatchupsByWeek,
-  getRostersByLeague,
-} from '@/lib/api-replacements';
+import { calculateWinProbability, getMatchupsByWeek, getRostersByLeague } from '@/lib/api-replacements';
 
 export const dynamic = 'force-dynamic';
 
-export const GET = async (
-  _request: NextRequest,
-  props: { params: Promise<{ leagueId: string; week: string }> },
-) => {
+export const GET = async (_request: NextRequest, props: { params: Promise<{ leagueId: string; week: string }> }) => {
   const params = await props.params;
   try {
     const { leagueId, week } = params;
@@ -28,11 +21,11 @@ export const GET = async (
     ]);
 
     // Map roster ID to starters
-    const rostersMap = new Map(rosters.map(r => [r.rosterId, r]));
+    const rostersMap = new Map(rosters.map((r) => [r.rosterId, r]));
 
     // Group matchups by matchupId
     const matchupPairs = new Map<number, any[]>();
-    matchups.forEach(m => {
+    matchups.forEach((m) => {
       if (!matchupPairs.has(m.matchupId)) {
         matchupPairs.set(m.matchupId, []);
       }
@@ -41,7 +34,7 @@ export const GET = async (
 
     // Calculate win probabilities for each matchup
     const results = await Promise.all(
-      Array.from(matchupPairs.values()).map(async pair => {
+      Array.from(matchupPairs.values()).map(async (pair) => {
         if (pair.length !== 2) return null;
 
         const [team1, team2] = pair;
@@ -50,11 +43,7 @@ export const GET = async (
 
         if (!roster1?.starters || !roster2?.starters) return null;
 
-        const winProb = await calculateWinProbability(
-          roster1.starters,
-          roster2.starters,
-          weekNumber,
-        );
+        const winProb = await calculateWinProbability(roster1.starters, roster2.starters, weekNumber);
 
         return {
           matchupId: team1.matchupId,
@@ -74,7 +63,7 @@ export const GET = async (
       }),
     );
 
-    const validResults = results.filter(r => r !== null);
+    const validResults = results.filter((r) => r !== null);
 
     return NextResponse.json({
       leagueId,

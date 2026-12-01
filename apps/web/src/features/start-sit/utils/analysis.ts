@@ -88,9 +88,7 @@ const buildAlternativesPool = (
     const playerPos = playerPositions.get(playerId);
     if (!playerPos || !isPlayerEligible(playerPos, rosterSlot)) continue;
 
-    if (
-      Math.abs(projection.projectedPoints - selectedPlayer.projectedPoints) > projectionThreshold
-    ) {
+    if (Math.abs(projection.projectedPoints - selectedPlayer.projectedPoints) > projectionThreshold) {
       continue;
     }
 
@@ -135,9 +133,7 @@ const analyzePositionDecision = (
         ? 1
         : 0;
 
-  const riskyAlternatives = alternatives.filter(
-    alt => alt.projectedPoints > selectedPlayer.projectedPoints,
-  );
+  const riskyAlternatives = alternatives.filter((alt) => alt.projectedPoints > selectedPlayer.projectedPoints);
   const isRiskyDecision = riskyAlternatives.length > 0;
 
   let projectionDifferential = 0;
@@ -147,8 +143,7 @@ const analyzePositionDecision = (
     const bestProjectedAlternative = riskyAlternatives.reduce((best, current) =>
       current.projectedPoints > best.projectedPoints ? current : best,
     );
-    projectionDifferential =
-      bestProjectedAlternative.projectedPoints - selectedPlayer.projectedPoints;
+    projectionDifferential = bestProjectedAlternative.projectedPoints - selectedPlayer.projectedPoints;
     actualOutcome = selectedPlayer.actualPoints - bestProjectedAlternative.actualPoints;
   }
 
@@ -197,7 +192,7 @@ const deduplicateManagerDecisions = (managerDecisions: PositionDecision[]): Posi
       const decision = decisionsWithPlayer[i];
       const decisionIndex = adjusted.indexOf(decision);
 
-      const otherAlternatives = decision.alternatives.filter(alt => alt.playerId !== playerId);
+      const otherAlternatives = decision.alternatives.filter((alt) => alt.playerId !== playerId);
 
       if (otherAlternatives.length === 0) {
         adjusted[decisionIndex] = {
@@ -241,18 +236,18 @@ const deduplicateManagerDecisions = (managerDecisions: PositionDecision[]): Posi
 
 const getWorstDecisions = (decisions: PositionDecision[], count = 10) => {
   return decisions
-    .filter(d => d.pointsLeft > 0)
+    .filter((d) => d.pointsLeft > 0)
     .sort((a, b) => b.pointsLeft - a.pointsLeft)
     .slice(0, count)
-    .map(d => ({ ...d, weight: POSITION_WEIGHTS.get(d.position) || 0.5 }));
+    .map((d) => ({ ...d, weight: POSITION_WEIGHTS.get(d.position) || 0.5 }));
 };
 
 const getBestRiskyDecisions = (decisions: PositionDecision[], count = 10) => {
   return decisions
-    .filter(d => d.isRiskyDecision && d.actualOutcome > 0)
+    .filter((d) => d.isRiskyDecision && d.actualOutcome > 0)
     .sort((a, b) => b.actualOutcome - a.actualOutcome)
     .slice(0, count)
-    .map(d => ({ ...d, weight: POSITION_WEIGHTS.get(d.position) || 0.5 }));
+    .map((d) => ({ ...d, weight: POSITION_WEIGHTS.get(d.position) || 0.5 }));
 };
 
 const getManagerRosterContext = (decisions: PositionDecision[]): any[] => {
@@ -291,9 +286,7 @@ const getManagerRosterContext = (decisions: PositionDecision[]): any[] => {
             wasAlternativeFor: [decision.position],
           });
         } else {
-          weekData.benchPlayers
-            .find((p: any) => p.playerId === alt.playerId)
-            .wasAlternativeFor.push(decision.position);
+          weekData.benchPlayers.find((p: any) => p.playerId === alt.playerId).wasAlternativeFor.push(decision.position);
         }
       }
       if (alt.source === 'waiver') {
@@ -359,7 +352,7 @@ const calculateManagerEfficiency = (decisions: PositionDecision[]): ManagerEffic
   const results: ManagerEfficiency[] = [];
   for (const [_key, managerDecisionList] of managerGroups) {
     const first = managerDecisionList[0];
-    const correct = managerDecisionList.filter(d => d.decisionCorrect).length;
+    const correct = managerDecisionList.filter((d) => d.decisionCorrect).length;
     const totalEfficiency = managerDecisionList.reduce((sum, d) => sum + d.efficiencyRate, 0);
 
     let weightedCorrect = 0;
@@ -374,7 +367,7 @@ const calculateManagerEfficiency = (decisions: PositionDecision[]): ManagerEffic
     }
 
     for (const [position, group] of positionGroups) {
-      const correctCount = group.filter(d => d.decisionCorrect).length;
+      const correctCount = group.filter((d) => d.decisionCorrect).length;
       const efficiency = group.reduce((sum, d) => sum + d.efficiencyRate, 0);
       const pointsLost = group.reduce((sum, d) => sum + Math.max(0, d.pointsLeft), 0);
       const positionMedian = positionMedians.get(position) || 0;
@@ -400,10 +393,8 @@ const calculateManagerEfficiency = (decisions: PositionDecision[]): ManagerEffic
       managerName: first.managerName,
       leagueId: first.leagueId,
       decisions: managerDecisionList,
-      overallDecisionRate:
-        managerDecisionList.length > 0 ? correct / managerDecisionList.length : 0,
-      overallEfficiencyRate:
-        managerDecisionList.length > 0 ? totalEfficiency / managerDecisionList.length : 0,
+      overallDecisionRate: managerDecisionList.length > 0 ? correct / managerDecisionList.length : 0,
+      overallEfficiencyRate: managerDecisionList.length > 0 ? totalEfficiency / managerDecisionList.length : 0,
       weightedDecisionScore: totalWeight > 0 ? weightedCorrect / totalWeight : 0,
       pointsImpactScore: totalPointsImpact,
       positionBreakdown,
@@ -484,7 +475,7 @@ const processLeagueWeek = async (
   // Projections and stats can be an object keyed by playerId; convert while preserving IDs
   const entries = projections
     ? Array.isArray(projections)
-      ? (projections).map((p: any) => [String(p.player_id), p] as const)
+      ? projections.map((p: any) => [String(p.player_id), p] as const)
       : Object.entries(projections)
     : [];
 
@@ -566,8 +557,7 @@ export const analyzeStartSitEfficiency = async (options?: {
   weeks?: number[];
   leagues?: League[];
 }): Promise<StartSitData> => {
-  const leagues =
-    options?.leagues && options.leagues.length > 0 ? options.leagues : CURRENT_LEAGUES;
+  const leagues = options?.leagues && options.leagues.length > 0 ? options.leagues : CURRENT_LEAGUES;
   const { season, weeks } = await resolveSeasonAndWeeks(options, leagues);
 
   // Fetch massive static data once (players)
@@ -584,12 +574,9 @@ export const analyzeStartSitEfficiency = async (options?: {
   // Fetch scoring settings for every league up front, in parallel.
   const scoringSettingsByLeague = new Map<string, ScoringSettings>();
   await Promise.all(
-    leagues.map(async league => {
+    leagues.map(async (league) => {
       const leagueDetails = await sleeperClient.fetchLeague(league.id);
-      scoringSettingsByLeague.set(
-        league.id,
-        ((leagueDetails as any)?.scoring_settings as ScoringSettings) || {},
-      );
+      scoringSettingsByLeague.set(league.id, ((leagueDetails as any)?.scoring_settings as ScoringSettings) || {});
     }),
   );
 
@@ -599,10 +586,8 @@ export const analyzeStartSitEfficiency = async (options?: {
   // BrowserSleeperClient collapses the two leagues' identical calls for the
   // same week into a single network request.
   const leagueWeekResults = await Promise.all(
-    leagues.flatMap(league =>
-      weeks.map(week =>
-        processLeagueWeek(league, week, season, scoringSettingsByLeague, playerPositions),
-      ),
+    leagues.flatMap((league) =>
+      weeks.map((week) => processLeagueWeek(league, week, season, scoringSettingsByLeague, playerPositions)),
     ),
   );
 
@@ -629,13 +614,11 @@ export const analyzeStartSitEfficiency = async (options?: {
       totalDecisions: allDecisions.length,
       avgWeightedScore:
         managerEfficiencies.length > 0
-          ? managerEfficiencies.reduce((s, m) => s + m.weightedDecisionScore, 0) /
-            managerEfficiencies.length
+          ? managerEfficiencies.reduce((s, m) => s + m.weightedDecisionScore, 0) / managerEfficiencies.length
           : 0,
       avgPointsImpact:
         managerEfficiencies.length > 0
-          ? managerEfficiencies.reduce((s, m) => s + m.pointsImpactScore, 0) /
-            managerEfficiencies.length
+          ? managerEfficiencies.reduce((s, m) => s + m.pointsImpactScore, 0) / managerEfficiencies.length
           : 0,
     },
     timestamp: new Date().toISOString(),

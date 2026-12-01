@@ -41,7 +41,7 @@ vi.mock('@/app/stats/utils/computeTransactionGradesForStatsHub', () => ({
 }));
 
 vi.mock('./utils', () => ({
-  assignLetterGrades: vi.fn(transactions =>
+  assignLetterGrades: vi.fn((transactions) =>
     transactions.map((txn: any) => ({
       ...txn,
       letterGrade: txn.score > 10 ? 'A' : txn.score > 0 ? 'B' : 'F',
@@ -136,7 +136,7 @@ describe('useTransactionAnalysisModel', () => {
 
     const requestedUrls = (global.fetch as any).mock.calls.map(([url]: [string]) => url);
     expect(requestedUrls).toContain('/api/league/teams?season=2026');
-    getLeaguesForSeason('2026').forEach(league => {
+    getLeaguesForSeason('2026').forEach((league) => {
       expect(requestedUrls).toContain(`/api/league/${league.id}/transactions`);
     });
   });
@@ -257,7 +257,7 @@ describe('useTransactionAnalysisModel', () => {
     });
 
     // Check that transactions have letter grades
-    result.current.allData.forEach(txn => {
+    result.current.allData.forEach((txn) => {
       expect(txn).toHaveProperty('letterGrade');
     });
   });
@@ -285,14 +285,14 @@ describe('useTransactionAnalysisModel', () => {
       expect(result.current.loading).toBe(false);
     });
 
-    const scores = result.current.allData.map(txn => txn.score);
+    const scores = result.current.allData.map((txn) => txn.score);
     const sortedScores = [...scores].sort((a, b) => b - a);
     expect(scores).toEqual(sortedScores);
   });
 
   it('updates loading step during processing', async () => {
     let resolveTeams: any;
-    const teamsPromise = new Promise(resolve => {
+    const teamsPromise = new Promise((resolve) => {
       resolveTeams = resolve;
     });
 
@@ -394,8 +394,8 @@ describe('useTransactionAnalysisModel', () => {
     renderHook(() => useTransactionAnalysisModel(8));
 
     await waitFor(() => {
-      const logCalls = consoleLogSpy.mock.calls.map(call => call.join(' '));
-      const weeksLog = logCalls.find(log => log.includes('Analyzing weeks'));
+      const logCalls = consoleLogSpy.mock.calls.map((call) => call.join(' '));
+      const weeksLog = logCalls.find((log) => log.includes('Analyzing weeks'));
       expect(weeksLog).toBeTruthy();
       expect(weeksLog).toContain('1, 2, 3, 4, 5, 6, 7, 8');
     });
