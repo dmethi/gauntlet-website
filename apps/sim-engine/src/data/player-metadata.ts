@@ -7,7 +7,7 @@
 import fs from 'node:fs/promises';
 import { isRecord } from '../lib/guards';
 
-const PLAYERS_CACHE_PATH = new URL('players-cache.json', import.meta.url);
+const PLAYERS_CACHE_PATH = new URL(/* webpackIgnore: true */ 'players-cache.json', import.meta.url);
 
 export type SleeperPlayerMap = Record<string, SleeperPlayer>;
 
