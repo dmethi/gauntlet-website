@@ -182,7 +182,7 @@ describe('fetchPowerRankingsTool: cross-league combination is presentation-layer
     expect(byComposite(LEAGUE_A.id, 1).powerScore).toBeGreaterThan(
       byComposite(LEAGUE_B.id, 2).powerScore,
     ); // sanity: highest scorer outranks second highest
-    expect(result.rankings[0]!.leagueId).toBe(LEAGUE_A.id);
-    expect(result.rankings[0]!.rosterId).toBe(1);
+    expect(result.rankings[0].leagueId).toBe(LEAGUE_A.id);
+    expect(result.rankings[0].rosterId).toBe(1);
   });
 });

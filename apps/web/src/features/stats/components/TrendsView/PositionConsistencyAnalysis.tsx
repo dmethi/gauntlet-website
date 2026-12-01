@@ -1,7 +1,8 @@
 import { useMemo } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Bar, BarChart, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
-import { mean, median, TrackedPosition } from '@/shared/utils/stats';
+import type { TrackedPosition } from '@/shared/utils/stats';
+import { mean, median } from '@/shared/utils/stats';
 import { colors } from '@/lib/colors';
 import type { PositionData, TeamData, TrendsViewProps } from '@/features/stats';
 

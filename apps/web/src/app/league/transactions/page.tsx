@@ -9,7 +9,8 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/comp
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { useLeagueData, useLeagueDataById } from '@/lib/hooks';
 import { useSearchParams } from 'next/navigation';
-import { buildFacts, Facts, firstOwnedWeek, lastOwnedWeek } from '@/features/transactions/utils';
+import type { Facts} from '@/features/transactions/utils';
+import { buildFacts, firstOwnedWeek, lastOwnedWeek } from '@/features/transactions/utils';
 import { playoffWeight } from '@/shared/utils/calculations';
 import { debugLog } from '@/lib/debug-log';
 import {
@@ -232,9 +233,7 @@ const LeagueTransactionsContent = () => {
         debugLog('Player info:', info);
         const w0 = firstOwnedWeek(f, rosterId, playerId);
         debugLog('First owned week for', playerId, 'on roster', rosterId, ':', w0);
-        const forYou = { starts: 0, points: 0, weightedPoints: 0 } as NonNullable<
-          GradeTxn['players'][number]['forYou']
-        >;
+        const forYou = { starts: 0, points: 0, weightedPoints: 0 };
         if (w0 != null) {
           debugLog('Processing weeks for add, w0:', w0, 'txnWeekHint:', txnWeekHint);
           for (const w of f.weeks) {
@@ -319,7 +318,7 @@ const LeagueTransactionsContent = () => {
           oppHarm: 0,
           selfHarmWeighted: 0,
           oppHarmWeighted: 0,
-        } as NonNullable<GradeTxn['players'][number]['afterDrop']>;
+        };
         const posUp = (info?.position || 'UNK').toUpperCase();
         for (const w of f.weeks) {
           if (lastW != null && w <= lastW) continue;

@@ -1,6 +1,7 @@
 'use client';
 
-import { type FormEvent, useState } from 'react';
+import { useState } from 'react';
+import type { FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import type { ProfileTeamOption } from '@gauntlet/types';
 import { NFL_TEAMS } from '../constants';

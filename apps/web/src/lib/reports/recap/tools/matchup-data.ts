@@ -194,7 +194,7 @@ export const fetchScoringBreakdownTool: ReportTool<
             playerId,
             playerName: player ? `${player.first_name} ${player.last_name}` : playerId,
             position: player?.position || 'UNKNOWN',
-            points: matchup.players_points![playerId] || 0,
+            points: matchup.players_points[playerId] || 0,
           };
         })
         .sort((a, b) => b.points - a.points);
@@ -693,7 +693,7 @@ export const fetchPositionBreakdownTool: ReportTool<
 
       matchup.players.forEach(playerId => {
         const player = players[playerId];
-        const points = matchup.players_points![playerId] || 0;
+        const points = matchup.players_points[playerId] || 0;
         const position = player?.position || 'UNKNOWN';
 
         if (position in breakdown.positions) {
@@ -749,7 +749,7 @@ export const fetchKeyPlayerPerformancesTool: ReportTool<
         .filter(playerId => playerId) // Filter out null/undefined
         .map(playerId => {
           const player = players[playerId];
-          const points = matchup.players_points![playerId] || 0;
+          const points = matchup.players_points[playerId] || 0;
           // Projection would come from projections API in production
           const projected = points * 0.9; // Mock: assume performed 10% better than projected
 

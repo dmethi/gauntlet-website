@@ -222,11 +222,11 @@ const main = async (): Promise<void> => {
 };
 
 main()
-  .catch(e => {
+  .catch(error => {
     logger.error({
       event: 'fatal_error',
-      error: e instanceof Error ? e.message : String(e),
-      stack: e instanceof Error ? e.stack : undefined,
+      error: error instanceof Error ? error.message : String(error),
+      stack: error instanceof Error ? error.stack : undefined,
       message: 'Fatal error in live snapshot job',
     });
     process.exit(1);

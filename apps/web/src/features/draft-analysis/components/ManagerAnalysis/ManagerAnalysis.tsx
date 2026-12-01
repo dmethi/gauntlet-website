@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { ManagerAnalysisProps } from '@/features/draft-analysis/types';
+import type { ManagerAnalysisProps } from '@/features/draft-analysis/types';
 import { useManagerFiltering, useManagerSorting } from '@/features/draft-analysis/hooks';
 import { ConcentrationMetricsTable } from './ConcentrationMetricsTable';
 import { PlayerOverlapAnalysis } from './PlayerOverlapAnalysis';

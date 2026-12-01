@@ -6,7 +6,8 @@ import { Badge } from '@/components/ui/badge';
 import { Sparkles, Swords, Target, TrendingDown, Trophy, Users } from 'lucide-react';
 import type { LeagueSeedingResults, TeamSeedingProbabilities } from '../../types';
 import { formatSeedProbability, getSeedProbabilityColor } from '../../hooks';
-import { type LeagueSummary, useLeagueSummary } from '../../hooks/useLeagueSummary';
+import { useLeagueSummary } from '../../hooks/useLeagueSummary';
+import type { LeagueSummary } from '../../hooks/useLeagueSummary';
 
 interface SeedingTableProps {
   readonly results: LeagueSeedingResults;
@@ -128,7 +129,7 @@ const TeamSeedingCard = memo<{
   // Get seeds with probability > 0
   const activeSeedProbabilities = Object.entries(team.seedProbabilities)
     .filter(([, prob]) => prob > 0)
-    .sort(([seedA], [seedB]) => parseInt(seedA) - parseInt(seedB));
+    .sort(([seedA], [seedB]) => Number.parseInt(seedA) - Number.parseInt(seedB));
 
   const playoffProb = team.playoffProbability;
   const isPlayoffLikely = playoffProb > 0.5;
@@ -188,7 +189,7 @@ const TeamSeedingCard = memo<{
         {/* Seed probability bars */}
         <div className="space-y-1 mb-3">
           {activeSeedProbabilities.slice(0, 6).map(([seed, prob]) => (
-            <SeedProbabilityBar key={seed} seed={parseInt(seed)} probability={prob} />
+            <SeedProbabilityBar key={seed} seed={Number.parseInt(seed)} probability={prob} />
           ))}
         </div>
 

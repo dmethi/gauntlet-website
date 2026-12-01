@@ -30,7 +30,7 @@ const main = async (): Promise<void> => {
         console.log(`      URL: ${report.href}`);
         console.log(`      Tags: ${report.tags.join(', ')}`);
         if (report.description) {
-          console.log(`      Description: ${report.description.substring(0, 80)}...`);
+          console.log(`      Description: ${report.description.slice(0, 80)}...`);
         }
         console.log();
       });

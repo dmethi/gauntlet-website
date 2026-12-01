@@ -209,7 +209,7 @@ Now write the standings narrative based on this data. Remember to cover BOTH lea
           losses: team.losses,
           ties: team.ties,
           points: team.pointsFor,
-          leagueId: leagueId,
+          leagueId,
           division: team.division,
           playoffSeed: team.playoffSeed,
         }));
@@ -252,7 +252,7 @@ Now write the standings narrative based on this data. Remember to cover BOTH lea
             losses: team.losses,
             ties: team.ties,
             points: team.pointsFor,
-            leagueId: leagueId,
+            leagueId,
             division: team.division,
             playoffSeed: team.playoffSeed,
           }));

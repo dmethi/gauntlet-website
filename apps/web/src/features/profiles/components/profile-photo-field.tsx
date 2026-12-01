@@ -1,6 +1,7 @@
 'use client';
 
-import { type ChangeEvent, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
+import type { ChangeEvent } from 'react';
 import { useUser } from '@clerk/nextjs';
 import { Camera } from 'lucide-react';
 

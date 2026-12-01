@@ -1,4 +1,4 @@
-import { LeagueData } from './types';
+import type { LeagueData } from './types';
 
 export const afcData: LeagueData = {
   leagueId: '1263744209295245312',

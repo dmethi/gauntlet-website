@@ -3,7 +3,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { getRankColor, getTextColor } from '@/shared/utils/colors';
 import type { PlainStatsDataset } from '@/shared/utils/stats';
 import type { TeamData, TeamInfo, TrendsViewProps } from '@/features/stats';
-import { MobileTrendLedger, type TrendDirection, TrendSignal } from './MobileTrendLedger';
+import { MobileTrendLedger, TrendSignal } from './MobileTrendLedger';
+import type { TrendDirection } from './MobileTrendLedger';
 
 interface PowerRankingsEvolutionProps extends Pick<TrendsViewProps, 'allTeamEntries'> {
   dataset: PlainStatsDataset;

@@ -257,7 +257,7 @@ export class BrowserSleeperClient {
       }
 
       const text = await response.text();
-      this.log(`Response text (first 500 chars): ${text.substring(0, 500)}`);
+      this.log(`Response text (first 500 chars): ${text.slice(0, 500)}`);
 
       let data: T;
       try {

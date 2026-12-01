@@ -3,7 +3,7 @@
 import { memo } from 'react';
 import { ChevronDown, Minus, TrendingDown, TrendingUp } from 'lucide-react';
 import { Line, LineChart, ResponsiveContainer, Tooltip } from 'recharts';
-import { TrackedPosition } from '@/shared/utils/stats';
+import type { TrackedPosition } from '@/shared/utils/stats';
 import { getRankColor, getTextColor } from '@/shared/utils/colors';
 import {
   DataList,

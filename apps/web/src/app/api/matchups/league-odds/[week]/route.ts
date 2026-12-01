@@ -1,4 +1,5 @@
-import { type NextRequest, NextResponse } from 'next/server';
+import { NextResponse } from 'next/server';
+import type { NextRequest } from 'next/server';
 import { getMatchupsByWeek, getRostersByLeague, getUsersByLeague } from '@/lib/api-replacements';
 import { getCurrentLeagues } from '@/config/leagues';
 import { getDriveFFLiveOdds, getTeamScoreDistribution } from '@/lib/driveff-live-odds';

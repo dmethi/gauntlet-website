@@ -1,6 +1,7 @@
 import type { GauntletProfile, ManagerProfileDetails, ProfileTeamOption } from '@gauntlet/types';
 import { clerkClient } from '@clerk/nextjs/server';
-import { profileRepository, type ProfileRepository } from './repository';
+import { profileRepository } from './repository';
+import type { ProfileRepository } from './repository';
 import { getProfileTeamOptions, profileIdentityKey } from './team-options';
 
 interface ClerkProfileUser {

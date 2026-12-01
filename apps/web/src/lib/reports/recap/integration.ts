@@ -165,7 +165,7 @@ export const generateAndSave = async (
 
     if (saveToFile) {
       debugLog(`\n💾 Saving report to file system...\n`);
-      saveResult = await saveReport(fullReport as WeeklyRecapReport);
+      saveResult = await saveReport(fullReport);
 
       if (!saveResult.success) {
         console.error(`❌ Failed to save report: ${saveResult.error}`);

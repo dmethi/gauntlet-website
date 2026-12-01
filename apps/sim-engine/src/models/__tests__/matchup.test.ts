@@ -402,7 +402,7 @@ describe('simulateMatchupProbabilityFromPlayers validation', () => {
   ];
 
   it('should throw ValidationError for invalid team1', async () => {
-    const invalidTeam: LineupPlayer[] = [{ id: '1', position: 'INVALID' as any, projection: 24 }];
+    const invalidTeam: LineupPlayer[] = [{ id: '1', position: 'INVALID', projection: 24 }];
 
     await expect(
       simulateMatchupProbabilityFromPlayers(invalidTeam, mockTeam2Players, 100)

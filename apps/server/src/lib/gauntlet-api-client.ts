@@ -149,7 +149,7 @@ export const createGauntletAPIClient = (
         metrics?.recordDuration('api.gauntlet.league_odds', duration);
         metrics?.increment('api.gauntlet.league_odds.error');
         if (error instanceof Error) {
-          throw new Error(`Failed to fetch league odds for week ${week}: ${error.message}`);
+          throw new Error(`Failed to fetch league odds for week ${week}: ${error.message}`, { cause: error });
         }
         throw error;
       }
@@ -214,7 +214,7 @@ export const createGauntletAPIClient = (
         metrics?.increment('api.gauntlet.matchup_simulation.error');
         if (error instanceof Error) {
           throw new Error(
-            `Failed to fetch matchup simulation for league ${leagueId}, week ${week}, matchup ${matchupId}: ${error.message}`
+            `Failed to fetch matchup simulation for league ${leagueId}, week ${week}, matchup ${matchupId}: ${error.message}`, { cause: error }
           );
         }
         throw error;

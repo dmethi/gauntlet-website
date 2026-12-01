@@ -3,7 +3,8 @@
  * Fetches matchup data directly from Sleeper
  */
 
-import { NextRequest, NextResponse } from 'next/server';
+import type { NextRequest} from 'next/server';
+import { NextResponse } from 'next/server';
 import { getMatchupsByWeek, getRostersByLeague, getUsersByLeague } from '@/lib/api-replacements';
 import { sleeperClient } from '@/lib/sleeper/unified-client';
 
@@ -16,7 +17,7 @@ export const GET = async (
   const debug = searchParams.has('debug');
 
   try {
-    const weekNumber = parseInt(week);
+    const weekNumber = Number.parseInt(week);
 
     if (!leagueId || Number.isNaN(weekNumber)) {
       return NextResponse.json({ error: 'Invalid leagueId or week parameter' }, { status: 400 });

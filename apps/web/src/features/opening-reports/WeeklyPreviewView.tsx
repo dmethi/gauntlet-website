@@ -3,12 +3,8 @@ import Link from 'next/link';
 import { Badge } from '@/components/ui/badge';
 import { gradeBadgeClass, neutralBadgeClass } from '@/lib/stat-colors';
 import type { OpeningSlateRaces } from './slate-simulation';
-import {
-  type PreviewTeam,
-  raceLabels,
-  topRaceCandidates,
-  type WeeklyPreviewReport,
-} from './weekly-preview';
+import { raceLabels, topRaceCandidates } from './weekly-preview';
+import type { PreviewTeam, WeeklyPreviewReport } from './weekly-preview';
 import { MatchupScoreCurve } from './MatchupScoreCurve';
 import { NflTeamMark, PlayerPortrait, TeamAvatar } from './OpeningReportMedia';
 

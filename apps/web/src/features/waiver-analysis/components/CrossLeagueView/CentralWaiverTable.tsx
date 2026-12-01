@@ -130,7 +130,7 @@ export const CentralWaiverTable = memo<CentralWaiverTableProps>(props => {
 
     // Week filter
     if (weekFilter !== 'all') {
-      filtered = filtered.filter(t => t.week === parseInt(weekFilter));
+      filtered = filtered.filter(t => t.week === Number.parseInt(weekFilter));
     }
 
     return filtered;

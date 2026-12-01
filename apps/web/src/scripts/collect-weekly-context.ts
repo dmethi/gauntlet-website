@@ -7,10 +7,10 @@
  * Usage: npx tsx apps/web/src/scripts/collect-weekly-context.ts --week=4
  */
 
-import fs from 'fs';
-import path from 'path';
+import fs from 'node:fs';
+import path from 'node:path';
 
-const WEEK = parseInt(process.argv.find(arg => arg.startsWith('--week'))?.split('=')[1] || '4');
+const WEEK = Number.parseInt(process.argv.find(arg => arg.startsWith('--week'))?.split('=')[1] || '4');
 
 console.log(`\n📊 Collecting Week ${WEEK} Context Data\n`);
 

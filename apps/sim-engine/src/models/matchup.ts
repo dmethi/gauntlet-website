@@ -10,7 +10,8 @@ import type {
   MatchupSimulationResult,
   Metrics,
 } from '@gauntlet/types';
-import { Result, err, ok } from '../lib/result';
+import type { Result} from '../lib/result';
+import { err, ok } from '../lib/result';
 import { logger } from '../lib/logger';
 import { validateGameProgress, validateIterations, validateLineupPlayers } from '../lib/validation';
 

@@ -252,7 +252,7 @@ describe('Data Flow Integration', () => {
         return Object.entries(grouped).map(([compositeId, teams]) => ({
           compositeId,
           leagueId,
-          matchupId: teams[0]!.matchup_id,
+          matchupId: teams[0].matchup_id,
           teams,
         }));
       };

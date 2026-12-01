@@ -1,7 +1,7 @@
 'use client';
 
 import { memo, useState } from 'react';
-import { TrackedPosition } from '@/shared/utils/stats';
+import type { TrackedPosition } from '@/shared/utils/stats';
 import { getRankColor, getTextColor } from '@/shared/utils/colors';
 import { PlayerBreakdownRow } from '@/components/stats/PlayerBreakdown';
 import type { PlainStatsDataset } from '@/shared/utils/stats';

@@ -1,4 +1,5 @@
-import { NextRequest, NextResponse } from 'next/server';
+import type { NextRequest} from 'next/server';
+import { NextResponse } from 'next/server';
 import {
   calculateWinProbability,
   getMatchupsByWeek,
@@ -14,7 +15,7 @@ export const GET = async (
   const params = await props.params;
   try {
     const { leagueId, week } = params;
-    const weekNumber = parseInt(week, 10);
+    const weekNumber = Number.parseInt(week, 10);
 
     if (!leagueId || !Number.isFinite(weekNumber) || weekNumber < 1 || weekNumber > 18) {
       return NextResponse.json({ error: 'Invalid leagueId or week parameter' }, { status: 400 });

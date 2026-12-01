@@ -21,8 +21,8 @@
  * ```
  */
 
-import fs from 'fs/promises';
-import path from 'path';
+import fs from 'node:fs/promises';
+import path from 'node:path';
 import type { WeeklyRecapReport } from '../types';
 
 // ============================================================================
@@ -408,7 +408,7 @@ export const listReports = async (
       // Match week-N.json pattern
       const match = file.match(/^week-(\d+)\.json$/);
       if (match) {
-        const week = parseInt(match[1], 10);
+        const week = Number.parseInt(match[1], 10);
         reports.push({
           week,
           filePath: path.join(seasonDir, file),
@@ -443,7 +443,7 @@ export const listSeasons = async (config: StorageConfig = {}): Promise<number[]>
 
     for (const entry of entries) {
       if (entry.isDirectory()) {
-        const season = parseInt(entry.name, 10);
+        const season = Number.parseInt(entry.name, 10);
         if (!isNaN(season)) {
           seasons.push(season);
         }

@@ -84,7 +84,7 @@ export default function Playground(): JSX.Element {
           </CardHeader>
           <CardContent className="grid grid-cols-3 gap-3">
             {Object.entries(brandColors.core).map(([name, hex]) => (
-              <Swatch key={name} label={`${name}`} hex={hex as string} />
+              <Swatch key={name} label={`${name}`} hex={hex} />
             ))}
           </CardContent>
         </Card>
@@ -142,7 +142,7 @@ export default function Playground(): JSX.Element {
           </CardHeader>
           <CardContent className="grid grid-cols-3 gap-3">
             {Object.entries(brandColors.diverging).map(([name, hex]) => (
-              <Swatch key={name} label={name} hex={hex as string} />
+              <Swatch key={name} label={name} hex={hex} />
             ))}
           </CardContent>
         </Card>

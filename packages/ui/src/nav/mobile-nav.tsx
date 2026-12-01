@@ -6,7 +6,8 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { AnimatePresence, motion } from 'framer-motion';
 import { CompactThemeToggle } from './theme-toggle';
-import { isNavItemActive, type NavItem } from './types';
+import { isNavItemActive } from './types';
+import type { NavItem } from './types';
 
 type Props = {
   items: NavItem[];

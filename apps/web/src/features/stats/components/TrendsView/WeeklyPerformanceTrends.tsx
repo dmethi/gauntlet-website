@@ -4,7 +4,8 @@ import { getRankColor, getTextColor } from '@/shared/utils/colors';
 import { rank } from '@/shared/utils/stats';
 import type { PlainStatsDataset } from '@/shared/utils/stats';
 import type { TeamData, TeamInfo, TrendsViewProps } from '@/features/stats';
-import { MobileTrendLedger, type TrendDirection, TrendSignal } from './MobileTrendLedger';
+import { MobileTrendLedger, TrendSignal } from './MobileTrendLedger';
+import type { TrendDirection } from './MobileTrendLedger';
 
 interface WeeklyPerformanceTrendsProps extends Pick<TrendsViewProps, 'allTeamEntries'> {
   dataset: PlainStatsDataset;

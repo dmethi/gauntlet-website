@@ -1,4 +1,5 @@
-import { type NextRequest, NextResponse } from 'next/server';
+import { NextResponse } from 'next/server';
+import type { NextRequest } from 'next/server';
 import { getDriveFFLiveOdds } from '@/lib/driveff-live-odds';
 
 export const dynamic = 'force-dynamic';

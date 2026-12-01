@@ -392,8 +392,8 @@ describe('User Flow Integration', () => {
       const fetchData = async () => {
         try {
           throw new Error('API Error');
-        } catch (e) {
-          error = e as Error;
+        } catch (error_) {
+          error = error_ as Error;
           data = null;
         }
       };

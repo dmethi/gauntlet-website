@@ -3,12 +3,13 @@
  */
 
 import { useQuery } from '@tanstack/react-query';
+import type {
+  PositionalScoring,
+  TeamSeasonStats} from '@/shared/utils/calculations';
 import {
   calculatePositionalScoring,
   calculateTeamStats,
-  calculationCache,
-  PositionalScoring,
-  TeamSeasonStats,
+  calculationCache
 } from '@/shared/utils/calculations';
 import { CACHE_DURATIONS } from '@/lib/constants';
 import { getCurrentLeagues } from '@/config/leagues';

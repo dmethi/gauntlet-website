@@ -1,4 +1,5 @@
-import { NextRequest, NextResponse } from 'next/server';
+import type { NextRequest} from 'next/server';
+import { NextResponse } from 'next/server';
 import { getMatchupsByWeek, getRostersByLeague, getUsersByLeague } from '@/lib/api-replacements';
 import { sleeperClient } from '@/lib/sleeper/unified-client';
 import { resolveCompletedWeeks } from '@/shared/utils/season-weeks';
@@ -13,7 +14,7 @@ export const GET = async (
   const params = await props.params;
   try {
     const { leagueId, rosterId } = params;
-    const rosterIdNumber = parseInt(rosterId, 10);
+    const rosterIdNumber = Number.parseInt(rosterId, 10);
 
     if (!leagueId || !Number.isFinite(rosterIdNumber)) {
       return NextResponse.json({ error: 'League ID and roster ID are required' }, { status: 400 });
@@ -36,7 +37,7 @@ export const GET = async (
 
     // Find the owner
     const userMap = new Map(users.map((u: any) => [u.id, u]));
-    const owner = userMap.get(roster.ownerId) as any;
+    const owner = userMap.get(roster.ownerId);
 
     // Fetch matchups for all weeks to get full season data
     const weeks = Array.from({ length: Math.min(currentWeek, 18) }, (_, i) => i + 1);

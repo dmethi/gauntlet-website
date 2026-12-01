@@ -1,7 +1,7 @@
-import fs from 'fs';
-import path from 'path';
+import fs from 'node:fs';
+import path from 'node:path';
 
-const WEEK = parseInt(process.argv[2]?.replace('--week=', '')) || 4;
+const WEEK = Number.parseInt(process.argv[2]?.replace('--week=', '')) || 4;
 
 // ============================================================================
 // MINIMUM SAMPLE SIZE THRESHOLDS (for statistical significance)
@@ -451,7 +451,7 @@ async function processContext() {
     const inputPath = path.join(process.cwd(), `apps/web/data/week${WEEK}-context.json`);
 
     console.log(`\n📖 Reading existing context from: ${inputPath}`);
-    const existingContext = JSON.parse(fs.readFileSync(inputPath, 'utf-8'));
+    const existingContext = JSON.parse(fs.readFileSync(inputPath, 'utf8'));
 
     if (!existingContext.fullData) {
       console.error('❌ No fullData found in context file');

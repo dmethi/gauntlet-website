@@ -363,16 +363,16 @@ export default function Week1Report2025() {
           console.log('[Week1Report] no matchups for league', l.leagueId);
         }
       }
-    } catch (e) {
-      console.warn('[Week1Report] logging error', e);
+    } catch (error) {
+      console.warn('[Week1Report] logging error', error);
     }
   }, [data]);
   // Overlay helpers for hardcoded Week 1 narrative
   const normalize = (s: string) =>
     (s || '')
       .toLowerCase()
-      .replace(/\(.*?\)/g, '')
-      .replace(/[^a-z0-9]+/g, ' ')
+      .replaceAll(/\(.*?\)/g, '')
+      .replaceAll(/[^a-z0-9]+/g, ' ')
       .trim();
   const extractTeams = (line: string) => {
     const vsIdx = line.toLowerCase().indexOf(' vs ');
@@ -380,13 +380,13 @@ export default function Week1Report2025() {
     const left = line.slice(0, vsIdx).trim();
     const rightRaw = line.slice(vsIdx + 4).trim();
     const right = rightRaw.split('—')[0].split(' - ')[0].trim();
-    const clean = (s: string) => s.replace(/\(.*?\)/g, '').trim();
+    const clean = (s: string) => s.replaceAll(/\(.*?\)/g, '').trim();
     return { a: clean(left), b: clean(right) } as const;
   };
   const extractScores = (line: string) => {
     const m = Array.from(line.matchAll(/\(([-\d.]+)\)/g)).map(x => Number(x[1]));
     if (m.length >= 2) return { a: m[0], b: m[1] } as const;
-    return { a: NaN, b: NaN } as const;
+    return { a: Number.NaN, b: Number.NaN } as const;
   };
   const augmentedLeagues = useMemo(() => {
     if (!data?.ok || !data.data) return [] as ApiLeague[];
@@ -521,7 +521,7 @@ export default function Week1Report2025() {
                           ['quonspiracy theorists::scboom5']: 'Longtime Rivals',
                           // NFC
                           ['dj herbussy::saint brown does mahomes']: 'College Rivals',
-                        } as any;
+                        };
                         const text = derbyByPair[pair];
                         return text ? <DerbyBadge text={text} /> : null;
                       })()}
@@ -564,7 +564,7 @@ export default function Week1Report2025() {
                       ) : null;
                     })()}
                     {(() => {
-                      const callouts = (data?.data?.callouts || {}) as Record<string, string>;
+                      const callouts = (data?.data?.callouts || {});
                       const keys = Object.keys(callouts);
                       if (!keys.length) return null;
                       const a = (m.teamAName || '').toLowerCase();
@@ -625,9 +625,9 @@ export default function Week1Report2025() {
               const hexToRgb = (hex: string | undefined) => {
                 if (!hex) return { r: 128, g: 128, b: 128 }; // Default gray if undefined
                 const m = hex.replace('#', '');
-                const r = parseInt(m.slice(0, 2), 16);
-                const g = parseInt(m.slice(2, 4), 16);
-                const b = parseInt(m.slice(4, 6), 16);
+                const r = Number.parseInt(m.slice(0, 2), 16);
+                const g = Number.parseInt(m.slice(2, 4), 16);
+                const b = Number.parseInt(m.slice(4, 6), 16);
                 return { r, g, b };
               };
               const c0 = hexToRgb(rdylgn[i0] || rdylgn[0]); // Fallback to first color

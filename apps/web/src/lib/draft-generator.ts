@@ -2,11 +2,12 @@
 
 /* eslint-disable @typescript-eslint/no-unused-vars, no-console, sort-imports */
 
-import {
+import type {
   Player,
   DraftPick,
   TeamRoster,
-  MockDraft,
+  MockDraft} from './mock-draft-data';
+import {
   mockPlayerData,
   ROSTER_CONSTRAINTS,
   TEAM_NAMES,

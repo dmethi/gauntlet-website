@@ -1,4 +1,5 @@
-import { useQuery, type UseQueryResult } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
+import type { UseQueryResult } from '@tanstack/react-query';
 import { generateManagerAnalytics } from '@/lib/manager-analytics';
 import type { ManagerAnalytics } from '../types';
 import type { MockDraft } from '@/lib/mock-draft-data';
@@ -65,5 +66,5 @@ export const useDraftAnalytics = (
   return {
     ...queryResult,
     analytics: queryResult.data,
-  } as DraftAnalyticsResult;
+  };
 };

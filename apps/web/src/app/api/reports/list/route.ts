@@ -21,7 +21,7 @@ export const GET = async (request: Request): Promise<NextResponse> => {
 
     // Apply limit if specified
     if (limitParam) {
-      const limit = parseInt(limitParam, 10);
+      const limit = Number.parseInt(limitParam, 10);
       if (isNaN(limit) || limit < 1 || limit > 100) {
         return NextResponse.json(
           { error: 'Invalid limit parameter. Must be between 1 and 100.' },

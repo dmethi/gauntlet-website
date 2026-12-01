@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { type ReportListItem, reportsForSeason } from './report-utils';
+import { reportsForSeason } from './report-utils';
+import type { ReportListItem } from './report-utils';
 
 const reports: ReportListItem[] = [
   {

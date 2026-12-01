@@ -1,10 +1,11 @@
 import { useMemo } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { getRankColor, getTextColor } from '@/shared/utils/colors';
-import { rank, TrackedPosition } from '@/shared/utils/stats';
-import type { PlainStatsDataset } from '@/shared/utils/stats';
+import { rank } from '@/shared/utils/stats';
+import type { PlainStatsDataset , TrackedPosition } from '@/shared/utils/stats';
 import type { PositionData, TeamData, TeamInfo, TrendsViewProps } from '@/features/stats';
-import { MobileTrendLedger, type TrendDirection, TrendSignal } from './MobileTrendLedger';
+import { MobileTrendLedger, TrendSignal } from './MobileTrendLedger';
+import type { TrendDirection } from './MobileTrendLedger';
 
 interface PositionPerformanceTrendsProps
   extends Pick<TrendsViewProps, 'allTeamEntries' | 'positionsMap'> {

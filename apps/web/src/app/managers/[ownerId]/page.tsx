@@ -4,7 +4,8 @@ import type { ManagerProfileDetails } from '@gauntlet/types';
 import { PageHeaderHero } from '@gauntlet/ui';
 import { ManagerPersonalDetails } from '@/features/profiles/components/manager-personal-details';
 import { getManagerProfilesBySleeperId } from '@/features/profiles/manager-profiles';
-import { getManagerHistory, type ManagerLeagueSeasonHistory } from '@/lib/leagues/manager-history';
+import { getManagerHistory } from '@/lib/leagues/manager-history';
+import type { ManagerLeagueSeasonHistory } from '@/lib/leagues/manager-history';
 import { deltaTextClass, leagueBadgeClass } from '@/lib/stat-colors';
 import { ManagerHallOfFameBadges } from './manager-hall-of-fame-badges';
 

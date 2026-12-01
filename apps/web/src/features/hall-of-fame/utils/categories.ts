@@ -36,7 +36,7 @@ const getOptimalScore = (matchup: ProcessedMatchup): number => {
     if (player) {
       const pos = player.position;
       if (!byPosition.has(pos)) byPosition.set(pos, []);
-      byPosition.get(pos)!.push({ id: playerId, points: points as number });
+      byPosition.get(pos)!.push({ id: playerId, points: points });
     }
   });
 

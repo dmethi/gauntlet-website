@@ -1,4 +1,4 @@
-import { FantasyTeam, League, LeagueSettings } from '@gauntlet/types';
+import type { FantasyTeam, League, LeagueSettings } from '@gauntlet/types';
 import { generateId } from '@gauntlet/lib';
 
 export class LeagueModel {

@@ -3,7 +3,7 @@
 
 /* eslint-disable @typescript-eslint/no-unused-vars, @typescript-eslint/no-explicit-any, prefer-const, no-console */
 
-import { MockDraft } from './draft-generator';
+import type { MockDraft } from './draft-generator';
 import type {
   DraftPickRow,
   ManagerAnalytics,
@@ -411,10 +411,10 @@ export const generateManagerAnalytics = (
 
   const cluster_summary = Array.from(clusterCounts.entries()).map(([key, count]) => {
     const [clusterId, clusterLabel] = key.split('-', 2);
-    const clusterProfiles = profiles.filter(p => p.cluster.cluster_id === parseInt(clusterId));
+    const clusterProfiles = profiles.filter(p => p.cluster.cluster_id === Number.parseInt(clusterId));
 
     return {
-      cluster_id: parseInt(clusterId),
+      cluster_id: Number.parseInt(clusterId),
       cluster_label: clusterLabel,
       description: clusterProfiles[0]?.cluster.description || '',
       tags: clusterProfiles[0]?.cluster.tags || [],
@@ -491,8 +491,8 @@ export const generateManagerAnalytics = (
     );
     console.table(Array.from(byLabel.entries()).map(([label, total]) => ({ label, total })));
     console.groupEnd();
-  } catch (e) {
-    console.warn('Cluster debug logging failed:', e);
+  } catch (error) {
+    console.warn('Cluster debug logging failed:', error);
   }
 
   // Generate twins summary

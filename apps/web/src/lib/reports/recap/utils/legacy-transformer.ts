@@ -94,7 +94,7 @@ export const transformLegacyReport = (legacy: LegacyReport): WeeklyRecapReport =
   // Create transformed report
   const report: WeeklyRecapReport = {
     metadata: {
-      season: parseInt(season, 10),
+      season: Number.parseInt(season, 10),
       week,
       generatedAt: lastUpdated,
       generationTime: 0,

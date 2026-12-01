@@ -11,13 +11,8 @@
  */
 
 // Import from the historical-only generated client
-import {
-  type LeagueOddsHistory,
-  type LiveWinProbSample,
-  type MatchupOddsHistory,
-  type Prisma,
-  PrismaClient,
-} from '../../generated/prisma-historical';
+import { PrismaClient } from '../../generated/prisma-historical';
+import type { LeagueOddsHistory, LiveWinProbSample, MatchupOddsHistory, Prisma } from '../../generated/prisma-historical';
 
 const prisma = new PrismaClient();
 

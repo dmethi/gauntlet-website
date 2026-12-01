@@ -117,8 +117,8 @@ export default [
     },
     plugins: {
       '@typescript-eslint': typescript,
-      prettier: prettier,
-      react: react,
+      prettier,
+      react,
       'react-hooks': reactHooks,
     },
     rules: {

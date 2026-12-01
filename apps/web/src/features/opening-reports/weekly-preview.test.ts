@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { buildScoringCurve, type PreviewWindow } from './weekly-preview';
+import { buildScoringCurve } from './weekly-preview';
+import type { PreviewWindow } from './weekly-preview';
 
 const schedule: PreviewWindow[] = [
   { id: 'early', label: 'Sun 1:00 PM', startsAt: '2026-09-13T17:00:00Z', games: [] },

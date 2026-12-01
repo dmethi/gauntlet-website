@@ -8,8 +8,8 @@
 import { sleeperClient } from '../src/lib/sleeper/unified-client';
 import { LEAGUE_IDS } from '../src/lib/constants';
 import type { SleeperUser } from '@gauntlet/types';
-import { writeFileSync } from 'fs';
-import { join } from 'path';
+import { writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 
 interface UserMapping {
   userId: string;
@@ -90,7 +90,7 @@ const generateUsernameMapping = async (): Promise<void> => {
         KNOWN_NAME_MAPPINGS[teamName] ||
         user.display_name;
 
-      const settings = (roster as any).settings;
+      const settings = (roster).settings;
       const record = settings ? `${settings.wins}-${settings.losses}` : undefined;
 
       allUsers.push({
@@ -122,7 +122,7 @@ const generateUsernameMapping = async (): Promise<void> => {
         KNOWN_NAME_MAPPINGS[teamName] ||
         user.display_name;
 
-      const settings = (roster as any).settings;
+      const settings = (roster).settings;
       const record = settings ? `${settings.wins}-${settings.losses}` : undefined;
 
       allUsers.push({

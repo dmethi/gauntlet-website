@@ -1,29 +1,10 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { getLeaguesForSeason } from '../config/leagues';
-import {
-  type AuctionBenchmarkInput,
-  buildDraftReport,
-  buildScoringCurve,
-  combineLeagueSlateSimulations,
-  type DraftLeagueInput,
-  type DraftReport,
-  findDraftTeam,
-  type LeaguePreview,
-  type MarketAuctionSnapshot,
-  normalizeDraftPosition,
-  parseYafsbAuctionSnapshot,
-  prepareSlatePlayers,
-  type PreviewTeam,
-  type PreviewWindow,
-  simulateOpeningSlate,
-  type SlateTeam,
-  type WeeklyPreviewReport,
-} from '../features/opening-reports';
-import {
-  calculateLeagueProjections,
-  type ScoringSettings,
-} from '../lib/calculate-league-projections';
+import { buildDraftReport, buildScoringCurve, combineLeagueSlateSimulations, findDraftTeam, normalizeDraftPosition, parseYafsbAuctionSnapshot, prepareSlatePlayers, simulateOpeningSlate } from '../features/opening-reports';
+import type { AuctionBenchmarkInput, DraftLeagueInput, DraftReport, LeaguePreview, MarketAuctionSnapshot, PreviewTeam, PreviewWindow, SlateTeam, WeeklyPreviewReport } from '../features/opening-reports';
+import { calculateLeagueProjections } from '../lib/calculate-league-projections';
+import type { ScoringSettings } from '../lib/calculate-league-projections';
 
 const SLEEPER_API = 'https://api.sleeper.app/v1';
 const YAFSB_AUCTION_URL = 'https://yafsb.com/fantasy-football/auction-draft-values/half-ppr/';

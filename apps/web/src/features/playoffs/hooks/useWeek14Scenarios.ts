@@ -88,7 +88,7 @@ export const useWeek14Scenarios = (_matchups: readonly Week14Matchup[]) => {
 
     Object.entries(lockedOutcomes).forEach(([matchupId, outcome]) => {
       if (outcome.winner !== null) {
-        locked[parseInt(matchupId)] = outcome.winner;
+        locked[Number.parseInt(matchupId)] = outcome.winner;
         hasAny = true;
       }
     });

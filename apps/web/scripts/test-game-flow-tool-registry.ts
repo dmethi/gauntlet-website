@@ -19,7 +19,7 @@ const testToolRegistry = async (): Promise<void> => {
 
   console.log('✅ Tool found in registry');
   console.log(`   Name: ${tool.name}`);
-  console.log(`   Description: ${tool.description.substring(0, 80)}...`);
+  console.log(`   Description: ${tool.description.slice(0, 80)}...`);
 
   // Get all tools to show what's available
   const allTools = toolRegistry.getAllTools();

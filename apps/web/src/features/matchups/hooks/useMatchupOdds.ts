@@ -62,9 +62,9 @@ export const useMatchupOdds = (options: UseMatchupOddsOptions): UseMatchupOddsRe
         }
 
         setOddsData(data.simulation);
-      } catch (err) {
+      } catch (error_) {
         setError('Failed to load odds');
-        console.error('Odds preview error:', err);
+        console.error('Odds preview error:', error_);
       } finally {
         setLoading(false);
       }

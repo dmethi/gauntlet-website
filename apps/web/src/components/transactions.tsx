@@ -24,7 +24,7 @@ const formatTransactionType = (type: string) => {
     case 'trade':
       return 'Trade';
     default:
-      return type.charAt(0).toUpperCase() + type.slice(1).replace(/_/g, ' ');
+      return type.charAt(0).toUpperCase() + type.slice(1).replaceAll('_', ' ');
   }
 };
 

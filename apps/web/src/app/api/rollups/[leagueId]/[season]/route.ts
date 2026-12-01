@@ -1,4 +1,5 @@
-import { NextRequest, NextResponse } from 'next/server';
+import type { NextRequest} from 'next/server';
+import { NextResponse } from 'next/server';
 import { computeWeeklyRollups } from '@/lib/api-replacements';
 import { sleeperClient } from '@/lib/sleeper/unified-client';
 import { resolveCompletedWeeks } from '@/shared/utils/season-weeks';
@@ -21,7 +22,7 @@ export const GET = async (
 
     // If week is specified, compute for that week only
     if (weekParam) {
-      const week = parseInt(weekParam, 10);
+      const week = Number.parseInt(weekParam, 10);
       if (!Number.isFinite(week) || week < 1 || week > 18) {
         return NextResponse.json({ error: 'Invalid week parameter' }, { status: 400 });
       }

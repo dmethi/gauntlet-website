@@ -12,12 +12,8 @@ import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Activity, TrendingUp } from 'lucide-react';
 import type { TimeSeriesPoint } from '../hooks/useMatchupTimeSeries';
-import {
-  detectAllSwings,
-  getSwingBeneficiary,
-  getSwingDriver,
-  type SwingPoint,
-} from '../utils/swing-analysis';
+import { detectAllSwings, getSwingBeneficiary, getSwingDriver } from '../utils/swing-analysis';
+import type { SwingPoint } from '../utils/swing-analysis';
 import { formatDelta } from '@/shared/utils/formatting';
 
 interface SwingPointsDisplayProps {

@@ -19,9 +19,9 @@ import {
   updateProjectionErrors,
   validateVarianceChanges,
 } from '@gauntlet/sim-engine/data';
-import fs from 'fs/promises';
-import path from 'path';
-import { fileURLToPath } from 'url';
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const metrics = createMetrics();
@@ -85,7 +85,7 @@ const updateVarianceModels = async (): Promise<void> => {
       __dirname,
       '../../../../sim-engine/src/data/variance-data.json'
     );
-    const varianceDataContent = await fs.readFile(varianceDataPath, 'utf-8');
+    const varianceDataContent = await fs.readFile(varianceDataPath, 'utf8');
     const varianceData = JSON.parse(varianceDataContent) as VarianceData;
 
     // 3. Fetch player metadata (cached yearly)

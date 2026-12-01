@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { CorpusIndex, RetrievedSnippet, RetrievalCriteria } from './types';
+import type { CorpusIndex, RetrievedSnippet, RetrievalCriteria } from './types';
 
 function loadIndex(indexPath: string): CorpusIndex | null {
   if (!fs.existsSync(indexPath)) return null;
@@ -32,7 +32,7 @@ function textToVector(text: string, vocab: Map<string, number>): number[] {
   const vec = new Array(vocab.size).fill(0);
   const tokens = text
     .toLowerCase()
-    .replace(/[^a-z0-9\s]/g, ' ')
+    .replaceAll(/[^a-z0-9\s]/g, ' ')
     .split(/\s+/)
     .filter(Boolean);
   for (const t of tokens) {
@@ -61,7 +61,7 @@ export function retrieveSnippets(
     for (const c of index.chunks) {
       const tokens = c.text
         .toLowerCase()
-        .replace(/[^a-z0-9\s]/g, ' ')
+        .replaceAll(/[^a-z0-9\s]/g, ' ')
         .split(/\s+/)
         .filter(Boolean);
       for (const t of tokens) {

@@ -592,7 +592,7 @@ export const serializeStatsDataset = (ds: StatsDataset): PlainStatsDataset => {
       WR: 0 as number,
       TE: 0 as number,
       DEF: 0 as number,
-    } as any;
+    };
     for (const p of TRACKED_POSITIONS) {
       posVals[p] = w.positions.get(p) || 0;
     }

@@ -2,11 +2,8 @@ import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { Metadata } from 'next';
 import { PageHeaderHero } from '@gauntlet/ui';
-import {
-  WeeklyPreviewPending,
-  type WeeklyPreviewReport,
-  WeeklyPreviewView,
-} from '@/features/opening-reports';
+import { WeeklyPreviewPending, WeeklyPreviewView } from '@/features/opening-reports';
+import type { WeeklyPreviewReport } from '@/features/opening-reports';
 
 export const metadata: Metadata = {
   title: 'Week 1 Preview — The Gauntlet',

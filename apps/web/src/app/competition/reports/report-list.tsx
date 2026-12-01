@@ -6,7 +6,8 @@ import { AlertCircle, Calendar, ChevronRight, FileText } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
-import { reportsForSeason, type ReportsResponse } from './report-utils';
+import { reportsForSeason } from './report-utils';
+import type { ReportsResponse } from './report-utils';
 
 interface ReportListProps {
   season: number;

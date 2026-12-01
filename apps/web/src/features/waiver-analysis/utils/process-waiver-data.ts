@@ -7,13 +7,8 @@
 
 import type { SleeperTransaction } from '@gauntlet/types';
 import type { WaiverAnalysisData, WaiverTransaction } from '../types';
-import {
-  enrichWithCompetingBids,
-  groupByManager,
-  type PlayerInfo,
-  type TeamInfo,
-  transformSleeperTransaction,
-} from './transformations';
+import { enrichWithCompetingBids, groupByManager, transformSleeperTransaction } from './transformations';
+import type { PlayerInfo, TeamInfo } from './transformations';
 import { buildLeagueWaiverTrends, buildManagerWaiverStats } from './aggregations';
 import {
   buildCrossLeaguePlayerComparisons,

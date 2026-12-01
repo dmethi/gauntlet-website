@@ -11,8 +11,8 @@
 
 /* eslint-disable no-console, @typescript-eslint/no-explicit-any */
 
-import { existsSync, mkdirSync, writeFileSync } from 'fs';
-import { join } from 'path';
+import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { getPreGeneratedDrafts } from '../lib/draft-generator';
 import { generateMockAnalytics } from '../features/draft-analysis/utils/analytics';
 import { generateManagerAnalytics } from '../lib/manager-analytics';

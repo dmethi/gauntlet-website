@@ -27,7 +27,7 @@ const createMockTeamEntry = (
       teamName,
       leagueName: 'Test League',
       leagueId: 'league-1',
-      rosterId: parseInt(key.split('-')[1]),
+      rosterId: Number.parseInt(key.split('-')[1]),
     },
     teamScores: [
       { week: 1, value: totalPoints / 3 },

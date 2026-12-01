@@ -112,9 +112,9 @@ export const TeamDistributionChart = ({
 
         const result = await response.json();
         setData(result);
-      } catch (err) {
-        setError(err instanceof Error ? err.message : 'Failed to load distribution data');
-        console.error('Distribution data error:', err);
+      } catch (error_) {
+        setError(error_ instanceof Error ? error_.message : 'Failed to load distribution data');
+        console.error('Distribution data error:', error_);
       } finally {
         setLoading(false);
       }

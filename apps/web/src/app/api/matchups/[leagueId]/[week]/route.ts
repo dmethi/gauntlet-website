@@ -1,10 +1,9 @@
-import { NextRequest, NextResponse } from 'next/server';
+import type { NextRequest} from 'next/server';
+import { NextResponse } from 'next/server';
 import { getMatchupsByWeek, getRostersByLeague, getUsersByLeague } from '@/lib/api-replacements';
 import { sleeperClient } from '@/lib/sleeper/unified-client';
-import {
-  calculateLeagueProjections,
-  type ScoringSettings,
-} from '@/lib/calculate-league-projections';
+import { calculateLeagueProjections } from '@/lib/calculate-league-projections';
+import type { ScoringSettings } from '@/lib/calculate-league-projections';
 import { getDriveFFLiveOdds } from '@/lib/driveff-live-odds';
 import { resolveCompletedWeeks } from '@/shared/utils/season-weeks';
 
@@ -41,8 +40,8 @@ type SleeperMatchup = {
 
 // Helper to resolve a user-facing team name
 const resolveTeamName = (roster: any, owner: any): string => {
-  const rosterMetaName = ((roster?.metadata as any) || {})?.team_name as string | undefined;
-  const ownerMetaName = ((owner?.metadata as any) || {})?.team_name as string | undefined;
+  const rosterMetaName = ((roster?.metadata) || {})?.team_name as string | undefined;
+  const ownerMetaName = ((owner?.metadata) || {})?.team_name as string | undefined;
   const ownerDisplay = owner?.displayName as string | undefined;
   const ownerUser = owner?.username as string | undefined;
   const name = rosterMetaName || ownerMetaName || ownerDisplay || ownerUser;
@@ -57,7 +56,7 @@ export const GET = async (
   const params = await props.params;
   try {
     const leagueId = params.leagueId;
-    const weekNumber = parseInt(params.week, 10);
+    const weekNumber = Number.parseInt(params.week, 10);
 
     if (!leagueId || Number.isNaN(weekNumber)) {
       return NextResponse.json({ error: 'Invalid leagueId or week parameter' }, { status: 400 });
@@ -88,18 +87,18 @@ export const GET = async (
         if (sample) {
           // eslint-disable-next-line no-console
           console.log('[MATCHUPS API] sample matchup:', {
-            rosterId: (sample as any)?.rosterId,
-            matchupId: (sample as any)?.matchupId,
-            startersCount: Array.isArray((sample as any)?.starters)
-              ? (sample as any).starters.length
+            rosterId: (sample)?.rosterId,
+            matchupId: (sample)?.matchupId,
+            startersCount: Array.isArray((sample)?.starters)
+              ? (sample).starters.length
               : 0,
-            starters: (sample as any)?.starters?.slice?.(0, 10) || [],
-            points: (sample as any)?.points,
+            starters: (sample)?.starters?.slice?.(0, 10) || [],
+            points: (sample)?.points,
           });
         }
-      } catch (e) {
+      } catch (error) {
         // eslint-disable-next-line no-console
-        console.warn('[MATCHUPS API] debug logging error', e);
+        console.warn('[MATCHUPS API] debug logging error', error);
       }
     }
 
@@ -122,7 +121,7 @@ export const GET = async (
         : [];
 
     // Calculate league-specific projections using scoring settings
-    const scoringSettings: ScoringSettings = (league?.scoring_settings as ScoringSettings) || {};
+    const scoringSettings: ScoringSettings = (league?.scoring_settings) || {};
     const leagueProjections = calculateLeagueProjections(rawProjectionsArray, scoringSettings);
     const projectionOf = (playerId: string): number => leagueProjections[playerId]?.points || 0;
     const completedWeeks = resolveCompletedWeeks(league, nflState);
@@ -164,7 +163,7 @@ export const GET = async (
       const isComplete = weekNumber <= completedWeeks || (liveMatchup?.gameProgress ?? 0) >= 1;
 
       const makeTeam = (m: SleeperMatchup | null, roster: Roster | null, owner: User | null) => {
-        const allStarters = (m?.starters || []) as string[];
+        const allStarters = (m?.starters || []);
         const starters = allStarters.filter(pid => pid !== '0'); // Filter out empty roster slots
         const starterPoints = m?.starterPoints || {};
 
@@ -195,11 +194,11 @@ export const GET = async (
           points: Number(m?.points || 0),
           projectedPoints: liveProjection ?? pregameProjection,
           projectionSource: liveProjection === null ? 'sleeper' : 'driveff',
-          players: (m?.players || []) as string[],
+          players: (m?.players || []),
           starters,
           owner,
           playerProjections: Object.fromEntries(
-            ((m?.players || []) as string[]).map(pid => [pid, projectionOf(pid)]),
+            ((m?.players || [])).map(pid => [pid, projectionOf(pid)]),
           ),
           starterProjections: Object.fromEntries(starters.map(pid => [pid, projectionOf(pid)])),
           starterActualPoints, // Add actual points for each starter

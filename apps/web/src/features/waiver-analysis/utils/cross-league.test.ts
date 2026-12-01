@@ -44,7 +44,7 @@ describe('buildCrossLeaguePlayerComparisons: same playerId acquired in both leag
     const comparisons = buildCrossLeaguePlayerComparisons(afcTransactions, nfcTransactions);
     expect(comparisons).toHaveLength(1);
 
-    const comparison = comparisons[0]!;
+    const comparison = comparisons[0];
     expect(comparison.afcStats?.totalSpent).toBe(40);
     expect(comparison.nfcStats?.totalSpent).toBe(10);
     // Neither side should have absorbed the other's bid.
@@ -62,8 +62,8 @@ describe('buildCrossLeaguePlayerComparisons: same playerId acquired in both leag
 
     const [comparison] = buildCrossLeaguePlayerComparisons(afcTransactions, nfcTransactions);
 
-    expect(comparison!.afcStats?.managers).toEqual(['AFC Team']);
-    expect(comparison!.nfcStats?.managers).toEqual(['NFC Team']);
+    expect(comparison.afcStats?.managers).toEqual(['AFC Team']);
+    expect(comparison.nfcStats?.managers).toEqual(['NFC Team']);
   });
 
   it('leaves the other side null when only one league acquired the player', () => {
@@ -72,8 +72,8 @@ describe('buildCrossLeaguePlayerComparisons: same playerId acquired in both leag
 
     const [comparison] = buildCrossLeaguePlayerComparisons(afcTransactions, nfcTransactions);
 
-    expect(comparison!.afcStats).not.toBeNull();
-    expect(comparison!.nfcStats).toBeNull();
+    expect(comparison.afcStats).not.toBeNull();
+    expect(comparison.nfcStats).toBeNull();
   });
 });
 
@@ -87,10 +87,10 @@ describe('buildPositionalSpendComparison: same position spent on in both leagues
 
     const [comparison] = buildPositionalSpendComparison(afcTransactions, nfcTransactions);
 
-    expect(comparison!.afcSpend.total).toBe(50);
-    expect(comparison!.afcSpend.count).toBe(2);
-    expect(comparison!.nfcSpend.total).toBe(5);
-    expect(comparison!.nfcSpend.count).toBe(1);
-    expect(comparison!.afcSpend.total).not.toBe(55);
+    expect(comparison.afcSpend.total).toBe(50);
+    expect(comparison.afcSpend.count).toBe(2);
+    expect(comparison.nfcSpend.total).toBe(5);
+    expect(comparison.nfcSpend.count).toBe(1);
+    expect(comparison.afcSpend.total).not.toBe(55);
   });
 });

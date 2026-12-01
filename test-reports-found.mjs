@@ -1,5 +1,5 @@
-import { readFile, readdir, access } from 'fs/promises';
-import path from 'path';
+import { readFile, readdir, access } from 'node:fs/promises';
+import path from 'node:path';
 
 const isLegacyReport = (data) => {
   if (!data || typeof data !== 'object') return false;
@@ -37,7 +37,7 @@ async function main() {
     
     for (const file of legacyFiles) {
       const filePath = path.join(legacyPath, file);
-      const content = await readFile(filePath, 'utf-8');
+      const content = await readFile(filePath, 'utf8');
       const data = JSON.parse(content);
       const isLegacy = isLegacyReport(data);
       const status = isLegacy ? '✅ VALID LEGACY' : '❌ NOT LEGACY';

@@ -10,7 +10,7 @@
 
 import { ChatGoogleGenerativeAI } from '@langchain/google-genai';
 import { config } from 'dotenv';
-import { resolve } from 'path';
+import { resolve } from 'node:path';
 
 // Load environment variables from root .env
 config({ path: resolve(__dirname, '../../../.env') });

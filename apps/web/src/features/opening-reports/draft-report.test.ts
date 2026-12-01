@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { buildDraftReport, type DraftLeagueInput, normalizeDraftPosition } from './draft-report';
+import { buildDraftReport, normalizeDraftPosition } from './draft-report';
+import type { DraftLeagueInput } from './draft-report';
 
 const leagues: DraftLeagueInput[] = [
   {

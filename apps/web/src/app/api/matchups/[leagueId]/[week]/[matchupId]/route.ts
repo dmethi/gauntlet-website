@@ -1,9 +1,8 @@
-import { NextRequest, NextResponse } from 'next/server';
+import type { NextRequest} from 'next/server';
+import { NextResponse } from 'next/server';
 import { sleeperClient } from '@/lib/sleeper/unified-client';
-import {
-  calculateLeagueProjections,
-  type ScoringSettings,
-} from '@/lib/calculate-league-projections';
+import { calculateLeagueProjections } from '@/lib/calculate-league-projections';
+import type { ScoringSettings } from '@/lib/calculate-league-projections';
 import type { SleeperRoster, SleeperUser } from '@gauntlet/types';
 import type { PlayerDetails, TeamRoster } from '@/features/matchups/types';
 import { getLeagueConfig } from '@/config/leagues';
@@ -27,8 +26,8 @@ export const GET = async (
   const params = await props.params;
   try {
     const { leagueId, week, matchupId } = params;
-    const weekNumber = parseInt(week, 10);
-    const targetMatchupId = parseInt(matchupId, 10);
+    const weekNumber = Number.parseInt(week, 10);
+    const targetMatchupId = Number.parseInt(matchupId, 10);
     const leagueConfig = getLeagueConfig(leagueId);
     const projectionSeason = String(leagueConfig?.season ?? new Date().getFullYear());
 
@@ -75,7 +74,7 @@ export const GET = async (
           }))
         : [];
 
-    const scoringSettings: ScoringSettings = (league?.scoring_settings as ScoringSettings) || {};
+    const scoringSettings: ScoringSettings = (league?.scoring_settings) || {};
     const leagueProjections = calculateLeagueProjections(rawProjectionsArray, scoringSettings);
     const projectionOf = (playerId: string): number => leagueProjections[playerId]?.points || 0;
 

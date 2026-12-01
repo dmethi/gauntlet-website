@@ -9,8 +9,8 @@
 
 /* eslint-disable no-console */
 
-import { mkdirSync, writeFileSync } from 'fs';
-import { join } from 'path';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { getRealDrafts } from '../lib/draft-data-fetcher';
 import { generateMockAnalytics } from '../features/draft-analysis/utils/analytics';
 import { generateManagerAnalytics } from '../lib/manager-analytics';

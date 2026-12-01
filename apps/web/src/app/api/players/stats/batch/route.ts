@@ -1,4 +1,5 @@
-import { NextRequest, NextResponse } from 'next/server';
+import type { NextRequest} from 'next/server';
+import { NextResponse } from 'next/server';
 import { getPlayersByIds } from '@/data/players-loader';
 import { sleeperClient } from '@/lib/sleeper/unified-client';
 
@@ -28,7 +29,7 @@ export const GET = async (request: NextRequest) => {
     const playerIds = ids.split(',').map(id => id.trim());
 
     // Get week (use provided or current week)
-    const week = weekParam ? parseInt(weekParam, 10) : await getCurrentWeek();
+    const week = weekParam ? Number.parseInt(weekParam, 10) : await getCurrentWeek();
 
     if (!Number.isFinite(week) || week < 1 || week > 18) {
       return NextResponse.json({ error: 'Invalid week parameter' }, { status: 400 });

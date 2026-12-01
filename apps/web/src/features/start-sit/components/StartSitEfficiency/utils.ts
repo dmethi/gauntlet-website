@@ -53,8 +53,8 @@ export const calculateOptimalLineup = (decisions: DecisionDetail[]): OptimalLine
     (acc, decision) => {
       acc.startedPoints += decision.selectedPlayer.actualPoints;
       const optimalActual =
-        (decision.optimalPlayer as any)?.adjustedActualPoints ??
-        (decision.optimalPlayer as any)?.actualPoints ??
+        (decision.optimalPlayer)?.adjustedActualPoints ??
+        (decision.optimalPlayer)?.actualPoints ??
         decision.selectedPlayer.actualPoints;
       acc.optimalPoints += optimalActual;
       return acc;
@@ -82,8 +82,8 @@ export const calculateWeeklyEfficiency = (decisions: DecisionDetail[]): WeeklyEf
 
   for (const decision of decisions) {
     const optimalActual =
-      (decision.optimalPlayer as any)?.adjustedActualPoints ??
-      (decision.optimalPlayer as any)?.actualPoints ??
+      (decision.optimalPlayer)?.adjustedActualPoints ??
+      (decision.optimalPlayer)?.actualPoints ??
       decision.selectedPlayer.actualPoints;
     const bucket = weeks.get(decision.week) || { started: 0, optimal: 0 };
     bucket.started += decision.selectedPlayer.actualPoints;

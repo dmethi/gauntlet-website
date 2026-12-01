@@ -6,15 +6,13 @@
  * Also normalizes known generation quirks (e.g., code-fenced JSON narratives).
  */
 
-import { access, readFile } from 'fs/promises';
-import path from 'path';
+import { access, readFile } from 'node:fs/promises';
+import path from 'node:path';
 import type { WeeklyRecapReport } from '../types';
 import { isLegacyReport, transformLegacyReport } from './legacy-transformer';
 import { debugLog } from '@/lib/debug-log';
-import {
-  mergeDedicatedReports,
-  type ReportListItem,
-} from '@/lib/reports/dedicated-report-registry';
+import { mergeDedicatedReports } from '@/lib/reports/dedicated-report-registry';
+import type { ReportListItem } from '@/lib/reports/dedicated-report-registry';
 
 export type { ReportListItem } from '@/lib/reports/dedicated-report-registry';
 
@@ -36,9 +34,9 @@ const parseCodeFencedJson = (
         obj &&
         typeof obj === 'object' &&
         'narrative' in obj &&
-        typeof (obj as any).narrative === 'string'
+        typeof (obj).narrative === 'string'
       ) {
-        return { parsed: obj, narrative: (obj as any).narrative as string };
+        return { parsed: obj, narrative: (obj).narrative as string };
       }
       // If JSON is a string itself
       if (typeof obj === 'string') {
@@ -48,7 +46,7 @@ const parseCodeFencedJson = (
       return { parsed: obj, narrative: inner };
     } catch {
       // Not valid JSON inside fences; fall back to original without fences
-      return { parsed: null, narrative: raw.replace(/```/g, '') };
+      return { parsed: null, narrative: raw.replaceAll('```', '') };
     }
   }
   return { parsed: null, narrative: raw };
@@ -82,7 +80,7 @@ const normalizeReport = (report: WeeklyRecapReport): WeeklyRecapReport => {
   let derivedHighestScore: number | null = null;
   if (Array.isArray(copy.sections?.matchupNarratives)) {
     copy.sections.matchupNarratives = copy.sections.matchupNarratives.map(m => {
-      const next: typeof m & { narrative: string } = { ...m } as any;
+      const next: typeof m & { narrative: string } = { ...m };
       const { parsed, narrative } = parseCodeFencedJson(
         (m as unknown as { narrative?: string }).narrative,
       );
@@ -95,8 +93,8 @@ const normalizeReport = (report: WeeklyRecapReport): WeeklyRecapReport => {
         if (meta && typeof meta.finalScore === 'string') {
           const match = meta.finalScore.match(/([0-9]+(?:\.[0-9]+)?)\s*-\s*([0-9]+(?:\.[0-9]+)?)/);
           if (match) {
-            const a = parseFloat(match[1]);
-            const b = parseFloat(match[2]);
+            const a = Number.parseFloat(match[1]);
+            const b = Number.parseFloat(match[2]);
             const high = Math.max(a, b);
             if (!Number.isNaN(high)) {
               derivedHighestScore =
@@ -116,8 +114,8 @@ const normalizeReport = (report: WeeklyRecapReport): WeeklyRecapReport => {
             /Final\s+score:\s*([0-9]+(?:\.[0-9]+)?)\s*(?:-|to)\s*([0-9]+(?:\.[0-9]+)?)/i,
           );
           if (m1) {
-            const a = parseFloat(m1[1]);
-            const b = parseFloat(m1[2]);
+            const a = Number.parseFloat(m1[1]);
+            const b = Number.parseFloat(m1[2]);
             const high = Math.max(a, b);
             if (!Number.isNaN(high)) {
               derivedHighestScore =
@@ -189,7 +187,7 @@ export const loadRecapReport = async (
 
     try {
       await access(reportPath);
-      const fileContent = await readFile(reportPath, 'utf-8');
+      const fileContent = await readFile(reportPath, 'utf8');
       const report = JSON.parse(fileContent) as WeeklyRecapReport;
 
       const normalized = normalizeReport(report);
@@ -208,7 +206,7 @@ export const loadRecapReport = async (
 
     try {
       await access(legacyPath);
-      const fileContent = await readFile(legacyPath, 'utf-8');
+      const fileContent = await readFile(legacyPath, 'utf8');
       const data = JSON.parse(fileContent);
 
       // Check if it's a legacy report and transform it
@@ -235,7 +233,7 @@ export const loadRecapReport = async (
  */
 export const getAvailableReports = async (): Promise<ReportListItem[]> => {
   try {
-    const { readdir } = await import('fs/promises');
+    const { readdir } = await import('node:fs/promises');
     const reports: ReportListItem[] = [];
     const newFormatWeeks = new Set<string>(); // Track which weeks have new format
 
@@ -256,15 +254,15 @@ export const getAvailableReports = async (): Promise<ReportListItem[]> => {
           if (file.startsWith('week-') && file.endsWith('.json') && !file.includes('backup')) {
             const weekMatch = file.match(/week-(\d+)\.json/);
             if (weekMatch) {
-              const week = parseInt(weekMatch[1], 10);
+              const week = Number.parseInt(weekMatch[1], 10);
               const filePath = path.join(seasonPath, file);
 
               try {
-                const fileContent = await readFile(filePath, 'utf-8');
+                const fileContent = await readFile(filePath, 'utf8');
                 const report = normalizeReport(JSON.parse(fileContent) as WeeklyRecapReport);
 
                 reports.push({
-                  season: parseInt(season, 10),
+                  season: Number.parseInt(season, 10),
                   week,
                   title: `Week ${week} Report — ${season}`,
                   href: `/competition/reports/${season}/week-${week}`,
@@ -297,16 +295,16 @@ export const getAvailableReports = async (): Promise<ReportListItem[]> => {
       for (const file of legacyReports) {
         const weekMatch = file.match(/report-week(\d+)\.json/);
         if (weekMatch) {
-          const week = parseInt(weekMatch[1], 10);
+          const week = Number.parseInt(weekMatch[1], 10);
           const filePath = path.join(legacyDir, file);
 
           try {
-            const fileContent = await readFile(filePath, 'utf-8');
+            const fileContent = await readFile(filePath, 'utf8');
             const data = JSON.parse(fileContent);
 
             if (isLegacyReport(data)) {
               // Assume 2025 season for legacy reports (or parse if present)
-              const season = parseInt((data.season as string) || '2025', 10);
+              const season = Number.parseInt((data.season) || '2025', 10);
 
               // Skip if new format already exists for this week
               if (!newFormatWeeks.has(`${season}-${week}`)) {
@@ -315,7 +313,7 @@ export const getAvailableReports = async (): Promise<ReportListItem[]> => {
                   week,
                   title: `Week ${week} Report — ${season}`,
                   href: `/competition/reports/${season}/week-${week}`,
-                  date: (data.lastUpdated as string) || new Date().toISOString(),
+                  date: (data.lastUpdated) || new Date().toISOString(),
                   tags: ['Week ' + week, 'AFC', 'NFC'],
                   status: 'success',
                 });

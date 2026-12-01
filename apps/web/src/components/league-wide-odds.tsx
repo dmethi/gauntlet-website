@@ -179,9 +179,9 @@ export const LeagueWideOdds = ({ week, className = '' }: LeagueWideOddsProps) =>
 
       const data = await response.json();
       setOdds(data);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to load odds');
-      console.error('League-wide odds error:', err);
+    } catch (error_) {
+      setError(error_ instanceof Error ? error_.message : 'Failed to load odds');
+      console.error('League-wide odds error:', error_);
     } finally {
       if (showLoading) setLoading(false);
     }

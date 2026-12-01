@@ -56,10 +56,10 @@ const assignDynamicTiers = (rankings: PowerRanking[]): void => {
     .sort((a, b) => b.gap - a.gap); // Sort by gap size, largest first
 
   // Take top 7 gaps (allows up to 8 tiers)
-  const tierBreaks = significantGaps
+  const tierBreaks = new Set(significantGaps
     .slice(0, 7)
     .map(g => g.index)
-    .sort((a, b) => a - b); // Sort by position
+    .sort((a, b) => a - b)); // Sort by position
 
   // Assign tier numbers with smarter break logic
   let currentTier = 1;
@@ -81,7 +81,7 @@ const assignDynamicTiers = (rankings: PowerRanking[]): void => {
         _forcedBreaks++;
       }
       // Check if there's a natural tier break AFTER this team (gap from i to i+1)
-      else if (tierBreaks.includes(i)) {
+      else if (tierBreaks.has(i)) {
         const gapAfterThisTeam = gaps.find(g => g.index === i);
         const isLargeGap = gapAfterThisTeam && gapAfterThisTeam.gap > meanGap + 0.5 * stdDevGap;
         const isExceptionalGap =

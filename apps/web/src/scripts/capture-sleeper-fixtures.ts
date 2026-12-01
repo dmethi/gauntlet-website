@@ -10,8 +10,8 @@
  * apps/web/src/lib/sleeper/fixtures/ and docs/AGENTS.md.
  */
 
-import { mkdir, writeFile } from 'fs/promises';
-import { dirname, join } from 'path';
+import { mkdir, writeFile } from 'node:fs/promises';
+import { dirname, join } from 'node:path';
 import { getAllLeagues } from '../config/leagues';
 import { createServiceClient } from '../lib/sleeper/unified-client';
 

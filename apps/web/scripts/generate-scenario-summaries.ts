@@ -11,8 +11,8 @@
 
 import { ChatGoogleGenerativeAI } from '@langchain/google-genai';
 import { config } from 'dotenv';
-import { resolve } from 'path';
-import { writeFileSync } from 'fs';
+import { resolve } from 'node:path';
+import { writeFileSync } from 'node:fs';
 import { LEAGUE_IDS } from '../src/lib/constants';
 import { sleeperClient } from '../src/lib/sleeper/unified-client';
 

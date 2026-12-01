@@ -6,14 +6,10 @@
  * Usage: npx tsx apps/web/src/scripts/generate-weekly-enrichment.ts --week 4
  */
 
-import fs from 'fs';
-import path from 'path';
-import {
-  generateLuckNarrative,
-  generatePositionalTrendNarrative,
-  generateScatterOutlierNarrative,
-  type Narrative,
-} from '../features/reports/utils/narratives.js';
+import fs from 'node:fs';
+import path from 'node:path';
+import { generateLuckNarrative, generatePositionalTrendNarrative, generateScatterOutlierNarrative } from '../features/reports/utils/narratives.js';
+import type { Narrative } from '../features/reports/utils/narratives.js';
 import { NARRATIVE_CONFIG } from '../config/narrative-thresholds.js';
 
 // ============================================================================
@@ -67,7 +63,7 @@ async function fetchStatsData() {
     const dataset = await buildStatsDataset({
       leagueIds,
       labels,
-      weekRange: { from: 1, to: parseInt(WEEK) },
+      weekRange: { from: 1, to: Number.parseInt(WEEK) },
     });
 
     const serialized = serializeStatsDataset(dataset);
@@ -89,7 +85,7 @@ function processPositionalTrends(dataset: any): Narrative[] {
 
   const narratives: Narrative[] = [];
   const positions = ['QB', 'RB', 'WR', 'TE', 'DEF'];
-  const currentWeekNum = parseInt(WEEK);
+  const currentWeekNum = Number.parseInt(WEEK);
 
   const positionsMap = new Map(dataset.positions);
   const teamsMap = new Map(dataset.teams);
@@ -428,7 +424,7 @@ async function generateEnrichment() {
     };
 
     const enrichment = {
-      week: parseInt(WEEK),
+      week: Number.parseInt(WEEK),
       season: '2025',
       generatedAt: new Date().toISOString(),
       summary: {

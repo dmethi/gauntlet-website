@@ -18,13 +18,8 @@ import { TransactionSummary } from './TransactionSummary';
 import { TransactionFilters } from './TransactionFilters';
 import { TransactionTable } from './TransactionTable';
 import { TransactionDetailsDialog } from './TransactionDetailsDialog';
-import {
-  filterTransactions,
-  getUniqueValues,
-  type SortBy,
-  type SortOrder,
-  sortTransactions,
-} from './utils';
+import { filterTransactions, getUniqueValues, sortTransactions } from './utils';
+import type { SortBy, SortOrder } from './utils';
 
 /**
  * Props for TransactionAnalysis component

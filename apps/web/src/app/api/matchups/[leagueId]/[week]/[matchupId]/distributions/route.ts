@@ -1,4 +1,5 @@
-import { NextRequest, NextResponse } from 'next/server';
+import type { NextRequest} from 'next/server';
+import { NextResponse } from 'next/server';
 import { simulateMatchupProbabilityFromPlayers } from '@gauntlet/sim-engine/models';
 
 export const GET = async (
@@ -8,8 +9,8 @@ export const GET = async (
   const params = await props.params;
   try {
     const { leagueId, week, matchupId } = params;
-    const weekNumber = parseInt(week);
-    const matchupIdNumber = parseInt(matchupId);
+    const weekNumber = Number.parseInt(week);
+    const matchupIdNumber = Number.parseInt(matchupId);
 
     // Fetch matchup data (reuse logic from existing simulate endpoint)
     const matchupResponse = await fetch(

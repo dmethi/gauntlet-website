@@ -45,7 +45,7 @@ export const buildTeamInfoMap = ({
 
       // Build avatar URL
       const getAvatarUrl = (user: SleeperUser | undefined): string | undefined => {
-        const teamAvatar = (user?.metadata as Record<string, unknown> | undefined)?.avatar;
+        const teamAvatar = (user?.metadata)?.avatar;
         const userAvatar = user?.avatar;
         const avatar = (teamAvatar as string | undefined) || userAvatar;
         if (!avatar) return undefined;

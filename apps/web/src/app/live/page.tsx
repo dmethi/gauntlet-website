@@ -152,7 +152,7 @@ export default function LivePage() {
                       {Object.entries(matchup.livePoints || {}).map(([playerId, points]) => (
                         <div key={playerId} className="flex justify-between">
                           <span className="text-muted-foreground">Player {playerId.slice(-4)}</span>
-                          <span>{(points as number).toFixed(1)}</span>
+                          <span>{(points).toFixed(1)}</span>
                         </div>
                       ))}
                     </div>

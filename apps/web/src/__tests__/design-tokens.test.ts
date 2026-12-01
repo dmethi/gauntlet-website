@@ -1,5 +1,5 @@
-import { readdirSync, readFileSync, statSync } from 'fs';
-import { join } from 'path';
+import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 /**
@@ -53,7 +53,7 @@ const findViolationsInFiles = (
 ): Array<{ file: string; line: number; text: string }> => {
   const violations: Array<{ file: string; line: number; text: string }> = [];
   for (const file of files) {
-    const lines = readFileSync(file, 'utf-8').split('\n');
+    const lines = readFileSync(file, 'utf8').split('\n');
     lines.forEach((line, index) => {
       if (RAW_COLOR_PATTERN.test(line)) {
         violations.push({

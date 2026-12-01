@@ -54,7 +54,7 @@ describe('MatchupSimulation', () => {
     (global.fetch as ReturnType<typeof vi.fn>).mockResolvedValue({
       ok: true,
       json: async () => mockSimulationData,
-    } as Response);
+    });
   });
 
   describe('Loading State', () => {
@@ -194,7 +194,7 @@ describe('MatchupSimulation', () => {
       (global.fetch as ReturnType<typeof vi.fn>).mockResolvedValueOnce({
         ok: false,
         status: 500,
-      } as Response);
+      });
 
       render(<MatchupSimulation leagueId="league-1" week={1} matchupId={1} />);
 
@@ -218,7 +218,7 @@ describe('MatchupSimulation', () => {
       (global.fetch as ReturnType<typeof vi.fn>).mockResolvedValueOnce({
         ok: true,
         json: async () => zeroWinData,
-      } as Response);
+      });
 
       render(<MatchupSimulation leagueId="league-1" week={1} matchupId={1} />);
 
@@ -246,7 +246,7 @@ describe('MatchupSimulation', () => {
       (global.fetch as ReturnType<typeof vi.fn>).mockResolvedValueOnce({
         ok: true,
         json: async () => evenData,
-      } as Response);
+      });
 
       render(<MatchupSimulation leagueId="league-1" week={1} matchupId={1} />);
 

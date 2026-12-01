@@ -100,8 +100,8 @@ export const fetchLeagueOverviewTool: ReportTool<{ week: number }, LeagueOvervie
     const allMatchupPairs = leagues.flatMap((league, i) => {
       const matchupPairs = new Map<number, (typeof matchupsByLeague)[number]>();
       matchupsByLeague[i].forEach(m => {
-        const existing = matchupPairs.get(m.matchup_id!) || [];
-        matchupPairs.set(m.matchup_id!, [...existing, m]);
+        const existing = matchupPairs.get(m.matchup_id) || [];
+        matchupPairs.set(m.matchup_id, [...existing, m]);
       });
       return Array.from(matchupPairs.values()).map(pair => ({ league: league.id, pair }));
     });
@@ -245,7 +245,7 @@ export const fetchMatchupDataTool: ReportTool<
         .filter(playerId => playerId) // Filter out null/undefined
         .map(playerId => {
           const player = players[playerId];
-          const points = matchup.players_points![playerId] || 0;
+          const points = matchup.players_points[playerId] || 0;
 
           // Get game window for this player's NFL team
           const gameWindow = getPlayerGameWindow(player?.team, gameWindowMap);
@@ -269,8 +269,8 @@ export const fetchMatchupDataTool: ReportTool<
     ) => {
       const grouped = new Map<number, typeof matchups>();
       matchups.forEach(m => {
-        const existing = grouped.get(m.matchup_id!) || [];
-        grouped.set(m.matchup_id!, [...existing, m]);
+        const existing = grouped.get(m.matchup_id) || [];
+        grouped.set(m.matchup_id, [...existing, m]);
       });
 
       return Array.from(grouped.values())
@@ -315,7 +315,7 @@ export const fetchMatchupDataTool: ReportTool<
 
           return {
             league,
-            matchupId: team1.matchup_id!,
+            matchupId: team1.matchup_id,
             team1: {
               teamName: roster1.owner?.metadata?.team_name || team1Name,
               ownerName: team1Name,

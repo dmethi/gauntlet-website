@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { ok, err, isOk, isErr, unwrap, unwrapOr, Result } from '../result';
+import type { Result } from '../result';
+import { ok, err, isOk, isErr, unwrap, unwrapOr } from '../result';
 
 describe('Result type utilities', () => {
   describe('ok', () => {

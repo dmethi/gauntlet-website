@@ -22,11 +22,11 @@ export const POST = async (request: Request) => {
     });
 
     return NextResponse.json({ ok: true, id: record.id });
-  } catch (e) {
-    if (e instanceof z.ZodError) {
-      return NextResponse.json({ ok: false, error: e.issues }, { status: 400 });
+  } catch (error) {
+    if (error instanceof z.ZodError) {
+      return NextResponse.json({ ok: false, error: error.issues }, { status: 400 });
     }
-    console.error('[return-confirmation]', e);
+    console.error('[return-confirmation]', error);
     return NextResponse.json({ ok: false, error: 'Internal error' }, { status: 500 });
   }
 };

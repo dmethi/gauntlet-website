@@ -1,4 +1,4 @@
-const path = require('path');
+const path = require('node:path');
 const { PrismaPlugin } = require('@prisma/nextjs-monorepo-workaround-plugin');
 
 /** @type {import('next').NextConfig} */

@@ -6,7 +6,7 @@
  */
 
 import { config } from 'dotenv';
-import { join } from 'path';
+import { join } from 'node:path';
 import { Annotation, END, START, StateGraph } from '@langchain/langgraph';
 import { batchMatchupNarrativesNode } from '../src/lib/reports/recap/nodes/batch-matchup-narratives-node';
 import type {

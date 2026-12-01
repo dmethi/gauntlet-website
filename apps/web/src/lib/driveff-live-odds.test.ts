@@ -1,10 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import {
-  type DriveFFPlayerDistribution,
-  getDriveFFLiveOdds,
-  getTeamScoreDistribution,
-  toAmericanMoneyline,
-} from './driveff-live-odds';
+import { getDriveFFLiveOdds, getTeamScoreDistribution, toAmericanMoneyline } from './driveff-live-odds';
+import type { DriveFFPlayerDistribution } from './driveff-live-odds';
 
 describe('driveFF live odds adapter', () => {
   afterEach(() => {

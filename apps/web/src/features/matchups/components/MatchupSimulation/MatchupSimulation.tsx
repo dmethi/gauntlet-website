@@ -64,9 +64,9 @@ export const MatchupSimulation = ({
       if (data.simulation.impliedOdds) {
         setMarginSlider([data.simulation.impliedOdds.spread || 0]);
       }
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to load simulation');
-      console.error('Simulation error:', err);
+    } catch (error_) {
+      setError(error_ instanceof Error ? error_.message : 'Failed to load simulation');
+      console.error('Simulation error:', error_);
     } finally {
       if (showLoading) setLoading(false);
     }

@@ -1,9 +1,8 @@
 import { sleeperClient } from '@/lib/sleeper/unified-client';
-import {
-  calculateLeagueProjection,
-  type ScoringSettings,
-} from '@/lib/calculate-league-projections';
-import { CURRENT_LEAGUES, type League } from '@/config/leagues';
+import { calculateLeagueProjection } from '@/lib/calculate-league-projections';
+import type { ScoringSettings } from '@/lib/calculate-league-projections';
+import { CURRENT_LEAGUES } from '@/config/leagues';
+import type { League } from '@/config/leagues';
 import { resolveCompletedWeeks } from '@/shared/utils/season-weeks';
 import type {
   AlternativePlayer,
@@ -125,7 +124,7 @@ const analyzePositionDecision = (
 
   const optimalPlayer = allOptions.reduce((best, current) =>
     current.adjustedActualPoints > (best as any).adjustedActualPoints ? current : best,
-  ) as PositionDecision['optimalPlayer'];
+  );
 
   const decisionCorrect = (optimalPlayer as any).playerId === selectedPlayer.playerId;
   const pointsLeft = (optimalPlayer as any).adjustedActualPoints - selectedPlayer.actualPoints;
@@ -228,7 +227,7 @@ const deduplicateManagerDecisions = (managerDecisions: PositionDecision[]): Posi
 
         adjusted[decisionIndex] = {
           ...decision,
-          optimalPlayer: nextBest as any,
+          optimalPlayer: nextBest,
           pointsLeft: newPointsLeft,
           decisionCorrect: newDecisionCorrect,
           efficiencyRate: Math.min(newEfficiencyRate, 1),
@@ -485,8 +484,8 @@ const processLeagueWeek = async (
   // Projections and stats can be an object keyed by playerId; convert while preserving IDs
   const entries = projections
     ? Array.isArray(projections)
-      ? (projections as any[]).map((p: any) => [String(p.player_id), p] as const)
-      : Object.entries(projections as Record<string, any>)
+      ? (projections).map((p: any) => [String(p.player_id), p] as const)
+      : Object.entries(projections)
     : [];
 
   for (const [playerId, rawProjection] of entries) {
@@ -577,8 +576,8 @@ export const analyzeStartSitEfficiency = async (options?: {
   // Build positions map once
   const playerPositions = new Map<string, string>();
   for (const [playerId, playerData] of Object.entries(allPlayers || {})) {
-    if (playerData && typeof playerData === 'object' && 'position' in (playerData as any)) {
-      playerPositions.set(playerId, (playerData as any).position);
+    if (playerData && typeof playerData === 'object' && 'position' in (playerData)) {
+      playerPositions.set(playerId, (playerData).position);
     }
   }
 

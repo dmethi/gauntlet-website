@@ -57,7 +57,7 @@ export const validateGeminiAPI = async (): Promise<boolean> => {
     return true;
   } catch (error) {
     throw new Error(
-      `Gemini API validation failed: ${error instanceof Error ? error.message : 'Unknown error'}`,
+      `Gemini API validation failed: ${error instanceof Error ? error.message : 'Unknown error'}`, { cause: error },
     );
   }
 };

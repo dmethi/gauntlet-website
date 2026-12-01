@@ -4,9 +4,9 @@
  * Updates once per year to minimize API calls
  */
 
-import fs from 'fs/promises';
-import path from 'path';
-import { fileURLToPath } from 'url';
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PLAYERS_CACHE_PATH = path.join(__dirname, 'players-cache.json');
@@ -46,7 +46,7 @@ interface PlayerMetadataCache {
 export const getPlayerMetadata = async (): Promise<Record<string, SleeperPlayer>> => {
   try {
     // Try to load from cache
-    const cacheData = await fs.readFile(PLAYERS_CACHE_PATH, 'utf-8');
+    const cacheData = await fs.readFile(PLAYERS_CACHE_PATH, 'utf8');
     const cache: PlayerMetadataCache = JSON.parse(cacheData);
 
     const currentYear = new Date().getFullYear();

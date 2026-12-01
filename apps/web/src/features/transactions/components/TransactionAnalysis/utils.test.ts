@@ -103,10 +103,10 @@ describe('assignLetterGrades', () => {
     ];
     const graded = assignLetterGrades(transactions);
 
-    const grades = graded.map(t => t.grade);
+    const grades = new Set(graded.map(t => t.grade));
     // With extreme values, we should see the full range of grades
-    expect(grades.includes('A+') || grades.includes('A')).toBe(true); // High grades present
-    expect(grades.includes('F') || grades.includes('D')).toBe(true); // Low grades present
+    expect(grades.has('A+') || grades.has('A')).toBe(true); // High grades present
+    expect(grades.has('F') || grades.has('D')).toBe(true); // Low grades present
   });
 });
 

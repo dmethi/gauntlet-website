@@ -23,11 +23,11 @@ export const POST = async (request: Request) => {
     });
 
     return NextResponse.json({ ok: true, id: record.id });
-  } catch (e) {
-    if (e instanceof z.ZodError) {
-      return NextResponse.json({ ok: false, error: e.issues }, { status: 400 });
+  } catch (error) {
+    if (error instanceof z.ZodError) {
+      return NextResponse.json({ ok: false, error: error.issues }, { status: 400 });
     }
-    console.error('[waitlist]', e);
+    console.error('[waitlist]', error);
     return NextResponse.json({ ok: false, error: 'Internal error' }, { status: 500 });
   }
 };

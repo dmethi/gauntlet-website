@@ -29,7 +29,7 @@ describe('Join Utilities', () => {
               metadata: {
                 team_name: 'Team 1',
               },
-            } as SleeperUser,
+            },
           ],
         ],
       ]);

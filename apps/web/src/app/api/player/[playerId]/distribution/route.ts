@@ -1,4 +1,5 @@
-import { NextRequest, NextResponse } from 'next/server';
+import type { NextRequest} from 'next/server';
+import { NextResponse } from 'next/server';
 import { getPlayerById } from '@/data/players-loader';
 import { getPlayerOutcomes, getPositionDistribution } from '@gauntlet/sim-engine/data';
 

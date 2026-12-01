@@ -4,14 +4,8 @@
  * Converts raw stats into contextual stories for weekly recaps
  */
 
-import {
-  LUCK_THRESHOLDS,
-  type NarrativeSeverity,
-  POSITIONAL_THRESHOLDS,
-  SCATTER_THRESHOLDS,
-  START_SIT_THRESHOLDS,
-  TRANSACTION_THRESHOLDS,
-} from '@/config/narrative-thresholds';
+import { LUCK_THRESHOLDS, POSITIONAL_THRESHOLDS, SCATTER_THRESHOLDS, START_SIT_THRESHOLDS, TRANSACTION_THRESHOLDS } from '@/config/narrative-thresholds';
+import type { NarrativeSeverity } from '@/config/narrative-thresholds';
 
 // ============================================================================
 // TYPES

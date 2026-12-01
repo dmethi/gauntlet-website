@@ -31,8 +31,8 @@ class DraftDataFetcher {
         | 'TE'
         | 'DEF',
       team: sleeperPlayer.team || 'FA',
-      aav: aav, // Will be calculated based on draft position or auction price
-      rank: rank,
+      aav, // Will be calculated based on draft position or auction price
+      rank,
     };
   }
 
@@ -46,7 +46,7 @@ class DraftDataFetcher {
         (pick.metadata as any)?.amount ??
         (pick.metadata as any)?.price ??
         (pick.metadata as any)?.cost;
-      const parsed = typeof raw === 'string' ? Number(raw) : typeof raw === 'number' ? raw : NaN;
+      const parsed = typeof raw === 'string' ? Number(raw) : typeof raw === 'number' ? raw : Number.NaN;
       if (Number.isFinite(parsed) && parsed > 0) {
         return Math.floor(parsed);
       }
@@ -131,14 +131,14 @@ class DraftDataFetcher {
             player: {
               id: pick.player_id,
               name: 'Unknown Player',
-              position: 'DEF' as 'QB' | 'RB' | 'WR' | 'TE' | 'DEF',
+              position: 'DEF',
               team: 'FA',
               aav: 1,
               rank: 999,
             },
             teamId: rosterId,
-            teamName: teamName,
-            actualPrice: actualPrice,
+            teamName,
+            actualPrice,
             pickNumber: pick.pick_no,
             round: pick.round,
             pickInRound: pick.pick_no % 12 || 12, // Calculate pick in round
@@ -159,10 +159,10 @@ class DraftDataFetcher {
 
         return {
           playerId: pick.player_id,
-          player: player,
+          player,
           teamId: rosterId,
-          teamName: teamName,
-          actualPrice: actualPrice,
+          teamName,
+          actualPrice,
           pickNumber: pick.pick_no,
           round: pick.round,
           pickInRound: pick.pick_no % 12 || 12, // Calculate pick in round
@@ -186,9 +186,9 @@ class DraftDataFetcher {
 
       teams.push({
         teamId: rosterId,
-        teamName: teamName,
+        teamName,
         picks: transformedPicks,
-        totalSpent: totalSpent,
+        totalSpent,
         budget: 200, // Standard auction budget
         remaining: 200 - totalSpent,
         qb: transformedPicks.filter(p => p.player.position === 'QB'),
@@ -204,7 +204,7 @@ class DraftDataFetcher {
     return {
       id: draftInfo.draft_id,
       name: `${league.name} (${draftName})`,
-      teams: teams,
+      teams,
       totalPicks: picks.length,
       completedPicks: picks.length,
     };

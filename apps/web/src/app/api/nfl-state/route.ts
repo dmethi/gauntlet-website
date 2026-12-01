@@ -1,4 +1,5 @@
-import { NextRequest, NextResponse } from 'next/server';
+import type { NextRequest} from 'next/server';
+import { NextResponse } from 'next/server';
 import { debugLog } from '@/lib/debug-log';
 import { sleeperClient } from '@/lib/sleeper/unified-client';
 

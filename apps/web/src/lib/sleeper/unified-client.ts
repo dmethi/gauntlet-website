@@ -18,19 +18,10 @@
  * 8. Backwards compatibility critical - existing function signatures preserved
  */
 
-import { readFile } from 'fs/promises';
-import { join } from 'path';
-import {
-  BrowserSleeperClient,
-  CACHE_DURATIONS,
-  type CacheStrategy,
-  CLIENT_CONFIGS,
-  type DebugStrategy,
-  type ErrorStrategy,
-  type PlayerStats,
-  type RosterWithOwner,
-  type SleeperClientConfig,
-} from './browser-client';
+import { readFile } from 'node:fs/promises';
+import { join } from 'node:path';
+import { BrowserSleeperClient, CACHE_DURATIONS, CLIENT_CONFIGS } from './browser-client';
+import type { CacheStrategy, DebugStrategy, ErrorStrategy, PlayerStats, RosterWithOwner, SleeperClientConfig } from './browser-client';
 
 // Re-exported so existing `from '@/lib/sleeper/unified-client'` imports keep working.
 export { CACHE_DURATIONS, CLIENT_CONFIGS };
@@ -66,7 +57,7 @@ const readFixture = async <T>(endpoint: string): Promise<T> => {
   const filePath = join(FIXTURES_DIR, `${endpoint.replace(/^\//, '')}.json`);
   let raw: string;
   try {
-    raw = await readFile(filePath, 'utf-8');
+    raw = await readFile(filePath, 'utf8');
   } catch (error) {
     throw new Error(
       `No fixture recorded for ${endpoint} (looked in ${filePath}). Run ` +

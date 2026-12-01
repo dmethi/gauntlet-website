@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { buildLeagueRankings, type RankingLeague } from './report-rankings';
+import { buildLeagueRankings } from './report-rankings';
+import type { RankingLeague } from './report-rankings';
 
 const players = {
   rb: { name: 'Drafted back', position: 'RB' },

@@ -1,4 +1,5 @@
-import { NextRequest, NextResponse } from 'next/server';
+import type { NextRequest} from 'next/server';
+import { NextResponse } from 'next/server';
 import { getCurrentLeagues } from '@/config/leagues';
 import { sleeperClient } from '@/lib/sleeper/unified-client';
 import { resolveCompletedWeeks } from '@/shared/utils/season-weeks';
@@ -18,7 +19,7 @@ export const GET = async (_req: NextRequest, props: { params: Promise<{ id: stri
     if (teamId.includes('-')) {
       const parts = teamId.split('-');
       leagueId = parts[0];
-      rosterId = parseInt(parts[1], 10);
+      rosterId = Number.parseInt(parts[1], 10);
     } else {
       // If no league ID provided, try to find the team across all leagues
       const currentLeagues = getCurrentLeagues();
@@ -27,10 +28,10 @@ export const GET = async (_req: NextRequest, props: { params: Promise<{ id: stri
       for (const league of currentLeagues) {
         try {
           const rosters = await sleeperClient.fetchRosters(league.id);
-          const targetRoster = rosters.find(r => r.roster_id === parseInt(teamId, 10));
+          const targetRoster = rosters.find(r => r.roster_id === Number.parseInt(teamId, 10));
           if (targetRoster) {
             leagueId = league.id;
-            rosterId = parseInt(teamId, 10);
+            rosterId = Number.parseInt(teamId, 10);
             foundTeam = true;
             break;
           }
@@ -160,7 +161,7 @@ export const GET = async (_req: NextRequest, props: { params: Promise<{ id: stri
         teams: [], // Not used
         rosters: rostersForResponse,
         settings: league.settings || {},
-        season: parseInt(league.season, 10),
+        season: Number.parseInt(league.season, 10),
         currentWeek: nflState.week,
         status: 'active' as const,
         playoff_week_start: league.settings?.playoff_week_start || 15,

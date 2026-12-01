@@ -25,7 +25,7 @@ describe('validateLineupPlayer', () => {
   it('should fail for invalid position', () => {
     const player: LineupPlayer = {
       id: '4866',
-      position: 'INVALID' as any,
+      position: 'INVALID',
       projection: 24.5,
     };
 
@@ -60,7 +60,7 @@ describe('validateLineupPlayer', () => {
 
   it('should fail for missing id', () => {
     const player: LineupPlayer = {
-      id: '' as any,
+      id: '',
       position: 'QB',
       projection: 24.5,
     };
@@ -173,7 +173,7 @@ describe('validateLineupPlayers', () => {
   it('should fail for invalid players in array', () => {
     const invalidPlayers: LineupPlayer[] = [
       { id: '1', position: 'QB', projection: 24 },
-      { id: '2', position: 'INVALID' as any, projection: 15 },
+      { id: '2', position: 'INVALID', projection: 15 },
     ];
 
     expect(() => validateLineupPlayers(invalidPlayers)).toThrow(ValidationError);

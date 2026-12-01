@@ -145,7 +145,7 @@ export const fetchHallOfShameTool: ReportTool<{ week: number }, HallOfShameResul
       matchupsByLeague[i].map(m => ({
         ...m,
         leagueId: league.id,
-        league: (league.conference || league.name) as string,
+        league: (league.conference || league.name),
       })),
     );
 

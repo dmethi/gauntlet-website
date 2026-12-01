@@ -1,5 +1,6 @@
 import type { ProfileTeamOption, SleeperRoster, SleeperUser } from '@gauntlet/types';
-import { CURRENT_LEAGUES, type League } from '@/config/leagues';
+import { CURRENT_LEAGUES } from '@/config/leagues';
+import type { League } from '@/config/leagues';
 import { getRosterManagerIds } from '@/lib/sleeper/roster-managers';
 import { createServiceClient } from '@/lib/sleeper/unified-client';
 

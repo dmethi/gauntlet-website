@@ -6,7 +6,7 @@
 import { CACHE_DURATIONS } from '@/lib/constants';
 import { getAllSeasons, getLeaguesForSeason } from '@/config/leagues';
 import { createBrowserServiceClient as createServiceClient } from '@/lib/sleeper/browser-client';
-import { PlayerStats } from '@/lib/sleeper/browser-client';
+import type { PlayerStats } from '@/lib/sleeper/browser-client';
 import { resolveCompletedWeeks } from '@/shared/utils/season-weeks';
 import type { ProcessedMatchup } from '@/features/hall-of-fame/types';
 import type { EnhancedMatchup } from '../utils/aggregations';

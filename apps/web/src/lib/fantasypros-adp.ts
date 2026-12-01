@@ -118,18 +118,18 @@ const parseADPData = () => {
   const lines = FANTASYPROS_ADP_CSV.trim().split('\n');
   lines.slice(1).forEach(line => {
     // Skip header
-    const values = line.split(',').map(val => val.replace(/"/g, ''));
+    const values = line.split(',').map(val => val.replaceAll('"', ''));
 
     const entry: FantasyProADPEntry = {
-      rank: parseInt(values[0]),
+      rank: Number.parseInt(values[0]),
       player: values[1],
       team: values[2],
-      bye: parseInt(values[3]),
+      bye: Number.parseInt(values[3]),
       position: values[4],
-      yahoo: parseInt(values[5]),
-      sleeper: parseInt(values[6]),
-      rtSports: parseInt(values[7]),
-      avg: parseFloat(values[8]),
+      yahoo: Number.parseInt(values[5]),
+      sleeper: Number.parseInt(values[6]),
+      rtSports: Number.parseInt(values[7]),
+      avg: Number.parseFloat(values[8]),
       realTime: values[9] || values[0], // Fallback to rank if real-time not available
     };
 
@@ -158,11 +158,11 @@ export const findADPByFuzzyMatch = (playerName: string): FantasyProADPEntry | nu
 
   // Try removing common variations
   const variations = [
-    playerName.replace(/'/g, "'"), // Smart quote to regular quote
-    playerName.replace(/'/g, ''), // Remove apostrophe entirely
-    playerName.replace(/\./g, ''), // Remove periods
-    playerName.replace(/Jr\.?/g, 'Jr.'), // Standardize Jr
-    playerName.replace(/Jr\.?/g, ''), // Remove Jr entirely
+    playerName.replaceAll('\'', "'"), // Smart quote to regular quote
+    playerName.replaceAll('\'', ''), // Remove apostrophe entirely
+    playerName.replaceAll('.', ''), // Remove periods
+    playerName.replaceAll(/Jr\.?/g, 'Jr.'), // Standardize Jr
+    playerName.replaceAll(/Jr\.?/g, ''), // Remove Jr entirely
   ];
 
   for (const variation of variations) {

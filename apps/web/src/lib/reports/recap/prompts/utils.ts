@@ -24,8 +24,7 @@ export const compressTimeSeries = <T extends { timestamp: string }>(timeSeries: 
   const compressed: T[] = [];
 
   // Always include first and last
-  compressed.push(timeSeries[0]);
-  compressed.push(timeSeries[timeSeries.length - 1]);
+  compressed.push(timeSeries[0], timeSeries[timeSeries.length - 1]);
 
   // Include key moments (every ~15 min for 3-hour games)
   const step = Math.floor(timeSeries.length / 6);

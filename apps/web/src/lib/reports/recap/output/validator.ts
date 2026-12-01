@@ -397,8 +397,7 @@ export const isProductionReady = (validation: ValidationResult): boolean => {
 export const summarizeValidation = (validation: ValidationResult): string => {
   const lines: string[] = [];
 
-  lines.push(`Validation Score: ${validation.score}/100`);
-  lines.push(`Status: ${validation.isValid ? '✅ Valid' : '❌ Invalid'}`);
+  lines.push(`Validation Score: ${validation.score}/100`, `Status: ${validation.isValid ? '✅ Valid' : '❌ Invalid'}`);
 
   if (validation.errors.length > 0) {
     lines.push(`\nErrors (${validation.errors.length}):`);

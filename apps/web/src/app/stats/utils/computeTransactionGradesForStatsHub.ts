@@ -1,9 +1,9 @@
-import { Facts } from '@/features/transactions/utils';
+import type { Facts } from '@/features/transactions/utils';
 import { debugLog } from '@/lib/debug-log';
 import { playoffWeight } from '@/shared/utils/calculations';
-import { TeamInfo } from '../types';
-import { GradeTxn } from '../types';
-import { RawTxn } from '../types';
+import type { TeamInfo } from '../types';
+import type { GradeTxn } from '../types';
+import type { RawTxn } from '../types';
 
 export const computeTransactionGradesForStatsHub = async (
   transactions: RawTxn[],

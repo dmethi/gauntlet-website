@@ -1,4 +1,5 @@
-import { NextRequest, NextResponse } from 'next/server';
+import type { NextRequest} from 'next/server';
+import { NextResponse } from 'next/server';
 import { computeWeeklyRollups, getRostersByLeague, getUsersByLeague } from '@/lib/api-replacements';
 import { sleeperClient } from '@/lib/sleeper/unified-client';
 import { resolveCompletedWeeks } from '@/shared/utils/season-weeks';
@@ -51,9 +52,9 @@ export const GET = async (
 
     // Helper function to get team name
     const getTeamName = (rosterId: number) => {
-      const roster = rosterMap.get(rosterId) as any;
+      const roster = rosterMap.get(rosterId);
       if (!roster) return `Team ${rosterId}`;
-      const owner = userMap.get(roster.ownerId) as any;
+      const owner = userMap.get(roster.ownerId);
       return (
         owner?.metadata?.team_name || owner?.displayName || owner?.username || `Team ${rosterId}`
       );

@@ -5,7 +5,8 @@ import {
 } from '../data/variance-loader';
 import { logger } from '../lib/logger';
 import type { Metrics } from '@gauntlet/types';
-import { Result, err, ok } from '../lib/result';
+import type { Result} from '../lib/result';
+import { err, ok } from '../lib/result';
 import { SimulationError } from './matchup';
 import {
   ValidationError,

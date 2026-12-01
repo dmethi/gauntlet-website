@@ -6,23 +6,10 @@
 import { useQuery } from '@tanstack/react-query';
 import { CACHE_DURATIONS } from '@/lib/constants';
 import { hallOfFameDataService } from '@/features/hall-of-fame/hooks/useHallOfFameData';
-import {
-  calculateRollingWindows,
-  calculateSeasonalData,
-  calculateStreaks,
-  type EnhancedMatchup,
-  findBestRollingWindows,
-  findLongestStreaks,
-  findSeasonalRecords,
-  type RollingWindowData,
-  type SeasonalData,
-  type StreakData,
-} from '@/features/hall-of-fame/utils';
-import {
-  calculateHallOfFameRecords,
-  formatRecord,
-  type HallOfFameRecord,
-} from '@/features/hall-of-fame/utils';
+import { calculateRollingWindows, calculateSeasonalData, calculateStreaks, findBestRollingWindows, findLongestStreaks, findSeasonalRecords } from '@/features/hall-of-fame/utils';
+import type { EnhancedMatchup, RollingWindowData, SeasonalData, StreakData } from '@/features/hall-of-fame/utils';
+import { calculateHallOfFameRecords, formatRecord } from '@/features/hall-of-fame/utils';
+import type { HallOfFameRecord } from '@/features/hall-of-fame/utils';
 import { getAllCategories } from '@/features/hall-of-fame/utils';
 
 export interface PositionalDifferenceRecord {

@@ -1,4 +1,5 @@
-import { NextRequest, NextResponse } from 'next/server';
+import type { NextRequest} from 'next/server';
+import { NextResponse } from 'next/server';
 import {
   getAllTransactionsByLeague,
   getTransactionsByWeek,
@@ -15,8 +16,8 @@ export const GET = async (
     const { searchParams } = new URL(request.url);
     const leagueId = params.leagueId;
     const weekParam = searchParams.get('week');
-    const limit = parseInt(searchParams.get('limit') || '0');
-    const offset = parseInt(searchParams.get('offset') || '0');
+    const limit = Number.parseInt(searchParams.get('limit') || '0');
+    const offset = Number.parseInt(searchParams.get('offset') || '0');
 
     if (!leagueId) {
       return NextResponse.json({ error: 'League ID is required' }, { status: 400 });
@@ -26,7 +27,7 @@ export const GET = async (
 
     if (weekParam) {
       // Fetch specific week
-      const week = parseInt(weekParam, 10);
+      const week = Number.parseInt(weekParam, 10);
       if (!Number.isFinite(week) || week < 1 || week > 18) {
         return NextResponse.json({ error: 'Invalid week parameter' }, { status: 400 });
       }
@@ -47,7 +48,7 @@ export const GET = async (
       data: paginatedTransactions,
       count: paginatedTransactions.length,
       totalCount: transactions.length,
-      week: weekParam ? parseInt(weekParam, 10) : 'all',
+      week: weekParam ? Number.parseInt(weekParam, 10) : 'all',
       leagueId,
       dbQueries: 0,
       dataSource: 'sleeper-api',

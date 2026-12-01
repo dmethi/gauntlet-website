@@ -10,7 +10,8 @@ import type { SleeperTransaction } from '@gauntlet/types';
 import { getLeaguesForSeason } from '@/config/leagues';
 import { createBrowserStatsClient } from '@/lib/sleeper/browser-client';
 import type { WaiverAnalysisData } from '../types';
-import { type PlayerDataLoader, processWaiverData } from '../utils/process-waiver-data';
+import { processWaiverData } from '../utils/process-waiver-data';
+import type { PlayerDataLoader } from '../utils/process-waiver-data';
 import type { TeamInfo } from '../utils/transformations';
 
 const sleeperClient = createBrowserStatsClient();
@@ -224,5 +225,5 @@ export const useWaiverAnalytics = (
     isError: queryResult.isError,
     error: queryResult.error,
     refetch: queryResult.refetch,
-  } as UseWaiverAnalyticsResult;
+  };
 };

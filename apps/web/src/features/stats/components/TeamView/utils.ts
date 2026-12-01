@@ -1,10 +1,5 @@
-import {
-  getTeamPositionalSummary,
-  mean,
-  median,
-  type PlainStatsDataset,
-  rank,
-} from '@/shared/utils/stats';
+import { getTeamPositionalSummary, mean, median, rank } from '@/shared/utils/stats';
+import type { PlainStatsDataset } from '@/shared/utils/stats';
 import type { PlayerBreakdown, TrackedPosition } from '@/shared/utils/stats';
 import type {
   PositionalTeamData,

@@ -1,11 +1,8 @@
 'use client';
 
 import Link from 'next/link';
-import {
-  findManagerHallOfFameBadges,
-  type ManagerRosterKey,
-  useHallOfFameEnhanced,
-} from '@/hooks/useHallOfFameEnhanced';
+import { findManagerHallOfFameBadges, useHallOfFameEnhanced } from '@/hooks/useHallOfFameEnhanced';
+import type { ManagerRosterKey } from '@/hooks/useHallOfFameEnhanced';
 import { getRankEmoji } from '@/features/hall-of-fame/utils';
 
 export const ManagerHallOfFameBadges = ({

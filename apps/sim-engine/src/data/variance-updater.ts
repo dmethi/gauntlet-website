@@ -228,7 +228,7 @@ export const updatePositionVariance = (
 
     const position = player.position;
     const relativeError = error.actualPoints / error.projectedPoints;
-    const weight = getSeasonWeight(parseInt(error.season));
+    const weight = getSeasonWeight(Number.parseInt(error.season));
 
     if (weight === 0) continue; // Skip old data
 
@@ -318,7 +318,7 @@ export const updatePlayerVariance = (
     const stdDev = Math.sqrt(variance);
 
     // Get latest season
-    const latestSeason = Math.max(...errors.map(e => parseInt(e.season)));
+    const latestSeason = Math.max(...errors.map(e => Number.parseInt(e.season)));
     const now = new Date().toISOString();
 
     records.push({

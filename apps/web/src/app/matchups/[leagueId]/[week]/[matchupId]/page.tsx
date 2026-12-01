@@ -77,8 +77,8 @@ export default function MatchupDetailPage(): JSX.Element {
     isError: timeSeriesError,
   } = useMatchupTimeSeries(
     Array.isArray(leagueId) ? leagueId[0] : (leagueId as string),
-    parseInt(Array.isArray(week) ? week[0] : (week as string)),
-    parseInt(Array.isArray(matchupId) ? matchupId[0] : (matchupId as string)),
+    Number.parseInt(Array.isArray(week) ? week[0] : (week as string)),
+    Number.parseInt(Array.isArray(matchupId) ? matchupId[0] : (matchupId as string)),
   );
 
   useEffect(() => {
@@ -135,8 +135,8 @@ export default function MatchupDetailPage(): JSX.Element {
 
         // Transform the data to match our interface
         const transformedMatchup: MatchupDetails = {
-          matchupId: parseInt(matchupId as string),
-          week: parseInt(week as string),
+          matchupId: Number.parseInt(matchupId as string),
+          week: Number.parseInt(week as string),
           leagueId: leagueId as string,
           leagueName: data.leagueName || 'The Gauntlet',
           teams: matchupData.teams.map((team: any) => ({
@@ -198,8 +198,8 @@ export default function MatchupDetailPage(): JSX.Element {
         };
 
         setMatchup(transformedMatchup);
-      } catch (err) {
-        setError(err instanceof Error ? err.message : 'Failed to fetch matchup details');
+      } catch (error_) {
+        setError(error_ instanceof Error ? error_.message : 'Failed to fetch matchup details');
       } finally {
         setLoading(false);
       }

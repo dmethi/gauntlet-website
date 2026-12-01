@@ -63,9 +63,9 @@ export const PlayerBoxPlot = ({
 
         const data = await response.json();
         setDistribution(data);
-      } catch (err) {
-        setError(err instanceof Error ? err.message : 'Failed to load distribution');
-        console.error('Player distribution error:', err);
+      } catch (error_) {
+        setError(error_ instanceof Error ? error_.message : 'Failed to load distribution');
+        console.error('Player distribution error:', error_);
       } finally {
         setLoading(false);
       }

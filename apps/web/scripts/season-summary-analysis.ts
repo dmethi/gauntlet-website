@@ -9,7 +9,7 @@
  */
 
 import { config } from 'dotenv';
-import { resolve } from 'path';
+import { resolve } from 'node:path';
 import { LEAGUE_IDS } from '../src/lib/constants';
 import { sleeperClient } from '../src/lib/sleeper/unified-client';
 import type { SleeperMatchup, SleeperRoster, SleeperUser, NFLState } from '@gauntlet/types';

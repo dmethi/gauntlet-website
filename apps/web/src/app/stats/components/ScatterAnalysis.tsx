@@ -11,7 +11,8 @@ import {
   YAxis,
 } from 'recharts';
 import { colors } from '../../../../../../brand/colors';
-import { median, TrackedPosition } from '@/shared/utils/stats';
+import type { TrackedPosition } from '@/shared/utils/stats';
+import { median } from '@/shared/utils/stats';
 
 // Define proper types (matching LeagueView.tsx pattern)
 interface TeamInfo {
@@ -255,7 +256,7 @@ export const ScatterAnalysis = ({ allTeamEntries, positionsMap }: ScatterAnalysi
                         .split(' ')
                         .map((word: string) => word[0])
                         .join('')
-                        .substring(0, 2)
+                        .slice(0, 2)
                         .toUpperCase();
 
                       return (
@@ -586,7 +587,7 @@ export const ScatterAnalysis = ({ allTeamEntries, positionsMap }: ScatterAnalysi
                           .split(' ')
                           .map((word: string) => word[0])
                           .join('')
-                          .substring(0, 2)
+                          .slice(0, 2)
                           .toUpperCase();
 
                         return (

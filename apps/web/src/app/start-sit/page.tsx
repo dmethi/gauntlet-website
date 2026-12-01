@@ -75,9 +75,9 @@ export default function StartSitPage() {
 
       const result = await response.json();
       setData(result);
-    } catch (err) {
-      console.error('Failed to fetch start/sit data:', err);
-      setError(err instanceof Error ? err.message : 'Unknown error occurred');
+    } catch (error_) {
+      console.error('Failed to fetch start/sit data:', error_);
+      setError(error_ instanceof Error ? error_.message : 'Unknown error occurred');
     } finally {
       setLoading(false);
     }
@@ -100,9 +100,9 @@ export default function StartSitPage() {
 
       const result = await response.json();
       setData(result.data || result);
-    } catch (err) {
-      console.error('Failed to refresh start/sit data:', err);
-      setError(err instanceof Error ? err.message : 'Unknown error occurred');
+    } catch (error_) {
+      console.error('Failed to refresh start/sit data:', error_);
+      setError(error_ instanceof Error ? error_.message : 'Unknown error occurred');
     } finally {
       setLoading(false);
     }

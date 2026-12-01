@@ -513,31 +513,31 @@ export const generateWeeklyRecap = async (
   try {
     // Step 1: Generate all sections in parallel
     const [leagueOverview, hallOfFame, hallOfShame, powerRankings, standings] = await Promise.all([
-      generateLeagueOverview(week).catch(err => {
-        errors.push(`League Overview: ${err.message}`);
+      generateLeagueOverview(week).catch(error => {
+        errors.push(`League Overview: ${error.message}`);
         return 'Unable to generate league overview.';
       }),
-      generateHallOfFame(week).catch(err => {
-        errors.push(`Hall of Fame: ${err.message}`);
+      generateHallOfFame(week).catch(error => {
+        errors.push(`Hall of Fame: ${error.message}`);
         return 'Unable to generate Hall of Fame.';
       }),
-      generateHallOfShame(week).catch(err => {
-        errors.push(`Hall of Shame: ${err.message}`);
+      generateHallOfShame(week).catch(error => {
+        errors.push(`Hall of Shame: ${error.message}`);
         return 'Unable to generate Hall of Shame.';
       }),
-      generatePowerRankings(week).catch(err => {
-        errors.push(`Power Rankings: ${err.message}`);
+      generatePowerRankings(week).catch(error => {
+        errors.push(`Power Rankings: ${error.message}`);
         return 'Unable to generate power rankings.';
       }),
-      generateStandings(week).catch(err => {
-        errors.push(`Standings: ${err.message}`);
+      generateStandings(week).catch(error => {
+        errors.push(`Standings: ${error.message}`);
         return 'Unable to generate standings.';
       }),
     ]);
 
     // Step 2: Generate matchup narratives (sequential, dependent on previous sections)
-    const matchupNarratives = await generateMatchupNarratives(week).catch(err => {
-      errors.push(`Matchup Narratives: ${err.message}`);
+    const matchupNarratives = await generateMatchupNarratives(week).catch(error => {
+      errors.push(`Matchup Narratives: ${error.message}`);
       return [];
     });
 
@@ -546,8 +546,8 @@ export const generateWeeklyRecap = async (
       leagueOverview,
       powerRankings,
       standings,
-    }).catch(err => {
-      errors.push(`Closing: ${err.message}`);
+    }).catch(error => {
+      errors.push(`Closing: ${error.message}`);
       return 'Unable to generate closing commentary.';
     });
 

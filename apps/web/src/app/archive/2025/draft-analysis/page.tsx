@@ -21,10 +21,13 @@ import {
 } from '@/components/ui/select';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
-import { getPreGeneratedDrafts, MockDraft } from '@/lib/draft-generator';
+import type { MockDraft } from '@/lib/draft-generator';
+import { getPreGeneratedDrafts } from '@/lib/draft-generator';
 import { getRealDrafts } from '@/lib/draft-data-fetcher';
-import { DraftAnalytics, generateMockAnalytics } from '@/features/draft-analysis/utils';
-import { generateManagerAnalytics, inferStarters, ManagerAnalytics } from '@/lib/manager-analytics';
+import type { DraftAnalytics} from '@/features/draft-analysis/utils';
+import { generateMockAnalytics } from '@/features/draft-analysis/utils';
+import type { ManagerAnalytics } from '@/lib/manager-analytics';
+import { generateManagerAnalytics, inferStarters } from '@/lib/manager-analytics';
 import {
   getPrecomputedAnalytics,
   getPrecomputedDrafts,
@@ -100,9 +103,9 @@ export default function DraftAnalysisPage(): JSX.Element {
       const rgbaMatch = color.match(/rgba\((\d+),\s*(\d+),\s*(\d+),\s*[\d.]+\)/);
       if (rgbaMatch) {
         return {
-          r: parseInt(rgbaMatch[1]),
-          g: parseInt(rgbaMatch[2]),
-          b: parseInt(rgbaMatch[3]),
+          r: Number.parseInt(rgbaMatch[1]),
+          g: Number.parseInt(rgbaMatch[2]),
+          b: Number.parseInt(rgbaMatch[3]),
         };
       }
 
@@ -110,9 +113,9 @@ export default function DraftAnalysisPage(): JSX.Element {
       const rgbMatch = color.match(/rgb\((\d+),\s*(\d+),\s*(\d+)\)/);
       if (rgbMatch) {
         return {
-          r: parseInt(rgbMatch[1]),
-          g: parseInt(rgbMatch[2]),
-          b: parseInt(rgbMatch[3]),
+          r: Number.parseInt(rgbMatch[1]),
+          g: Number.parseInt(rgbMatch[2]),
+          b: Number.parseInt(rgbMatch[3]),
         };
       }
 
@@ -120,15 +123,15 @@ export default function DraftAnalysisPage(): JSX.Element {
       const hex = color.replace('#', '');
       if (hex.length === 6) {
         return {
-          r: parseInt(hex.substr(0, 2), 16),
-          g: parseInt(hex.substr(2, 2), 16),
-          b: parseInt(hex.substr(4, 2), 16),
+          r: Number.parseInt(hex.substr(0, 2), 16),
+          g: Number.parseInt(hex.substr(2, 2), 16),
+          b: Number.parseInt(hex.substr(4, 2), 16),
         };
       } else if (hex.length === 3) {
         return {
-          r: parseInt(hex[0] + hex[0], 16),
-          g: parseInt(hex[1] + hex[1], 16),
-          b: parseInt(hex[2] + hex[2], 16),
+          r: Number.parseInt(hex[0] + hex[0], 16),
+          g: Number.parseInt(hex[1] + hex[1], 16),
+          b: Number.parseInt(hex[2] + hex[2], 16),
         };
       }
 
@@ -274,9 +277,9 @@ export default function DraftAnalysisPage(): JSX.Element {
         setManagerAnalytics(managerAnalytics);
 
         debugLog('✅ Successfully loaded real draft data and computed analytics');
-      } catch (err) {
-        console.error('❌ Error loading data:', err);
-        setError(err instanceof Error ? err.message : 'Failed to load data');
+      } catch (error_) {
+        console.error('❌ Error loading data:', error_);
+        setError(error_ instanceof Error ? error_.message : 'Failed to load data');
 
         // Fallback to mock data
         debugLog('🎲 Falling back to mock draft data...');

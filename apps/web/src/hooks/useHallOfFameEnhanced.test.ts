@@ -1,10 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import {
-  type ComprehensiveHallOfFameData,
-  findManagerHallOfFameBadges,
-  type ManagerRosterKey,
-} from './useHallOfFameEnhanced';
-import { formatRecord, type HallOfFameRecord } from '@/features/hall-of-fame/utils';
+import { findManagerHallOfFameBadges } from './useHallOfFameEnhanced';
+import type { ComprehensiveHallOfFameData, ManagerRosterKey } from './useHallOfFameEnhanced';
+import { formatRecord } from '@/features/hall-of-fame/utils';
+import type { HallOfFameRecord } from '@/features/hall-of-fame/utils';
 
 const MANAGER: ManagerRosterKey[] = [
   { leagueId: 'league_afc', rosterId: 5 },

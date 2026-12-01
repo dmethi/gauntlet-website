@@ -1,4 +1,5 @@
-import { NextRequest, NextResponse } from 'next/server';
+import type { NextRequest} from 'next/server';
+import { NextResponse } from 'next/server';
 import fs from 'node:fs';
 import path from 'node:path';
 import { loadRecapReport } from '@/lib/reports/recap/utils/report-loader';
@@ -188,7 +189,7 @@ const calculateStandings = async (_week: number) => {
       // Convert numeric keys to division names
       const namedDivisions: Record<string, any[]> = {};
       Object.keys(divisions).forEach(divisionKey => {
-        const divisionIndex = parseInt(divisionKey) - 1;
+        const divisionIndex = Number.parseInt(divisionKey) - 1;
         const divisionName = divisionNames[divisionIndex] || `Division ${divisionKey}`;
         namedDivisions[divisionName] = divisions[divisionKey];
       });
@@ -453,8 +454,8 @@ export async function GET(
   props: { params: Promise<{ season: string; week: string }> },
 ) {
   const params = await props.params;
-  const week = parseInt(params.week, 10);
-  const season = parseInt(params.season, 10);
+  const week = Number.parseInt(params.week, 10);
+  const season = Number.parseInt(params.season, 10);
 
   if (!Number.isFinite(week) || week < 1 || week > 18) {
     return NextResponse.json({ ok: false, error: 'Invalid week' }, { status: 400 });
@@ -595,13 +596,13 @@ export async function GET(
         const left = line.slice(0, vsIdx).trim();
         const rightRaw = line.slice(vsIdx + 4).trim();
         const right = rightRaw.split('—')[0].split(' - ')[0].trim();
-        const clean = (s: string) => s.replace(/\(.*?\)/g, '').trim();
+        const clean = (s: string) => s.replaceAll(/\(.*?\)/g, '').trim();
         return { a: clean(left), b: clean(right) };
       };
       const toItems = (arr: JsonMatchup[] | undefined) =>
         (arr || []).map(m => {
           const { a, b } = extractTeams(m.matchup || '');
-          return { a, b, recap: m.recap || '', odds: (m.odds_and_ends || []) as string[] };
+          return { a, b, recap: m.recap || '', odds: (m.odds_and_ends || []) };
         });
 
       return {
@@ -962,8 +963,7 @@ export async function GET(
           score: matchup.pointsA,
           teamName: matchup.teamAName || `Team ${matchup.rosterAId}`,
           leagueName: league.leagueName,
-        });
-        allTeamScores.push({
+        }, {
           score: matchup.pointsB,
           teamName: matchup.teamBName || `Team ${matchup.rosterBId}`,
           leagueName: league.leagueName,
@@ -1048,13 +1048,13 @@ export async function GET(
         season,
         week,
         scribeIntro: parsed.scribeIntro,
-        myIntro: (parsed as any).myIntro || undefined,
+        myIntro: (parsed).myIntro || undefined,
         leagues: perLeague,
         standings,
         powerRankings,
         upcoming: upcomingMatchups,
-        closingNote: (parsed as any).closingNote || undefined,
-        callouts: (parsed as any).callouts || {},
+        closingNote: (parsed).closingNote || undefined,
+        callouts: (parsed).callouts || {},
         hallOfFame,
         dbQueries: 0,
         dataSource: 'sleeper-api',

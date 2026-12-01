@@ -12,16 +12,14 @@ import type {
   VarianceData,
 } from './variance-data.types';
 import { logger } from '../lib/logger';
-import { Result, err, ok } from '../lib/result';
+import type { Result} from '../lib/result';
+import { err, ok } from '../lib/result';
 import { SimulationError } from '../models/matchup';
-import {
-  CURRENT_SCHEMA_VERSION,
-  type SchemaValidation,
-  validateSchemaVersion,
-} from './schema-version';
+import { CURRENT_SCHEMA_VERSION, validateSchemaVersion } from './schema-version';
+import type { SchemaValidation } from './schema-version';
 
 // Type assertion for imported JSON
-const data = varianceData as VarianceData;
+const data = varianceData;
 
 // Validate schema version on module load
 const validation: SchemaValidation = validateSchemaVersion(data.schemaVersion || 1);

@@ -195,7 +195,7 @@ describe('Multi-League System Integration', () => {
         return Object.entries(grouped).map(([compositeId, teams]) => ({
           compositeId,
           leagueId,
-          matchupId: teams[0]!.matchup_id,
+          matchupId: teams[0].matchup_id,
           teams,
         }));
       };
@@ -439,10 +439,10 @@ describe('Multi-League System Integration', () => {
 
       // Roster IDs will duplicate
       const afcRosterIds = afcRosters.map(r => r.roster_id);
-      const nfcRosterIds = nfcRosters.map(r => r.roster_id);
+      const nfcRosterIds = new Set(nfcRosters.map(r => r.roster_id));
 
       // Find duplicates
-      const duplicates = afcRosterIds.filter(id => nfcRosterIds.includes(id));
+      const duplicates = afcRosterIds.filter(id => nfcRosterIds.has(id));
       expect(duplicates.length).toBe(12); // All roster IDs are duplicated
 
       // But composite keys should be unique
@@ -480,7 +480,7 @@ describe('Multi-League System Integration', () => {
           compositeId,
           leagueId,
           week,
-          matchupId: teams[0]!.matchup_id,
+          matchupId: teams[0].matchup_id,
           teamCount: teams.length,
         }));
       };

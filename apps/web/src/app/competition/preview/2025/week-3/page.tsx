@@ -157,9 +157,9 @@ export default function Week3Preview2025() {
         console.log('[Week3Preview] API response', json);
         setData(json);
       })
-      .catch(err => {
-        console.error('[Week3Preview] Error:', err);
-        setData({ ok: false } as any);
+      .catch(error => {
+        console.error('[Week3Preview] Error:', error);
+        setData({ ok: false });
       })
       .finally(() => setLoading(false));
   }, []);

@@ -1,7 +1,8 @@
 import type { GauntletProfile, ProfileTeamOption } from '@gauntlet/types';
 import type { ProfileInput } from './validation';
 import { getProfileTeamOptions } from './team-options';
-import { profileRepository, type ProfileRepository } from './repository';
+import { profileRepository } from './repository';
+import type { ProfileRepository } from './repository';
 
 export type SaveProfileResult =
   | { ok: true; profile: GauntletProfile }

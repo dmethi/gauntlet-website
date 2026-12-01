@@ -1,15 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import {
-  calculateRollingWindows,
-  calculateSeasonalData,
-  calculateStreaks,
-  findBestRollingWindows,
-  findLongestStreaks,
-  findSeasonalRecords,
-  type RollingWindowData,
-  type SeasonalData,
-  type StreakData,
-} from './aggregations';
+import { calculateRollingWindows, calculateSeasonalData, calculateStreaks, findBestRollingWindows, findLongestStreaks, findSeasonalRecords } from './aggregations';
+import type { RollingWindowData, SeasonalData, StreakData } from './aggregations';
 import type { ProcessedMatchup } from '@/features/hall-of-fame/types';
 
 describe('aggregations', () => {

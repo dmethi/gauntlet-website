@@ -13,7 +13,8 @@
 import type { NFLState, SleeperLeague } from '@gauntlet/types';
 import type { RosterWithOwner } from '@/lib/sleeper/unified-client';
 import { createServiceClient } from '@/lib/sleeper/unified-client';
-import { getAllSeasons, getLeaguesForSeason, type SeasonId } from '@/config/leagues';
+import { getAllSeasons, getLeaguesForSeason } from '@/config/leagues';
+import type { SeasonId } from '@/config/leagues';
 import { getRosterManagerIds } from '@/lib/sleeper/roster-managers';
 import { resolveCompletedWeeks } from '@/shared/utils/season-weeks';
 
@@ -70,7 +71,7 @@ export interface ManagerSummary {
  * matches `app/team/[id]/page.tsx`'s `getAvatarUrl` precedence.
  */
 const resolveAvatarUrl = (roster: RosterWithOwner): string | null => {
-  const metadata = roster.metadata as Record<string, unknown> | undefined;
+  const metadata = roster.metadata;
   const teamAvatar = typeof metadata?.avatar === 'string' ? metadata.avatar : undefined;
   const avatar = teamAvatar ?? roster.owner?.avatar;
   if (!avatar) return null;

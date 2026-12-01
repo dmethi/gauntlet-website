@@ -316,7 +316,7 @@ async function calculateStandings(): Promise<Standing[]> {
           return b.points - a.points;
         });
 
-        const divisionIndex = parseInt(divisionKey) - 1;
+        const divisionIndex = Number.parseInt(divisionKey) - 1;
         const divisionName = divisionNames[divisionIndex] || `Division ${divisionKey}`;
         namedDivisions[divisionName] = divisions[divisionKey];
       });

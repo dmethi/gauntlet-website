@@ -15,9 +15,9 @@ import {
 } from 'recharts';
 import { Button } from '@/components/ui/button';
 // import { Badge } from '@/components/ui/badge';
-import { DraftAnalytics } from '@/features/draft-analysis/utils';
+import type { DraftAnalytics } from '@/features/draft-analysis/utils';
 import { colors } from '../../../../../brand/colors';
-import { MockDraft } from '@/lib/draft-generator';
+import type { MockDraft } from '@/lib/draft-generator';
 
 interface PositionalCurvesChartProps {
   draft1: MockDraft;

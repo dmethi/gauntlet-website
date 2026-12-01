@@ -7,9 +7,9 @@
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
-import { DraftAnalytics } from '@/features/draft-analysis/utils';
-import { ManagerAnalytics } from './manager-analytics';
-import { MockDraft } from './draft-generator';
+import type { DraftAnalytics } from '@/features/draft-analysis/utils';
+import type { ManagerAnalytics } from './manager-analytics';
+import type { MockDraft } from './draft-generator';
 import { debugLog } from '@/lib/debug-log';
 
 // Cache for precomputed data

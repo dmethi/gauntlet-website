@@ -54,7 +54,7 @@ export const mockFetch = (responses: Record<string, unknown>): void => {
         ? input
         : input instanceof URL
           ? input.href
-          : (input as Request).url;
+          : (input).url;
     const response = responses[url] || responses['*'];
 
     return Promise.resolve({

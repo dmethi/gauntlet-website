@@ -1,10 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import {
-  saveSnapshotIfChanged,
-  hasSignificantChange,
-  type CompleteSnapshot,
-  type PreviousSnapshot,
-} from '@/lib';
+import { saveSnapshotIfChanged, hasSignificantChange } from '@/lib';
+import type { CompleteSnapshot, PreviousSnapshot } from '@/lib';
 import * as historicalData from '../historical-data.js';
 
 // Mock the historical data module using the same relative specifier

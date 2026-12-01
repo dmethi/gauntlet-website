@@ -198,7 +198,7 @@ export const runLiveSnapshot = async ({
       const raceStartedAt = Date.now();
       const leagueOdds = await apiClient.fetchLeagueOdds(week);
       type RaceJson = Parameters<typeof saveLeagueOddsHistory>[0]['highestScorerOdds'];
-      const asRaceJson = (value: unknown): RaceJson => (value ?? []) as RaceJson;
+      const asRaceJson = (value: unknown): RaceJson => (value ?? []);
 
       await saveLeagueOddsHistory({
         season,

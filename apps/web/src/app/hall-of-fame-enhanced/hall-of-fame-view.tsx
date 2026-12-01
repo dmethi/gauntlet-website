@@ -2,15 +2,8 @@
 
 import { useState } from 'react';
 import { useHallOfFameEnhanced } from '@/hooks/useHallOfFameEnhanced';
-import {
-  formatRecord,
-  getCategoryInfo,
-  getCategoryInfoExpanded,
-  getRankEmoji,
-  type RollingWindowData,
-  type SeasonalData,
-  type StreakData,
-} from '@/features/hall-of-fame/utils';
+import { formatRecord, getCategoryInfo, getCategoryInfoExpanded, getRankEmoji } from '@/features/hall-of-fame/utils';
+import type { RollingWindowData, SeasonalData, StreakData } from '@/features/hall-of-fame/utils';
 import { PageHeaderHero, WarRoomLoader } from '@gauntlet/ui';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';

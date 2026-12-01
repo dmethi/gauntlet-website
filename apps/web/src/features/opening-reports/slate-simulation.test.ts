@@ -1,10 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import {
-  combineLeagueSlateSimulations,
-  prepareSlatePlayers,
-  simulateOpeningSlate,
-  type SlateTeam,
-} from './slate-simulation';
+import { combineLeagueSlateSimulations, prepareSlatePlayers, simulateOpeningSlate } from './slate-simulation';
+import type { SlateTeam } from './slate-simulation';
 
 const teams: SlateTeam[] = [
   {

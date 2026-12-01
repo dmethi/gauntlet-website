@@ -9,7 +9,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { TrackedPosition } from '@/shared/utils/stats';
+import type { TrackedPosition } from '@/shared/utils/stats';
 import type { PlainStatsDataset } from '@/shared/utils/stats';
 import type { PositionData, TeamData } from './utils';
 import { calculateLeagueRankings } from './utils';
@@ -42,7 +42,7 @@ export const LeagueView = memo<LeagueViewProps>(props => {
   } = props;
 
   const isSeasonView = selectedWeek === 'season';
-  const weekNum = isSeasonView ? null : parseInt(selectedWeek, 10);
+  const weekNum = isSeasonView ? null : Number.parseInt(selectedWeek, 10);
 
   // Build league rankings data
   const leagueData = useMemo(

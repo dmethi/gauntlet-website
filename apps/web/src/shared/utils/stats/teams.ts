@@ -51,9 +51,7 @@ export const getTeamAndOpponentPoints = ({
             opponentPoints: team2.points,
             matchupId,
             opponentRosterId: team2.roster_id,
-          });
-
-          weekTeamData.push({
+          }, {
             rosterId: team2.roster_id,
             leagueId,
             teamPoints: team2.points,

@@ -1,4 +1,4 @@
-import { ReportControls, ReportWeekData } from './types';
+import type { ReportControls, ReportWeekData } from './types';
 
 const EMOJI = {
   low: '🤙',
@@ -17,33 +17,25 @@ export function renderReportMarkdown(
   const lines: string[] = [];
 
   // Cold open placeholder; caller can prepend custom text.
-  lines.push('This week was a roller coaster. Parity, chaos, and some prime-time meltdowns.');
-  lines.push('');
+  lines.push('This week was a roller coaster. Parity, chaos, and some prime-time meltdowns.', '');
 
   // Pick matchup of the week if available
   const byId = new Map(data.matchups.map(m => [m.matchupId, m] as const));
   const motw = data.features?.matchupOfTheWeek ? byId.get(data.features.matchupOfTheWeek) : null;
   if (motw) {
-    lines.push('🚨 Matchup of the Week 🚨');
-    lines.push(
-      `${motw.teamAName} (${motw.scoreA.toFixed(2)}) vs ${motw.teamBName} (${motw.scoreB.toFixed(
+    lines.push('🚨 Matchup of the Week 🚨', `${motw.teamAName} (${motw.scoreA.toFixed(2)}) vs ${motw.teamBName} (${motw.scoreB.toFixed(
         2
-      )})`
-    );
+      )})`);
     lines.push('');
   }
 
   // All matchups
   for (const m of data.matchups) {
     const name = `${m.teamAName} (${m.scoreA.toFixed(2)}) vs ${m.teamBName} (${m.scoreB.toFixed(2)})`;
-    lines.push(name);
-    lines.push(
-      `Margin: ${m.margin.toFixed(2)}${
+    lines.push(name, `Margin: ${m.margin.toFixed(2)}${
         m.decidingFactors && m.decidingFactors.length ? ` • Key: ${m.decidingFactors[0]}` : ''
-      }`
-    );
-    lines.push('');
-    lines.push('Miscellaneous Notes');
+      }`);
+    lines.push('', 'Miscellaneous Notes');
     if (m.topPerformers?.length) lines.push(`- Top: ${m.topPerformers.join(', ')}`);
     if (m.duds?.length) lines.push(`- Duds: ${m.duds.join(', ')}`);
     if (m.startSitNotes?.length) lines.push(`- Start/Sit: ${m.startSitNotes.join('; ')}`);

@@ -5,8 +5,9 @@ import { useSearchParams } from 'next/navigation';
 import { PageHeaderHero, WarRoomLoader } from '@gauntlet/ui';
 import { GauntletLogo } from '@/components/gauntlet-logo';
 import { StatsContent } from '@/app/stats/stats-content';
-import { type PlainStatsDataset } from '@/shared/utils/stats';
-import { getLeaguesForSeason, type SeasonId } from '@/config/leagues';
+import type { PlainStatsDataset } from '@/shared/utils/stats';
+import { getLeaguesForSeason } from '@/config/leagues';
+import type { SeasonId } from '@/config/leagues';
 
 interface StatsSeasonViewProps {
   season: SeasonId;
@@ -109,8 +110,8 @@ const StatsSeasonViewContent = ({ season, searchParams }: StatsSeasonViewProps) 
           setDataset(data);
           setIsLoading(false);
         }
-      } catch (err) {
-        console.error('Error loading stats data:', err);
+      } catch (error_) {
+        console.error('Error loading stats data:', error_);
         if (isMounted) {
           setError('Failed to load stats data. Please try again.');
           setIsLoading(false);

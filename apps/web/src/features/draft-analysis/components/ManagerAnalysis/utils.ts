@@ -47,9 +47,9 @@ const parseRgb = (color: string): { r: number; g: number; b: number } => {
   const rgbaMatch = color.match(/rgba\((\d+),\s*(\d+),\s*(\d+),\s*[\d.]+\)/);
   if (rgbaMatch) {
     return {
-      r: parseInt(rgbaMatch[1]),
-      g: parseInt(rgbaMatch[2]),
-      b: parseInt(rgbaMatch[3]),
+      r: Number.parseInt(rgbaMatch[1]),
+      g: Number.parseInt(rgbaMatch[2]),
+      b: Number.parseInt(rgbaMatch[3]),
     };
   }
 
@@ -57,16 +57,16 @@ const parseRgb = (color: string): { r: number; g: number; b: number } => {
   const rgbMatch = color.match(/rgb\((\d+),\s*(\d+),\s*(\d+)\)/);
   if (rgbMatch) {
     return {
-      r: parseInt(rgbMatch[1]),
-      g: parseInt(rgbMatch[2]),
-      b: parseInt(rgbMatch[3]),
+      r: Number.parseInt(rgbMatch[1]),
+      g: Number.parseInt(rgbMatch[2]),
+      b: Number.parseInt(rgbMatch[3]),
     };
   }
 
   // Handle hex format
   if (color.startsWith('#')) {
     const hex = color.slice(1);
-    const num = parseInt(
+    const num = Number.parseInt(
       hex.length === 3
         ? hex
             .split('')

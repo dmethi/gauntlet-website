@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import { getManagerHistory, listManagers, type SleeperHistoryClient } from './manager-history';
+import { getManagerHistory, listManagers } from './manager-history';
+import type { SleeperHistoryClient } from './manager-history';
 
 vi.mock('@/config/leagues', () => ({
   getCurrentLeagues: () => [],
@@ -69,7 +70,7 @@ describe('getManagerHistory', () => {
 
     expect(result).not.toBeNull();
     expect(result!.seasons).toHaveLength(1);
-    expect(result!.seasons[0]!.leagueId).toBe('league_2025_afc');
+    expect(result!.seasons[0].leagueId).toBe('league_2025_afc');
   });
 
   it('gives a co-manager the history of their shared roster', async () => {
@@ -184,7 +185,7 @@ describe('getManagerHistory', () => {
 
     const result = await getManagerHistory(OWNER_ID, client);
 
-    expect(result!.seasons[0]!.wins).toBe(14);
+    expect(result!.seasons[0].wins).toBe(14);
     expect(fetchMatchups).not.toHaveBeenCalledWith('league_2025_afc', 15);
   });
 

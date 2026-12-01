@@ -1,7 +1,7 @@
-import fs from 'fs';
-import path from 'path';
+import fs from 'node:fs';
+import path from 'node:path';
 
-const WEEK = parseInt(process.argv[2]?.replace('--week=', '')) || 4;
+const WEEK = Number.parseInt(process.argv[2]?.replace('--week=', '')) || 4;
 
 // ============================================================================
 // Generate SLIM narrative-focused JSON (not 54K lines!)
@@ -11,7 +11,7 @@ function generateNarrativeSummary() {
   console.log(`\n📖 Reading enriched context for Week ${WEEK}...`);
 
   const inputPath = path.join(process.cwd(), `apps/web/data/week${WEEK}-context-enriched.json`);
-  const fullContext = JSON.parse(fs.readFileSync(inputPath, 'utf-8'));
+  const fullContext = JSON.parse(fs.readFileSync(inputPath, 'utf8'));
 
   console.log('✂️  Trimming to narrative essentials...');
 

@@ -448,7 +448,7 @@ export const LeagueStructureVisual = () => {
           divLabel="Division I"
           accent="border-[#d4af37]/55"
           labelColor="text-[#d4af37]/80"
-          teams={data!.year2.divisionI.teams}
+          teams={data.year2.divisionI.teams}
           tier={1}
         />
       </div>
@@ -458,7 +458,7 @@ export const LeagueStructureVisual = () => {
           divLabel="Division II"
           accent="border-[#ef4444]/30"
           labelColor="text-[#ef4444]/60"
-          teams={data!.year2.divisionII.teams}
+          teams={data.year2.divisionII.teams}
           tier={2}
         />
       </div>
@@ -469,7 +469,7 @@ export const LeagueStructureVisual = () => {
             divLabel="Division III"
             accent="border-white/15"
             labelColor="text-white/35"
-            teams={data!.year2.divisionIII.teams}
+            teams={data.year2.divisionIII.teams}
             tier={3}
           />
         </div>

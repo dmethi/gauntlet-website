@@ -27,19 +27,19 @@ export function sleep(ms) {
  * Capitalize first letter of each word
  */
 export function titleCase(str) {
-  return str.replace(/\w\S*/g, txt => txt.charAt(0).toUpperCase() + txt.substr(1).toLowerCase());
+  return str.replaceAll(/\w\S*/g, txt => txt.charAt(0).toUpperCase() + txt.slice(1).toLowerCase());
 }
 /**
  * Convert snake_case to camelCase
  */
 export function toCamelCase(str) {
-  return str.replace(/_([a-z])/g, g => g[1].toUpperCase());
+  return str.replaceAll(/_([a-z])/g, g => g[1].toUpperCase());
 }
 /**
  * Convert camelCase to snake_case
  */
 export function toSnakeCase(str) {
-  return str.replace(/[A-Z]/g, letter => `_${letter.toLowerCase()}`);
+  return str.replaceAll(/[A-Z]/g, letter => `_${letter.toLowerCase()}`);
 }
 /**
  * Deep clone an object
@@ -57,7 +57,7 @@ export function isEmpty(obj) {
  * Generate UUID v4
  */
 export function generateId() {
-  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function (c) {
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replaceAll(/[xy]/g, (c) => {
     const r = (Math.random() * 16) | 0;
     const v = c == 'x' ? r : (r & 0x3) | 0x8;
     return v.toString(16);

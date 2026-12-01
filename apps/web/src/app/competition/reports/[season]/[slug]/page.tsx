@@ -143,7 +143,7 @@ const RecapReportPage = async (props: PageProps) => {
     notFound();
   }
 
-  const report = await loadRecapReport(season, week as string);
+  const report = await loadRecapReport(season, week);
   if (!report) {
     notFound();
   }

@@ -47,7 +47,7 @@ export const WinMarginCalculator = memo<WinMarginCalculatorProps>(props => {
         <input
           type="range"
           value={marginSlider[0]}
-          onChange={e => onMarginChange([parseFloat(e.target.value)])}
+          onChange={e => onMarginChange([Number.parseFloat(e.target.value)])}
           min={-21}
           max={21}
           step={0.5}

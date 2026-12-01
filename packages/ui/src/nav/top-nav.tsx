@@ -4,7 +4,8 @@ import * as React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { CompactThemeToggle } from './theme-toggle';
-import { isNavItemActive, type NavItem } from './types';
+import { isNavItemActive } from './types';
+import type { NavItem } from './types';
 
 type Props = {
   items: NavItem[];

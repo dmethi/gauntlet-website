@@ -92,7 +92,7 @@ const calculateStandings = async (
       getRealNameByRoster(leagueId, roster.roster_id) || roster.metadata?.owner_name || 'Unknown';
 
     // Get division from roster settings (1, 2, or 3)
-    const division = (roster.settings as any)?.division || null;
+    const division = (roster.settings)?.division || null;
 
     // Get team name from owner metadata (where Sleeper stores it)
     const teamName =

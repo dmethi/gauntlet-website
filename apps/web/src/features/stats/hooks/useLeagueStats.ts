@@ -158,7 +158,7 @@ export const useLeagueStats = (leagueId?: string): LeagueStatsResult => {
         ...team,
         canonicalRank: index + 1, // Stable rank based on record + points tiebreaker
       }))
-      .sort((a, b) => b.totalPoints - a.totalPoints) as TeamStats[]; // Default sort by points for display
+      .sort((a, b) => b.totalPoints - a.totalPoints); // Default sort by points for display
   }, [league, seasonal]);
 
   const weeklyAverages = useMemo(() => {

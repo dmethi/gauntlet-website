@@ -18,10 +18,8 @@
  */
 
 import { CURRENT_LEAGUES } from '../apps/web/src/config/leagues';
-import {
-  calculateLeagueProjection,
-  type ScoringSettings,
-} from '../apps/web/src/lib/calculate-league-projections';
+import { calculateLeagueProjection } from '../apps/web/src/lib/calculate-league-projections';
+import type { ScoringSettings } from '../apps/web/src/lib/calculate-league-projections';
 
 // Configuration - CALIBRATED PARAMETERS
 const PROJECTION_THRESHOLD = 0.15; // 15% threshold for "reasonable alternatives"
@@ -458,7 +456,7 @@ async function analyzeWeek(leagueId: string, week: number): Promise<PositionDeci
 
   for (const [playerId, playerData] of Object.entries(allPlayers)) {
     if (playerData && typeof playerData === 'object' && 'position' in playerData) {
-      playerPositions.set(playerId, (playerData as any).position);
+      playerPositions.set(playerId, (playerData).position);
     }
   }
 
@@ -914,7 +912,7 @@ async function analyzeStartSitEfficiency() {
   };
 
   // Optional: Write to file for analysis
-  const fs = await import('fs');
+  const fs = await import('node:fs');
   const outputPath = `start-sit-analysis-${Date.now()}.json`;
   fs.writeFileSync(outputPath, JSON.stringify(exportData, null, 2));
   console.log(`💾 Detailed results exported to: ${outputPath}`);

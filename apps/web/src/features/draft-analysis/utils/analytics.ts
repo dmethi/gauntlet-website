@@ -3,7 +3,7 @@
 
 /* eslint-disable @typescript-eslint/no-unused-vars, no-console */
 
-import { MockDraft } from '@/lib/draft-generator';
+import type { MockDraft } from '@/lib/draft-generator';
 import type {
   DraftAnalytics,
   MarketShape,

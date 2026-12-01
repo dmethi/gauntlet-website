@@ -1,4 +1,5 @@
-import { NextRequest, NextResponse } from 'next/server';
+import type { NextRequest} from 'next/server';
+import { NextResponse } from 'next/server';
 import { getMatchupsByWeek, getRostersByLeague, getUsersByLeague } from '@/lib/api-replacements';
 import { sleeperClient } from '@/lib/sleeper/unified-client';
 import reportData from '@/data/reports/2025/week-2';
@@ -115,8 +116,8 @@ interface FantasyMatchup {
 
 // Helper to resolve a user-facing team name
 const resolveTeamName = (roster: any, owner: any): string => {
-  const rosterMetaName = ((roster?.metadata as any) || {})?.team_name as string | undefined;
-  const ownerMetaName = ((owner?.metadata as any) || {})?.team_name as string | undefined;
+  const rosterMetaName = ((roster?.metadata) || {})?.team_name as string | undefined;
+  const ownerMetaName = ((owner?.metadata) || {})?.team_name as string | undefined;
   const ownerDisplay = owner?.displayName as string | undefined;
   const ownerUser = owner?.username as string | undefined;
   const name = rosterMetaName || ownerMetaName || ownerDisplay || ownerUser;
@@ -201,7 +202,7 @@ const getPlayerData = async (
     const teamMapping = new Map<string, string>();
     const playerNames = new Map<string, string>();
 
-    for (const [playerId, playerData] of Object.entries(players as Record<string, any>)) {
+    for (const [playerId, playerData] of Object.entries(players)) {
       if (playerData.team) {
         teamMapping.set(playerId, playerData.team);
       }
@@ -227,7 +228,7 @@ export const GET = async (
   const params = await props.params;
   try {
     const season = params.season;
-    const weekNumber = parseInt(params.week, 10);
+    const weekNumber = Number.parseInt(params.week, 10);
 
     if (!season || Number.isNaN(weekNumber)) {
       return NextResponse.json({ error: 'Invalid season or week parameter' }, { status: 400 });

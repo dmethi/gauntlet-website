@@ -155,7 +155,7 @@ export const fetchWithRetry = async (
           attempt,
         });
         metrics?.increment('fetch.timeout');
-        throw new Error(`Request timeout after ${timeout}ms`);
+        throw new Error(`Request timeout after ${timeout}ms`, { cause: error });
       }
 
       if (attempt < maxRetries) {

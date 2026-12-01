@@ -37,7 +37,7 @@ export const calculateHallOfFameRecords = (
   });
 
   // For matchup-scoped categories, we need to deduplicate
-  const matchupCategories = [
+  const matchupCategories = new Set([
     'biggest_blowout',
     'closest_game',
     'highest_combined',
@@ -54,14 +54,14 @@ export const calculateHallOfFameRecords = (
     'lowest_combined_te',
     'highest_combined_def',
     'lowest_combined_def',
-  ];
+  ]);
   const processedMatchupPairs = new Set<string>();
 
   // Process each matchup against each category
   matchups.forEach(matchup => {
     categories.forEach(category => {
       // For matchup categories, only process once per matchup pair
-      if (matchupCategories.includes(category.id)) {
+      if (matchupCategories.has(category.id)) {
         const matchupKey = `${matchup.leagueId}-${matchup.week}-${matchup.matchupId}-${category.id}`;
         if (processedMatchupPairs.has(matchupKey)) {
           return; // Skip if we've already processed this matchup
@@ -93,9 +93,9 @@ export const calculateHallOfFameRecords = (
             won: matchup.won,
             // Add matchup-specific data for linking
             matchupId: matchup.matchupId,
-            isMatchupRecord: matchupCategories.includes(category.id),
+            isMatchupRecord: matchupCategories.has(category.id),
             // For matchup records, include both teams
-            ...(matchupCategories.includes(category.id) && {
+            ...(matchupCategories.has(category.id) && {
               bothTeams: {
                 teamA: {
                   managerName: matchup.managerName,

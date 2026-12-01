@@ -43,7 +43,7 @@ const MatchupsViewContent = ({ leagues }: { leagues: MatchupsLeague[] }) => {
   const weekParam = searchParams.get('week');
 
   // Use URL as source of truth, with fallback to component state during initial load
-  const [selectedWeek, setSelectedWeek] = useState(weekParam ? parseInt(weekParam) : 0); // 0 = loading
+  const [selectedWeek, setSelectedWeek] = useState(weekParam ? Number.parseInt(weekParam) : 0); // 0 = loading
   const [leagueMatchups, setLeagueMatchups] = useState<LeagueMatchups[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -152,8 +152,8 @@ const MatchupsViewContent = ({ leagues }: { leagues: MatchupsLeague[] }) => {
 
       debugLog('🎯 [MATCHUPS CLIENT] Final league data:', leagueData);
       setLeagueMatchups(leagueData);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to fetch matchups');
+    } catch (error_) {
+      setError(error_ instanceof Error ? error_.message : 'Failed to fetch matchups');
     } finally {
       setLoading(false);
     }
@@ -167,8 +167,8 @@ const MatchupsViewContent = ({ leagues }: { leagues: MatchupsLeague[] }) => {
       );
 
       // If week is in URL, use it directly
-      if (weekParam && !isNaN(parseInt(weekParam))) {
-        const urlWeek = parseInt(weekParam);
+      if (weekParam && !isNaN(Number.parseInt(weekParam))) {
+        const urlWeek = Number.parseInt(weekParam);
         debugLog(`📅 [MATCHUPS CLIENT] Using week from URL: ${urlWeek}`);
         setSelectedWeek(urlWeek);
         await fetchMatchupsForWeek(urlWeek);
@@ -218,8 +218,8 @@ const MatchupsViewContent = ({ leagues }: { leagues: MatchupsLeague[] }) => {
 
   // Handle URL week param changes after initialization
   useEffect(() => {
-    if (!isInitializing && weekParam && !isNaN(parseInt(weekParam))) {
-      const urlWeek = parseInt(weekParam);
+    if (!isInitializing && weekParam && !isNaN(Number.parseInt(weekParam))) {
+      const urlWeek = Number.parseInt(weekParam);
       if (urlWeek !== selectedWeek) {
         debugLog(`📅 [MATCHUPS CLIENT] URL week changed to: ${urlWeek}`);
         setSelectedWeek(urlWeek);
@@ -277,7 +277,7 @@ const MatchupsViewContent = ({ leagues }: { leagues: MatchupsLeague[] }) => {
             <div className="flex items-center gap-3">
               <Select
                 value={selectedWeek.toString()}
-                onValueChange={value => handleWeekChange(parseInt(value))}
+                onValueChange={value => handleWeekChange(Number.parseInt(value))}
               >
                 <SelectTrigger className="w-32">
                   <SelectValue />
