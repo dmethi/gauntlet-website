@@ -30,7 +30,7 @@ export type { PlayerStats };
  * One player's stat or projection line. The stat keys vary by position and
  * scoring, so they are not enumerated here; every value is a number.
  */
-export type SleeperStatLine = Record<string, number>;
+type SleeperStatLine = Record<string, number>;
 export type SleeperStatsById = Record<string, SleeperStatLine>;
 
 // The documented shape of fetchRostersWithOwners's result, used by callers
@@ -523,7 +523,7 @@ export class BrowserSleeperClient {
 // CONVENIENCE FACTORY FUNCTIONS
 // ========================
 
-export const createBrowserSleeperClient = () => new BrowserSleeperClient(CLIENT_CONFIGS.direct);
+const createBrowserSleeperClient = () => new BrowserSleeperClient(CLIENT_CONFIGS.direct);
 // 'throw' error strategy — matches the raw-fetch-and-throw-on-!ok behavior
 // client hooks previously implemented by hand.
 export const createBrowserStatsClient = () => new BrowserSleeperClient(CLIENT_CONFIGS.stats);

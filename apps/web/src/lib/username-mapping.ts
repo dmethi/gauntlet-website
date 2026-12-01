@@ -27,14 +27,6 @@ interface UsernameReference {
 const typedData = usernameData as UsernameReference;
 
 /**
- * Get real name from user ID
- */
-export const getRealNameByUserId = (userId: string): string | undefined => {
-  const user = typedData.users.find((u) => u.userId === userId);
-  return user?.realName;
-};
-
-/**
  * Get real name from display name
  */
 export const getRealNameByDisplayName = (displayName: string): string | undefined => {
@@ -100,13 +92,6 @@ export const getUsersByLeague = (leagueId: string): UserMapping[] => {
 };
 
 /**
- * Get all user mappings
- */
-export const getAllUserMappings = (): UserMapping[] => {
-  return typedData.users;
-};
-
-/**
  * Get metadata about the mapping
  */
 export const getMappingMetadata = () => {
@@ -120,4 +105,4 @@ export const getMappingMetadata = () => {
 /**
  * Export types for use in other modules
  */
-export type { UserMapping, UsernameReference };
+export type { UserMapping };

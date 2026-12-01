@@ -3,7 +3,7 @@
 import { Badge } from '@/components/ui/badge';
 import Link from 'next/link';
 
-export type TransactionLink = { label: string; href?: string };
+type TransactionLink = { label: string; href?: string };
 
 export type TransactionViewModel = {
   id: string;
@@ -161,35 +161,6 @@ export const TeamTransactionsList = ({
         )
         .filter(Boolean) ?? undefined,
     waiverBid: t.settings?.waiver_bid ?? null,
-  }));
-  return <TransactionList items={items} />;
-};
-
-// Adapter for player-centric transactions (draft modal) → view model
-export const PlayerTransactionsList = ({
-  transactions,
-}: {
-  transactions: Array<{
-    id: string;
-    type: string;
-    status: string;
-    createdAt: string;
-    addedTo: Array<{ id: number; name: string }>;
-    droppedFrom: Array<{ id: number; name: string }>;
-    waiver?: { waiver_bid?: number } | unknown;
-  }>;
-}) => {
-  const items: TransactionViewModel[] = (transactions || []).map((t) => ({
-    id: t.id,
-    type: t.type,
-    status: t.status,
-    createdAt: t.createdAt,
-    adds: t.addedTo?.map((x) => ({ label: `Added to ${x.name}`, href: `/team/${x.id}` })),
-    drops: t.droppedFrom?.map((x) => ({ label: `Dropped from ${x.name}`, href: `/team/${x.id}` })),
-    waiverBid:
-      t && typeof t.waiver === 'object' && t.waiver && 'waiver_bid' in t.waiver
-        ? Number((t.waiver as { waiver_bid?: number }).waiver_bid)
-        : null,
   }));
   return <TransactionList items={items} />;
 };

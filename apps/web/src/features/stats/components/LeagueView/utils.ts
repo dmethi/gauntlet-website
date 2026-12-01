@@ -4,7 +4,7 @@ import type { TrackedPosition } from '@/shared/utils/stats';
 /**
  * Team information including name and league
  */
-export interface TeamInfo {
+interface TeamInfo {
   teamName: string;
   leagueName: string;
 }
@@ -12,7 +12,7 @@ export interface TeamInfo {
 /**
  * Weekly score data point
  */
-export interface TeamScore {
+interface TeamScore {
   week: number;
   value: number;
 }

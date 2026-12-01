@@ -625,4 +625,4 @@ export const analyzeStartSitEfficiency = async (options?: {
   };
 };
 
-export type { StartSitData, ManagerEfficiency, PositionDecision };
+export type { StartSitData };

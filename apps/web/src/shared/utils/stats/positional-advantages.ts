@@ -13,7 +13,7 @@ export interface PositionalAdvantage {
   percentageAdvantage: number; // advantage as percentage of median
 }
 
-export interface PositionAdvantageDetail {
+interface PositionAdvantageDetail {
   weeklyAverage: number;
   leagueMedian: number;
   advantage: number;

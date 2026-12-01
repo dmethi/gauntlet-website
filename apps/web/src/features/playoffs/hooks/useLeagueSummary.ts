@@ -17,7 +17,7 @@ export interface LeagueSummary {
   readonly keyMatchups: string[];
 }
 
-export interface TeamPathData {
+interface TeamPathData {
   readonly teamName: string;
   readonly rosterId: number;
   readonly record: string;

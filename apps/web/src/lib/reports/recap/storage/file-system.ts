@@ -53,7 +53,7 @@ const DEFAULT_CONFIG: Required<StorageConfig> = {
 /**
  * Generation history metadata structure.
  */
-export interface GenerationMetadata {
+interface GenerationMetadata {
   [season: string]: {
     [weekKey: string]: WeekMetadata;
   };
@@ -328,7 +328,7 @@ const updateMetadata = async (
 /**
  * Load generation metadata for a season.
  */
-export const loadMetadata = async (season: number, baseDir: string = REPORTS_BASE_DIR): Promise<GenerationMetadata> => {
+const loadMetadata = async (season: number, baseDir: string = REPORTS_BASE_DIR): Promise<GenerationMetadata> => {
   const metadataPath = getMetadataPath(season, baseDir);
 
   try {

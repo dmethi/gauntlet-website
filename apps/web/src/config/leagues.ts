@@ -136,10 +136,3 @@ export const getDivisionConfig = (leagueId: string, divisionId: number): Divisio
 export const getCurrentLeagues = () => {
   return CURRENT_LEAGUES;
 };
-
-/**
- * Get leagues by season
- */
-export const getLeaguesBySeason = (season: number) => {
-  return getLeaguesForSeason(String(season));
-};

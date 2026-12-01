@@ -4,7 +4,6 @@ import type { ComponentPropsWithoutRef, ElementRef } from 'react';
 import { forwardRef } from 'react';
 import {
   Content as SelectPrimitiveContent,
-  Group as SelectPrimitiveGroup,
   Icon as SelectPrimitiveIcon,
   Item as SelectPrimitiveItem,
   ItemIndicator as SelectPrimitiveItemIndicator,
@@ -24,8 +23,6 @@ import { Check, ChevronDown, ChevronUp } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 const Select = SelectPrimitiveRoot;
-
-const SelectGroup = SelectPrimitiveGroup;
 
 const SelectValue = SelectPrimitiveValue;
 
@@ -147,15 +144,4 @@ const SelectSeparator = forwardRef<
 ));
 SelectSeparator.displayName = SelectPrimitiveSeparator.displayName;
 
-export {
-  Select,
-  SelectGroup,
-  SelectValue,
-  SelectTrigger,
-  SelectContent,
-  SelectLabel,
-  SelectItem,
-  SelectSeparator,
-  SelectScrollUpButton,
-  SelectScrollDownButton,
-};
+export { Select, SelectValue, SelectTrigger, SelectContent, SelectItem };

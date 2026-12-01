@@ -6,7 +6,7 @@
 /**
  * Represents a single player involved in a transaction
  */
-export interface PlayerTransaction {
+interface PlayerTransaction {
   playerId: string;
   name: string;
   position: string;
@@ -112,81 +112,4 @@ export interface TeamInfo {
   ownerName: string;
   leagueId: string;
   leagueName: string;
-}
-
-/**
- * Aggregate transaction analysis for a manager
- */
-export interface ManagerTransactionStats {
-  managerId: string;
-  managerName: string;
-  teamName: string;
-  totalTransactions: number;
-  avgGrade: string;
-  avgScore: number;
-  bestTransaction: GradeTxn;
-  worstTransaction: GradeTxn;
-  netPointsGained: number; // Total VORP from all transactions
-  faabSpent: number; // Total FAAB spent
-  faabEfficiency: number; // Points gained per FAAB dollar
-}
-
-/**
- * League-wide transaction analysis
- */
-export interface TransactionAnalysis {
-  transactions: GradeTxn[];
-  managerStats: ManagerTransactionStats[];
-  leagueStats: {
-    totalTransactions: number;
-    avgScore: number;
-    avgFaabSpent: number;
-    bestWeek: number;
-    worstWeek: number;
-    mostActiveManager: string;
-  };
-}
-
-/**
- * Waiver wire pickup analysis
- */
-export interface WaiverPickup {
-  playerId: string;
-  playerName: string;
-  position: string;
-  week: number;
-  rosterId: number;
-  teamName: string;
-  faabSpent?: number; // FAAB bid amount
-  waiverPriority?: number; // Waiver priority used
-  pointsScored: number; // Total points after acquisition
-  gamesStarted: number; // Number of games started
-  roi: number; // Return on investment (points per FAAB dollar)
-  grade: string; // Letter grade for this pickup
-}
-
-/**
- * Trade analysis between two teams
- */
-export interface TradeAnalysis {
-  tradeId: string;
-  week: number;
-  createdAt: string;
-  team1: {
-    rosterId: number;
-    teamName: string;
-    playersGiven: PlayerTransaction[];
-    playersReceived: PlayerTransaction[];
-    netPoints: number; // Net VORP from trade
-  };
-  team2: {
-    rosterId: number;
-    teamName: string;
-    playersGiven: PlayerTransaction[];
-    playersReceived: PlayerTransaction[];
-    netPoints: number; // Net VORP from trade
-  };
-  winner: 'team1' | 'team2' | 'fair'; // Which team won the trade
-  overallGrade: string; // Letter grade for both teams
-  verdict: string; // Human-readable verdict
 }

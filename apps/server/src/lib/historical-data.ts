@@ -535,4 +535,4 @@ export const disconnect = async (): Promise<void> => {
 };
 
 // Export types for external use
-export type { LiveWinProbSample, MatchupOddsHistory, LeagueOddsHistory } from '../../generated/prisma-historical';
+export type { LiveWinProbSample, LeagueOddsHistory } from '../../generated/prisma-historical';

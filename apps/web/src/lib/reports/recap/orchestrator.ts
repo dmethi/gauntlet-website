@@ -164,7 +164,7 @@ const wrapNodeWithTracking = (
  * - Progress tracking and logging
  * - Metadata collection (timing, tokens, errors)
  */
-export const createRecapOrchestrator = () => {
+const createRecapOrchestrator = () => {
   // Define the graph with the state annotation
   // Chained calls let LangGraph infer the node names for addEdge.
   // Node names can't match state attribute names, so we use _node suffix.

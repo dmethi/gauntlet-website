@@ -6,7 +6,7 @@
  */
 
 import type { SleeperTransaction } from '@gauntlet/types';
-import type { CompetingBid, PlayerWaiverHistory, WaiverTransaction } from '../types';
+import type { CompetingBid, WaiverTransaction } from '../types';
 
 /**
  * Team info lookup map
@@ -177,79 +177,6 @@ export const enrichWithCompetingBids = (transactions: WaiverTransaction[]): Waiv
   });
 
   return enriched;
-};
-
-/**
- * Build player waiver history from transactions
- */
-export const buildPlayerWaiverHistory = (playerId: string, transactions: WaiverTransaction[]): PlayerWaiverHistory => {
-  const playerTxns = transactions.filter((t) => t.playerId === playerId);
-
-  if (playerTxns.length === 0) {
-    throw new Error(`No transactions found for player ${playerId}`);
-  }
-
-  const firstTxn = playerTxns[0];
-
-  // Build attempts array
-  const allAttempts = playerTxns.map((txn) => ({
-    week: txn.week,
-    rosterId: txn.rosterId,
-    teamName: txn.teamName,
-    managerName: txn.managerName,
-    bidAmount: txn.faabBid,
-    result: txn.isWinningBid
-      ? ('won' as const)
-      : txn.failureReason?.includes('roster')
-        ? ('roster_limit' as const)
-        : txn.failureReason?.includes('claimed')
-          ? ('lost' as const)
-          : ('other_failure' as const),
-    timestamp: txn.timestamp,
-  }));
-
-  // Calculate metrics
-  const successfulAcquisitions = allAttempts.filter((a) => a.result === 'won');
-  const failedAttempts = allAttempts.filter((a) => a.result !== 'won');
-  const winningBids = successfulAcquisitions.map((a) => a.bidAmount);
-  const losingBids = failedAttempts.map((a) => a.bidAmount);
-
-  const avgWinningBid =
-    winningBids.length > 0 ? winningBids.reduce((sum, bid) => sum + bid, 0) / winningBids.length : 0;
-
-  const avgLosingBid = losingBids.length > 0 ? losingBids.reduce((sum, bid) => sum + bid, 0) / losingBids.length : 0;
-
-  // Find current owner (most recent successful acquisition)
-  const currentOwner =
-    successfulAcquisitions.length > 0
-      ? (() => {
-          const latest = successfulAcquisitions.sort((a, b) => b.week - a.week)[0];
-          return {
-            rosterId: latest.rosterId,
-            teamName: latest.teamName,
-            weekAcquired: latest.week,
-            costPaid: latest.bidAmount,
-          };
-        })()
-      : null;
-
-  return {
-    playerId,
-    playerName: firstTxn.playerName,
-    position: firstTxn.position,
-    leagueId: firstTxn.leagueId,
-    leagueName: firstTxn.leagueName,
-    allAttempts,
-    totalAttempts: allAttempts.length,
-    successfulAcquisitions: successfulAcquisitions.length,
-    failedAttempts: failedAttempts.length,
-    highestBid: Math.max(...allAttempts.map((a) => a.bidAmount), 0),
-    lowestWinningBid: Math.min(...winningBids, Infinity),
-    avgWinningBid,
-    avgLosingBid,
-    demandIndex: successfulAcquisitions.length > 0 ? failedAttempts.length / successfulAcquisitions.length : 0,
-    currentOwner,
-  };
 };
 
 /**

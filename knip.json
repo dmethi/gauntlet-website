@@ -1,4 +1,29 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema.json",
-  "ignore": [".agents/**", ".claude/**", ".cursor/**"]
+  "workspaces": {
+    ".": {
+      "entry": ["scripts/*.ts", "test-reports-found.mjs"]
+    },
+    "apps/web": {
+      "entry": ["scripts/*.ts", "src/scripts/*.ts"],
+      "ignoreDependencies": ["server-only"]
+    },
+    "apps/server": {
+      "entry": ["src/scripts/**/*.ts"],
+      "ignoreDependencies": ["@prisma/client", "pino-pretty"]
+    },
+    "packages/tokens": {
+      "entry": ["tailwind-preset.ts"]
+    },
+    "packages/types": {
+      "entry": ["index.ts"]
+    },
+    "apps/sim-engine": {
+      "ignoreDependencies": ["pino-pretty"]
+    },
+    "packages/ui": {
+      "vitest": false,
+      "entry": ["vitest.config.ts"]
+    }
+  }
 }

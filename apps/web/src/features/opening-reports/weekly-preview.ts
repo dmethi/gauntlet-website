@@ -48,7 +48,7 @@ export interface PreviewTeam {
   }>;
 }
 
-export interface PreviewMatchup {
+interface PreviewMatchup {
   matchupId: number;
   matchupKey: string;
   teamA: PreviewTeam;

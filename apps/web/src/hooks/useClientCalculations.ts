@@ -3,13 +3,13 @@
  */
 
 import { useQuery } from '@tanstack/react-query';
-import type { PositionalScoring, TeamSeasonStats } from '@/shared/utils/calculations';
-import { calculatePositionalScoring, calculateTeamStats } from '@/shared/utils/calculations';
+import type { TeamSeasonStats } from '@/shared/utils/calculations';
+import { calculateTeamStats } from '@/shared/utils/calculations';
 import { CACHE_DURATIONS } from '@/lib/constants';
 import { getCurrentLeagues } from '@/config/leagues';
 import { createBrowserStatsClient } from '@/lib/sleeper/browser-client';
 import { resolveCompletedWeeks } from '@/shared/utils/season-weeks';
-import type { SleeperMatchup, SleeperPlayer } from '@gauntlet/types';
+import type { SleeperMatchup } from '@gauntlet/types';
 
 const sleeperClient = createBrowserStatsClient();
 
@@ -46,11 +46,8 @@ const createCalculationCache = <T>() => {
 };
 
 const teamStatsCache = createCalculationCache<TeamSeasonStats[]>();
-const positionalScoringCache = createCalculationCache<PositionalScoring[]>();
-const weeklyAveragesCache = createCalculationCache<WeeklyAverage[]>();
 
-const isSleeperPlayer = (value: unknown): value is SleeperPlayer =>
-  typeof value === 'object' && value !== null && 'player_id' in value;
+const weeklyAveragesCache = createCalculationCache<WeeklyAverage[]>();
 
 /**
  * Get all matchups for a season
@@ -116,50 +113,6 @@ export const useClientTeamStats = (leagueId?: string) => {
 
       return teamStats;
     },
-    staleTime: CACHE_DURATIONS.ONE_HOUR,
-    gcTime: CACHE_DURATIONS.ONE_WEEK,
-  });
-};
-
-/**
- * Hook to get positional scoring for a specific team
- */
-export const useClientPositionalScoring = (leagueId: string | undefined, rosterId: number | undefined) => {
-  return useQuery({
-    queryKey: ['client-positional-scoring', leagueId, rosterId],
-    queryFn: async (): Promise<PositionalScoring[]> => {
-      if (!leagueId || !rosterId) throw new Error('Missing required parameters');
-
-      // Check cache
-      const cacheKey = `positional-${leagueId}-${rosterId}`;
-      const cached = positionalScoringCache.get(cacheKey);
-      if (cached) return cached;
-
-      // Get current week
-      const nflState = await sleeperClient.fetchNFLState();
-      const currentWeek = Math.min(nflState.week, 14);
-
-      // Get matchups and players
-      const [matchupsByWeek, players] = await Promise.all([
-        getAllMatchups(leagueId, currentWeek),
-        sleeperClient.fetchAllPlayers(),
-      ]);
-
-      // Convert players to Map
-      const playerMap = new Map<string, SleeperPlayer>();
-      for (const [playerId, player] of Object.entries(players)) {
-        if (isSleeperPlayer(player)) playerMap.set(playerId, player);
-      }
-
-      // Calculate positional scoring
-      const positionalScoring = calculatePositionalScoring(matchupsByWeek, playerMap, rosterId);
-
-      // Cache results
-      positionalScoringCache.set(cacheKey, positionalScoring);
-
-      return positionalScoring;
-    },
-    enabled: !!leagueId && !!rosterId,
     staleTime: CACHE_DURATIONS.ONE_HOUR,
     gcTime: CACHE_DURATIONS.ONE_WEEK,
   });

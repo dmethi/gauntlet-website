@@ -85,36 +85,3 @@ export const MatchupLink = ({
     </Link>
   );
 };
-
-interface MatchupData {
-  matchupId: number;
-  teams?: Array<{
-    rosterId: number;
-    owner?: {
-      displayName?: string;
-    };
-    points: number;
-  }>;
-}
-
-// Utility function to create matchup link props from matchup data
-export const createMatchupLinkProps = (matchup: MatchupData, week: number) => {
-  const [teamA, teamB] = matchup.teams || [];
-
-  return {
-    matchupId: matchup.matchupId,
-    week,
-    teamA: teamA
-      ? {
-          name: teamA.owner?.displayName || `Team ${teamA.rosterId}`,
-          score: teamA.points,
-        }
-      : undefined,
-    teamB: teamB
-      ? {
-          name: teamB.owner?.displayName || `Team ${teamB.rosterId}`,
-          score: teamB.points,
-        }
-      : undefined,
-  };
-};

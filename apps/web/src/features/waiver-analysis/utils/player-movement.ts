@@ -9,7 +9,7 @@ import type { PlayerMovement, WaiverTransaction } from '../types';
 /**
  * Build player movement history showing ownership changes
  */
-export const buildPlayerMovement = (playerId: string, allTransactions: WaiverTransaction[]): PlayerMovement | null => {
+const buildPlayerMovement = (playerId: string, allTransactions: WaiverTransaction[]): PlayerMovement | null => {
   // Get all transactions for this player
   const playerTxns = allTransactions.filter((t) => t.playerId === playerId);
 

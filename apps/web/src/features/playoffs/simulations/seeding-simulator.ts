@@ -1158,7 +1158,7 @@ const calculateScenarios = (
 /**
  * Run seeding simulation for a single league
  */
-export const runSeedingSimulation = async (
+const runSeedingSimulation = async (
   leagueId: string,
   leagueName: string,
   throughWeek: number = 13,

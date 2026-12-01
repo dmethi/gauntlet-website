@@ -35,7 +35,7 @@ export interface ToolRegistry {
  * Registry for all available report tools.
  * Manages tool registration, lookup, and execution.
  */
-export const createToolRegistry = (): ToolRegistry => {
+const createToolRegistry = (): ToolRegistry => {
   const tools = new Map<string, ReportTool>();
   const executionHistory: Array<{
     toolName: string;

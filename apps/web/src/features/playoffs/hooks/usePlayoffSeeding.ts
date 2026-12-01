@@ -7,7 +7,7 @@
 
 import { useQuery } from '@tanstack/react-query';
 import { runBothLeagueSimulations } from '../simulations';
-import type { LeagueSeedingResults, PathCondition, SeedingSimulationConfig } from '../types';
+import type { PathCondition, SeedingSimulationConfig } from '../types';
 import { CACHE_DURATIONS } from '@/lib/constants';
 
 /**
@@ -19,28 +19,6 @@ const SEEDING_QUERY_KEY = 'playoff-seeding';
  * Default configuration for seeding simulation
  * Uses fewer iterations for faster UI response, can be increased for more accuracy
  */
-const DEFAULT_CONFIG: SeedingSimulationConfig = {
-  iterations: 10000, // Reduced from 100k for faster initial load
-};
-
-/**
- * Hook to fetch and cache playoff seeding probabilities for both leagues
- */
-export const usePlayoffSeeding = (throughWeek: number = 13, config: SeedingSimulationConfig = DEFAULT_CONFIG) => {
-  return useQuery({
-    queryKey: [SEEDING_QUERY_KEY, throughWeek, config.iterations, config.lockedOutcomes],
-    queryFn: async (): Promise<{
-      afc: LeagueSeedingResults;
-      nfc: LeagueSeedingResults;
-    }> => {
-      return runBothLeagueSimulations(throughWeek, config);
-    },
-    staleTime: CACHE_DURATIONS.FOUR_HOURS, // Results change rarely during week
-    gcTime: CACHE_DURATIONS.ONE_DAY,
-    refetchOnWindowFocus: false, // Don't refetch on focus (expensive simulation)
-    retry: 2,
-  });
-};
 
 /**
  * Hook to fetch seeding probabilities with scenario builder support
@@ -88,52 +66,6 @@ export const getSeedProbabilityColor = (seed: number): string => {
   if (seed <= 3) return 'bg-green-500';
   if (seed <= 6) return 'bg-blue-500';
   return 'bg-muted-foreground/30';
-};
-
-/**
- * Format scenario conditions as readable text
- */
-export const formatScenarioConditions = (
-  conditions: readonly {
-    type: string;
-    teamName: string;
-    rosterId?: number;
-    marginRequired?: number;
-  }[],
-): string => {
-  if (conditions.length === 0) return 'Any outcome results in this seed';
-
-  const parts: string[] = [];
-
-  // Find own result first
-  const ownResult = conditions.find((c) => c.type === 'win' || c.type === 'lose');
-  if (ownResult) {
-    parts.push(ownResult.type === 'win' ? 'WIN' : 'LOSE');
-  }
-
-  // Then add other team outcomes
-  conditions.forEach((condition) => {
-    switch (condition.type) {
-      case 'other_team_wins':
-        parts.push(`${condition.teamName} wins`);
-        break;
-      case 'other_team_loses':
-        parts.push(`${condition.teamName} loses`);
-        break;
-      case 'points_margin':
-        if (condition.marginRequired) {
-          if (condition.marginRequired > 0) {
-            parts.push(`outscore ${condition.teamName} by ${condition.marginRequired}+ pts`);
-          } else {
-            // Negative margin = be outscored by this team
-            parts.push(`be outscored by ${condition.teamName}`);
-          }
-        }
-        break;
-    }
-  });
-
-  return parts.length > 0 ? parts.join(' + ') : 'Any outcome results in this seed';
 };
 
 /**

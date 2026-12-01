@@ -582,6 +582,3 @@ export const WEEK_THREE_RECAP = {
     },
   ],
 } as const satisfies WeeklyRecap;
-
-export const getWeekThreeMatchups = () =>
-  (WEEK_THREE_RECAP as WeeklyRecap).leagues.flatMap((league) => league.matchups);

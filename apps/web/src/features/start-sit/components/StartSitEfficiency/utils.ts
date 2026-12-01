@@ -1,4 +1,3 @@
-import { useMemo } from 'react';
 import type { DecisionDetail, ManagerEfficiency, PositionBreakdown, StartSitData } from '@/features/start-sit/types';
 import { getLeagueConfig } from '@/config/leagues';
 
@@ -178,7 +177,7 @@ export const calculateSummaryMetrics = (managers: ManagerEfficiency[], totalDeci
   };
 };
 
-export interface PlayerNameSource {
+interface PlayerNameSource {
   full_name?: string;
   fullName?: string;
   firstName?: string;
@@ -201,5 +200,3 @@ export const getPlayerDisplayName = (playerId: string, players: PlayerNameLookup
     `Player ${playerId.slice(0, 8)}`
   );
 };
-
-export const useMemoizedPlayerLookup = (players: PlayerNameLookup) => useMemo(() => players, [players]);

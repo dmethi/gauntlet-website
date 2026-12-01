@@ -144,19 +144,3 @@ export const useWeek14Scenarios = (_matchups: readonly Week14Matchup[]) => {
     getMatchupDisplay,
   };
 };
-
-/**
- * Get label for locked outcome
- */
-export const getOutcomeLabel = (matchup: Week14Matchup, locked: 'team1' | 'team2' | null): string => {
-  if (locked === null) return 'Simulate';
-  if (locked === 'team1') return `${matchup.team1Name} wins`;
-  return `${matchup.team2Name} wins`;
-};
-
-/**
- * Get button variant for outcome selector
- */
-export const getOutcomeButtonVariant = (isSelected: boolean): 'default' | 'outline' | 'secondary' => {
-  return isSelected ? 'default' : 'outline';
-};

@@ -227,15 +227,3 @@ export const generateDryRun = async (week: number, season: number): Promise<Gene
     saveToFile: false,
   });
 };
-
-/**
- * Check if a report needs regeneration.
- * Returns true if report doesn't exist or force regeneration is requested.
- */
-export const needsRegeneration = async (week: number, season: number, force = false): Promise<boolean> => {
-  if (force) {
-    return true;
-  }
-  const exists = await reportExists(season, week);
-  return !exists;
-};

@@ -10,7 +10,7 @@ import { ALL_HALL_OF_FAME_CATEGORIES } from './categories';
  * E. WEEKLY - PLAYER ON TEAM (Starters Only)
  * These categories require detailed player stats from the undocumented API
  */
-export const WEEKLY_PLAYER_CATEGORIES: HallOfFameCategory[] = [
+const WEEKLY_PLAYER_CATEGORIES: HallOfFameCategory[] = [
   // Passing - Team Total
   {
     id: 'most_passing_yards',
@@ -414,7 +414,7 @@ export const WEEKLY_PLAYER_CATEGORIES: HallOfFameCategory[] = [
  * Win Probability Based Categories
  * Using LiveWinProbSample data from the database
  */
-export const WIN_PROBABILITY_CATEGORIES: HallOfFameCategory[] = [
+const WIN_PROBABILITY_CATEGORIES: HallOfFameCategory[] = [
   {
     id: 'most_exciting_game_winprob',
     name: 'Most Exciting Game (Win Prob)',
@@ -502,7 +502,7 @@ export const WIN_PROBABILITY_CATEGORIES: HallOfFameCategory[] = [
  * C. ROLLING WINDOWS - TEAM SUBJECT
  * Aggregated stats over multiple weeks
  */
-export const ROLLING_WINDOW_CATEGORIES: HallOfFameCategory[] = [
+const ROLLING_WINDOW_CATEGORIES: HallOfFameCategory[] = [
   {
     id: 'highest_3week_total',
     name: 'Highest 3-Week Total',
@@ -558,7 +558,7 @@ export const ROLLING_WINDOW_CATEGORIES: HallOfFameCategory[] = [
  * D. SEASONAL - TEAM SUBJECT
  * Full season aggregated stats
  */
-export const SEASONAL_CATEGORIES: HallOfFameCategory[] = [
+const SEASONAL_CATEGORIES: HallOfFameCategory[] = [
   {
     id: 'season_total_points',
     name: 'Season Points Record',
@@ -648,7 +648,7 @@ export const SEASONAL_CATEGORIES: HallOfFameCategory[] = [
 /**
  * G. PLAYOFF-SPECIFIC - TEAM SUBJECT
  */
-export const PLAYOFF_CATEGORIES: HallOfFameCategory[] = [
+const PLAYOFF_CATEGORIES: HallOfFameCategory[] = [
   {
     id: 'playoff_high_score',
     name: 'Playoff Points Record',
@@ -680,7 +680,7 @@ export const PLAYOFF_CATEGORIES: HallOfFameCategory[] = [
 /**
  * Export all expanded categories
  */
-export const ALL_EXPANDED_CATEGORIES: HallOfFameCategory[] = [
+const ALL_EXPANDED_CATEGORIES: HallOfFameCategory[] = [
   ...WEEKLY_PLAYER_CATEGORIES,
   ...WIN_PROBABILITY_CATEGORIES,
   ...ROLLING_WINDOW_CATEGORIES,
@@ -702,19 +702,4 @@ export const getAllCategories = (): HallOfFameCategory[] => {
 export const getCategoryInfoExpanded = (categoryId: string): HallOfFameCategory | undefined => {
   const allCategories = getAllCategories();
   return allCategories.find((c) => c.id === categoryId);
-};
-
-/**
- * Get expanded categories grouped
- */
-export const getExpandedCategoriesGrouped = (): Map<string, HallOfFameCategory[]> => {
-  const grouped = new Map<string, HallOfFameCategory[]>();
-
-  grouped.set('Player Records', WEEKLY_PLAYER_CATEGORIES);
-  grouped.set('Win Probability', WIN_PROBABILITY_CATEGORIES);
-  grouped.set('Rolling Windows', ROLLING_WINDOW_CATEGORIES);
-  grouped.set('Season Records', SEASONAL_CATEGORIES);
-  grouped.set('Playoff Records', PLAYOFF_CATEGORIES);
-
-  return grouped;
 };

@@ -3,19 +3,11 @@
 
 import type { MockDraft } from './draft-generator';
 import type {
-  DraftPickRow,
   ManagerAnalytics,
-  ManagerCluster,
   ManagerConcentration,
-  ManagerOutlierFlags,
   ManagerPacing,
   ManagerProfile,
   ManagerSpendShares,
-  ManagerTwin,
-  PlayerAnalysis,
-  PlayerLevelAnalytics,
-  PlayerOverlap,
-  PlayerOverlapAnalytics,
 } from '@/features/draft-analysis/types';
 import {
   calculateGini,
@@ -27,24 +19,10 @@ import {
 } from '@/features/draft-analysis/utils';
 
 // Re-export types for backwards compatibility
-export type {
-  ManagerSpendShares,
-  ManagerConcentration,
-  ManagerPacing,
-  ManagerTwin,
-  PlayerOverlap,
-  PlayerOverlapAnalytics,
-  PlayerAnalysis,
-  DraftPickRow,
-  PlayerLevelAnalytics,
-  ManagerCluster,
-  ManagerOutlierFlags,
-  ManagerProfile,
-  ManagerAnalytics,
-};
+export type { ManagerAnalytics };
 
 // Re-export utility functions for backwards compatibility
-export { inferStarters, calculateGini, cosineSimilarity, kMeansCluster };
+export { inferStarters };
 
 // Calculate league averages
 const calculateLeagueAvg = (leagueProfiles: ManagerProfile[]) => {

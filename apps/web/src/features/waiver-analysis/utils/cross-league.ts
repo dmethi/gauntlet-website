@@ -13,7 +13,6 @@
 
 import type {
   CrossLeaguePlayerComparison,
-  LeagueWaiverTrends,
   PositionalSpendComparison,
   WaiverTransaction,
   WeeklySpendComparison,
@@ -268,17 +267,4 @@ export const buildWeeklySpendComparison = (
       activityDifference: afcWaiverCount - nfcWaiverCount,
     };
   });
-};
-
-/**
- * Get summary stats for league comparison card
- */
-export const getLeagueComparisonSummary = (afcTrends: LeagueWaiverTrends, nfcTrends: LeagueWaiverTrends) => {
-  return {
-    totalSpendDifference: afcTrends.totalFAABSpent - nfcTrends.totalFAABSpent,
-    avgSpendDifference: afcTrends.avgFAABPerManager - nfcTrends.avgFAABPerManager,
-    activityDifference: afcTrends.totalWaivers - nfcTrends.totalWaivers,
-    moreAggressiveLeague: afcTrends.totalFAABSpent > nfcTrends.totalFAABSpent ? 'AFC' : 'NFC',
-    moreActiveLeague: afcTrends.totalWaivers > nfcTrends.totalWaivers ? 'AFC' : 'NFC',
-  };
 };

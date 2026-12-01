@@ -11,11 +11,10 @@ const initials = (name: string): string =>
     .join('')
     .toUpperCase();
 
-export const nflTeamLogoUrl = (team: string): string =>
+const nflTeamLogoUrl = (team: string): string =>
   `https://sleepercdn.com/images/team_logos/nfl/${team.toLowerCase()}.png`;
 
-export const playerHeadshotUrl = (playerId: string): string =>
-  `https://sleepercdn.com/content/nfl/players/${playerId}.jpg`;
+const playerHeadshotUrl = (playerId: string): string => `https://sleepercdn.com/content/nfl/players/${playerId}.jpg`;
 
 export const TeamAvatar = ({ src, name, size = 44 }: { src: string | null; name: string; size?: number }) => {
   const [failed, setFailed] = useState(false);

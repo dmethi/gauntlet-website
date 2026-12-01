@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import type { ManagerProfile } from '../types';
 
-export type SortDirection = 'asc' | 'desc';
+type SortDirection = 'asc' | 'desc';
 
 export interface SortConfig {
   key: string;

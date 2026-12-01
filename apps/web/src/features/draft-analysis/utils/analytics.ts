@@ -6,34 +6,16 @@ import type {
   DraftAnalytics,
   MarketShape,
   MarketShapePoint,
-  NominationEffect,
   NominationOrderAnalysis,
   PlayerComparison,
   PositionInflation,
-  PositionQuartile,
-  PositionQuartileBreakdown,
   ReplacementCost,
   TierAssignment,
-  TierMethod,
   TierShiftCount,
 } from '@/features/draft-analysis/types';
 
 // Re-export for backward compatibility
-export type {
-  PositionInflation,
-  PositionQuartile,
-  PositionQuartileBreakdown,
-  MarketShapePoint,
-  MarketShape,
-  ReplacementCost,
-  TierAssignment,
-  TierMethod,
-  TierShiftCount,
-  NominationEffect,
-  PlayerComparison,
-  NominationOrderAnalysis,
-  DraftAnalytics,
-};
+export type { DraftAnalytics };
 
 const positions = ['QB', 'RB', 'WR', 'TE', 'DEF'];
 

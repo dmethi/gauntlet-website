@@ -145,102 +145,11 @@ export const useChartColors = () => {
  * Static chart colors for cases where hooks can't be used
  * Uses CSS variables that work in both themes with brand integration
  */
-export const staticChartColors = {
-  // Primary data series
-  primary: 'hsl(var(--chart-1))',
-  secondary: 'hsl(var(--chart-2))',
-  tertiary: 'hsl(var(--chart-3))',
-  quaternary: 'hsl(var(--chart-4))',
-  quinary: 'hsl(var(--chart-5))',
-
-  // Core semantic colors
-  team: 'hsl(var(--primary))', // Brand crimson
-  opponent: 'hsl(var(--muted-foreground))',
-  leagueAverage: 'hsl(var(--muted-foreground))',
-
-  // Infrastructure
-  grid: 'hsl(var(--border))',
-  axis: 'hsl(var(--muted-foreground))',
-  background: 'hsl(var(--background))',
-
-  // Status colors
-  success: 'hsl(142 76% 36%)',
-  warning: 'hsl(32 95% 44%)',
-  error: 'hsl(var(--destructive))',
-} as const;
-
-/**
- * Chart color getter for non-React contexts
- */
-export const getChartColor = (colorKey: keyof typeof staticChartColors): string => {
-  return staticChartColors[colorKey];
-};
-
-/**
- * Generate performance color based on value and context
- */
-export const getPerformanceColor = (
-  value: number,
-  context: 'points' | 'luck' | 'percentage' = 'points',
-  theme: 'light' | 'dark' = 'light',
-): string => {
-  const isDark = theme === 'dark';
-
-  switch (context) {
-    case 'points':
-      if (value >= 130) return isDark ? '#22c55e' : '#16a34a'; // Excellent
-      if (value >= 110) return isDark ? '#22c55e' : '#22c55e'; // Good
-      if (value >= 90) return isDark ? '#f59e0b' : '#f59e0b'; // Average
-      if (value >= 70) return isDark ? '#f97316' : '#f97316'; // Poor
-      return isDark ? colors.core.battleRed : colors.core.crimsonRed; // Terrible
-
-    case 'luck':
-      if (value > 0.2) return isDark ? '#22c55e' : '#16a34a'; // Lucky
-      if (value < -0.2) return isDark ? '#ef4444' : colors.core.battleRed; // Unlucky
-      return isDark ? '#6b7280' : '#9ca3af'; // Neutral
-
-    case 'percentage':
-      if (value >= 0.8) return isDark ? '#22c55e' : '#16a34a'; // Excellent
-      if (value >= 0.6) return isDark ? '#22c55e' : '#22c55e'; // Good
-      if (value >= 0.4) return isDark ? '#f59e0b' : '#f59e0b'; // Average
-      if (value >= 0.2) return isDark ? '#f97316' : '#f97316'; // Poor
-      return isDark ? colors.core.battleRed : colors.core.crimsonRed; // Terrible
-
-    default:
-      return isDark ? '#6b7280' : '#9ca3af';
-  }
-};
-
-/**
- * Get position-specific color for fantasy football positions
- */
-export const getPositionColor = (position: string, theme: 'light' | 'dark' = 'light'): string => {
-  const isDark = theme === 'dark';
-  const pos = position.toLowerCase();
-
-  switch (pos) {
-    case 'qb':
-      return isDark ? '#8b5cf6' : '#7c3aed'; // Purple
-    case 'rb':
-      return isDark ? '#10b981' : '#059669'; // Green
-    case 'wr':
-      return isDark ? '#3b82f6' : '#2563eb'; // Blue
-    case 'te':
-      return isDark ? '#f59e0b' : '#d97706'; // Amber
-    case 'def':
-    case 'dst':
-      return isDark ? '#ef4444' : colors.core.battleRed; // Red
-    case 'k':
-      return isDark ? '#6b7280' : '#4b5563'; // Gray
-    default:
-      return isDark ? '#6b7280' : '#9ca3af'; // Default gray
-  }
-};
 
 /**
  * Team color assignment system - uses explicit JSON mapping for guaranteed unique colors
  */
-export const assignTeamColor = (teamId: string): number => {
+const assignTeamColor = (teamId: string): number => {
   // Try to get from explicit mapping first
   const assignedColor = teamColorData.teamColorAssignments[teamId as keyof typeof teamColorData.teamColorAssignments];
 
@@ -267,54 +176,6 @@ export const getTeamColor = (teamId: string, theme: 'light' | 'dark' = 'light'):
   return isDark ? colorData.dark : colorData.light;
 };
 
-// Team colors are now managed via static JSON mapping, no clearing needed
-
-/**
- * Generate team comparison palette (optimized for high contrast differentiation)
- */
-export const getTeamComparisonPalette = (theme: 'light' | 'dark' = 'light'): string[] => {
-  // Use the same 14 colors from JSON data for consistency
-  return Array.from({ length: 14 }, (_, i) => {
-    const colorData = teamColorData.colorPalette.colors[i];
-    return theme === 'dark' ? colorData.dark : colorData.light;
-  });
-};
-
 /**
  * Chart color documentation and usage guidelines
  */
-export const chartColorGuidelines = {
-  usage: {
-    primary: 'Use for single data series, non-comparative charts',
-    secondary: 'Use for secondary data in non-comparative contexts',
-    teamComparison: 'Use getTeamColor() for team vs team comparisons - ensures consistent assignment',
-    brandPrimary: 'Use for UI elements: tooltip borders, highlights, accents',
-    brandSecondary: 'Use for secondary UI elements, labels, decorative accents',
-    userTeam: 'Use only for user team identification (not comparisons)',
-    performance: 'Use for performance metrics, scoring data, efficiency ratings',
-    luck: 'Use for luck-based metrics, variance indicators, randomness',
-    positions: 'Use for fantasy position-specific data and breakdowns',
-  },
-
-  bestPractices: {
-    teamComparisons: 'Always use getTeamColor() for consistency across charts',
-    dataVsUI: 'Use high-contrast colors for data, brand colors for UI elements',
-    accessibility: 'All colors meet WCAG AA standards (4.5:1 ratio minimum)',
-    patterns: 'Use patterns/shapes in addition to color for critical distinctions',
-  },
-
-  examples: {
-    'Single metric line': 'primary or secondary',
-    'Team vs team comparison': 'getTeamColor(teamId, theme) for each team',
-    'Performance heatmap': 'performance.excellent → performance.terrible',
-    'Tooltip styling': 'brandPrimary for borders, tooltip.background for fill',
-    'User team highlight': 'userTeam (brand crimson for recognition)',
-    'Position breakdown pie': 'positions.qb, positions.rb, etc.',
-  },
-
-  antiPatterns: {
-    'Brand colors for data comparison': 'Crimson vs gold is hard to distinguish',
-    'Hardcoded team colors': 'Use getTeamColor() instead for consistency',
-    'Too many brand accents': 'Limit brand colors to UI elements, not all data',
-  },
-} as const;

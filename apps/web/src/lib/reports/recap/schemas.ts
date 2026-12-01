@@ -25,7 +25,7 @@ import type {
 // METADATA SCHEMA
 // ============================================================================
 
-export const reportMetadataSchema = z.object({
+const reportMetadataSchema = z.object({
   week: z.number().int().min(1).max(18),
   season: z.number().int().min(2020).max(2030),
   generatedAt: z.string().datetime(),
@@ -40,7 +40,7 @@ export const reportMetadataSchema = z.object({
 // SECTION SCHEMAS
 // ============================================================================
 
-export const leagueOverviewSchema = z.object({
+const leagueOverviewSchema = z.object({
   narrative: z.string().min(100),
   stats: z.object({
     totalGames: z.number().int().min(0),
@@ -54,7 +54,7 @@ export const leagueOverviewSchema = z.object({
   generatedAt: z.string().datetime(),
 }) satisfies z.ZodType<LeagueOverviewSection>;
 
-export const teamBoxScoreSchema = z.object({
+const teamBoxScoreSchema = z.object({
   teamName: z.string(),
   rosterId: z.number().int(),
   leagueId: z.string(),
@@ -69,7 +69,7 @@ export const teamBoxScoreSchema = z.object({
   ),
 });
 
-export const matchupNarrativeSchema = z.object({
+const matchupNarrativeSchema = z.object({
   matchupId: z.string(),
   narrative: z.string().min(200),
   boxScore: z.object({
@@ -92,7 +92,7 @@ export const matchupNarrativeSchema = z.object({
   generatedAt: z.string().datetime(),
 }) satisfies z.ZodType<MatchupNarrativeSection>;
 
-export const playerPerformanceSchema = z.object({
+const playerPerformanceSchema = z.object({
   playerName: z.string(),
   playerId: z.string(),
   position: z.string(),
@@ -102,7 +102,7 @@ export const playerPerformanceSchema = z.object({
   ownedBy: z.string().optional(),
 });
 
-export const hallOfFameSchema = z.object({
+const hallOfFameSchema = z.object({
   narrative: z.string().min(200),
   highlights: z.object({
     topTeamScore: z.object({
@@ -129,7 +129,7 @@ export const hallOfFameSchema = z.object({
   generatedAt: z.string().datetime(),
 }) satisfies z.ZodType<HallOfFameSection>;
 
-export const hallOfShameSchema = z.object({
+const hallOfShameSchema = z.object({
   narrative: z.string().min(200),
   lowlights: z.object({
     lowestTeamScore: z.object({
@@ -152,7 +152,7 @@ export const hallOfShameSchema = z.object({
   generatedAt: z.string().datetime(),
 }) satisfies z.ZodType<HallOfShameSection>;
 
-export const powerRankingsSchema = z.object({
+const powerRankingsSchema = z.object({
   narrative: z.string().min(100),
   rankings: z.array(
     z.object({
@@ -172,7 +172,7 @@ export const powerRankingsSchema = z.object({
   generatedAt: z.string().datetime(),
 }) satisfies z.ZodType<PowerRankingsSection>;
 
-export const standingsSchema = z.object({
+const standingsSchema = z.object({
   narrative: z.string().min(50),
   standings: z.object({
     afc: z.array(
@@ -204,7 +204,7 @@ export const standingsSchema = z.object({
   generatedAt: z.string().datetime(),
 }) satisfies z.ZodType<StandingsSection>;
 
-export const upcomingMatchupsSchema = z.object({
+const upcomingMatchupsSchema = z.object({
   narrative: z.string().min(50),
   matchups: z.array(
     z.object({
@@ -216,7 +216,7 @@ export const upcomingMatchupsSchema = z.object({
   generatedAt: z.string().datetime(),
 }) satisfies z.ZodType<UpcomingMatchupsSection>;
 
-export const closingCommentarySchema = z.object({
+const closingCommentarySchema = z.object({
   narrative: z.string().min(100),
   generatedAt: z.string().datetime(),
 }) satisfies z.ZodType<ClosingCommentarySection>;
@@ -225,7 +225,7 @@ export const closingCommentarySchema = z.object({
 // COMPLETE REPORT SCHEMA
 // ============================================================================
 
-export const weeklyRecapReportSchema = z.object({
+const weeklyRecapReportSchema = z.object({
   metadata: reportMetadataSchema,
   sections: z.object({
     leagueOverview: leagueOverviewSchema,

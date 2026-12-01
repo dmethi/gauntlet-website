@@ -13,7 +13,7 @@ import type { SleeperMatchup, SleeperRoster, SleeperUser } from '@gauntlet/types
 import type { TrackedPosition } from './positions';
 import type { TeamInfo } from './join';
 
-export interface WeeklyDataPoint {
+interface WeeklyDataPoint {
   week: number;
   value: number;
   rank24?: number;
@@ -28,7 +28,7 @@ export interface PlayerBreakdown {
   stats: Record<string, number>; // All available stats from Sleeper API
 }
 
-export interface WeeklyPlayerData {
+interface WeeklyPlayerData {
   week: number;
   teamKey: string;
   positions: {
@@ -40,7 +40,7 @@ export interface WeeklyPlayerData {
   };
 }
 
-export interface TeamStatsData {
+interface TeamStatsData {
   teamInfo: TeamInfo;
   teamScores: WeeklyDataPoint[];
   opponentScores: WeeklyDataPoint[];
@@ -56,7 +56,7 @@ export interface TeamStatsData {
   };
 }
 
-export interface PositionStatsData {
+interface PositionStatsData {
   position: TrackedPosition;
   teams: Map<
     string,

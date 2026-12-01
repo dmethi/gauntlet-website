@@ -225,17 +225,3 @@ export const applyWeek14Results = (
 
   return updatedStandings;
 };
-
-/**
- * Get teams sorted by seed (for cross-league matchups)
- */
-export const getTeamsBySeed = (standings: TeamStanding[]): TeamStanding[] => {
-  const seeds = calculatePlayoffSeeds(standings);
-
-  // Sort by seed
-  return [...standings].sort((a, b) => {
-    const seedA = seeds.get(a.rosterId) || 99;
-    const seedB = seeds.get(b.rosterId) || 99;
-    return seedA - seedB;
-  });
-};

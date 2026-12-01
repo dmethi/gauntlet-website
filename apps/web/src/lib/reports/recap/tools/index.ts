@@ -28,7 +28,7 @@ import { fetchNextWeekMatchupsTool } from './upcoming';
  * Register all available tools with the registry.
  * This should be called once at application startup.
  */
-export const registerAllTools = (): void => {
+const registerAllTools = (): void => {
   // League Overview Tools
   toolRegistry.register(fetchLeagueDataTool);
   toolRegistry.register(calculateWeekSummaryStatsTool);
@@ -68,28 +68,11 @@ registerAllTools();
 
 // Re-export registry for use in other modules
 export { toolRegistry } from './registry';
-export type { ReportTool, ToolContext, ToolExecutionResult } from './base';
 
 // Re-export all tools for direct usage
-export { fetchLeagueDataTool, calculateWeekSummaryStatsTool } from './league-overview';
-export { gameFlowTool } from './game-flow';
-export {
-  fetchMatchupBoxScoreTool,
-  fetchMatchupRostersTool,
-  fetchScoringBreakdownTool,
-  fetchPreGameProjectionsTool,
-  fetchProjectionVsActualTool,
-  fetchTeamRecordsTool,
-  fetchH2HHistoryTool,
-  fetchPlayoffImplicationsTool,
-  fetchPositionBreakdownTool,
-  fetchKeyPlayerPerformancesTool,
-} from './matchup-data';
 export { checkAllHistoricalRecordsTool, calculateTopPositionPerformersEnhanced } from './hall-of-fame-enhanced';
 export { fetchPowerRankingsTool } from './power-rankings';
 export { fetchStandingsTool } from './standings';
-export { fetchNextWeekMatchupsTool } from './upcoming';
-export { fetchHallOfShameTool } from './hall-of-shame';
 
 // Composite tools for simplified usage
 export { fetchLeagueOverviewTool, fetchMatchupDataTool } from './composite-tools';

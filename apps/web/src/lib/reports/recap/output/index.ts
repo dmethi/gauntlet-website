@@ -4,5 +4,5 @@
  * Exports formatter and validator for WeeklyRecapReport JSON output.
  */
 
-export { formatRecapReport, serializeReport, deserializeReport } from './formatter';
+export { formatRecapReport } from './formatter';
 export { validateReport, isProductionReady, summarizeValidation } from './validator';

@@ -20,19 +20,11 @@
 
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { BrowserSleeperClient, CACHE_DURATIONS, CLIENT_CONFIGS } from './browser-client';
-import type {
-  CacheStrategy,
-  DebugStrategy,
-  ErrorStrategy,
-  PlayerStats,
-  RosterWithOwner,
-  SleeperClientConfig,
-} from './browser-client';
+import { BrowserSleeperClient, CLIENT_CONFIGS } from './browser-client';
+import type { RosterWithOwner } from './browser-client';
 
 // Re-exported so existing `from '@/lib/sleeper/unified-client'` imports keep working.
-export { CACHE_DURATIONS, CLIENT_CONFIGS };
-export type { CacheStrategy, DebugStrategy, ErrorStrategy, PlayerStats, RosterWithOwner, SleeperClientConfig };
+export type { RosterWithOwner };
 
 // Local-dev fixture replay (SLEEPER_FIXTURES=1) — mirrors driveff's
 // src/lib/sleeper/client.ts pattern. Fixtures live under fixtures/, mirroring
@@ -72,7 +64,7 @@ const readFixture = async <T>(endpoint: string): Promise<T> => {
   }
 };
 
-export class UnifiedSleeperClient extends BrowserSleeperClient {
+class UnifiedSleeperClient extends BrowserSleeperClient {
   protected override async tryFixture<T>(endpoint: string): Promise<T | undefined> {
     if (!isFixturesEnabled()) return undefined;
     return readFixture<T>(endpoint);
@@ -84,37 +76,9 @@ export class UnifiedSleeperClient extends BrowserSleeperClient {
 // ========================
 
 // Pre-configured clients for different use cases
-export const createDirectClient = () => new UnifiedSleeperClient(CLIENT_CONFIGS.direct);
+const createDirectClient = () => new UnifiedSleeperClient(CLIENT_CONFIGS.direct);
 export const createStatsClient = () => new UnifiedSleeperClient(CLIENT_CONFIGS.stats);
-export const createDraftClient = () => new UnifiedSleeperClient(CLIENT_CONFIGS.draft);
 export const createServiceClient = () => new UnifiedSleeperClient(CLIENT_CONFIGS.service);
 
 // Default client (uses direct config for backwards compatibility)
 export const sleeperClient = createDirectClient();
-
-// ========================
-// BACKWARDS COMPATIBILITY EXPORTS
-// ========================
-
-/**
- * Drop-in replacements for existing functions
- * These maintain exact function signatures and behavior
- */
-
-// From sleeper-direct.ts
-export const getLeague = (leagueId: string) => sleeperClient.fetchLeague(leagueId);
-export const getRosters = (leagueId: string) => sleeperClient.fetchRostersWithOwners(leagueId);
-export const getMatchups = (leagueId: string, week: number) => sleeperClient.fetchMatchups(leagueId, week);
-export const getUsers = (leagueId: string) => sleeperClient.fetchUsers(leagueId);
-export const getNFLState = () => sleeperClient.fetchNFLState();
-export const getPlayers = () => sleeperClient.fetchAllPlayers();
-export const getProjections = (week: number, season = '2025') => sleeperClient.fetchWeeklyProjections(week, season);
-
-// From sleeper/client.ts
-export const fetchNFLState = () => createStatsClient().fetchNFLState();
-export const fetchLeague = (leagueId: string) => createStatsClient().fetchLeague(leagueId);
-export const fetchUsers = (leagueId: string) => createStatsClient().fetchUsers(leagueId);
-export const fetchRosters = (leagueId: string) => createStatsClient().fetchRosters(leagueId);
-export const fetchMatchups = (leagueId: string, week: number) => createStatsClient().fetchMatchups(leagueId, week);
-export const fetchPlayersIndex = () => createStatsClient().fetchPlayersIndex();
-export const fetchWeeklyPlayerStats = (week: number) => createStatsClient().fetchWeeklyPlayerStats(week);

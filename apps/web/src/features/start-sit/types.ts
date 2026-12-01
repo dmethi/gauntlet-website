@@ -104,7 +104,7 @@ export interface StartSitData {
 /**
  * Alternative source type for player alternatives
  */
-export type AlternativeSource = 'bench' | 'waiver';
+type AlternativeSource = 'bench' | 'waiver';
 
 /**
  * Player projection data with actual performance

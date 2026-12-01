@@ -11,7 +11,7 @@ import {
 } from './mock-draft-data';
 
 // Re-export types for other modules
-export type { Player, DraftPick, TeamRoster, MockDraft } from './mock-draft-data';
+export type { MockDraft } from './mock-draft-data';
 
 interface DraftContext {
   availablePlayers: Player[];
@@ -22,33 +22,7 @@ interface DraftContext {
   draftOrder: number[];
 }
 
-interface PlayerComparison {
-  player: Player | null | undefined;
-  draft1:
-    | {
-        team: string;
-        round: number;
-        pick: number;
-        price: number;
-        value: number;
-      }
-    | null
-    | undefined;
-  draft2:
-    | {
-        team: string;
-        round: number;
-        pick: number;
-        price: number;
-        value: number;
-      }
-    | null
-    | undefined;
-  priceDifference: number | null;
-  roundDifference: number | null;
-}
-
-export class DraftGenerator {
+class DraftGenerator {
   private generateDraftOrder(): number[] {
     // Standard snake draft: 1-12, 12-1, 1-12, etc.
     const order: number[] = [];
@@ -383,55 +357,4 @@ export class DraftGenerator {
 export const getPreGeneratedDrafts = (): [MockDraft, MockDraft] => {
   const generator = new DraftGenerator();
   return generator.generateTwoMockDrafts();
-};
-
-// Utility functions for draft analysis
-export const calculateDraftEfficiency = (draft: MockDraft) => {
-  const totalValue = draft.teams.reduce((sum, team) => {
-    return sum + team.picks.reduce((teamSum, pick) => teamSum + pick.valueOverAAV, 0);
-  }, 0);
-
-  const averageValuePerTeam = totalValue / draft.teams.length;
-
-  return {
-    totalValue,
-    averageValuePerTeam,
-    teams: draft.teams.map((team) => ({
-      teamId: team.teamId,
-      teamName: team.teamName,
-      totalValue: team.picks.reduce((sum, pick) => sum + pick.valueOverAAV, 0),
-      avgValuePerPick: team.picks.reduce((sum, pick) => sum + pick.valueOverAAV, 0) / team.picks.length,
-      totalSpent: team.totalSpent,
-      budgetEfficiency: team.totalSpent / team.budget,
-    })),
-  };
-};
-
-export const comparePlayerAcquisition = (draft1: MockDraft, draft2: MockDraft, playerId: string): PlayerComparison => {
-  const pick1 = draft1.teams.flatMap((t) => t.picks).find((p) => p.playerId === playerId);
-  const pick2 = draft2.teams.flatMap((t) => t.picks).find((p) => p.playerId === playerId);
-
-  return {
-    player: pick1?.player || pick2?.player,
-    draft1: pick1
-      ? {
-          team: pick1.teamName,
-          round: pick1.round,
-          pick: pick1.pickNumber,
-          price: pick1.actualPrice,
-          value: pick1.valueOverAAV,
-        }
-      : null,
-    draft2: pick2
-      ? {
-          team: pick2.teamName,
-          round: pick2.round,
-          pick: pick2.pickNumber,
-          price: pick2.actualPrice,
-          value: pick2.valueOverAAV,
-        }
-      : null,
-    priceDifference: pick1 && pick2 ? pick2.actualPrice - pick1.actualPrice : null,
-    roundDifference: pick1 && pick2 ? pick2.round - pick1.round : null,
-  };
 };

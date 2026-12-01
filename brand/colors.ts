@@ -66,31 +66,6 @@ export const colors = {
 };
 
 // 🎯 Semantic Color Mapping (Linear-style dark mode intensity)
-export const semanticColors = {
-  // Primary actions and focus states
-  primary: colors.core.crimsonRed,
-  primaryHover: colors.core.battleRed,
-  primaryActive: colors.core.emberRed,
-
-  // Secondary actions and accents
-  secondary: colors.core.regalGold,
-  secondaryHover: colors.core.warmGold,
-
-  // Status and feedback colors
-  success: '#10B981', // Emerald green
-  warning: colors.core.burntOrange,
-  error: colors.core.battleRed,
-  info: '#3B82F6', // Blue
-
-  // Neutral colors - Linear-inspired dark mode
-  background: '#0D0D0D', // Near black background (Linear style)
-  surface: '#141414', // Slightly lighter surface
-  surfaceHover: '#1A1A1A', // Hover state for surfaces
-  border: '#2A2A2A', // Subtle borders
-  text: colors.core.offWhite,
-  textMuted: '#8A8A8A', // Muted text (not too light)
-  textInverse: '#0D0D0D', // Inverse text
-};
 
 // 📈 Data Visualization Color Helper
 export const dataVizColors = {
@@ -114,8 +89,3 @@ export const dataVizColors = {
     colors.core.charcoalSteel, // Base tier
   ],
 };
-
-export default colors;
-
-export type Color = keyof typeof colors;
-export type ColorShade = 50 | 100 | 200 | 300 | 400 | 500 | 600 | 700 | 800 | 900 | 950;

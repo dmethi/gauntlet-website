@@ -110,22 +110,6 @@ export const getUsersByLeague = async (leagueId: string) => {
 };
 
 /**
- * Replace: prisma.player.findUnique({ where: { id } })
- * For player data, we'll fetch from Sleeper's player endpoint or use static data
- */
-export const getPlayerById = async (playerId: string) => {
-  // For now, return basic player info
-  // You could cache all players locally or fetch from Sleeper
-  return {
-    id: playerId,
-    name: `Player ${playerId}`,
-    position: 'Unknown',
-    team: 'Unknown',
-    // Add more fields as needed
-  };
-};
-
-/**
  * Replace: prisma.transaction.findMany({ where: { leagueId, week } })
  */
 export const getTransactionsByWeek = async (leagueId: string, week: number) => {

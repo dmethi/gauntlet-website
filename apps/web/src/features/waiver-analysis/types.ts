@@ -5,14 +5,6 @@
  * Based on real Sleeper API data including competing bids via failed transactions.
  */
 
-import type { SleeperTransaction } from '@gauntlet/types';
-
-/**
- * Raw waiver transaction with Sleeper API fields
- * Re-exported for convenience
- */
-export type RawSleeperTransaction = SleeperTransaction;
-
 /**
  * Enriched waiver transaction with analysis data
  */
@@ -154,46 +146,6 @@ export interface LeagueWaiverTrends {
 
   // Manager rankings
   managers: ManagerWaiverStats[];
-}
-
-/**
- * Player-specific waiver history
- */
-export interface PlayerWaiverHistory {
-  playerId: string;
-  playerName: string;
-  position: string;
-  leagueId: string;
-  leagueName: string;
-
-  // All attempts to acquire this player
-  allAttempts: Array<{
-    week: number;
-    rosterId: number;
-    teamName: string;
-    managerName: string;
-    bidAmount: number;
-    result: 'won' | 'lost' | 'roster_limit' | 'other_failure';
-    timestamp: Date;
-  }>;
-
-  // Analysis
-  totalAttempts: number;
-  successfulAcquisitions: number;
-  failedAttempts: number;
-  highestBid: number;
-  lowestWinningBid: number;
-  avgWinningBid: number;
-  avgLosingBid: number;
-  demandIndex: number; // failedAttempts / successfulAcquisitions
-
-  // Current ownership
-  currentOwner: {
-    rosterId: number;
-    teamName: string;
-    weekAcquired: number;
-    costPaid: number;
-  } | null;
 }
 
 /**
@@ -355,39 +307,4 @@ export interface WaiverAnalysisData {
   currentWeek: number;
   weeksAnalyzed: number[];
   lastUpdated: Date;
-}
-
-/**
- * Filter options for waiver analysis views
- */
-export interface WaiverFilters {
-  leagues?: string[]; // league IDs
-  positions?: string[];
-  weeks?: number[];
-  managers?: string[]; // team names
-  transactionTypes?: ('waiver' | 'free_agent')[];
-  minFAAB?: number;
-  maxFAAB?: number;
-  showOnlyOverbids?: boolean;
-  showOnlySteals?: boolean;
-}
-
-/**
- * Sort options for waiver tables
- */
-export type WaiverSortField =
-  | 'week'
-  | 'faabBid'
-  | 'excessSpend'
-  | 'playerName'
-  | 'teamName'
-  | 'competition'
-  | 'totalSpent'
-  | 'remainingFAAB';
-
-export type WaiverSortOrder = 'asc' | 'desc';
-
-export interface WaiverSortOptions {
-  field: WaiverSortField;
-  order: WaiverSortOrder;
 }

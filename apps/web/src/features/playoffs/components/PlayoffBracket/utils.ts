@@ -54,7 +54,7 @@ export const getMatchupResult = (
   };
 };
 
-export const hasMatchupData = (league: LeagueData | undefined, rosterId: string | number, week: number): boolean => {
+const hasMatchupData = (league: LeagueData | undefined, rosterId: string | number, week: number): boolean => {
   if (!league?.rosters) return false;
   const roster =
     league.rosters.find((r) => r.id === String(rosterId)) ||

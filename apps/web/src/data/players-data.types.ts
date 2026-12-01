@@ -2,7 +2,7 @@ import { z } from 'zod';
 
 // Fields below are nullish because the exported Sleeper dump contains nulls
 // (and, for a few defense/placeholder entries, omits them entirely).
-export const sleeperPlayerSchema = z.looseObject({
+const sleeperPlayerSchema = z.looseObject({
   player_id: z.string(),
   full_name: z.string().nullish(),
   first_name: z.string(),
@@ -29,5 +29,3 @@ export const playersDataSchema = z.object({
 });
 
 export type SleeperPlayer = z.infer<typeof sleeperPlayerSchema>;
-
-export type PlayersData = z.infer<typeof playersDataSchema>;

@@ -121,7 +121,7 @@ export const buildGameWindowMap = (espnData: EspnScoreboard): Map<string, GameWi
 /**
  * Normalize NFL team abbreviations to match between Sleeper and ESPN
  */
-export const normalizeTeamAbbreviation = (team: string | undefined): string => {
+const normalizeTeamAbbreviation = (team: string | undefined): string => {
   if (!team) return 'FA';
 
   const normalized = team.toUpperCase();

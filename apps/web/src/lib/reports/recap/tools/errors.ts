@@ -22,10 +22,3 @@ export class ToolExecutionError extends Error {
 export const createToolError = (toolName: string, args: unknown, error: unknown): ToolExecutionError => {
   return new ToolExecutionError(toolName, args, error);
 };
-
-/**
- * Checks if an error is a tool execution error.
- */
-export const isToolExecutionError = (error: unknown): error is ToolExecutionError => {
-  return error instanceof ToolExecutionError;
-};

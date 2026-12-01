@@ -32,7 +32,7 @@ if (validation.requiresMigration) {
   throw new Error(`Variance data requires migration: ${validation.message}`);
 }
 
-export interface PositionOutcomes {
+interface PositionOutcomes {
   outcomes: number[];
   sampleSize: number;
 }

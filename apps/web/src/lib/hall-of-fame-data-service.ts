@@ -5,4 +5,3 @@
  */
 
 export * from '@/features/hall-of-fame/hooks/useHallOfFameData';
-export type { EnhancedMatchup } from '@/features/hall-of-fame/utils/aggregations';

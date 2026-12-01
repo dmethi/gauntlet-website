@@ -21,7 +21,7 @@ export interface ReportListItem {
   description?: string;
 }
 
-export interface ReportMetadata {
+interface ReportMetadata {
   week: number;
   season: number;
   generatedAt: string;
@@ -144,17 +144,6 @@ export const getAvailableReports = async (): Promise<ReportListItem[]> => {
 export const getLatestReports = async (count: number = 5): Promise<ReportListItem[]> => {
   const allReports = await getAvailableReports();
   return allReports.slice(0, count);
-};
-
-/**
- * Gets reports for a specific season
- *
- * @param season - Season year (e.g., 2025)
- * @returns Array of report list items for that season
- */
-export const getSeasonReports = async (season: number): Promise<ReportListItem[]> => {
-  const allReports = await getAvailableReports();
-  return allReports.filter((report) => report.season === season);
 };
 
 /**

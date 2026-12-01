@@ -5,14 +5,14 @@
 
 import type { TeamStats } from '@/lib/hooks';
 
-export interface Matchup {
+interface Matchup {
   week: number;
   points: number;
   projected: number;
   result: 'W' | 'L' | 'T';
 }
 
-export interface Roster {
+interface Roster {
   id: string;
   matchups: Matchup[];
 }
@@ -107,17 +107,6 @@ export interface TeamScoringDistribution {
   readonly stdDev: number;
   readonly min: number;
   readonly max: number;
-}
-
-/**
- * Result of a single simulation iteration for seeding
- */
-export interface SeedingSimulationResult {
-  readonly rosterId: number;
-  readonly seed: number; // 1-12 (1-6 for playoffs, 7-12 for non-playoff)
-  readonly madePlayoffs: boolean;
-  readonly finalWins: number;
-  readonly finalPoints: number;
 }
 
 /**

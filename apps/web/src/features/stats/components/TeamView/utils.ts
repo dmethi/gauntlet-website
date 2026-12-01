@@ -42,7 +42,7 @@ export interface WeeklyPerformanceRow {
   opponentKey?: string;
 }
 
-export interface PositionalBreakdownSummary {
+interface PositionalBreakdownSummary {
   position: TrackedPosition;
   seasonTotal: number;
   gamesPlayed: number;
@@ -55,7 +55,7 @@ export interface PositionalBreakdownSummary {
   leagueMedian: number;
 }
 
-export interface PositionalBreakdownRow {
+interface PositionalBreakdownRow {
   week: number;
   teamPoints: number;
   opponentPoints: number;
@@ -79,7 +79,7 @@ export interface PlayerContributionGroup {
   players: PlayerBreakdown[];
 }
 
-export interface PlayerContributionAggregate {
+interface PlayerContributionAggregate {
   playerId: string;
   name: string;
   totalPoints: number;

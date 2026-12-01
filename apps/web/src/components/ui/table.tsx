@@ -106,4 +106,4 @@ const TableCaption = forwardRef<HTMLTableCaptionElement, HTMLAttributes<HTMLTabl
 );
 TableCaption.displayName = 'TableCaption';
 
-export { Table, TableViewport, TableHeader, TableBody, TableFooter, TableHead, TableRow, TableCell, TableCaption };
+export { Table, TableViewport, TableHeader, TableBody, TableHead, TableRow, TableCell };

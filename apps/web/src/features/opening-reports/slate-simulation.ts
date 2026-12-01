@@ -1,10 +1,10 @@
-export interface SlatePlayer {
+interface SlatePlayer {
   id: string;
   position: string;
   projection: number;
 }
 
-export interface SlateLineupModeling {
+interface SlateLineupModeling {
   openStarterSlots: number;
   unresolvedPlayerIds: string[];
   zeroProjectionPlayerIds: string[];

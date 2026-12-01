@@ -529,5 +529,3 @@ export const WEEK_ONE_RECAP = {
     },
   ],
 } as const satisfies WeekOneRecap;
-
-export const getWeekOneMatchups = () => (WEEK_ONE_RECAP as WeekOneRecap).leagues.flatMap((league) => league.matchups);

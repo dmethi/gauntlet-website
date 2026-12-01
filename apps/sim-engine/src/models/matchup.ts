@@ -6,7 +6,7 @@ import { logger } from '../lib/logger';
 import { validateGameProgress, validateIterations, validateLineupPlayers } from '../lib/validation';
 
 // Re-export for backwards compatibility
-export type { LineupPlayer, Lineup, MatchupResult, MatchupSimulationResult };
+export type { LineupPlayer, Lineup, MatchupSimulationResult };
 
 /**
  * Type-safe error for simulation failures.

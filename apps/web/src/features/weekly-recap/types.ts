@@ -1,8 +1,8 @@
-export type FlowSectionId = string;
+type FlowSectionId = string;
 
 export type ProbabilityQuality = 'reliable' | 'directional' | 'unreliable';
 
-export interface RecapTeam {
+interface RecapTeam {
   rosterId: number;
   fallbackLabel: string;
   score: number;
@@ -25,21 +25,21 @@ export interface WeeklyRecapMatchup {
   featured?: boolean;
 }
 
-export interface WeeklyRecapLeague {
+interface WeeklyRecapLeague {
   leagueId: string;
   name: string;
   shortName: 'Throne' | 'Keep' | 'Forge';
   matchups: readonly WeeklyRecapMatchup[];
 }
 
-export interface FlowSection {
+interface FlowSection {
   id: FlowSectionId;
   title: string;
   deck: string;
   matchupKeys: readonly string[];
 }
 
-export interface RecordBookEntry {
+interface RecordBookEntry {
   title: string;
   classification: 'Hall of Fame' | 'Hall of Shame' | 'Statistical oddity';
   rank: number | null;
@@ -47,7 +47,7 @@ export interface RecordBookEntry {
   summary: string;
 }
 
-export interface LineupAutopsy {
+interface LineupAutopsy {
   teamKey: string;
   label: string;
   actualScore: number;
@@ -65,7 +65,7 @@ export interface HistoricalReceipt {
   afterLabel?: string;
 }
 
-export interface StatsDeepDiveItem {
+interface StatsDeepDiveItem {
   view: string;
   metric: string;
   title: string;
@@ -74,7 +74,7 @@ export interface StatsDeepDiveItem {
   linkLabel: string;
 }
 
-export interface StatsDeepDive {
+interface StatsDeepDive {
   title: string;
   deck: string;
   items: readonly StatsDeepDiveItem[];
@@ -98,7 +98,6 @@ export interface WeeklyRecap {
 }
 
 export type WeekOneMatchup = WeeklyRecapMatchup;
-export type WeekOneLeague = WeeklyRecapLeague;
 export type WeekOneRecap = WeeklyRecap;
 
 export type ResolvedTeamLabels = Readonly<Record<string, string>>;

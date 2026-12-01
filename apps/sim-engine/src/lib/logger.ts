@@ -49,7 +49,7 @@ export const logger = pino({
  * const simLogger = createChildLogger({ simulation: 'matchup', matchupId: '123' });
  * simLogger.info('Starting simulation');
  */
-export type LogContext = Readonly<Record<string, string | number | boolean>>;
+type LogContext = Readonly<Record<string, string | number | boolean>>;
 
 export const createChildLogger = (context: LogContext): pino.Logger => {
   return logger.child(context);

@@ -1,4 +1,4 @@
-export interface DraftManagerInput {
+interface DraftManagerInput {
   rosterId: number;
   ownerId: string;
   managerName: string;
@@ -6,7 +6,7 @@ export interface DraftManagerInput {
   avatarUrl?: string | null;
 }
 
-export interface DraftPickInput {
+interface DraftPickInput {
   pickNo: number;
   rosterId: number;
   playerId: string;
@@ -209,7 +209,7 @@ const round = (value: number, digits = 1): number => {
 export const normalizeDraftPosition = (playerName: string, position: string): string =>
   playerName.trim().toLowerCase() === 'travis hunter' ? 'WR' : position.toUpperCase();
 
-export const giniCoefficient = (values: number[]): number => {
+const giniCoefficient = (values: number[]): number => {
   const sorted = values.filter((value) => value >= 0).sort((a, b) => a - b);
   const total = sorted.reduce((sum, value) => sum + value, 0);
   if (sorted.length <= 1 || total === 0) return 0;

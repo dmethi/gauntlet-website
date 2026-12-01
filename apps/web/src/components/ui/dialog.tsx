@@ -10,7 +10,6 @@ import {
   Portal as DialogPrimitivePortal,
   Root as DialogPrimitiveRoot,
   Title as DialogPrimitiveTitle,
-  Trigger as DialogPrimitiveTrigger,
 } from '@radix-ui/react-dialog';
 import { X } from 'lucide-react';
 
@@ -18,11 +17,7 @@ import { cn } from '@/lib/utils';
 
 const Dialog = DialogPrimitiveRoot;
 
-const DialogTrigger = DialogPrimitiveTrigger;
-
 const DialogPortal = DialogPrimitivePortal;
-
-const DialogClose = DialogPrimitiveClose;
 
 const DialogOverlay = forwardRef<
   ElementRef<typeof DialogPrimitiveOverlay>,
@@ -93,15 +88,4 @@ const DialogDescription = forwardRef<
 ));
 DialogDescription.displayName = DialogPrimitiveDescription.displayName;
 
-export {
-  Dialog,
-  DialogPortal,
-  DialogOverlay,
-  DialogTrigger,
-  DialogClose,
-  DialogContent,
-  DialogHeader,
-  DialogFooter,
-  DialogTitle,
-  DialogDescription,
-};
+export { Dialog, DialogContent, DialogHeader, DialogTitle };

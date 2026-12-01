@@ -11,7 +11,7 @@ const PLAYERS_CACHE_PATH = new URL('players-cache.json', import.meta.url);
 
 export type SleeperPlayerMap = Record<string, SleeperPlayer>;
 
-export interface SleeperPlayer {
+interface SleeperPlayer {
   player_id: string;
   full_name: string;
   position: string;

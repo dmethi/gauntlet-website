@@ -1,7 +1,7 @@
 import type { PlainStatsDataset } from '@/shared/utils/stats';
 import type { ScheduleAnalysisProps, TeamData, TeamInfo } from '@/features/stats/types';
 
-export interface ScheduleMatrixRecord {
+interface ScheduleMatrixRecord {
   wins: number;
   losses: number;
   totalGames: number;

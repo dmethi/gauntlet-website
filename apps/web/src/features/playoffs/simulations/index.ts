@@ -7,21 +7,8 @@
  */
 
 // Standings calculation
-export {
-  fetchCurrentStandings,
-  fetchWeek14Matchups,
-  calculatePlayoffSeeds,
-  applyWeek14Results,
-  getTeamsBySeed,
-} from './standings-calculator';
 
 // Seeding simulation
-export { runSeedingSimulation, runBothLeagueSimulations } from './seeding-simulator';
+export { runBothLeagueSimulations } from './seeding-simulator';
 
 // AI-powered scenario summarization
-export {
-  generateTeamScenarioSummary,
-  generateLeagueScenarioSummaries,
-  type ScenarioSummaryInput,
-  type ScenarioSummaryOutput,
-} from './scenario-summarizer';

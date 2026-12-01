@@ -1,16 +1,16 @@
-export interface BoxscorePlayer {
+interface BoxscorePlayer {
   playerId: string;
   name: string;
   position: string;
   points: number;
 }
 
-export interface ExcitementMetrics {
+interface ExcitementMetrics {
   leadChanges: number;
   avgDeltaPct: number;
 }
 
-export interface GameStory {
+interface GameStory {
   quarter: number;
   timeRemaining: string;
   team1Score: number;
@@ -18,7 +18,7 @@ export interface GameStory {
   gameProgress: number;
 }
 
-export interface MatchupSeriesPoint {
+interface MatchupSeriesPoint {
   timestamp: string;
   winProbA: number;
   winProbB: number;
@@ -27,7 +27,7 @@ export interface MatchupSeriesPoint {
   team2Score: number;
 }
 
-export interface Matchup {
+interface Matchup {
   leagueId: string;
   matchupId: number;
   rosterAId: number;
@@ -51,7 +51,7 @@ export interface LeagueData {
   matchups: Matchup[];
 }
 
-export interface PowerRanking {
+interface PowerRanking {
   leagueId: string;
   rosterId: string;
   name: string;
@@ -66,7 +66,7 @@ export interface PowerRanking {
   deltaLabel?: string;
 }
 
-export interface StandingTeam {
+interface StandingTeam {
   rosterId: number;
   wins: number;
   losses: number;
@@ -79,13 +79,13 @@ export interface StandingTeam {
   points: number;
 }
 
-export interface StandingsData {
+interface StandingsData {
   leagueId: string;
   leagueName: string;
   divisions: Record<string, StandingTeam[]>;
 }
 
-export interface UpcomingMatchup {
+interface UpcomingMatchup {
   matchupId: number;
   teamAName: string;
   teamBName: string;

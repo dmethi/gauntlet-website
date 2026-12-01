@@ -1,4 +1,4 @@
-export interface MarketAuctionValue {
+interface MarketAuctionValue {
   playerId: string;
   playerName: string;
   position: string;

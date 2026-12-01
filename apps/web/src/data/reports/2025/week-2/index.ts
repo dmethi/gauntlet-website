@@ -25,6 +25,6 @@ export default {
   upcomingMatchups,
 } satisfies WeeklyReportData;
 
-export { afcData, nfcData, season, week, lastUpdated, dataSource, powerRankings, standings, upcomingMatchups };
+;
 
-export type { WeeklyReportData } from './types';
+;

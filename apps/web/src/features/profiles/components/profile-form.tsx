@@ -7,7 +7,7 @@ import type { ProfileTeamOption } from '@gauntlet/types';
 import { NFL_TEAMS } from '../constants';
 import { ProfilePhotoField } from './profile-photo-field';
 
-export interface ProfileFormDefaults {
+interface ProfileFormDefaults {
   identityKey: string;
   fullName: string;
   jobTitle: string;

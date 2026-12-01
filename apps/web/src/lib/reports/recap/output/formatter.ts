@@ -466,17 +466,3 @@ const formatClosingSection = (state: RecapReportState): WeeklyRecapReport['secti
     generatedAt: metadata?.endTime ? new Date(metadata.endTime).toISOString() : new Date().toISOString(),
   };
 };
-
-/**
- * Helper: Convert report to JSON string with pretty formatting.
- */
-export const serializeReport = (report: WeeklyRecapReport): string => {
-  return JSON.stringify(report, null, 2);
-};
-
-/**
- * Helper: Parse JSON string back to report object.
- */
-export const deserializeReport = (json: string): WeeklyRecapReport => {
-  return JSON.parse(json) as WeeklyRecapReport;
-};

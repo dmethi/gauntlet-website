@@ -11,7 +11,7 @@ import { resolveCompletedWeeks } from '@/shared/utils/season-weeks';
 import type { ProcessedMatchup } from '@/features/hall-of-fame/types';
 import type { EnhancedMatchup } from '../utils/aggregations';
 
-export interface LiveWinProbSample {
+interface LiveWinProbSample {
   id: string;
   leagueId: string;
   week: number;
