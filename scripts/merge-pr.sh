@@ -16,4 +16,7 @@ if [[ "$signoff" != success || "$vercel" != success ]]; then
   echo "merge-pr: $sha not ready (signoff=${signoff:-missing}, Vercel=${vercel:-missing})" >&2
   exit 1
 fi
-gh pr merge "$pr" --squash --delete-branch --match-head-commit "$sha"
+branch="$(gh pr view "$pr" --json headRefName -q .headRefName)"
+gh pr merge "$pr" --squash --match-head-commit "$sha"
+# Delete through the API: `--delete-branch` also checks out main locally, which fails in a worktree.
+gh api --silent -X DELETE "repos/$repo/git/refs/heads/$branch"
