@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import type { ProposalsResponse, StructureData, TeamSlot } from '@/shared/types/api';
 
 /** Response bodies of the `/api/year-in-review/*` routes, parsed where the page reads them. */
 
@@ -18,7 +19,7 @@ const teamSlotSchema = z.object({
   registrationPosition: z.number().optional(),
   slotLabel: z.string().optional(),
   divDest: z.union([z.literal(1), z.literal(2)]).optional(),
-});
+}) satisfies z.ZodType<TeamSlot>;
 
 const leagueBoxSchema = z.object({ leagueName: z.string(), teams: z.array(teamSlotSchema) });
 
@@ -34,10 +35,7 @@ const structureDataSchema = z.object({
       divIII: z.object({ promotion: z.number() }),
     }),
   }),
-});
-export type StructureData = z.output<typeof structureDataSchema>;
-export type TeamSlot = z.output<typeof teamSlotSchema>;
-export type LeagueBox = z.output<typeof leagueBoxSchema>;
+}) satisfies z.ZodType<StructureData>;
 
 export const leagueStructureResponseSchema = z.object({ ok: z.boolean(), data: structureDataSchema.optional() });
 
@@ -48,7 +46,6 @@ const proposalSchema = z.object({
   description: z.string(),
   category: z.string().nullable(),
   createdAt: z.string(),
-});
-export type Proposal = z.output<typeof proposalSchema>;
+}) satisfies z.ZodType<ProposalsResponse['data'][number]>;
 
 export const proposalsResponseSchema = z.object({ ok: z.boolean(), data: z.array(proposalSchema).optional() });

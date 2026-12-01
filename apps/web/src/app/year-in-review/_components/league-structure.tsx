@@ -2,7 +2,9 @@
 
 import { useEffect, useState } from 'react';
 import { leagueStructureResponseSchema } from './schemas';
-import type { LeagueBox, StructureData, TeamSlot } from './schemas';
+import type { StructureData, TeamSlot } from '@/shared/types/api';
+
+type LeagueBox = StructureData['year1'][number];
 
 // ─── shared ──────────────────────────────────────────────────────────────────
 

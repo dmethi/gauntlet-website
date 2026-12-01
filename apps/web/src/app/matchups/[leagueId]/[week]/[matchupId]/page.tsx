@@ -2,7 +2,6 @@
 
 import Image from 'next/image';
 import { useEffect, useState } from 'react';
-import type { z } from 'zod';
 import { useParams, useRouter } from 'next/navigation';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -12,7 +11,8 @@ import { MatchupSimulation } from '@/features/matchups/components/MatchupSimulat
 import { PlayerBoxPlot } from '@/components/player-box-plot';
 import type { PlayerDistribution } from '@/components/player-box-plot';
 import type { MatchupDetails, PlayerDetails, TeamRoster } from '@/features/matchups/types';
-import { matchupDetailResponseSchema, simulationResponseSchema } from './matchup-schema';
+import { matchupDetailResponseSchema } from '@/shared/types/api';
+import { simulationResponseSchema } from './matchup-schema';
 import { ScoreChart, WinProbChart } from '@/components/matchup-charts';
 import { useMatchupTimeSeries } from '@/features/matchups/hooks';
 import { SwingPointsDisplay } from '@/features/matchups/components/SwingPointsDisplay';
@@ -64,20 +64,6 @@ const Avatar = ({
     />
   );
 };
-
-type ParsedPlayer = z.output<typeof matchupDetailResponseSchema>['matchup']['teams'][number]['bench'];
-
-const toPlayerDetails = (players: ParsedPlayer, isStarter: boolean): PlayerDetails[] =>
-  (players || []).map((player) => ({
-    id: player.id,
-    name: player.name || 'Unknown Player',
-    position: player.position || 'UNKNOWN',
-    team: player.team || '',
-    points: player.points || 0,
-    projectedPoints: player.projectedPoints || 0,
-    isStarter,
-    status: player.status || 'active',
-  }));
 
 export default function MatchupDetailPage(): JSX.Element {
   const router = useRouter();
@@ -144,41 +130,17 @@ export default function MatchupDetailPage(): JSX.Element {
         // The API returns {matchup: {...}, week: ..., leagueId: ...}
         const matchupData = data.matchup;
 
-        const toTeamRoster = (team: (typeof matchupData.teams)[number]): TeamRoster => ({
-          rosterId: team.rosterId,
-          teamName: team.teamName || `Team ${team.rosterId}`,
-          ownerName: team.ownerName || 'Unknown',
-          points: team.points || 0,
-          projectedPoints: team.projectedPoints || 0,
-          projectionSource: team.projectionSource,
-          starters: toPlayerDetails(team.starters, true),
-          bench: toPlayerDetails(team.bench, false),
-          remainingPlayers: team.remainingPlayers || 0,
-          playersActive: team.playersActive || 0,
-          owner: team.owner || {
-            id: '',
-            username: 'unknown',
-            displayName: 'Unknown',
-            avatar: null,
-          },
-        });
-        const teams: [TeamRoster, TeamRoster] = [
-          toTeamRoster(matchupData.teams[0]),
-          toTeamRoster(matchupData.teams[1]),
-        ];
-        const winnerRosterId = matchupData.winner?.rosterId;
-
         // Transform the data to match our interface
         const transformedMatchup: MatchupDetails = {
           matchupId: Number.parseInt(matchupId),
           week: Number.parseInt(week),
           leagueId,
           leagueName: data.leagueName || 'The Gauntlet',
-          teams,
-          winner: teams.find((team) => team.rosterId === winnerRosterId) ?? null,
+          teams: matchupData.teams,
+          winner: matchupData.winner,
           isComplete: data.gameStatus === 'final',
           margin: matchupData.margin,
-          gameStatus: data.gameStatus || 'pre_game',
+          gameStatus: data.gameStatus,
         };
 
         setMatchup(transformedMatchup);

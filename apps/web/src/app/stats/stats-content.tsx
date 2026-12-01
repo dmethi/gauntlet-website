@@ -22,7 +22,7 @@ import { TrendsView } from './components/TrendsView';
 import { TeamView } from '@/features/stats/components/TeamView';
 import { WaiverAnalysisHub } from '@/features/waiver-analysis/components';
 import { resolveStatsWeekRange } from './stats-week-range';
-import type { StatsHubDataset } from './stats-dataset-schema';
+import type { StatsResponse } from '@/shared/types/api';
 
 const VIEW_KEYS = [
   'team',
@@ -39,7 +39,7 @@ type ViewKey = (typeof VIEW_KEYS)[number];
 export const isViewKey = (value: string): value is ViewKey => (VIEW_KEYS as readonly string[]).includes(value);
 
 interface StatsContentProps {
-  dataset: StatsHubDataset;
+  dataset: StatsResponse;
   searchParams: {
     team?: string;
     view?: ViewKey;

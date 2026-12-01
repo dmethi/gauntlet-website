@@ -14,8 +14,8 @@ import Image from 'next/image';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { TransactionList } from '@/components/transactions';
 import { useSearchParams } from 'next/navigation';
-import { transactionsResponseSchema } from './transactions-schema';
-import type { TransactionData } from './transactions-schema';
+import { leagueTransactionsResponseSchema } from '@/shared/types/api';
+import type { LeagueTransactionsResponse } from '@/shared/types/api';
 import {
   DataList,
   DataListDescription,
@@ -27,6 +27,8 @@ import {
   DataListMetricValue,
   DataListTitle,
 } from '@/components/ui/data-list';
+
+type TransactionData = LeagueTransactionsResponse['data'][number];
 
 const SORT_KEYS = ['team', 'record', 'points', 'expectedWins', 'luck'] as const;
 type SortKey = (typeof SORT_KEYS)[number];
@@ -392,8 +394,8 @@ const RecentTransactionsWidget = ({
     void (async () => {
       try {
         const res = await fetch(`/api/league/${String(league.id)}/transactions`);
-        const json = transactionsResponseSchema.parse(await res.json());
-        if (!cancelled && json.ok) setItems(json.data || []);
+        const parsed = leagueTransactionsResponseSchema.safeParse(await res.json());
+        if (!cancelled && parsed.success) setItems(parsed.data.data);
       } catch {
         if (!cancelled) setItems([]);
       } finally {

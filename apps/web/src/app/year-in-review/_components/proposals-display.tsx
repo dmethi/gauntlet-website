@@ -2,7 +2,9 @@
 
 import { useEffect, useState } from 'react';
 import { proposalsResponseSchema } from './schemas';
-import type { Proposal } from './schemas';
+import type { ProposalsResponse } from '@/shared/types/api';
+
+type Proposal = ProposalsResponse['data'][number];
 
 const CATEGORY_COLORS = new Map(
   Object.entries({

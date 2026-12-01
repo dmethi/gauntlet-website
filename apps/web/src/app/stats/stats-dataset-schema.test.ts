@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseStatsHubDataset } from './stats-dataset-schema';
+import { parseStatsResponse } from './stats-dataset-schema';
 
 const team = {
   teamInfo: {
@@ -46,26 +46,26 @@ const startSit = {
   timestamp: '2026-09-15T00:00:00Z',
 };
 
-describe('parseStatsHubDataset', () => {
+describe('parseStatsResponse', () => {
   it('reads a null stat back as NaN', () => {
-    const dataset = parseStatsHubDataset(response);
+    const dataset = parseStatsResponse(response);
     expect(dataset.teams[0]?.[1].seasonTotals.avgDelta).toBeNaN();
     expect(dataset.teams[0]?.[1].seasonTotals.medianDelta).toBe(4);
   });
 
   it('keeps prefetched start/sit data that matches the schema', () => {
-    const dataset = parseStatsHubDataset({ ...response, startSitEfficiency: startSit });
+    const dataset = parseStatsResponse({ ...response, startSitEfficiency: startSit });
     expect(dataset.startSitEfficiency?.timestamp).toBe('2026-09-15T00:00:00Z');
   });
 
   it('drops malformed start/sit data so the tab fetches its own', () => {
-    const dataset = parseStatsHubDataset({ ...response, startSitEfficiency: { managerEfficiencies: 'nope' } });
+    const dataset = parseStatsResponse({ ...response, startSitEfficiency: { managerEfficiencies: 'nope' } });
     expect(dataset.startSitEfficiency).toBeNull();
   });
 
   it('rejects a response without the stats dataset', () => {
     expect(() => {
-      parseStatsHubDataset({ error: 'Failed to load stats data' });
+      parseStatsResponse({ error: 'Failed to load stats data' });
     }).toThrow();
   });
 });

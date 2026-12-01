@@ -1,6 +1,7 @@
 import { z } from 'zod';
+import type { PreviewGameWindow, PreviewMatchup } from '@/shared/types/api';
 
-/** The `/api/preview/[season]/[week]` response, as far as the Week 3 preview page reads it. */
+/** The `/api/preview/[season]/[week]` response (`WeekPreviewResponse`), as far as the Week 3 preview page reads it. */
 
 const playerInfoSchema = z.object({
   id: z.string(),
@@ -56,7 +57,7 @@ const fantasyMatchupSchema = z.object({
       moneylineB: z.string(),
     })
     .optional(),
-});
+}) satisfies z.ZodType<PreviewMatchup>;
 
 const gameWindowSchema = z.object({
   name: z.string(),
@@ -70,7 +71,7 @@ const gameWindowSchema = z.object({
       awayAbbrev: z.string(),
     }),
   ),
-});
+}) satisfies z.ZodType<PreviewGameWindow>;
 
 export const previewResponseSchema = z.object({
   ok: z.boolean(),

@@ -15,7 +15,7 @@ import { playoffWeight } from '@/shared/utils/calculations';
 import { debugLog } from '@/lib/debug-log';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import type { GradeTxn, RawTxn } from '@/features/transactions/types';
-import { transactionsPageSchema } from './transactions-schema';
+import { leagueTransactionsResponseSchema } from '@/shared/types/api';
 
 import {
   DataList,
@@ -88,9 +88,9 @@ const LeagueTransactionsContent = () => {
             if (!res.ok) {
               break;
             }
-            const json = transactionsPageSchema.parse(await res.json());
+            const json = leagueTransactionsResponseSchema.parse(await res.json());
 
-            const page = json.data || [];
+            const page = json.data;
             all = all.concat(page);
             if (page.length < pageSize) break;
             off += pageSize;

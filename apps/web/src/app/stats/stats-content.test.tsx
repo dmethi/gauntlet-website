@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
-import type { PlainStatsDataset } from '../../shared/utils/stats';
+import type { StatsResponse } from '../../shared/types/api';
 import { StatsContent } from './stats-content';
 
 vi.mock('@/features/stats/components/TeamView', () => ({
@@ -29,7 +29,7 @@ vi.mock('@/components/stats/StartSitEfficiencyTab', () => ({
   default: () => <div>Start/Sit view content</div>,
 }));
 
-const dataset: PlainStatsDataset = {
+const dataset: StatsResponse = {
   currentWeek: 2,
   currentSeason: '2026',
   leagues: [],
@@ -63,6 +63,7 @@ const dataset: PlainStatsDataset = {
   weeklyPlayerData: {},
   weeklyMedians: {},
   weeklyAverages: {},
+  startSitEfficiency: null,
 };
 
 describe('StatsContent navigation', () => {

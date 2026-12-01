@@ -1,5 +1,6 @@
 import { z } from 'zod';
-import type { StartSitData } from '@/features/start-sit/types';
+import { startSitDataSchema } from '@/shared/types/api';
+import type { StatsResponse } from '@/shared/types/api';
 import type { PlainStatsDataset } from '@/shared/utils/stats';
 
 /**
@@ -106,90 +107,7 @@ const plainStatsDatasetSchema: z.ZodType<PlainStatsDataset, unknown> = z.looseOb
   weeklyAverages: z.record(z.string(), weeklySummarySchema),
 });
 
-const decisionDetailSchema = z.looseObject({
-  managerId: z.string(),
-  managerName: z.string(),
-  leagueId: z.string(),
-  week: z.number(),
-  position: z.string(),
-  selectedPlayer: z.looseObject({ playerId: z.string(), projectedPoints: z.number(), actualPoints: z.number() }),
-  alternatives: z.array(
-    z.looseObject({
-      playerId: z.string(),
-      projectedPoints: z.number(),
-      actualPoints: z.number(),
-      adjustedActualPoints: z.number(),
-      source: z.enum(['bench', 'waiver']),
-    }),
-  ),
-  optimalPlayer: z.unknown(),
-  pointsLeft: z.number(),
-  weight: z.number(),
-  isRiskyDecision: z.boolean().optional(),
-  projectionDifferential: z.number().optional(),
-  actualOutcome: z.number().optional(),
-});
-
-const startSitDataSchema: z.ZodType<StartSitData, unknown> = z.looseObject({
-  configuration: z
-    .object({
-      projectionThreshold: z.number(),
-      waiverDiscount: z.number(),
-      weeks: z.array(z.number()),
-      season: z.string(),
-      weightedScoring: z.boolean(),
-    })
-    .optional(),
-  managerEfficiencies: z.array(
-    z.looseObject({
-      managerId: z.string(),
-      managerName: z.string(),
-      leagueId: z.string(),
-      decisions: z.array(z.unknown()),
-      overallDecisionRate: z.number(),
-      overallEfficiencyRate: z.number(),
-      weightedDecisionScore: z.number(),
-      pointsImpactScore: z.number(),
-      positionBreakdown: z.record(
-        z.string(),
-        z.looseObject({
-          decisionRate: z.number(),
-          efficiencyRate: z.number(),
-          decisionsCount: z.number(),
-          weight: z.number(),
-          pointsLost: z.number(),
-          pointsLostVsMedian: z.number(),
-        }),
-      ),
-    }),
-  ),
-  worstDecisions: z.array(decisionDetailSchema),
-  bestRiskyDecisions: z.array(decisionDetailSchema),
-  rosterContext: z
-    .array(
-      z.looseObject({
-        managerId: z.string(),
-        managerName: z.string(),
-        leagueId: z.string(),
-        week: z.number(),
-        startingLineup: z.array(z.looseObject({ position: z.string(), player: z.unknown(), pointsScored: z.number() })),
-        benchPlayers: z.array(z.unknown()),
-        waiverAlternatives: z.array(z.unknown()),
-        decisions: z.array(z.unknown()),
-      }),
-    )
-    .optional(),
-  leagueStats: z.looseObject({
-    totalDecisions: z.number(),
-    avgWeightedScore: z.number(),
-    avgPointsImpact: z.number(),
-  }),
-  timestamp: z.string(),
-});
-
-export type StatsHubDataset = PlainStatsDataset & { startSitEfficiency?: StartSitData | null };
-
-export const parseStatsHubDataset = (value: unknown): StatsHubDataset => {
+export const parseStatsResponse = (value: unknown): StatsResponse => {
   const dataset = plainStatsDatasetSchema.parse(value);
   // Prefetched start/sit data is optional: when it is missing or malformed, the tab fetches it itself.
   const startSit = z.looseObject({ startSitEfficiency: startSitDataSchema }).safeParse(value);

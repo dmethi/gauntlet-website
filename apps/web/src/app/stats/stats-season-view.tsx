@@ -6,8 +6,8 @@ import { z } from 'zod';
 import { PageHeaderHero, WarRoomLoader } from '@gauntlet/ui';
 import { GauntletLogo } from '@/components/gauntlet-logo';
 import { StatsContent } from '@/app/stats/stats-content';
-import { parseStatsHubDataset } from './stats-dataset-schema';
-import type { StatsHubDataset } from './stats-dataset-schema';
+import { parseStatsResponse } from './stats-dataset-schema';
+import type { StatsResponse } from '@/shared/types/api';
 import { isViewKey } from './stats-content';
 import { getLeaguesForSeason } from '@/config/leagues';
 import type { SeasonId } from '@/config/leagues';
@@ -25,7 +25,7 @@ const CACHE_DURATION = 5 * 60 * 1000; // 5 minutes
 
 const cachedDataSchema = z.object({ data: z.unknown(), timestamp: z.number() });
 
-const fetchStatsData = async (season: SeasonId): Promise<StatsHubDataset> => {
+const fetchStatsData = async (season: SeasonId): Promise<StatsResponse> => {
   const cacheKey = `stats-data-cache-${season}`;
 
   try {
@@ -34,7 +34,7 @@ const fetchStatsData = async (season: SeasonId): Promise<StatsHubDataset> => {
       const { data, timestamp } = cachedDataSchema.parse(JSON.parse(cached));
       if (Date.now() - timestamp < CACHE_DURATION) {
         console.log('[Stats] Using cached data');
-        return parseStatsHubDataset(data);
+        return parseStatsResponse(data);
       }
     }
   } catch (error) {
@@ -50,7 +50,7 @@ const fetchStatsData = async (season: SeasonId): Promise<StatsHubDataset> => {
     throw new Error('Failed to fetch stats data');
   }
 
-  const data = parseStatsHubDataset(await response.json());
+  const data = parseStatsResponse(await response.json());
 
   try {
     const cacheData = {
@@ -67,7 +67,7 @@ const fetchStatsData = async (season: SeasonId): Promise<StatsHubDataset> => {
 
 // Separate component for search params to avoid SSR issues
 const StatsSeasonViewContent = ({ season, searchParams }: StatsSeasonViewProps) => {
-  const [dataset, setDataset] = useState<StatsHubDataset | null>(null);
+  const [dataset, setDataset] = useState<StatsResponse | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
