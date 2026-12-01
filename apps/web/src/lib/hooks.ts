@@ -1,36 +1,66 @@
 import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import type { z } from 'zod';
 import { useSeasonAggregates as useSeasonalAggregatesImport } from '@/features/stats/hooks';
+import {
+  leagueDataSchema,
+  leagueTransactionsResponseSchema,
+  playersBatchResponseSchema,
+  rosterDetailsResponseSchema,
+  teamResponseSchema,
+} from '@/shared/types/api';
 import type {
   LeagueData,
   LeagueTransactionsResponse,
   Matchup,
   PlayersResponse,
-  Roster,
   RosterDetailsResponse,
   RosterWeekAggregate,
   TeamStats,
 } from '@/shared/types';
 
 // Re-export types for backwards compatibility
-export type { TeamStats, LeagueTransactionsResponse };
+export type { TeamStats };
+
+/**
+ * Fetch one of our API routes and parse its JSON with the route's contract.
+ * A response that does not match the contract throws, so the query errors
+ * instead of rendering a wrong shape.
+ */
+const fetchApi = async <T>(url: string, schema: z.ZodType<T>, errorMessage: string, init?: RequestInit): Promise<T> => {
+  const res = await fetch(url, init);
+  if (!res.ok) {
+    throw new Error(errorMessage);
+  }
+  const json: unknown = await res.json();
+  const parsed = schema.safeParse(json);
+  if (!parsed.success) {
+    throw new Error(`${errorMessage}: unexpected response from ${url}`, { cause: parsed.error });
+  }
+  return parsed.data;
+};
+
+/** Throw when a query runs without the ID its `enabled` flag requires. */
+const requireValue = <T>(value: T | undefined, name: string): T => {
+  if (value === undefined) throw new Error(`${name} is required`);
+  return value;
+};
 
 // useLeagueData moved to @/features/stats/hooks/useLeagueStats.ts
 // Re-exported at bottom of file for backwards compatibility
 
 // Hook for fetching league data by specific league ID
-const getLeagueDataById = async (leagueId: string): Promise<LeagueData> => {
-  const res = await fetch(`/api/league/overview?leagueId=${leagueId}`);
-  if (!res.ok) {
-    throw new Error('Network response was not ok');
-  }
-  return res.json();
-};
+const getLeagueDataById = (leagueId: string): Promise<LeagueData> =>
+  fetchApi(
+    `/api/league/overview?leagueId=${encodeURIComponent(leagueId)}`,
+    leagueDataSchema,
+    'Network response was not ok',
+  );
 
 export const useLeagueDataById = (leagueId?: string) => {
   const { data: league, isLoading: loading } = useQuery<LeagueData>({
     queryKey: ['leagueData', leagueId],
-    queryFn: () => getLeagueDataById(leagueId!),
+    queryFn: () => getLeagueDataById(requireValue(leagueId, 'leagueId')),
     enabled: !!leagueId,
   });
 
@@ -44,21 +74,21 @@ export const useLeagueDataById = (leagueId?: string) => {
     // Create a map of roster aggregates for easier lookup
     const rosterAggregates = new Map<number, RosterWeekAggregate[]>();
     seasonal.data.rosterWeekAggregates.forEach((agg) => {
-      if (!rosterAggregates.has(agg.rosterId)) {
-        rosterAggregates.set(agg.rosterId, []);
-      }
-      rosterAggregates.get(agg.rosterId)!.push(agg);
+      const aggregates = rosterAggregates.get(agg.rosterId) ?? [];
+      aggregates.push(agg);
+      rosterAggregates.set(agg.rosterId, aggregates);
     });
 
-    const teams = (league.rosters || []).map((roster: Roster) => {
-      const aggregates = rosterAggregates.get(Number(roster.id)) || [];
+    const teams = league.rosters.map((roster) => {
+      // Overview roster IDs are `${leagueId}-${rosterId}`; the aggregates use the numeric roster ID.
+      const aggregates = rosterAggregates.get(roster.rosterId) || [];
 
       // Calculate total points from matchups (unchanged)
-      const totalPoints = (roster.matchups || []).reduce((sum: number, matchup: Matchup) => sum + matchup.points, 0);
+      const totalPoints = roster.matchups.reduce((sum: number, matchup: Matchup) => sum + matchup.points, 0);
 
       // Use authoritative record data from RosterWeekAggregate
-      // Filter to regular season weeks (we'll use dynamic playoff start if available)
-      const playoffStart = Number(league?.playoff_week_start ?? 15);
+      // Filter to regular season weeks
+      const playoffStart = league.playoff_week_start;
       const regularSeasonAggregates = (aggregates || []).filter((agg) => agg.week >= 1 && agg.week < playoffStart);
 
       const wins = (regularSeasonAggregates || []).reduce(
@@ -125,20 +155,15 @@ export const useLeagueDataById = (leagueId?: string) => {
   };
 };
 
-const getTeamData = async (teamId: string): Promise<Roster> => {
-  const res = await fetch(`/api/team/${teamId}`);
-  if (!res.ok) {
-    throw new Error('Network response was not ok');
-  }
-  return res.json();
-};
+const getTeamData = (teamId: string) =>
+  fetchApi(`/api/team/${encodeURIComponent(teamId)}`, teamResponseSchema, 'Network response was not ok');
 
 export const useTeamData = (teamId: string) => {
   const {
     data: team,
     isLoading: loading,
     error,
-  } = useQuery<Roster>({
+  } = useQuery({
     queryKey: ['teamData', teamId],
     queryFn: () => getTeamData(teamId),
     enabled: !!teamId,
@@ -154,11 +179,12 @@ export const useTeamData = (teamId: string) => {
 export const useRosterDetails = (leagueId?: string, rosterId?: number) => {
   return useQuery<RosterDetailsResponse>({
     queryKey: ['roster', leagueId, rosterId],
-    queryFn: async () => {
-      const res = await fetch(`/api/league/${leagueId}/rosters/${rosterId}`);
-      if (!res.ok) throw new Error('Failed to fetch roster details');
-      return res.json();
-    },
+    queryFn: () =>
+      fetchApi(
+        `/api/league/${encodeURIComponent(requireValue(leagueId, 'leagueId'))}/rosters/${requireValue(rosterId, 'rosterId')}`,
+        rosterDetailsResponseSchema,
+        'Failed to fetch roster details',
+      ),
     enabled: Boolean(leagueId && rosterId),
   });
 };
@@ -166,11 +192,12 @@ export const useRosterDetails = (leagueId?: string, rosterId?: number) => {
 export const useLeagueTransactions = (leagueId?: string) => {
   return useQuery<LeagueTransactionsResponse>({
     queryKey: ['transactions', leagueId],
-    queryFn: async () => {
-      const res = await fetch(`/api/league/${leagueId}/transactions`);
-      if (!res.ok) throw new Error('Failed to fetch transactions');
-      return res.json();
-    },
+    queryFn: () =>
+      fetchApi(
+        `/api/league/${encodeURIComponent(requireValue(leagueId, 'leagueId'))}/transactions`,
+        leagueTransactionsResponseSchema,
+        'Failed to fetch transactions',
+      ),
     enabled: Boolean(leagueId),
   });
 };
@@ -183,23 +210,18 @@ export const useLeagueTransactions = (leagueId?: string) => {
 export const usePlayers = (playerIds: string[]) => {
   return useQuery<PlayersResponse>({
     queryKey: ['players', 'batch', playerIds.sort()], // Sort for consistent cache key
-    queryFn: async () => {
+    queryFn: async (): Promise<PlayersResponse> => {
       if (playerIds.length === 0) {
-        return { players: {}, found: 0, requested: 0 };
+        return { players: {}, count: 0, dbQueries: 0, dataSource: 'none' };
       }
 
-      const res = await fetch('/api/players/batch', {
+      return fetchApi('/api/players/batch', playersBatchResponseSchema, 'Failed to fetch players', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({ playerIds }),
       });
-
-      if (!res.ok) throw new Error('Failed to fetch players');
-      const data = await res.json();
-
-      return data;
     },
     enabled: playerIds.length > 0,
     staleTime: 5 * 60 * 1000, // 5 minutes - player data doesn't change often

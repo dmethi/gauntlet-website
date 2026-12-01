@@ -4,6 +4,7 @@ import { getMatchupsByWeek, getRostersByLeague, getUsersByLeague } from '@/lib/a
 import { sleeperClient } from '@/lib/sleeper/unified-client';
 import { resolveCompletedWeeks } from '@/shared/utils/season-weeks';
 import { getPlayerById } from '@/data/players-loader';
+import type { RosterDetailsResponse } from '@/shared/types/api';
 
 export const dynamic = 'force-dynamic';
 
@@ -30,21 +31,21 @@ export const GET = async (
     const currentWeek = resolveCompletedWeeks(league, nflState, { includeCurrentWeek: true });
 
     // Find the specific roster
-    const roster = rosters.find((r: any) => r.rosterId === rosterIdNumber);
+    const roster = rosters.find((r) => r.rosterId === rosterIdNumber);
     if (!roster) {
       return NextResponse.json({ error: 'Roster not found' }, { status: 404 });
     }
 
     // Find the owner
-    const userMap = new Map(users.map((u: any) => [u.id, u]));
-    const owner = userMap.get(roster.ownerId);
+    const userMap = new Map(users.map((u) => [u.id, u]));
+    const owner = userMap.get(roster.ownerId ?? '');
 
     // Fetch matchups for all weeks to get full season data
     const weeks = Array.from({ length: Math.min(currentWeek, 18) }, (_, i) => i + 1);
     const allMatchups = await Promise.all(weeks.map((week) => getMatchupsByWeek(leagueId, week).catch(() => [])));
 
     // Process matchup history for this roster
-    const matchupHistory = [];
+    const matchupHistory: RosterDetailsResponse['matchups'] = [];
     let wins = 0;
     let losses = 0;
     let ties = 0;
@@ -98,7 +99,7 @@ export const GET = async (
     const winPercentage = totalGames > 0 ? wins / totalGames : 0;
 
     // Build response
-    const rosterData = {
+    const rosterData: RosterDetailsResponse = {
       id: rosterId,
       rosterId: rosterIdNumber,
       leagueId,
@@ -109,7 +110,7 @@ export const GET = async (
         avatar: owner?.avatar || null,
         metadata: owner?.metadata || {},
       },
-      players: (roster.players || []).map((playerId: string) => {
+      players: roster.players.map((playerId) => {
         const player = getPlayerById(playerId);
         return {
           id: playerId,
@@ -119,7 +120,7 @@ export const GET = async (
         };
       }),
       starters: roster.starters || [],
-      settings: roster.settings || {},
+      settings: roster.settings,
 
       // Season statistics
       record: {
@@ -145,7 +146,7 @@ export const GET = async (
       dataSource: 'sleeper-api',
     };
 
-    return NextResponse.json(rosterData);
+    return NextResponse.json<RosterDetailsResponse>(rosterData);
   } catch (error) {
     console.error('Error fetching roster:', error);
     return NextResponse.json(

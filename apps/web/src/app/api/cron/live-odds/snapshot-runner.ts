@@ -32,7 +32,7 @@ import { getCurrentLeagues } from '@/config/leagues';
 
 import type { MetricsSummary } from '@gauntlet/types';
 
-interface SnapshotResult {
+export interface SnapshotResult {
   savedCount: number;
   skippedCount: number;
   failedCount: number;

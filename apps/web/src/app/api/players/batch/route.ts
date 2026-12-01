@@ -1,6 +1,11 @@
 import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
+import type { z } from 'zod';
 import { getAllPlayers, getPlayersByIds, searchPlayersByName } from '@/data/players-loader';
+import { playersBatchRequestSchema } from '@/shared/types/api';
+import type { playersBatchResponseSchema, PlayersSearchResponse } from '@/shared/types/api';
+
+type PlayersBatchBody = z.input<typeof playersBatchResponseSchema>;
 
 export const GET = async (request: NextRequest) => {
   try {
@@ -14,7 +19,7 @@ export const GET = async (request: NextRequest) => {
       const playerIds = ids.split(',').map((id) => id.trim());
       const players = getPlayersByIds(playerIds);
 
-      return NextResponse.json({
+      return NextResponse.json<PlayersBatchBody>({
         players,
         count: Object.keys(players).length,
         dbQueries: 0,
@@ -26,7 +31,7 @@ export const GET = async (request: NextRequest) => {
       // Search players by name
       const players = searchPlayersByName(search).slice(0, limit);
 
-      return NextResponse.json({
+      return NextResponse.json<PlayersSearchResponse>({
         players,
         count: players.length,
         searchTerm: search,
@@ -38,7 +43,7 @@ export const GET = async (request: NextRequest) => {
     // Return all players (use with caution - this is large!)
     const allPlayers = getAllPlayers();
 
-    return NextResponse.json({
+    return NextResponse.json<PlayersSearchResponse>({
       players: Object.fromEntries(Object.entries(allPlayers).slice(0, limit)),
       count: Object.keys(allPlayers).length,
       showing: Math.min(limit, Object.keys(allPlayers).length),
@@ -53,16 +58,16 @@ export const GET = async (request: NextRequest) => {
 
 export const POST = async (request: NextRequest) => {
   try {
-    const body = await request.json();
-    const { playerIds } = body;
+    const body: unknown = await request.json();
+    const parsed = playersBatchRequestSchema.safeParse(body);
 
-    if (!Array.isArray(playerIds)) {
-      return NextResponse.json({ error: 'playerIds must be an array' }, { status: 400 });
+    if (!parsed.success) {
+      return NextResponse.json({ error: 'playerIds must be an array of player ID strings' }, { status: 400 });
     }
 
-    const players = getPlayersByIds(playerIds);
+    const players = getPlayersByIds(parsed.data.playerIds);
 
-    return NextResponse.json({
+    return NextResponse.json<PlayersBatchBody>({
       players,
       count: Object.keys(players).length,
       dbQueries: 0,

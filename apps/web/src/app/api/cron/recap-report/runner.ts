@@ -22,7 +22,7 @@ import { generateAndSave } from '@/lib/reports/recap/integration';
 import { getCurrentWeek } from '@/lib/api-replacements';
 import { debugLog } from '@/lib/debug-log';
 
-interface RecapGenerationResult {
+export interface RecapGenerationResult {
   week: number;
   season: number;
   status: 'success' | 'partial' | 'failed';
