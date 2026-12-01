@@ -61,7 +61,8 @@ export const calculatePositionalMedians = (
   weekRange: { from: number; to: number },
 ): Record<TrackedPosition, number> => {
   const positions: TrackedPosition[] = ['QB', 'RB', 'WR', 'TE', 'DEF'];
-  const medians: Record<TrackedPosition, number> = {} as any;
+  // Every position is assigned in the loop below.
+  const medians: Record<TrackedPosition, number> = { QB: 0, RB: 0, WR: 0, TE: 0, DEF: 0 };
 
   const positionsMap = new Map(dataset.positions);
 

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { aggregateTeamPoints, getTeamAndOpponentPoints } from './teams';
+import { testMatchup } from '../../../lib/sleeper/test-data';
 import type { SleeperMatchup } from '@gauntlet/types';
 
 describe('Team Stats Utilities', () => {
@@ -12,22 +13,22 @@ describe('Team Stats Utilities', () => {
             [
               'afc',
               [
-                {
+                testMatchup({
                   roster_id: 1,
                   matchup_id: 1,
                   points: 120,
                   players: [],
                   starters: [],
                   players_points: {},
-                } as SleeperMatchup,
-                {
+                }),
+                testMatchup({
                   roster_id: 2,
                   matchup_id: 1,
                   points: 110,
                   players: [],
                   starters: [],
                   players_points: {},
-                } as SleeperMatchup,
+                }),
               ],
             ],
           ]),
@@ -60,43 +61,43 @@ describe('Team Stats Utilities', () => {
             [
               'afc',
               [
-                {
+                testMatchup({
                   roster_id: 1,
                   matchup_id: 1,
                   points: 120,
                   players: [],
                   starters: [],
                   players_points: {},
-                } as SleeperMatchup,
-                {
+                }),
+                testMatchup({
                   roster_id: 2,
                   matchup_id: 1,
                   points: 110,
                   players: [],
                   starters: [],
                   players_points: {},
-                } as SleeperMatchup,
+                }),
               ],
             ],
             [
               'nfc',
               [
-                {
+                testMatchup({
                   roster_id: 1,
                   matchup_id: 1,
                   points: 150,
                   players: [],
                   starters: [],
                   players_points: {},
-                } as SleeperMatchup,
-                {
+                }),
+                testMatchup({
                   roster_id: 2,
                   matchup_id: 1,
                   points: 140,
                   players: [],
                   starters: [],
                   players_points: {},
-                } as SleeperMatchup,
+                }),
               ],
             ],
           ]),
@@ -127,14 +128,14 @@ describe('Team Stats Utilities', () => {
             [
               'afc',
               [
-                {
+                testMatchup({
                   roster_id: 1,
                   matchup_id: 1,
                   points: 120,
                   players: [],
                   starters: [],
                   players_points: {},
-                } as SleeperMatchup,
+                }),
               ],
             ],
           ]),
@@ -158,8 +159,8 @@ describe('Team Stats Utilities', () => {
             [
               'afc',
               [
-                { roster_id: 1, matchup_id: 1, points: 120 } as SleeperMatchup,
-                { roster_id: 2, matchup_id: 1, points: 110 } as SleeperMatchup,
+                testMatchup({ roster_id: 1, matchup_id: 1, points: 120 }),
+                testMatchup({ roster_id: 2, matchup_id: 1, points: 110 }),
               ],
             ],
           ]),
@@ -170,8 +171,8 @@ describe('Team Stats Utilities', () => {
             [
               'afc',
               [
-                { roster_id: 1, matchup_id: 1, points: 130 } as SleeperMatchup,
-                { roster_id: 2, matchup_id: 1, points: 125 } as SleeperMatchup,
+                testMatchup({ roster_id: 1, matchup_id: 1, points: 130 }),
+                testMatchup({ roster_id: 2, matchup_id: 1, points: 125 }),
               ],
             ],
           ]),
@@ -189,6 +190,30 @@ describe('Team Stats Utilities', () => {
       expect(week2Team1?.opponentPoints).toBe(125);
     });
 
+    it("records teams with a null matchup_id as having no opponent, not as each other's opponent", () => {
+      const matchups: Map<number, Map<string, SleeperMatchup[]>> = new Map([
+        [
+          15,
+          new Map([
+            [
+              'afc',
+              [
+                testMatchup({ roster_id: 1, matchup_id: null, points: 90 }),
+                testMatchup({ roster_id: 2, matchup_id: null, points: 80 }),
+              ],
+            ],
+          ]),
+        ],
+      ]);
+
+      const week15 = getTeamAndOpponentPoints({ matchups }).get(15);
+
+      expect(week15).toEqual([
+        { rosterId: 1, leagueId: 'afc', teamPoints: 90, opponentPoints: 0, matchupId: null },
+        { rosterId: 2, leagueId: 'afc', teamPoints: 80, opponentPoints: 0, matchupId: null },
+      ]);
+    });
+
     it('handles empty matchups', () => {
       const result = getTeamAndOpponentPoints({ matchups: new Map() });
       expect(result.size).toBe(0);
@@ -202,8 +227,8 @@ describe('Team Stats Utilities', () => {
             [
               'test-league',
               [
-                { roster_id: 1, matchup_id: 1, points: 120 } as SleeperMatchup,
-                { roster_id: 2, matchup_id: 1, points: 110 } as SleeperMatchup,
+                testMatchup({ roster_id: 1, matchup_id: 1, points: 120 }),
+                testMatchup({ roster_id: 2, matchup_id: 1, points: 110 }),
               ],
             ],
           ]),
@@ -225,8 +250,8 @@ describe('Team Stats Utilities', () => {
             [
               'afc',
               [
-                { roster_id: 1, matchup_id: 5, points: 120 } as SleeperMatchup,
-                { roster_id: 2, matchup_id: 5, points: 110 } as SleeperMatchup,
+                testMatchup({ roster_id: 1, matchup_id: 5, points: 120 }),
+                testMatchup({ roster_id: 2, matchup_id: 5, points: 110 }),
               ],
             ],
           ]),
@@ -248,10 +273,10 @@ describe('Team Stats Utilities', () => {
             [
               'afc',
               [
-                { roster_id: 1, matchup_id: 1, points: 120 } as SleeperMatchup,
-                { roster_id: 2, matchup_id: 1, points: 110 } as SleeperMatchup,
-                { roster_id: 3, matchup_id: 2, points: 140 } as SleeperMatchup,
-                { roster_id: 4, matchup_id: 2, points: 135 } as SleeperMatchup,
+                testMatchup({ roster_id: 1, matchup_id: 1, points: 120 }),
+                testMatchup({ roster_id: 2, matchup_id: 1, points: 110 }),
+                testMatchup({ roster_id: 3, matchup_id: 2, points: 140 }),
+                testMatchup({ roster_id: 4, matchup_id: 2, points: 135 }),
               ],
             ],
           ]),
@@ -278,8 +303,8 @@ describe('Team Stats Utilities', () => {
             [
               'afc',
               [
-                { roster_id: 1, matchup_id: 1, points: 0 } as SleeperMatchup,
-                { roster_id: 2, matchup_id: 1, points: 0 } as SleeperMatchup,
+                testMatchup({ roster_id: 1, matchup_id: 1, points: 0 }),
+                testMatchup({ roster_id: 2, matchup_id: 1, points: 0 }),
               ],
             ],
           ]),

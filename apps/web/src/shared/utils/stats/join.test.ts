@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { buildRosterLeagueMap, buildTeamInfoMap } from './join';
+import { testRoster, testUser } from '../../../lib/sleeper/test-data';
 import type { SleeperRoster, SleeperUser } from '@gauntlet/types';
 
 describe('Join Utilities', () => {
@@ -10,11 +11,11 @@ describe('Join Utilities', () => {
         [
           'afc',
           [
-            {
+            testRoster({
               roster_id: 1,
               owner_id: 'user1',
               players: [],
-            } as SleeperRoster,
+            }),
           ],
         ],
       ]);
@@ -52,12 +53,12 @@ describe('Join Utilities', () => {
         { id: 'nfc', name: 'NFC' },
       ];
       const rosters = new Map<string, SleeperRoster[]>([
-        ['afc', [{ roster_id: 1, owner_id: 'user1', players: [] } as SleeperRoster]],
-        ['nfc', [{ roster_id: 1, owner_id: 'user2', players: [] } as SleeperRoster]],
+        ['afc', [testRoster({ roster_id: 1, owner_id: 'user1', players: [] })]],
+        ['nfc', [testRoster({ roster_id: 1, owner_id: 'user2', players: [] })]],
       ]);
       const users = new Map<string, SleeperUser[]>([
-        ['afc', [{ user_id: 'user1', display_name: 'AFC User' } as SleeperUser]],
-        ['nfc', [{ user_id: 'user2', display_name: 'NFC User' } as SleeperUser]],
+        ['afc', [testUser({ user_id: 'user1', display_name: 'AFC User' })]],
+        ['nfc', [testUser({ user_id: 'user2', display_name: 'NFC User' })]],
       ]);
 
       const result = buildTeamInfoMap({ leagues, rosters, users });
@@ -71,17 +72,17 @@ describe('Join Utilities', () => {
     it('falls back to display_name when team_name is missing', () => {
       const leagues = [{ id: 'afc', name: 'AFC' }];
       const rosters = new Map<string, SleeperRoster[]>([
-        ['afc', [{ roster_id: 1, owner_id: 'user1', players: [] } as SleeperRoster]],
+        ['afc', [testRoster({ roster_id: 1, owner_id: 'user1', players: [] })]],
       ]);
       const users = new Map<string, SleeperUser[]>([
         [
           'afc',
           [
-            {
+            testUser({
               user_id: 'user1',
               display_name: 'John Doe',
               metadata: {}, // No team_name
-            } as SleeperUser,
+            }),
           ],
         ],
       ]);
@@ -95,17 +96,17 @@ describe('Join Utilities', () => {
     it('falls back to username when display_name is missing', () => {
       const leagues = [{ id: 'afc', name: 'AFC' }];
       const rosters = new Map<string, SleeperRoster[]>([
-        ['afc', [{ roster_id: 1, owner_id: 'user1', players: [] } as SleeperRoster]],
+        ['afc', [testRoster({ roster_id: 1, owner_id: 'user1', players: [] })]],
       ]);
       const users = new Map<string, SleeperUser[]>([
         [
           'afc',
           [
-            {
+            testUser({
               user_id: 'user1',
               username: 'johndoe',
               // No display_name
-            } as SleeperUser,
+            }),
           ],
         ],
       ]);
@@ -119,16 +120,16 @@ describe('Join Utilities', () => {
     it('uses "Unknown Team" when no names are available', () => {
       const leagues = [{ id: 'afc', name: 'AFC' }];
       const rosters = new Map<string, SleeperRoster[]>([
-        ['afc', [{ roster_id: 1, owner_id: 'user1', players: [] } as SleeperRoster]],
+        ['afc', [testRoster({ roster_id: 1, owner_id: 'user1', players: [] })]],
       ]);
       const users = new Map<string, SleeperUser[]>([
         [
           'afc',
           [
-            {
+            testUser({
               user_id: 'user1',
               // No names at all
-            } as SleeperUser,
+            }),
           ],
         ],
       ]);
@@ -143,17 +144,17 @@ describe('Join Utilities', () => {
     it('handles user avatar URLs', () => {
       const leagues = [{ id: 'afc', name: 'AFC' }];
       const rosters = new Map<string, SleeperRoster[]>([
-        ['afc', [{ roster_id: 1, owner_id: 'user1', players: [] } as SleeperRoster]],
+        ['afc', [testRoster({ roster_id: 1, owner_id: 'user1', players: [] })]],
       ]);
       const users = new Map<string, SleeperUser[]>([
         [
           'afc',
           [
-            {
+            testUser({
               user_id: 'user1',
               display_name: 'John',
               avatar: 'abc123',
-            } as SleeperUser,
+            }),
           ],
         ],
       ]);
@@ -167,17 +168,17 @@ describe('Join Utilities', () => {
     it('handles full avatar URLs', () => {
       const leagues = [{ id: 'afc', name: 'AFC' }];
       const rosters = new Map<string, SleeperRoster[]>([
-        ['afc', [{ roster_id: 1, owner_id: 'user1', players: [] } as SleeperRoster]],
+        ['afc', [testRoster({ roster_id: 1, owner_id: 'user1', players: [] })]],
       ]);
       const users = new Map<string, SleeperUser[]>([
         [
           'afc',
           [
-            {
+            testUser({
               user_id: 'user1',
               display_name: 'John',
               avatar: 'https://example.com/avatar.png',
-            } as SleeperUser,
+            }),
           ],
         ],
       ]);
@@ -191,7 +192,7 @@ describe('Join Utilities', () => {
     it('handles missing user for roster', () => {
       const leagues = [{ id: 'afc', name: 'AFC' }];
       const rosters = new Map<string, SleeperRoster[]>([
-        ['afc', [{ roster_id: 1, owner_id: 'user1', players: [] } as SleeperRoster]],
+        ['afc', [testRoster({ roster_id: 1, owner_id: 'user1', players: [] })]],
       ]);
       const users = new Map<string, SleeperUser[]>([['afc', []]]);
 
@@ -209,9 +210,9 @@ describe('Join Utilities', () => {
         [
           'afc',
           [
-            { roster_id: 1, owner_id: 'user1', players: [] } as SleeperRoster,
-            { roster_id: 2, owner_id: 'user2', players: [] } as SleeperRoster,
-            { roster_id: 3, owner_id: 'user3', players: [] } as SleeperRoster,
+            testRoster({ roster_id: 1, owner_id: 'user1', players: [] }),
+            testRoster({ roster_id: 2, owner_id: 'user2', players: [] }),
+            testRoster({ roster_id: 3, owner_id: 'user3', players: [] }),
           ],
         ],
       ]);
@@ -219,9 +220,9 @@ describe('Join Utilities', () => {
         [
           'afc',
           [
-            { user_id: 'user1', display_name: 'User 1' } as SleeperUser,
-            { user_id: 'user2', display_name: 'User 2' } as SleeperUser,
-            { user_id: 'user3', display_name: 'User 3' } as SleeperUser,
+            testUser({ user_id: 'user1', display_name: 'User 1' }),
+            testUser({ user_id: 'user2', display_name: 'User 2' }),
+            testUser({ user_id: 'user3', display_name: 'User 3' }),
           ],
         ],
       ]);
@@ -247,20 +248,20 @@ describe('Join Utilities', () => {
     it('handles team avatar from metadata', () => {
       const leagues = [{ id: 'afc', name: 'AFC' }];
       const rosters = new Map<string, SleeperRoster[]>([
-        ['afc', [{ roster_id: 1, owner_id: 'user1', players: [] } as SleeperRoster]],
+        ['afc', [testRoster({ roster_id: 1, owner_id: 'user1', players: [] })]],
       ]);
       const users = new Map<string, SleeperUser[]>([
         [
           'afc',
           [
-            {
+            testUser({
               user_id: 'user1',
               display_name: 'John',
               avatar: 'user_avatar',
               metadata: {
                 avatar: 'team_avatar',
               },
-            } as SleeperUser,
+            }),
           ],
         ],
       ]);
@@ -275,17 +276,17 @@ describe('Join Utilities', () => {
     it('handles undefined avatar', () => {
       const leagues = [{ id: 'afc', name: 'AFC' }];
       const rosters = new Map<string, SleeperRoster[]>([
-        ['afc', [{ roster_id: 1, owner_id: 'user1', players: [] } as SleeperRoster]],
+        ['afc', [testRoster({ roster_id: 1, owner_id: 'user1', players: [] })]],
       ]);
       const users = new Map<string, SleeperUser[]>([
         [
           'afc',
           [
-            {
+            testUser({
               user_id: 'user1',
               display_name: 'John',
               // No avatar
-            } as SleeperUser,
+            }),
           ],
         ],
       ]);
@@ -301,8 +302,8 @@ describe('Join Utilities', () => {
     it('maps roster IDs to league IDs', () => {
       const leagues = [{ id: 'afc' }, { id: 'nfc' }];
       const rosters = new Map<string, SleeperRoster[]>([
-        ['afc', [{ roster_id: 1, players: [] } as SleeperRoster, { roster_id: 2, players: [] } as SleeperRoster]],
-        ['nfc', [{ roster_id: 3, players: [] } as SleeperRoster, { roster_id: 4, players: [] } as SleeperRoster]],
+        ['afc', [testRoster({ roster_id: 1, players: [] }), testRoster({ roster_id: 2, players: [] })]],
+        ['nfc', [testRoster({ roster_id: 3, players: [] }), testRoster({ roster_id: 4, players: [] })]],
       ]);
 
       const result = buildRosterLeagueMap(leagues, rosters);
@@ -325,7 +326,7 @@ describe('Join Utilities', () => {
     it('handles missing league in rosters map', () => {
       const leagues = [{ id: 'afc' }, { id: 'nfc' }];
       const rosters = new Map<string, SleeperRoster[]>([
-        ['afc', [{ roster_id: 1, players: [] } as SleeperRoster]],
+        ['afc', [testRoster({ roster_id: 1, players: [] })]],
         // NFC missing
       ]);
 
@@ -338,13 +339,7 @@ describe('Join Utilities', () => {
     it('handles 12-team league', () => {
       const leagues = [{ id: 'afc' }];
       const rosters = new Map<string, SleeperRoster[]>([
-        [
-          'afc',
-          Array.from({ length: 12 }, (_, i) => ({
-            roster_id: i + 1,
-            players: [],
-          })) as SleeperRoster[],
-        ],
+        ['afc', Array.from({ length: 12 }, (_, i) => testRoster({ roster_id: i + 1 }))],
       ]);
 
       const result = buildRosterLeagueMap(leagues, rosters);
@@ -356,13 +351,13 @@ describe('Join Utilities', () => {
 
     it('uses string keys for roster IDs', () => {
       const leagues = [{ id: 'afc' }];
-      const rosters = new Map<string, SleeperRoster[]>([['afc', [{ roster_id: 1, players: [] } as SleeperRoster]]]);
+      const rosters = new Map<string, SleeperRoster[]>([['afc', [testRoster({ roster_id: 1, players: [] })]]]);
 
       const result = buildRosterLeagueMap(leagues, rosters);
 
       // Keys should be strings
       expect(result.has('1')).toBe(true);
-      expect(result.has(1 as any)).toBe(false);
+      expect([...result.keys()].every((key) => typeof key === 'string')).toBe(true);
     });
   });
 });

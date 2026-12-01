@@ -1,39 +1,35 @@
 import { describe, expect, it } from 'vitest';
 import { aggregatePositionPoints, getStarterPositionPoints, TRACKED_POSITIONS } from './positions';
+import { testMatchup } from '../../../lib/sleeper/test-data';
 import type { PlayerIndex, SleeperMatchup } from '@gauntlet/types';
 
 describe('Position Stats Utilities', () => {
   const mockPlayersIndex: PlayerIndex = {
     player1: {
-      player_id: 'player1',
       full_name: 'QB Player',
       position: 'QB',
       team: 'KC',
-    } as any,
+    },
     player2: {
-      player_id: 'player2',
       full_name: 'RB Player',
       position: 'RB',
       team: 'KC',
-    } as any,
+    },
     player3: {
-      player_id: 'player3',
       full_name: 'WR Player',
       position: 'WR',
       team: 'KC',
-    } as any,
+    },
     player4: {
-      player_id: 'player4',
       full_name: 'TE Player',
       position: 'TE',
       team: 'KC',
-    } as any,
+    },
     player5: {
-      player_id: 'player5',
       full_name: 'DEF Player',
       position: 'DEF',
       team: 'KC',
-    } as any,
+    },
   };
 
   describe('TRACKED_POSITIONS', () => {
@@ -78,7 +74,7 @@ describe('Position Stats Utilities', () => {
             [
               'afc',
               [
-                {
+                testMatchup({
                   roster_id: 1,
                   matchup_id: 1,
                   points: 100,
@@ -89,7 +85,7 @@ describe('Position Stats Utilities', () => {
                     player2: 30, // RB
                     player3: 25, // WR
                   },
-                } as SleeperMatchup,
+                }),
               ],
             ],
           ]),
@@ -115,21 +111,21 @@ describe('Position Stats Utilities', () => {
             [
               'afc',
               [
-                {
+                testMatchup({
                   roster_id: 1,
                   starters: ['player1'],
                   players_points: { player1: 20 },
-                } as SleeperMatchup,
+                }),
               ],
             ],
             [
               'nfc',
               [
-                {
+                testMatchup({
                   roster_id: 1,
                   starters: ['player1'],
                   players_points: { player1: 25 },
-                } as SleeperMatchup,
+                }),
               ],
             ],
           ]),
@@ -153,11 +149,11 @@ describe('Position Stats Utilities', () => {
             [
               'afc',
               [
-                {
+                testMatchup({
                   roster_id: 1,
                   starters: [],
                   players_points: {},
-                } as SleeperMatchup,
+                }),
               ],
             ],
           ]),
@@ -183,11 +179,11 @@ describe('Position Stats Utilities', () => {
             [
               'afc',
               [
-                {
+                testMatchup({
                   roster_id: 1,
                   starters: ['unknownPlayer'],
                   players_points: { unknownPlayer: 20 },
-                } as SleeperMatchup,
+                }),
               ],
             ],
           ]),
@@ -214,11 +210,11 @@ describe('Position Stats Utilities', () => {
             [
               'afc',
               [
-                {
+                testMatchup({
                   roster_id: 1,
                   starters: ['player1'],
                   players_points: { player1: 0 },
-                } as SleeperMatchup,
+                }),
               ],
             ],
           ]),
@@ -234,9 +230,9 @@ describe('Position Stats Utilities', () => {
 
     it('sums multiple players at same position', () => {
       const playersIndex: PlayerIndex = {
-        rb1: { player_id: 'rb1', position: 'RB' } as any,
-        rb2: { player_id: 'rb2', position: 'RB' } as any,
-        rb3: { player_id: 'rb3', position: 'RB' } as any,
+        rb1: { position: 'RB' },
+        rb2: { position: 'RB' },
+        rb3: { position: 'RB' },
       };
 
       const matchups: Map<number, Map<string, SleeperMatchup[]>> = new Map([
@@ -246,11 +242,11 @@ describe('Position Stats Utilities', () => {
             [
               'afc',
               [
-                {
+                testMatchup({
                   roster_id: 1,
                   starters: ['rb1', 'rb2', 'rb3'],
                   players_points: { rb1: 20, rb2: 15, rb3: 10 },
-                } as SleeperMatchup,
+                }),
               ],
             ],
           ]),
@@ -272,11 +268,11 @@ describe('Position Stats Utilities', () => {
             [
               'afc',
               [
-                {
+                testMatchup({
                   roster_id: 1,
                   starters: ['player1'],
                   players_points: { player1: 20 },
-                } as SleeperMatchup,
+                }),
               ],
             ],
           ]),
@@ -287,11 +283,11 @@ describe('Position Stats Utilities', () => {
             [
               'afc',
               [
-                {
+                testMatchup({
                   roster_id: 1,
                   starters: ['player1'],
                   players_points: { player1: 25 },
-                } as SleeperMatchup,
+                }),
               ],
             ],
           ]),
@@ -307,7 +303,7 @@ describe('Position Stats Utilities', () => {
 
     it('ignores players with positions not in tracked positions', () => {
       const playersIndex: PlayerIndex = {
-        k1: { player_id: 'k1', position: 'K' } as any, // Kicker not tracked
+        k1: { position: 'K' }, // Kicker not tracked
       };
 
       const matchups: Map<number, Map<string, SleeperMatchup[]>> = new Map([
@@ -317,11 +313,11 @@ describe('Position Stats Utilities', () => {
             [
               'afc',
               [
-                {
+                testMatchup({
                   roster_id: 1,
                   starters: ['k1'],
                   players_points: { k1: 10 },
-                } as SleeperMatchup,
+                }),
               ],
             ],
           ]),
@@ -353,16 +349,16 @@ describe('Position Stats Utilities', () => {
             [
               'afc',
               [
-                {
+                testMatchup({
                   roster_id: 1,
                   starters: ['player1'],
                   players_points: { player1: 20 },
-                } as SleeperMatchup,
-                {
+                }),
+                testMatchup({
                   roster_id: 2,
                   starters: ['player2'],
                   players_points: { player2: 30 },
-                } as SleeperMatchup,
+                }),
               ],
             ],
           ]),

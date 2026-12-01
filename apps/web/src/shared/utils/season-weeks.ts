@@ -14,9 +14,14 @@ import type { NFLState, SleeperLeague } from '@gauntlet/types';
  * "as of now" displays like weekly averages); when false, excludes it since
  * it isn't final yet (for computed stats like win/loss and expected wins).
  */
+type SeasonLeague = Pick<SleeperLeague, 'season' | 'status'> & {
+  settings?: Pick<SleeperLeague['settings'], 'playoff_week_start'>;
+};
+type SeasonState = Pick<NFLState, 'season' | 'league_season' | 'week'>;
+
 export const resolveCompletedWeeks = (
-  league: SleeperLeague,
-  nflState: NFLState,
+  league: SeasonLeague,
+  nflState: SeasonState,
   { includeCurrentWeek = false }: { includeCurrentWeek?: boolean } = {},
 ): number => {
   const regularSeasonWeeks = Math.min(

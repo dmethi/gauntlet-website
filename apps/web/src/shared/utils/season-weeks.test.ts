@@ -10,22 +10,23 @@ const league = {
 describe('resolveCompletedWeeks', () => {
   it('returns zero completed weeks before the Week 1 games are final', () => {
     expect(
-      resolveCompletedWeeks(
-        league as never,
-        {
-          season: '2026',
-          league_season: '2026',
-          week: 1,
-        } as never,
-      ),
+      resolveCompletedWeeks(league, {
+        season: '2026',
+        league_season: '2026',
+        week: 1,
+      }),
     ).toBe(0);
   });
 
   it('can still include the current week for live score displays', () => {
     expect(
-      resolveCompletedWeeks(league as never, { season: '2026', league_season: '2026', week: 1 } as never, {
-        includeCurrentWeek: true,
-      }),
+      resolveCompletedWeeks(
+        league,
+        { season: '2026', league_season: '2026', week: 1 },
+        {
+          includeCurrentWeek: true,
+        },
+      ),
     ).toBe(1);
   });
 });

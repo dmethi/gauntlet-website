@@ -3,6 +3,7 @@
  * response schemas require, with `null`s where Sleeper sends them.
  */
 
+import type { SleeperMatchup, SleeperRoster, SleeperUser } from '@gauntlet/types';
 import type { z } from 'zod';
 import type { sleeperLeagueSchema, sleeperMatchupSchema, sleeperRosterSchema, sleeperUserSchema } from './schemas';
 
@@ -71,5 +72,33 @@ export const rawMatchup = (overrides: Partial<z.input<typeof sleeperMatchupSchem
   starters: ['p1'],
   players_points: { p1: 101.5, p2: 0 },
   starters_points: [101.5],
+  ...overrides,
+});
+
+/** A typed roster with neutral defaults, for tests of code that takes parsed data. */
+export const testRoster = (overrides: Partial<SleeperRoster> = {}): SleeperRoster => ({
+  roster_id: 1,
+  owner_id: null,
+  players: [],
+  starters: null,
+  settings: { wins: 0, losses: 0, ties: 0, waiver_position: 0, waiver_budget_used: 0, total_moves: 0 },
+  ...overrides,
+});
+
+/** A typed league user with neutral defaults. */
+export const testUser = (overrides: Partial<SleeperUser> = {}): SleeperUser => ({
+  user_id: 'user',
+  display_name: '',
+  ...overrides,
+});
+
+/** A typed matchup with neutral defaults. */
+export const testMatchup = (overrides: Partial<SleeperMatchup> = {}): SleeperMatchup => ({
+  roster_id: 1,
+  matchup_id: 1,
+  points: 0,
+  players: [],
+  starters: [],
+  players_points: {},
   ...overrides,
 });
