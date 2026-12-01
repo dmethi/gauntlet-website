@@ -2,88 +2,8 @@
 
 import { PageHeader } from '@gauntlet/ui';
 import { useEffect, useState } from 'react';
-
-interface PlayerInfo {
-  id: string;
-  name: string;
-  team: string;
-}
-
-interface TeamSlateInfo {
-  players: PlayerInfo[];
-  projectedPoints: number;
-}
-
-interface TeamInfo {
-  rosterId: number;
-  leagueId: string;
-  teamName: string;
-  ownerName: string;
-  starters: string[];
-  projectedPoints: number;
-  record: { wins: number; losses: number };
-  powerRanking: { rank: number; score: number } | null;
-  winProbability?: number;
-  impliedOdds?: string;
-}
-
-interface FantasyMatchup {
-  matchupId: number;
-  leagueId: string;
-  leagueName: string;
-  teamA: TeamInfo;
-  teamB: TeamInfo;
-  playersAtStake: {
-    thursday: PlayerInfo[];
-    sundayEarly: PlayerInfo[];
-    sundayLate: PlayerInfo[];
-    sundayNight: PlayerInfo[];
-    mondayNight: PlayerInfo[];
-  };
-  slateBreakdown: {
-    thursday: { teamA: TeamSlateInfo; teamB: TeamSlateInfo };
-    sundayEarly: { teamA: TeamSlateInfo; teamB: TeamSlateInfo };
-    sundayLate: { teamA: TeamSlateInfo; teamB: TeamSlateInfo };
-    sundayNight: { teamA: TeamSlateInfo; teamB: TeamSlateInfo };
-    mondayNight: { teamA: TeamSlateInfo; teamB: TeamSlateInfo };
-  };
-  bettingOdds?: {
-    favorite: 'teamA' | 'teamB';
-    spread: number;
-    moneylineA: string;
-    moneylineB: string;
-  };
-}
-
-interface GameInfo {
-  eventId: string;
-  startTime: string;
-  homeTeam: string;
-  awayTeam: string;
-  homeAbbrev: string;
-  awayAbbrev: string;
-}
-
-interface GameWindow {
-  name: string;
-  games: GameInfo[];
-}
-
-interface ApiResponse {
-  ok: boolean;
-  data?: {
-    season: string;
-    week: number;
-    lastUpdated: string;
-    gameWindows: GameWindow[];
-    matchups: FantasyMatchup[];
-    contextualReports?: {
-      week1: any;
-      week2: any;
-    };
-    powerRankings?: any[];
-  };
-}
+import { previewResponseSchema } from './preview-schema';
+import type { PreviewResponse } from './preview-schema';
 
 // Helper to derive conference abbreviation (AFC/NFC) from league name
 const getConference = (name: string) =>
@@ -148,16 +68,18 @@ const getTimeWindowDisplay = (window: string): string => {
   return windowMap.get(window) || window;
 };
 
+const MATCHUP_NARRATIVES: Partial<Record<string, { narrative: string }>> = WEEK3_NARRATIVES.matchups;
+
 export default function Week3Preview2025() {
-  const [data, setData] = useState<ApiResponse | null>(null);
+  const [data, setData] = useState<PreviewResponse | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     fetch('/api/preview/2025/3', { cache: 'no-store' })
       .then((r) => r.json())
-      .then((json) => {
+      .then((json: unknown) => {
         console.log('[Week3Preview] API response', json);
-        setData(json);
+        setData(previewResponseSchema.parse(json));
       })
       .catch((error: unknown) => {
         console.error('[Week3Preview] Error:', error);
@@ -184,9 +106,11 @@ export default function Week3Preview2025() {
     );
   }
 
+  const report = data.data;
+
   // Create league odds snapshot using the 6 categories from LeagueWideOdds
   const getLeagueOddsSnapshot = () => {
-    const allMatchups = data.data!.matchups;
+    const allMatchups = report.matchups;
 
     // Get unique teams
     const allTeams = allMatchups
@@ -273,7 +197,7 @@ export default function Week3Preview2025() {
       {/* NFC Matchups */}
       <div className="space-y-6">
         <h2 className="text-lg font-semibold">NFC Matchups</h2>
-        {data.data.matchups
+        {report.matchups
           .filter((m) => getConference(m.leagueName) === 'NFC')
           .map((matchup) => (
             <div key={`${matchup.leagueId}-${matchup.matchupId}`} className="p-3 space-y-3">
@@ -325,8 +249,8 @@ export default function Week3Preview2025() {
 
               {/* Matchup Narrative */}
               <div className="text-sm leading-relaxed">
-                {(WEEK3_NARRATIVES.matchups as any)[matchup.teamA.teamName]?.narrative ||
-                  (WEEK3_NARRATIVES.matchups as any)[matchup.teamB.teamName]?.narrative || (
+                {MATCHUP_NARRATIVES[matchup.teamA.teamName]?.narrative ||
+                  MATCHUP_NARRATIVES[matchup.teamB.teamName]?.narrative || (
                     <em>Matchup preview: Analysis of key players and game flow coming soon...</em>
                   )}
               </div>
@@ -410,7 +334,7 @@ export default function Week3Preview2025() {
       {/* AFC Matchups */}
       <div className="space-y-6">
         <h2 className="text-lg font-semibold">AFC Matchups</h2>
-        {data.data.matchups
+        {report.matchups
           .filter((m) => getConference(m.leagueName) === 'AFC')
           .map((matchup) => (
             <div key={`${matchup.leagueId}-${matchup.matchupId}`} className="p-3 space-y-3">
@@ -588,7 +512,7 @@ export default function Week3Preview2025() {
       {/* NFL Game Windows Summary */}
       <div className="space-y-4">
         <h2 className="text-lg font-semibold">NFL Game Windows</h2>
-        {data.data.gameWindows.map((window, idx) => (
+        {report.gameWindows.map((window, idx) => (
           <div key={idx} className="space-y-2">
             <h3 className="text-md font-medium">{window.name}</h3>
             <div className="grid md:grid-cols-2 gap-2 text-sm">

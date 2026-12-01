@@ -75,6 +75,9 @@ export default function PlayoffScenariosPage() {
   // Get current league data and scenarios
   const currentSeedingData = activeLeague === 'afc' ? seedingData?.afc : seedingData?.nfc;
   const currentScenarios = activeLeague === 'afc' ? afcScenarios : nfcScenarios;
+  const lockedWinners = Object.fromEntries(
+    Object.entries(currentScenarios.lockedOutcomes).map(([matchupId, outcome]) => [matchupId, outcome.winner]),
+  );
 
   // Update scenarios when seeding data loads
   const currentMatchups = currentSeedingData?.week14Matchups || [];
@@ -118,7 +121,7 @@ export default function PlayoffScenariosPage() {
               <ScenarioBuilder
                 matchups={currentMatchups}
                 leagueName={activeLeague === 'afc' ? 'AFC' : 'NFC'}
-                lockedOutcomes={currentScenarios.lockedOutcomes as any}
+                lockedOutcomes={lockedWinners}
                 onLockOutcome={(matchupId, winner) => currentScenarios.lockOutcome(matchupId, winner)}
                 onResetAll={currentScenarios.resetAllOutcomes}
                 isLoading={seedingLoading}

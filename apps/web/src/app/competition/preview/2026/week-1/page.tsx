@@ -4,6 +4,7 @@ import type { Metadata } from 'next';
 import { PageHeaderHero } from '@gauntlet/ui';
 import { WeeklyPreviewPending, WeeklyPreviewView } from '@/features/opening-reports';
 import type { WeeklyPreviewReport } from '@/features/opening-reports';
+import { weeklyPreviewReportSchema } from './preview-schema';
 
 export const metadata: Metadata = {
   title: 'Week 1 Preview — The Gauntlet',
@@ -15,8 +16,8 @@ export const dynamic = 'force-static';
 const loadPreview = async (): Promise<WeeklyPreviewReport | null> => {
   try {
     const artifactPath = path.join(process.cwd(), 'src', 'data', 'reports', 'opening-2026', 'week-1-preview.json');
-    const parsed = JSON.parse(await readFile(artifactPath, 'utf8')) as WeeklyPreviewReport;
-    if (parsed.metadata?.season !== 2026 || parsed.metadata?.week !== 1 || parsed.leagues?.length !== 3) {
+    const parsed = weeklyPreviewReportSchema.parse(JSON.parse(await readFile(artifactPath, 'utf8')));
+    if (parsed.leagues.length !== 3) {
       throw new Error('Invalid Week 1 preview artifact');
     }
     return parsed;
