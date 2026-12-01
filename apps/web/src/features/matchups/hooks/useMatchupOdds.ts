@@ -70,7 +70,7 @@ export const useMatchupOdds = (options: UseMatchupOddsOptions): UseMatchupOddsRe
       }
     };
 
-    fetchOdds();
+    void fetchOdds();
   }, [leagueId, week, matchupId]);
 
   return { oddsData, loading, error };

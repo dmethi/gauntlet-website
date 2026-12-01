@@ -9,11 +9,12 @@ import {
 } from '@/components/ui/select';
 import type { RosterContext } from '@/features/start-sit/types';
 import { getLeagueLabel, getPlayerDisplayName } from './utils';
+import type { PlayerNameLookup } from './utils';
 import { ChevronDown } from 'lucide-react';
 
 interface RosterContextPanelProps {
   rosterContext: RosterContext[];
-  players: Record<string, any>;
+  players: PlayerNameLookup;
 }
 
 export const RosterContextPanel = memo(({ rosterContext, players }: RosterContextPanelProps) => {

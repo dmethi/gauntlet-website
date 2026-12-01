@@ -10,6 +10,11 @@ export interface SlateLineupModeling {
   zeroProjectionPlayerIds: string[];
 }
 
+export interface PreparedSlatePlayers {
+  players: SlatePlayer[];
+  modeling: SlateLineupModeling;
+}
+
 export const prepareSlatePlayers = ({
   starterIds,
   expectedStarters,
@@ -18,7 +23,7 @@ export const prepareSlatePlayers = ({
   starterIds: string[];
   expectedStarters: number;
   lookup: (playerId: string) => { position: string | null; projection: number | null } | null;
-}): { players: SlatePlayer[]; modeling: SlateLineupModeling } => {
+}): PreparedSlatePlayers => {
   const selectedIds = starterIds.filter(playerId => playerId !== '0');
   const unresolvedPlayerIds: string[] = [];
   const zeroProjectionPlayerIds: string[] = [];
@@ -222,7 +227,7 @@ export const simulateOpeningSlate = ({
       (a, b) => (world.get(b.teamId) ?? 0) - (world.get(a.teamId) ?? 0),
     );
     const highId = rankedTeams[0].teamId;
-    const lowId = rankedTeams[rankedTeams.length - 1].teamId;
+    const lowId = (rankedTeams.at(-1) ?? rankedTeams[0]).teamId;
     highCounts.set(highId, (highCounts.get(highId) ?? 0) + 1);
     lowCounts.set(lowId, (lowCounts.get(lowId) ?? 0) + 1);
 
@@ -307,6 +312,8 @@ export const simulateOpeningSlate = ({
 
 export type OpeningSlateRaces = OpeningSlateSimulation['races'];
 
+const createCounts = (ids: string[]) => new Map(ids.map(id => [id, 0]));
+
 export const combineLeagueSlateSimulations = (
   simulations: OpeningSlateSimulation[],
 ): OpeningSlateRaces => {
@@ -325,7 +332,6 @@ export const combineLeagueSlateSimulations = (
       `${matchup.teamA.teamName} vs. ${matchup.teamB.teamName}`,
     ]),
   );
-  const createCounts = (ids: string[]) => new Map(ids.map(id => [id, 0]));
   const highCounts = createCounts(teams.map(team => team.teamId));
   const lowCounts = createCounts(teams.map(team => team.teamId));
   const closestCounts = createCounts(matchups.map(matchup => matchup.matchupKey));
@@ -346,7 +352,7 @@ export const combineLeagueSlateSimulations = (
       (a, b) => scoreAt(b.teamId, iteration) - scoreAt(a.teamId, iteration),
     );
     highCounts.set(rankedTeams[0].teamId, (highCounts.get(rankedTeams[0].teamId) ?? 0) + 1);
-    const lowest = rankedTeams[rankedTeams.length - 1];
+    const lowest = rankedTeams.at(-1) ?? rankedTeams[0];
     lowCounts.set(lowest.teamId, (lowCounts.get(lowest.teamId) ?? 0) + 1);
 
     const matchupWorlds = matchups.map(matchup => {

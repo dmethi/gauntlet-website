@@ -188,7 +188,17 @@ export const calculateSummaryMetrics = (
   };
 };
 
-export const getPlayerDisplayName = (playerId: string, players: Record<string, any>): string => {
+export interface PlayerNameSource {
+  full_name?: string;
+  fullName?: string;
+  firstName?: string;
+  lastName?: string;
+  name?: string;
+}
+
+export type PlayerNameLookup = Record<string, PlayerNameSource | undefined>;
+
+export const getPlayerDisplayName = (playerId: string, players: PlayerNameLookup): string => {
   if (!playerId) return 'Unknown Player';
   const player = players[playerId];
   if (!player) return `Player ${playerId.slice(0, 8)}`;
@@ -202,5 +212,5 @@ export const getPlayerDisplayName = (playerId: string, players: Record<string, a
   );
 };
 
-export const useMemoizedPlayerLookup = (players: Record<string, any>) =>
+export const useMemoizedPlayerLookup = (players: PlayerNameLookup) =>
   useMemo(() => players, [players]);

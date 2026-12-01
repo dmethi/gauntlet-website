@@ -3,7 +3,7 @@ import source from './week-seven-source.json';
 
 type Story = Pick<WeeklyRecapMatchup, 'headline' | 'deck' | 'recap' | 'decisiveLabel' | 'featured'>;
 
-const stories: Record<string, Story> = {
+const stories = {
   '1387520086092312576:7:1': {
     headline: 'Anant Pulled the Chair Out From Under First Place',
     deck: 'A 4.35-point upset turned a one-team Throne lead into a four-team crowd.',
@@ -136,6 +136,14 @@ const stories: Record<string, Story> = {
       'Bucky Irving’s 26.50 and Jameson Williams’ 23.60 carried Loveland Island past a 5.42-point game from Bryce Young and a negative 49ers defense. Bijan Robinson, Colston Loveland, and RJ Harvey added 46.60. Brenden had 22.10 from Trey McBride and 38.20 from Kyren Williams plus Josh Jacobs, but Lamar Jackson’s zero left too much missing. Loveland Island reached 4–3; Brenden fell to 2–5. The favorite stayed above 57% throughout the recorded feed.',
     decisiveLabel: 'Irving + Williams: 50.10 · Loveland Island: 4–3',
   },
+} satisfies Record<string, Story>;
+
+const storiesByKey = new Map<string, Story>(Object.entries(stories));
+
+const storyFor = (key: string): Story => {
+  const story = storiesByKey.get(key);
+  if (!story) throw new Error(`Missing week 7 story for matchup ${key}`);
+  return story;
 };
 
 export const WEEK_SEVEN_RECAP = {
@@ -171,7 +179,7 @@ export const WEEK_SEVEN_RECAP = {
       probabilityNote: game.flow.finalAligned
         ? undefined
         : 'The final chart sample is 1.30 points below a team’s corrected Sleeper total. Use the curve for direction; the printed final score determines the result.',
-      ...stories[game.key],
+      ...storyFor(game.key),
     })),
   })),
   flowSections: [

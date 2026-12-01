@@ -52,40 +52,41 @@ const buildRidgeData = (
   padMultiplier: number,
 ): RidgeTeamData[] => {
   return entries
-    .map(([teamKey, team]) => {
+    .flatMap(([teamKey, team]): RidgeTeamData[] => {
       const scores = getScores(team, teamKey)
         .filter(score => score > 0)
         .sort((a, b) => a - b);
       if (!scores.length) {
-        return null;
+        return [];
       }
 
       const min = scores[0];
-      const max = scores[scores.length - 1];
+      const max = scores.at(-1) ?? min;
       const med = median(scores);
       const pad = Math.max(padMultiplier, (max - min) * 0.05);
       const xs = linspace(min, max, sampleSizeFactory(scores));
       const densityPairs = kde(scores, xs);
       const maxDensity = Math.max(...densityPairs.map(([, density]) => density)) || 1;
 
-      return {
-        teamName: team.teamInfo.teamName,
-        leagueName: team.teamInfo.leagueName,
-        teamKey,
-        min,
-        max,
-        pad,
-        median: med,
-        range: max - min,
-        scores,
-        gamesPlayed: scores.length,
-        xs,
-        densityPairs,
-        maxDensity,
-      } satisfies RidgeTeamData;
+      return [
+        {
+          teamName: team.teamInfo.teamName,
+          leagueName: team.teamInfo.leagueName,
+          teamKey,
+          min,
+          max,
+          pad,
+          median: med,
+          range: max - min,
+          scores,
+          gamesPlayed: scores.length,
+          xs,
+          densityPairs,
+          maxDensity,
+        },
+      ];
     })
-    .filter(Boolean)
-    .sort((a, b) => b!.median - a!.median) as RidgeTeamData[];
+    .sort((a, b) => b.median - a.median);
 };
 
 const buildDomain = (

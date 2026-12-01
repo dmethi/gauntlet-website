@@ -75,6 +75,34 @@ export const fetchLeagueDataTool: ReportTool<LeagueDataArgs, LeagueDataResult> =
   },
 };
 
+// Calculate matchup score differentials
+// Process each league separately to avoid multi-league ID conflicts
+const getMatchupDiffs = (matchups: SleeperMatchup[]): number[] => {
+  const diffs: number[] = [];
+  const processed = new Set<number>();
+
+  matchups.forEach((matchup, idx) => {
+    if (!matchup.matchup_id || processed.has(matchup.matchup_id)) {
+      return;
+    }
+
+    const opponent = matchups.find(
+      (m, i) =>
+        i !== idx &&
+        m.matchup_id === matchup.matchup_id &&
+        m.points !== null &&
+        matchup.points !== null,
+    );
+
+    if (opponent && matchup.points && opponent.points) {
+      diffs.push(Math.abs(matchup.points - opponent.points));
+      processed.add(matchup.matchup_id);
+    }
+  });
+
+  return diffs;
+};
+
 /**
  * Calculates aggregate statistics for the week across all matchups.
  * Processes AFC and NFC leagues separately, then combines results.
@@ -110,34 +138,6 @@ export const calculateWeekSummaryStatsTool: ReportTool<WeekStatsArgs, WeekStatsR
     const avgScore = totalPoints / allScores.length;
     const highestScore = Math.max(...allScores);
     const lowestScore = Math.min(...allScores);
-
-    // Calculate matchup score differentials
-    // Process each league separately to avoid multi-league ID conflicts
-    const getMatchupDiffs = (matchups: SleeperMatchup[]): number[] => {
-      const diffs: number[] = [];
-      const processed = new Set<number>();
-
-      matchups.forEach((matchup, idx) => {
-        if (!matchup.matchup_id || processed.has(matchup.matchup_id)) {
-          return;
-        }
-
-        const opponent = matchups.find(
-          (m, i) =>
-            i !== idx &&
-            m.matchup_id === matchup.matchup_id &&
-            m.points !== null &&
-            matchup.points !== null,
-        );
-
-        if (opponent && matchup.points && opponent.points) {
-          diffs.push(Math.abs(matchup.points - opponent.points));
-          processed.add(matchup.matchup_id);
-        }
-      });
-
-      return diffs;
-    };
 
     const allDiffs = matchupsByLeague.flatMap(getMatchupDiffs);
 
@@ -181,6 +181,79 @@ interface WeekHighlightsResult {
   lowestScoringMatchup: NotableMatchup;
 }
 
+// Build roster ID to team name mapping
+const buildTeamNameMap = (rosters: any[]): Map<number, string> => {
+  const map = new Map<number, string>();
+  rosters.forEach(roster => {
+    // Use team name if available, otherwise use owner's display name
+    const teamName =
+      roster.metadata?.team_name || roster.owner?.display_name || `Team ${roster.roster_id}`;
+    map.set(roster.roster_id, teamName);
+  });
+  return map;
+};
+
+// Process each league to get matchup pairs with team names
+const processLeagueMatchups = (
+  matchups: SleeperMatchup[],
+  leagueName: string,
+  teamNames: Map<number, string>,
+): Array<{
+  leagueName: string;
+  team1Name: string;
+  team2Name: string;
+  team1Score: number;
+  team2Score: number;
+  margin: number;
+  totalScore: number;
+  winnerName: string;
+}> => {
+  const pairs: Array<{
+    leagueName: string;
+    team1Name: string;
+    team2Name: string;
+    team1Score: number;
+    team2Score: number;
+    margin: number;
+    totalScore: number;
+    winnerName: string;
+  }> = [];
+  const processed = new Set<number>();
+
+  matchups.forEach(matchup => {
+    if (!matchup.matchup_id || processed.has(matchup.matchup_id) || matchup.points === null) {
+      return;
+    }
+
+    const opponent = matchups.find(
+      m =>
+        m.matchup_id === matchup.matchup_id &&
+        m.roster_id !== matchup.roster_id &&
+        m.points !== null,
+    );
+
+    if (opponent && opponent.points !== null) {
+      const team1Name = teamNames.get(matchup.roster_id) || `Team ${matchup.roster_id}`;
+      const team2Name = teamNames.get(opponent.roster_id) || `Team ${opponent.roster_id}`;
+      const winnerName = matchup.points > opponent.points ? team1Name : team2Name;
+
+      pairs.push({
+        leagueName,
+        team1Name,
+        team2Name,
+        team1Score: matchup.points,
+        team2Score: opponent.points,
+        margin: Math.abs(matchup.points - opponent.points),
+        totalScore: matchup.points + opponent.points,
+        winnerName,
+      });
+      processed.add(matchup.matchup_id);
+    }
+  });
+
+  return pairs;
+};
+
 /**
  * Fetches specific matchup highlights for narrative storytelling.
  * Returns the closest game, biggest blowout, and highest/lowest scoring matchups.
@@ -211,80 +284,6 @@ export const fetchWeekHighlightsTool: ReportTool<WeekHighlightsArgs, WeekHighlig
         rosters: await sleeperClient.fetchRostersWithOwners(league.id),
       })),
     );
-
-    // Build roster ID to team name mapping
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const buildTeamNameMap = (rosters: any[]): Map<number, string> => {
-      const map = new Map<number, string>();
-      rosters.forEach(roster => {
-        // Use team name if available, otherwise use owner's display name
-        const teamName =
-          roster.metadata?.team_name || roster.owner?.display_name || `Team ${roster.roster_id}`;
-        map.set(roster.roster_id, teamName);
-      });
-      return map;
-    };
-
-    // Process each league to get matchup pairs with team names
-    const processLeagueMatchups = (
-      matchups: SleeperMatchup[],
-      leagueName: string,
-      teamNames: Map<number, string>,
-    ): Array<{
-      leagueName: string;
-      team1Name: string;
-      team2Name: string;
-      team1Score: number;
-      team2Score: number;
-      margin: number;
-      totalScore: number;
-      winnerName: string;
-    }> => {
-      const pairs: Array<{
-        leagueName: string;
-        team1Name: string;
-        team2Name: string;
-        team1Score: number;
-        team2Score: number;
-        margin: number;
-        totalScore: number;
-        winnerName: string;
-      }> = [];
-      const processed = new Set<number>();
-
-      matchups.forEach(matchup => {
-        if (!matchup.matchup_id || processed.has(matchup.matchup_id) || matchup.points === null) {
-          return;
-        }
-
-        const opponent = matchups.find(
-          m =>
-            m.matchup_id === matchup.matchup_id &&
-            m.roster_id !== matchup.roster_id &&
-            m.points !== null,
-        );
-
-        if (opponent && opponent.points !== null) {
-          const team1Name = teamNames.get(matchup.roster_id) || `Team ${matchup.roster_id}`;
-          const team2Name = teamNames.get(opponent.roster_id) || `Team ${opponent.roster_id}`;
-          const winnerName = matchup.points > opponent.points ? team1Name : team2Name;
-
-          pairs.push({
-            leagueName,
-            team1Name,
-            team2Name,
-            team1Score: matchup.points,
-            team2Score: opponent.points,
-            margin: Math.abs(matchup.points - opponent.points),
-            totalScore: matchup.points + opponent.points,
-            winnerName,
-          });
-          processed.add(matchup.matchup_id);
-        }
-      });
-
-      return pairs;
-    };
 
     const allPairs = perLeagueData.flatMap(({ matchups, leagueInfo, rosters }) =>
       processLeagueMatchups(matchups, leagueInfo.name, buildTeamNameMap(rosters)),

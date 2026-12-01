@@ -21,10 +21,8 @@ interface LegacyReport {
       teamBName: string;
       pointsA: number;
       pointsB: number;
-      [key: string]: unknown;
     }>;
   }>;
-  [key: string]: unknown;
 }
 
 /**
@@ -200,13 +198,13 @@ export const transformLegacyReport = (legacy: LegacyReport): WeeklyRecapReport =
  */
 export const isLegacyReport = (data: unknown): data is LegacyReport => {
   if (!data || typeof data !== 'object') return false;
-  const report = data as Record<string, unknown>;
+  const report = new Map(Object.entries(data));
   // Legacy reports have 'leagues' array and no 'metadata' or 'sections'
   return (
-    typeof report.season === 'string' &&
-    typeof report.week === 'number' &&
-    Array.isArray(report.leagues) &&
-    !report.metadata &&
-    !report.sections
+    typeof report.get('season') === 'string' &&
+    typeof report.get('week') === 'number' &&
+    Array.isArray(report.get('leagues')) &&
+    !report.get('metadata') &&
+    !report.get('sections')
   );
 };

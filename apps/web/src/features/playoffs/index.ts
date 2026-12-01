@@ -9,7 +9,8 @@ export type {
   Roster,
   LeagueData,
   PlayoffMatchup,
-  PlayoffBracket,
+  // Data shape; the PlayoffBracket name is taken by the component exported below
+  PlayoffBracket as PlayoffBracketData,
   BracketTeam,
   MatchupResult,
   MatchupProps,

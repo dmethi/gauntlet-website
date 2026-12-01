@@ -150,8 +150,8 @@ const extractKeyMoments = (samples: LiveMatchupUpdate[]): CompressedGameFlowPoin
       const runPoints = Math.max(teamArun, teamBrun);
 
       // Don't duplicate if we just added a lead change
-      const lastMoment = keyMoments[keyMoments.length - 1];
-      const timeDiff = curr.timestamp.getTime() - new Date(lastMoment.timestamp).getTime();
+      const lastMomentTime = new Date(keyMoments.at(-1)?.timestamp ?? first.timestamp).getTime();
+      const timeDiff = curr.timestamp.getTime() - lastMomentTime;
       if (timeDiff > 60 * 60 * 1000) {
         // At least 1 hour apart
         keyMoments.push({
@@ -176,8 +176,8 @@ const extractKeyMoments = (samples: LiveMatchupUpdate[]): CompressedGameFlowPoin
 
     if (winProbSwing > 0.25) {
       // Don't duplicate recent moments
-      const lastMoment = keyMoments[keyMoments.length - 1];
-      const timeDiff = curr.timestamp.getTime() - new Date(lastMoment.timestamp).getTime();
+      const lastMomentTime = new Date(keyMoments.at(-1)?.timestamp ?? first.timestamp).getTime();
+      const timeDiff = curr.timestamp.getTime() - lastMomentTime;
       if (timeDiff > 60 * 60 * 1000) {
         keyMoments.push({
           timestamp: curr.timestamp.toISOString(),
@@ -193,7 +193,7 @@ const extractKeyMoments = (samples: LiveMatchupUpdate[]): CompressedGameFlowPoin
   }
 
   // 5. Always include game end (last sample)
-  const last = samples[samples.length - 1];
+  const last = samples.at(-1) ?? first;
   keyMoments.push({
     timestamp: last.timestamp.toISOString(),
     teamAScore: last.currentScoreA,
@@ -253,7 +253,7 @@ export const compressGameFlow = (
 
   // Handle edge case: no in-game data
   if (inGameSamples.length === 0) {
-    const lastSample = rawSamples[rawSamples.length - 1];
+    const lastSample = rawSamples.at(-1);
     return {
       matchupId: `${leagueId}-${week}-${matchupId}`,
       leagueId,
@@ -282,7 +282,7 @@ export const compressGameFlow = (
   const excitement = calculateExcitementMetrics(inGameSamples);
 
   // Final scores
-  const lastSample = inGameSamples[inGameSamples.length - 1];
+  const lastSample = inGameSamples.at(-1) ?? inGameSamples[0];
 
   return {
     matchupId: `${leagueId}-${week}-${matchupId}`,

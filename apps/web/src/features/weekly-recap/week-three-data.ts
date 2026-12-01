@@ -211,7 +211,7 @@ export const WEEK_THREE_RECAP = {
           ],
           winnerRosterId: 10,
           openingFavoriteRosterId: 10,
-          openingWinProbability: 0.6931,
+          openingWinProbability: 6931 / 10_000,
           headline: 'Rithik Followed 166 With the Boring Kind of Win',
           deck: 'The Keep’s scoring leader no longer needed a historic number.',
           recap:

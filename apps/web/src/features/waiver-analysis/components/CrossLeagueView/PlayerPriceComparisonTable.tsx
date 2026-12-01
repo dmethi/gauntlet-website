@@ -206,6 +206,7 @@ export const PlayerPriceComparisonTable = memo<PlayerPriceComparisonTableProps>(
             <TableRow>
               <TableHead>
                 <button
+                  type="button"
                   onClick={() => handleSort('playerName')}
                   className="flex items-center gap-1 hover:text-foreground"
                 >
@@ -215,6 +216,7 @@ export const PlayerPriceComparisonTable = memo<PlayerPriceComparisonTableProps>(
               <TableHead>Position</TableHead>
               <TableHead className="text-right">
                 <button
+                  type="button"
                   onClick={() => handleSort('afcAvg')}
                   className="flex items-center gap-1 hover:text-foreground ml-auto"
                 >
@@ -223,6 +225,7 @@ export const PlayerPriceComparisonTable = memo<PlayerPriceComparisonTableProps>(
               </TableHead>
               <TableHead className="text-right">
                 <button
+                  type="button"
                   onClick={() => handleSort('nfcAvg')}
                   className="flex items-center gap-1 hover:text-foreground ml-auto"
                 >
@@ -231,6 +234,7 @@ export const PlayerPriceComparisonTable = memo<PlayerPriceComparisonTableProps>(
               </TableHead>
               <TableHead className="text-right">
                 <button
+                  type="button"
                   onClick={() => handleSort('priceDifference')}
                   className="flex items-center gap-1 hover:text-foreground ml-auto"
                 >

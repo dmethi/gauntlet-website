@@ -75,7 +75,7 @@ export const TrendSignal = ({
 export const MobileTrendLedger = ({ kind, rows, scoreDigits }: MobileTrendLedgerProps) => (
   <div className="space-y-2 sm:hidden" data-mobile-ledger={kind}>
     {rows.map(row => {
-      const latest = row.history[row.history.length - 1];
+      const latest = row.history.at(-1);
       const scores = row.history.flatMap(point =>
         typeof point.score === 'number' ? [point.score] : [],
       );

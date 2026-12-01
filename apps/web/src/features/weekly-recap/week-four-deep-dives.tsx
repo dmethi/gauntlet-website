@@ -40,19 +40,18 @@ export const finishIndex = (game: Game) => {
 
 export const rankGames = (games: Game[]) => ({
   thrillers: games
-    .filter(game => game.margin <= 10)
-    .map(game => ({ game, index: thrillerIndex(game, games) }))
+    .flatMap(game => (game.margin <= 10 ? [{ game, index: thrillerIndex(game, games) }] : []))
     .sort((a, b) => b.index - a.index)
     .slice(0, 5),
   finishes: games
-    .filter(
-      game =>
-        game.finalFeedAligned &&
-        game.lateRescue &&
-        game.lateRescue.from <= 0.25 &&
-        game.lateRescue.to >= 0.65,
+    .flatMap(game =>
+      game.finalFeedAligned &&
+      game.lateRescue &&
+      game.lateRescue.from <= 0.25 &&
+      game.lateRescue.to >= 0.65
+        ? [{ game, index: finishIndex(game) ?? 0 }]
+        : [],
     )
-    .map(game => ({ game, index: finishIndex(game) ?? 0 }))
     .sort((a, b) => b.index - a.index)
     .slice(0, 3),
 });

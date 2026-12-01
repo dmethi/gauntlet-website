@@ -68,18 +68,19 @@ describe('calculatePercentile', () => {
   });
 });
 
+const createMockTransaction = (score: number): GradeTxn =>
+  ({
+    id: `txn-${score}`,
+    score,
+    createdAt: '2025-01-01',
+    teamName: 'Team A',
+    leagueName: 'League 1',
+    type: 'free_agent',
+    players: [],
+    grade: 'C',
+  }) as GradeTxn;
+
 describe('assignLetterGrades', () => {
-  const createMockTransaction = (score: number): GradeTxn =>
-    ({
-      id: `txn-${score}`,
-      score,
-      createdAt: '2025-01-01',
-      teamName: 'Team A',
-      leagueName: 'League 1',
-      type: 'free_agent',
-      players: [],
-      grade: 'C',
-    }) as GradeTxn;
 
   it('assigns grades based on score distribution', () => {
     const transactions = [10, 20, 30, 40, 50].map(createMockTransaction);

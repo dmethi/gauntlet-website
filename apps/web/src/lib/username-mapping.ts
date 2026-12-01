@@ -111,11 +111,7 @@ export const getAllUserMappings = (): UserMapping[] => {
 /**
  * Get metadata about the mapping
  */
-export const getMappingMetadata = (): {
-  generatedAt: string;
-  season: string;
-  totalUsers: number;
-} => {
+export const getMappingMetadata = () => {
   return {
     generatedAt: typedData.generatedAt,
     season: typedData.season,

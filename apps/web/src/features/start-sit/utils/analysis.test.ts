@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { analyzeStartSitEfficiency } from './analysis';
 
 /**
  * Start/Sit Analysis Utilities Tests
@@ -6,8 +7,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 describe('Start/Sit Analysis Utilities', () => {
   describe('analyzeStartSitEfficiency', () => {
-    it('should be exported', async () => {
-      const { analyzeStartSitEfficiency } = await import('./analysis');
+    it('should be exported', () => {
       expect(analyzeStartSitEfficiency).toBeDefined();
       expect(typeof analyzeStartSitEfficiency).toBe('function');
     });
@@ -38,10 +38,10 @@ describe('Start/Sit Analysis Utilities', () => {
 });
 
 // Two fake leagues, mirroring the AFC/NFC shape without hitting real config.
-const FAKE_LEAGUES = [
+const FAKE_LEAGUES = vi.hoisted(() => [
   { id: 'league-a', name: 'League A', season: 2025, conference: 'AFC' },
   { id: 'league-b', name: 'League B', season: 2025, conference: 'NFC' },
-];
+]);
 vi.mock('@/config/leagues', () => ({
   CURRENT_LEAGUES: FAKE_LEAGUES,
   getCurrentLeagues: () => FAKE_LEAGUES,
@@ -84,8 +84,6 @@ describe('analyzeStartSitEfficiency (parallel league/week processing)', () => {
   });
 
   it('aggregates decisions from every league/week pair, not just the first', async () => {
-    const { analyzeStartSitEfficiency } = await import('./analysis');
-
     const result = await analyzeStartSitEfficiency({ season: '2025', weeks: [1, 2] });
 
     // 2 leagues x 2 weeks x 1 roster with a swappable bench alternative.
@@ -98,16 +96,12 @@ describe('analyzeStartSitEfficiency (parallel league/week processing)', () => {
   });
 
   it('fetches league scoring settings once per league, not once per league-week', async () => {
-    const { analyzeStartSitEfficiency } = await import('./analysis');
-
     await analyzeStartSitEfficiency({ season: '2025', weeks: [1, 2] });
 
     expect(fetchLeague).toHaveBeenCalledTimes(2);
   });
 
   it('fetches players once regardless of the number of league/week pairs', async () => {
-    const { analyzeStartSitEfficiency } = await import('./analysis');
-
     await analyzeStartSitEfficiency({ season: '2025', weeks: [1, 2] });
 
     expect(fetchAllPlayers).toHaveBeenCalledTimes(1);

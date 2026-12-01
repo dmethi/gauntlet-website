@@ -91,11 +91,8 @@ Return a JSON object with this structure:
 export const buildLeagueOverviewPrompt = (
   week: number,
   data: {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     leagueData: any;
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     summaryStats: any;
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     highlights: any;
   },
 ): string => {

@@ -131,7 +131,6 @@ export const saveReport = async (
 
     // Serialize report to JSON
     const jsonContent = JSON.stringify(report, null, 2);
-    // eslint-disable-next-line no-undef
     const fileSize = Buffer.byteLength(jsonContent, 'utf8');
 
     // Write to temp file first (atomic write)
@@ -444,7 +443,7 @@ export const listSeasons = async (config: StorageConfig = {}): Promise<number[]>
     for (const entry of entries) {
       if (entry.isDirectory()) {
         const season = Number.parseInt(entry.name, 10);
-        if (!isNaN(season)) {
+        if (!Number.isNaN(season)) {
           seasons.push(season);
         }
       }

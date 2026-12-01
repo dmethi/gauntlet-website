@@ -19,12 +19,12 @@ vi.mock('@/features/draft-analysis/hooks', () => ({
   }),
 }));
 
+const expectTextPresent = (value: string) => {
+  expect(screen.getAllByText((content: string) => content.includes(value))).not.toHaveLength(0);
+};
+
 describe('ManagerAnalysis', () => {
   const mockAnalytics = ManagerFactory.generateAnalytics();
-
-  const expectTextPresent = (value: string) => {
-    expect(screen.getAllByText((content: string) => content.includes(value))).not.toHaveLength(0);
-  };
 
   beforeEach(() => {
     vi.clearAllMocks();
@@ -108,10 +108,7 @@ describe('ManagerAnalysis', () => {
 
       // Check that league names appear (AFC/NFC)
       mockAnalytics.profiles.forEach(profile => {
-        if (profile.league === 'AFC' || profile.league === 'NFC') {
-          // League badges should be present
-          expect(profile.league).toBeTruthy();
-        }
+        expect(['AFC', 'NFC']).toContain(profile.league);
       });
     });
   });

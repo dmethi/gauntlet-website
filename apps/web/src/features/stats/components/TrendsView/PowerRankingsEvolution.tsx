@@ -77,13 +77,13 @@ const usePowerRankingRows = (
 
     for (let week = 1; week <= dataset.currentWeek - 1; week++) {
       const weekTeams = allTeamEntries
-        .map(([key, team]) => {
+        .flatMap(([key, team]) => {
           const weeklyScores = team.teamScores
             .filter(score => score.week <= week && score.value > 0)
             .map(score => score.value);
 
           if (weeklyScores.length === 0) {
-            return null;
+            return [];
           }
 
           const avgPoints =
@@ -111,21 +111,16 @@ const usePowerRankingRows = (
           const rolling3Avg =
             rollingScores.reduce((sum, score) => sum + score, 0) / rollingScores.length;
 
-          return {
-            key,
-            teamInfo: team.teamInfo,
-            avgPoints,
-            expectedWins,
-            rolling3Avg,
-          };
-        })
-        .filter(Boolean) as Array<{
-        key: string;
-        teamInfo: TeamInfo;
-        avgPoints: number;
-        expectedWins: number;
-        rolling3Avg: number;
-      }>;
+          return [
+            {
+              key,
+              teamInfo: team.teamInfo,
+              avgPoints,
+              expectedWins,
+              rolling3Avg,
+            },
+          ];
+        });
 
       if (weekTeams.length === 0) continue;
 
@@ -180,8 +175,8 @@ const usePowerRankingRows = (
 
     return Array.from(weeklyPowerRankings.entries())
       .sort((a, b) => {
-        const aRank = a[1].weeklyRanks[a[1].weeklyRanks.length - 1] ?? 999;
-        const bRank = b[1].weeklyRanks[b[1].weeklyRanks.length - 1] ?? 999;
+        const aRank = a[1].weeklyRanks.at(-1) ?? 999;
+        const bRank = b[1].weeklyRanks.at(-1) ?? 999;
         return aRank - bRank;
       })
       .map(([teamKey, data]) => {

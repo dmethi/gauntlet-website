@@ -23,43 +23,44 @@ interface ConsistencyRow {
 const useConsistencyData = (allTeamEntries: [string, TeamData][]): ConsistencyRow[] => {
   return useMemo(() => {
     return allTeamEntries
-      .map(([teamKey, team]) => {
+      .flatMap(([teamKey, team]) => {
         const weeklyScores = team.teamScores
           .filter(score => score.value > 0)
           .map(score => score.value)
           .sort((a, b) => a - b);
 
         if (weeklyScores.length === 0) {
-          return null;
+          return [];
         }
 
         const medianValue = median(weeklyScores);
         const meanValue = mean(weeklyScores);
         const minScore = weeklyScores[0];
-        const maxScore = weeklyScores[weeklyScores.length - 1];
+        const maxScore = weeklyScores.at(-1) ?? minScore;
         const range = maxScore - minScore;
         const stdDev = Math.sqrt(
           weeklyScores.reduce((sum, score) => sum + Math.pow(score - meanValue, 2), 0) /
             weeklyScores.length,
         );
 
-        return {
-          teamKey,
-          teamName: team.teamInfo.teamName,
-          leagueName: team.teamInfo.leagueName,
-          median: medianValue,
-          mean: meanValue,
-          min: minScore,
-          max: maxScore,
-          range,
-          stdDev,
-          gamesPlayed: weeklyScores.length,
-          scores: weeklyScores,
-          consistency: 100 - Math.min(stdDev * 3, 100),
-        };
+        return [
+          {
+            teamKey,
+            teamName: team.teamInfo.teamName,
+            leagueName: team.teamInfo.leagueName,
+            median: medianValue,
+            mean: meanValue,
+            min: minScore,
+            max: maxScore,
+            range,
+            stdDev,
+            gamesPlayed: weeklyScores.length,
+            scores: weeklyScores,
+            consistency: 100 - Math.min(stdDev * 3, 100),
+          },
+        ];
       })
-      .filter(Boolean)
-      .sort((a, b) => (b!.consistency ?? 0) - (a!.consistency ?? 0)) as ConsistencyRow[];
+      .sort((a, b) => b.consistency - a.consistency);
   }, [allTeamEntries]);
 };
 

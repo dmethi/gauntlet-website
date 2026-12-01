@@ -7,6 +7,30 @@
 // Core Record Types
 // ============================================================================
 
+export interface HallOfFameContextTeam {
+  managerName: string;
+  name: string;
+  id: number;
+  points: number;
+}
+
+export interface HallOfFameContextOpponent {
+  managerName: string | undefined;
+  name: string | undefined;
+  id: number | undefined;
+  points: number | undefined;
+}
+
+export interface HallOfFameContextData {
+  points?: number;
+  opponentPoints?: number;
+  projectedPoints?: number;
+  won?: boolean;
+  matchupId?: number;
+  isMatchupRecord?: boolean;
+  bothTeams?: { teamA: HallOfFameContextTeam; teamB: HallOfFameContextOpponent };
+}
+
 export interface HallOfFameRecord {
   category: string;
   categoryDisplay: string;
@@ -22,7 +46,7 @@ export interface HallOfFameRecord {
   opponent?: string;
   opponentManagerName?: string;
   opponentId?: number;
-  contextData?: Record<string, any>;
+  contextData?: HallOfFameContextData;
   scope?: 'weekly' | 'rolling' | 'seasonal' | 'playoff' | 'alltime';
 }
 

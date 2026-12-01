@@ -1,4 +1,4 @@
-import type { ReportTool, ToolContext, ToolExecutionResult } from './base';
+import type { ReportTool, ToolArgs, ToolContext, ToolExecutionResult } from './base';
 import { createToolError } from './errors';
 import { debugLog } from '@/lib/debug-log';
 
@@ -16,7 +16,7 @@ export interface ToolRegistry {
   }>;
   execute: <T = unknown>(
     toolName: string,
-    args: Record<string, unknown>,
+    args: ToolArgs,
     context: ToolContext,
   ) => Promise<ToolExecutionResult<T>>;
   getExecutionHistory: () => Array<{
@@ -93,7 +93,7 @@ export const createToolRegistry = (): ToolRegistry => {
      */
     execute: <T = unknown>(
       toolName: string,
-      args: Record<string, unknown>,
+      args: ToolArgs,
       context: ToolContext,
     ): Promise<ToolExecutionResult<T>> => {
       return (async (): Promise<ToolExecutionResult<T>> => {
@@ -155,7 +155,6 @@ export const createToolRegistry = (): ToolRegistry => {
             result,
           });
 
-          // eslint-disable-next-line no-console
           console.error(`[TOOL EXECUTE] ${toolName} failed:`, toolError);
 
           return result;

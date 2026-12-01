@@ -250,15 +250,12 @@ export const calculateLeagueProjection = (
 export const calculateLeagueProjections = (
   rawProjections: any[],
   scoringSettings: ScoringSettings,
-): Record<string, LeagueProjection> => {
-  const result: Record<string, LeagueProjection> = {};
-
-  for (const rawProjection of rawProjections) {
-    const playerId = rawProjection.player_id;
-    if (playerId) {
-      result[playerId] = calculateLeagueProjection(rawProjection, scoringSettings);
-    }
-  }
-
-  return result;
-};
+) =>
+  Object.fromEntries(
+    rawProjections.flatMap(rawProjection => {
+      const playerId: string | undefined = rawProjection.player_id;
+      return playerId
+        ? [[playerId, calculateLeagueProjection(rawProjection, scoringSettings)] as const]
+        : [];
+    }),
+  );

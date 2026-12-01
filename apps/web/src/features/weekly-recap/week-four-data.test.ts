@@ -16,7 +16,9 @@ describe('WEEK_FOUR_RECAP', () => {
 
   it('places every matchup in exactly one section', () => {
     const keys = WEEK_FOUR_RECAP.flowSections.flatMap(section => section.matchupKeys);
-    expect(keys.sort()).toEqual(matchups.map(matchup => matchup.key).sort());
+    expect(keys.sort((a, b) => a.localeCompare(b))).toEqual(
+      matchups.map(matchup => matchup.key).sort((a, b) => a.localeCompare(b)),
+    );
   });
 
   it('supports every one-swap autopsy with a winning score', () => {

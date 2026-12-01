@@ -746,7 +746,7 @@ export const fetchKeyPlayerPerformancesTool: ReportTool<
       if (!matchup.starters || !matchup.players_points) return [];
 
       const performances = matchup.starters
-        .filter(playerId => playerId) // Filter out null/undefined
+        .filter(Boolean) // Filter out null/undefined
         .map(playerId => {
           const player = players[playerId];
           const points = matchup.players_points[playerId] || 0;

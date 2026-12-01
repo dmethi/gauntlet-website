@@ -140,7 +140,7 @@ export const useTransactionAnalysisModel = (
       }
     };
 
-    loadTransactionData();
+    void loadTransactionData();
 
     return () => {
       cancelled = true;

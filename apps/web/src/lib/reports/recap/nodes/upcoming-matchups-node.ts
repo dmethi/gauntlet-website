@@ -63,31 +63,30 @@ export const upcomingMatchupsNode = async (
     // Create Gemini client
     const geminiClient = createGeminiClient();
 
+    const formatLeagueMatchups = (league: 'AFC' | 'NFC'): string =>
+      allMatchups
+        .flatMap(m =>
+          m.league === league
+            ? [
+                `### ${m.team1.teamName} (${m.team1.record}) vs ${m.team2.teamName} (${m.team2.record})
+- **Managers**: ${m.team1.ownerName} vs ${m.team2.ownerName}
+- **Storyline**: ${m.storyline || 'Standard matchup'}`,
+              ]
+            : [],
+        )
+        .join('\n\n');
+
     // Build prompt with pre-fetched data injected
     const context = `
 Week ${week + 1} Upcoming Matchups:
 
 ## AFC Matchups
 
-${allMatchups
-  .filter(m => m.league === 'AFC')
-  .map(
-    m => `### ${m.team1.teamName} (${m.team1.record}) vs ${m.team2.teamName} (${m.team2.record})
-- **Managers**: ${m.team1.ownerName} vs ${m.team2.ownerName}
-- **Storyline**: ${m.storyline || 'Standard matchup'}`,
-  )
-  .join('\n\n')}
+${formatLeagueMatchups('AFC')}
 
 ## NFC Matchups
 
-${allMatchups
-  .filter(m => m.league === 'NFC')
-  .map(
-    m => `### ${m.team1.teamName} (${m.team1.record}) vs ${m.team2.teamName} (${m.team2.record})
-- **Managers**: ${m.team1.ownerName} vs ${m.team2.ownerName}
-- **Storyline**: ${m.storyline || 'Standard matchup'}`,
-  )
-  .join('\n\n')}
+${formatLeagueMatchups('NFC')}
 
 ${UPCOMING_PROMPT}
 

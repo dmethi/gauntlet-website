@@ -7,7 +7,7 @@
 
 'use client';
 
-import React, { memo, useMemo, useState } from 'react';
+import React, { memo, useCallback, useMemo, useState } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import {
   Select,
@@ -93,17 +93,21 @@ export const CentralWaiverTable = memo<CentralWaiverTableProps>(props => {
   }, [allWaiverTransactions]);
 
   // Get cross-league delta for a transaction
-  const getCrossLeagueDelta = (txn: WaiverTransaction): number | null => {
-    const key = `${txn.playerId}-${txn.week}`;
-    const leagueTransactions = crossLeagueMap.get(key);
-    const otherBids = Array.from(leagueTransactions?.values() ?? [])
-      .filter(other => other.leagueId !== txn.leagueId)
-      .map(other => other.faabBid);
-    if (otherBids.length === 0) return null;
+  const getCrossLeagueDelta = useCallback(
+    (txn: WaiverTransaction): number | null => {
+      const key = `${txn.playerId}-${txn.week}`;
+      const leagueTransactions = crossLeagueMap.get(key);
+      const otherBids = Array.from(leagueTransactions?.values() ?? [])
+        .filter(other => other.leagueId !== txn.leagueId)
+        .map(other => other.faabBid);
+      if (otherBids.length === 0) return null;
 
-    const otherLeagueAverage = otherBids.reduce((total, bid) => total + bid, 0) / otherBids.length;
-    return txn.faabBid - otherLeagueAverage;
-  };
+      const otherLeagueAverage =
+        otherBids.reduce((total, bid) => total + bid, 0) / otherBids.length;
+      return txn.faabBid - otherLeagueAverage;
+    },
+    [crossLeagueMap],
+  );
 
   // Filter transactions
   const filteredTransactions = useMemo(() => {
@@ -456,6 +460,7 @@ export const CentralWaiverTable = memo<CentralWaiverTableProps>(props => {
                         <td className="px-3 py-2 text-center">
                           {hasCompetition && (
                             <button
+                              type="button"
                               onClick={() => toggleRow(txn.transactionId)}
                               className="text-muted-foreground hover:text-foreground"
                               aria-label={

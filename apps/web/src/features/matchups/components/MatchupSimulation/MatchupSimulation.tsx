@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -22,6 +22,28 @@ interface MatchupSimulationProps {
   className?: string;
 }
 
+const fetchSimulationData = async (
+  leagueId: string,
+  week: number,
+  matchupId: number,
+): Promise<SimulationData> => {
+  const response = await fetch(`/api/matchups/${leagueId}/${week}/${matchupId}/simulate`, {
+    cache: 'no-store',
+  });
+
+  if (!response.ok) {
+    throw new Error(`Failed to fetch simulation: ${response.status}`);
+  }
+
+  const data = await response.json();
+
+  if (!data.success) {
+    throw new Error(data.error || 'Simulation failed');
+  }
+
+  return data.simulation;
+};
+
 /**
  * MatchupSimulation - Main component for displaying live driveFF model results
  * Shows win probabilities, score distributions, betting lines, and interactive calculators
@@ -33,48 +55,63 @@ export const MatchupSimulation = ({
   className = '',
 }: MatchupSimulationProps) => {
   const [simulationData, setSimulationData] = useState<SimulationData | null>(null);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [marginSlider, setMarginSlider] = useState([0]); // Centered at 0 (push)
   const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
 
-  const fetchSimulation = async (showLoading = true) => {
-    try {
-      if (showLoading) setLoading(true);
-      setError(null);
+  // Reset to the loading state when the requested matchup changes. Adjusting
+  // state during render avoids a synchronous setState inside the effect.
+  const requestKey = `${leagueId}/${week}/${matchupId}`;
+  const [loadedKey, setLoadedKey] = useState(requestKey);
+  if (loadedKey !== requestKey) {
+    setLoadedKey(requestKey);
+    setLoading(true);
+    setError(null);
+  }
 
-      const response = await fetch(`/api/matchups/${leagueId}/${week}/${matchupId}/simulate`, {
-        cache: 'no-store',
-      });
+  const applySimulation = useCallback((simulation: SimulationData) => {
+    setSimulationData(simulation);
+    setLastUpdated(new Date());
 
-      if (!response.ok) {
-        throw new Error(`Failed to fetch simulation: ${response.status}`);
-      }
-
-      const data = await response.json();
-
-      if (!data.success) {
-        throw new Error(data.error || 'Simulation failed');
-      }
-
-      setSimulationData(data.simulation);
-      setLastUpdated(new Date());
-
-      // Initialize slider with simulation data
-      if (data.simulation.impliedOdds) {
-        setMarginSlider([data.simulation.impliedOdds.spread || 0]);
-      }
-    } catch (error_) {
-      setError(error_ instanceof Error ? error_.message : 'Failed to load simulation');
-      console.error('Simulation error:', error_);
-    } finally {
-      if (showLoading) setLoading(false);
+    // Initialize slider with simulation data
+    if (simulation.impliedOdds) {
+      setMarginSlider([simulation.impliedOdds.spread || 0]);
     }
+  }, []);
+
+  const applyFailure = useCallback((error_: unknown) => {
+    setError(error_ instanceof Error ? error_.message : 'Failed to load simulation');
+    console.error('Simulation error:', error_);
+  }, []);
+
+  const refresh = (showLoading = true) => {
+    if (showLoading) setLoading(true);
+    setError(null);
+    fetchSimulationData(leagueId, week, matchupId)
+      .then(applySimulation)
+      .catch(applyFailure)
+      .finally(() => {
+        if (showLoading) setLoading(false);
+      });
   };
 
   useEffect(() => {
-    fetchSimulation();
-  }, [leagueId, week, matchupId]);
+    let cancelled = false;
+    fetchSimulationData(leagueId, week, matchupId)
+      .then(simulation => {
+        if (!cancelled) applySimulation(simulation);
+      })
+      .catch((error_: unknown) => {
+        if (!cancelled) applyFailure(error_);
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [leagueId, week, matchupId, applySimulation, applyFailure]);
 
   // Loading state
   if (loading && !simulationData) {
@@ -107,7 +144,12 @@ export const MatchupSimulation = ({
         </CardHeader>
         <CardContent>
           <p className="text-muted-foreground mb-4">{error}</p>
-          <Button onClick={() => fetchSimulation()} variant="outline">
+          <Button
+            onClick={() => {
+              refresh();
+            }}
+            variant="outline"
+          >
             <RefreshCw className="h-4 w-4 mr-2" />
             Retry
           </Button>
@@ -145,7 +187,9 @@ export const MatchupSimulation = ({
               </TooltipProvider>
             )}
             <Button
-              onClick={() => fetchSimulation(false)}
+              onClick={() => {
+                refresh(false);
+              }}
               variant="ghost"
               size="sm"
               disabled={loading}

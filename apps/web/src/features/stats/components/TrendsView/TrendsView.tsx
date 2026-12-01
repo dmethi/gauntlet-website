@@ -17,17 +17,12 @@ interface LeagueDataRow {
 }
 
 const buildLeagueData = (allTeamEntries: [string, TeamData][]): LeagueDataRow[] => {
-  const teams = allTeamEntries
-    .map(([key, team]) => {
-      const teamTotal = team.teamScores
-        .filter(score => score.value > 0)
-        .reduce((sum, score) => sum + score.value, 0);
-      return {
-        key,
-        teamTotal,
-      };
-    })
-    .filter(team => team.teamTotal > 0);
+  const teams = allTeamEntries.flatMap(([key, team]) => {
+    const teamTotal = team.teamScores
+      .filter(score => score.value > 0)
+      .reduce((sum, score) => sum + score.value, 0);
+    return teamTotal > 0 ? [{ key, teamTotal }] : [];
+  });
 
   if (!teams.length) {
     return [];

@@ -147,7 +147,7 @@ export const calculateRollingWindows = (
         leagueName: teamGames[0].leagueName,
         season: teamGames[0].season,
         startWeek: window[0].week,
-        endWeek: window[window.length - 1].week,
+        endWeek: teamGames[i + windowSize - 1].week,
         windowSize,
         totalPoints,
         averagePoints: totalPoints / windowSize,
@@ -183,12 +183,11 @@ export const calculateStreaks = (matchups: ProcessedMatchup[]): StreakData[] => 
   matchups.forEach(m => {
     const weekKey = `${m.leagueId}-${m.season}-${m.week}`;
     if (!weeklyMedians.has(weekKey)) {
-      const weekScores = matchups
-        .filter(
-          match =>
-            match.leagueId === m.leagueId && match.season === m.season && match.week === m.week,
-        )
-        .map(match => match.points);
+      const weekScores = matchups.flatMap(match =>
+        match.leagueId === m.leagueId && match.season === m.season && match.week === m.week
+          ? [match.points]
+          : [],
+      );
 
       weekScores.sort((a, b) => a - b);
       const median =
@@ -349,9 +348,11 @@ const calculateExpectedWinsForSeason = (
   // For each week, calculate expected wins
   teamMatchups.forEach(teamMatchup => {
     // Get all scores for this week
-    const weekScores = matchups
-      .filter(m => m.leagueId === leagueId && m.season === season && m.week === teamMatchup.week)
-      .map(m => m.points);
+    const weekScores = matchups.flatMap(m =>
+      m.leagueId === leagueId && m.season === season && m.week === teamMatchup.week
+        ? [m.points]
+        : [],
+    );
 
     // Calculate how many teams we would beat
     const beatenTeams = weekScores.filter(score => teamMatchup.points > score).length;

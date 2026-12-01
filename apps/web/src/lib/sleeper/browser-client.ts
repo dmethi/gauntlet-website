@@ -16,6 +16,7 @@ import type {
   PlayerStats,
   SleeperLeague,
   SleeperMatchup,
+  SleeperPlayer,
   SleeperPlayoffMatchup,
   SleeperRoster,
   SleeperTransaction,
@@ -24,6 +25,13 @@ import type {
 
 // Re-export PlayerStats for backwards compatibility
 export type { PlayerStats };
+
+/**
+ * One player's stat or projection line. The stat keys vary by position and
+ * scoring, so they are not enumerated here; every value is a number.
+ */
+export type SleeperStatLine = Record<string, number>;
+export type SleeperStatsById = Record<string, SleeperStatLine>;
 
 // The documented shape of fetchRostersWithOwners's result, used by callers
 // (e.g. manager-history.ts) that want a typed contract. NOTE: the method
@@ -194,7 +202,12 @@ export class BrowserSleeperClient {
 
     if (this.config.cacheStrategy === 'memory' && effectiveCacheDuration > 0) {
       this.pending.set(cacheKey, requestPromise);
-      requestPromise.finally(() => this.pending.delete(cacheKey));
+      // Handle both outcomes here: a bare `.finally()` would leave an unhandled
+      // rejection behind when the request fails (callers handle the original promise).
+      const clearPending = () => {
+        this.pending.delete(cacheKey);
+      };
+      void requestPromise.then(clearPending, clearPending);
     }
 
     return requestPromise;
@@ -227,17 +240,18 @@ export class BrowserSleeperClient {
     this.log(`Fetching ${url}`);
 
     try {
-      const response = await fetch(url, {
+      const init: RequestInit = {
         headers: {
           'User-Agent': this.config.userAgent,
         },
-        // No default cache/next directive — callers govern freshness via
-        // their own `export const dynamic`/`revalidate` (Next.js segment
-        // config), matching driveff's client convention. `next` lets a
-        // specific call opt into ISR-style ({ revalidate: N }) ala
-        // year-in-review's Sleeper reads. See SCRATCHPAD.md (2026-07-23).
-        ...(next ? { next } : {}),
-      });
+      };
+      // No default cache/next directive — callers govern freshness via
+      // their own `export const dynamic`/`revalidate` (Next.js segment
+      // config), matching driveff's client convention. `next` lets a
+      // specific call opt into ISR-style ({ revalidate: N }) ala
+      // year-in-review's Sleeper reads. See SCRATCHPAD.md (2026-07-23).
+      if (next) init.next = next;
+      const response = await fetch(url, init);
 
       this.lastRequestTime = Date.now();
 
@@ -363,8 +377,9 @@ export class BrowserSleeperClient {
    * Rate limiting delay
    */
   private async delay(ms: number): Promise<void> {
-    // eslint-disable-next-line no-undef
-    return new Promise(resolve => setTimeout(resolve, ms));
+    return new Promise(resolve => {
+      setTimeout(resolve, ms);
+    });
   }
 
   // ========================
@@ -431,7 +446,7 @@ export class BrowserSleeperClient {
 
   async fetchPlayersIndex(): Promise<PlayerIndex> {
     // Cache players for 1 week since most data is static
-    const allPlayers = await this.fetchFromSleeper<Record<string, any>>(
+    const allPlayers = await this.fetchFromSleeper<Record<string, SleeperPlayer>>(
       '/players/nfl',
       CACHE_DURATIONS.ONE_WEEK,
     );
@@ -453,7 +468,8 @@ export class BrowserSleeperClient {
     return playerIndex;
   }
 
-  async fetchAllPlayers(): Promise<Record<string, any>> {
+  // Callers pick the entry shape they read; the full payload is large and only partly modeled.
+  async fetchAllPlayers<TPlayer = any>(): Promise<Record<string, TPlayer>> {
     // Cache full players data for 1 week - it's a massive endpoint (11K+ players)
     // Most data is static (names, positions), only news/depth_chart changes frequently
     return this.fetchFromSleeper('/players/nfl', CACHE_DURATIONS.ONE_WEEK);
@@ -466,7 +482,7 @@ export class BrowserSleeperClient {
     week: number,
     season = '2025',
     seasonType = 'regular',
-  ): Promise<Record<string, any>> {
+  ): Promise<SleeperStatsById> {
     return this.fetchFromSleeper(
       `/stats/nfl/${seasonType}/${season}/${week}`,
       CACHE_DURATIONS.ONE_HOUR,
@@ -477,14 +493,17 @@ export class BrowserSleeperClient {
     week: number,
     season = '2025',
     seasonType = 'regular',
-  ): Promise<Record<string, any>> {
+  ): Promise<SleeperStatsById> {
     return this.fetchFromSleeper(
       `/projections/nfl/${seasonType}/${season}/${week}`,
       CACHE_DURATIONS.ONE_HOUR,
     );
   }
 
-  async fetchSeasonStats(season = '2025', seasonType = 'regular'): Promise<Record<string, any>> {
+  async fetchSeasonStats(
+    season = '2025',
+    seasonType = 'regular',
+  ): Promise<SleeperStatsById> {
     return this.fetchFromSleeper(`/stats/nfl/${seasonType}/${season}`, CACHE_DURATIONS.ONE_DAY);
   }
 

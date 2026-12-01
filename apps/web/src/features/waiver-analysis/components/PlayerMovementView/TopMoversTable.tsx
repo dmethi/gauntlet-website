@@ -6,7 +6,7 @@
 
 'use client';
 
-import { memo, useMemo, useState } from 'react';
+import { memo, useCallback, useMemo, useState } from 'react';
 import {
   Table,
   TableBody,
@@ -56,7 +56,8 @@ export const TopMoversTable = memo<TopMoversTableProps>(props => {
   const [sortField, setSortField] = useState<SortField>('totalTransactions');
   const [sortAsc, setSortAsc] = useState(false);
 
-  const sortPlayers = (players: PlayerMovement[]) => {
+  const sortPlayers = useCallback(
+    (players: PlayerMovement[]) => {
     return [...players].sort((a, b) => {
       let aVal: number | string;
       let bVal: number | string;
@@ -84,16 +85,18 @@ export const TopMoversTable = memo<TopMoversTableProps>(props => {
 
       return sortAsc ? Number(aVal) - Number(bVal) : Number(bVal) - Number(aVal);
     });
-  };
+    },
+    [sortField, sortAsc],
+  );
 
-  const sortedTopMovers = useMemo(() => sortPlayers(topMovers), [topMovers, sortField, sortAsc]);
+  const sortedTopMovers = useMemo(() => sortPlayers(topMovers), [topMovers, sortPlayers]);
   const sortedLeagueMovers = useMemo(
     () =>
       leagueMovers.map(league => ({
         ...league,
         players: sortPlayers(league.players),
       })),
-    [leagueMovers, sortField, sortAsc],
+    [leagueMovers, sortPlayers],
   );
 
   const handleSort = (field: SortField) => {
@@ -136,7 +139,7 @@ export const TopMoversTable = memo<TopMoversTableProps>(props => {
           </DataListItem>
         ) : (
           players.map((player, index) => {
-            const currentOwner = player.ownershipHistory[player.ownershipHistory.length - 1];
+            const currentOwner = player.ownershipHistory.at(-1);
 
             return (
               <DataListItem key={player.playerId}>
@@ -203,6 +206,7 @@ export const TopMoversTable = memo<TopMoversTableProps>(props => {
             <TableHead className="w-[50px]">Rank</TableHead>
             <TableHead>
               <button
+                type="button"
                 onClick={() => handleSort('playerName')}
                 className="flex min-h-11 items-center gap-1 hover:text-foreground"
               >
@@ -212,6 +216,7 @@ export const TopMoversTable = memo<TopMoversTableProps>(props => {
             <TableHead>Position</TableHead>
             <TableHead className="text-right">
               <button
+                type="button"
                 onClick={() => handleSort('totalTransactions')}
                 className="ml-auto flex min-h-11 items-center gap-1 hover:text-foreground"
               >
@@ -220,6 +225,7 @@ export const TopMoversTable = memo<TopMoversTableProps>(props => {
             </TableHead>
             <TableHead className="text-right">
               <button
+                type="button"
                 onClick={() => handleSort('addCount')}
                 className="ml-auto flex min-h-11 items-center gap-1 hover:text-foreground"
               >
@@ -229,6 +235,7 @@ export const TopMoversTable = memo<TopMoversTableProps>(props => {
             <TableHead className="text-right">Drops</TableHead>
             <TableHead className="text-right">
               <button
+                type="button"
                 onClick={() => handleSort('avgFAABCost')}
                 className="ml-auto flex min-h-11 items-center gap-1 hover:text-foreground"
               >
@@ -248,7 +255,7 @@ export const TopMoversTable = memo<TopMoversTableProps>(props => {
             </TableRow>
           ) : (
             players.map((player, index) => {
-              const currentOwner = player.ownershipHistory[player.ownershipHistory.length - 1];
+              const currentOwner = player.ownershipHistory.at(-1);
 
               return (
                 <TableRow key={player.playerId}>

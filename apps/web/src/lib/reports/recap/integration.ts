@@ -8,7 +8,6 @@
 import { generateRecapReport } from './orchestrator';
 import { formatRecapReport } from './output/formatter';
 import { reportExists, saveReport } from './storage';
-import type { WeeklyRecapReport } from './types';
 import { debugLog } from '@/lib/debug-log';
 
 /**

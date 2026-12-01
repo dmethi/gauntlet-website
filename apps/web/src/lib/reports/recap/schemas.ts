@@ -243,16 +243,16 @@ export const weeklyRecapReportSchema = z.object({
 // VALIDATION HELPERS
 // ============================================================================
 
+export type SchemaValidationResult<T> =
+  | { success: true; data: T }
+  | { success: false; errors: z.ZodIssue[] };
+
 /**
  * Validates a complete report and returns detailed errors.
  */
 export const validateReport = (
   data: unknown,
-): {
-  success: boolean;
-  data?: WeeklyRecapReport;
-  errors?: z.ZodIssue[];
-} => {
+): SchemaValidationResult<WeeklyRecapReport> => {
   const result = weeklyRecapReportSchema.safeParse(data);
 
   if (result.success) {
@@ -268,23 +268,19 @@ export const validateReport = (
 export const validateSection = (
   sectionName: string,
   data: unknown,
-): {
-  success: boolean;
-  data?: unknown;
-  errors?: z.ZodIssue[];
-} => {
-  const schemas: Record<string, z.ZodSchema> = {
-    leagueOverview: leagueOverviewSchema,
-    matchupNarrative: matchupNarrativeSchema,
-    hallOfFame: hallOfFameSchema,
-    hallOfShame: hallOfShameSchema,
-    powerRankings: powerRankingsSchema,
-    standings: standingsSchema,
-    upcoming: upcomingMatchupsSchema,
-    closing: closingCommentarySchema,
-  };
+): SchemaValidationResult<unknown> => {
+  const schemas = new Map<string, z.ZodType>([
+    ['leagueOverview', leagueOverviewSchema],
+    ['matchupNarrative', matchupNarrativeSchema],
+    ['hallOfFame', hallOfFameSchema],
+    ['hallOfShame', hallOfShameSchema],
+    ['powerRankings', powerRankingsSchema],
+    ['standings', standingsSchema],
+    ['upcoming', upcomingMatchupsSchema],
+    ['closing', closingCommentarySchema],
+  ]);
 
-  const schema = schemas[sectionName];
+  const schema = schemas.get(sectionName);
   if (!schema) {
     return {
       success: false,

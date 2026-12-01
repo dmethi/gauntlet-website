@@ -50,9 +50,10 @@ const createWrapper = () => {
     },
   });
 
-  return ({ children }: { readonly children: ReactNode }) => (
+  const Wrapper = ({ children }: { readonly children: ReactNode }) => (
     <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
   );
+  return Wrapper;
 };
 
 describe('useMatchupTimeSeries', () => {

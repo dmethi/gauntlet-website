@@ -1,4 +1,3 @@
-import { Prisma } from '@prisma/client';
 import type { GauntletProfile } from '@gauntlet/types';
 import { webDb } from '@/lib/db';
 
@@ -33,5 +32,11 @@ export const profileRepository: ProfileRepository = {
     }),
 };
 
+// Prisma's unique-constraint violation: a PrismaClientKnownRequestError with code P2002.
 export const isProfileIdentityConflict = (error: unknown): boolean =>
-  error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002';
+  typeof error === 'object' &&
+  error !== null &&
+  'name' in error &&
+  error.name === 'PrismaClientKnownRequestError' &&
+  'code' in error &&
+  error.code === 'P2002';

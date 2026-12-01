@@ -1,7 +1,7 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
 
 import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { z } from 'zod';
 import { useSeasonAggregates as useSeasonalAggregatesImport } from '@/features/stats/hooks';
 import { createBrowserStatsClient } from '@/lib/sleeper/browser-client';
 import type {
@@ -14,7 +14,6 @@ import type {
   PlayerStats,
   PlayerStatsResponse,
   PlayoffBracketResponse,
-  PlayoffMatchup,
   Roster,
   RosterDetailsResponse,
   RosterWeekAggregate,
@@ -195,6 +194,28 @@ export const useLeagueTransactions = (leagueId?: string) => {
 
 const playoffBracketClient = createBrowserStatsClient();
 
+// Sleeper's bracket endpoints return shorthand keys (r/m/t1/t2/w/l), not the
+// SleeperPlayoffMatchup shape that the client declares. Later-round slots have
+// no team yet (null t1/t2), which the bracket UI already treats like 0.
+const bracketSourceSchema = z.object({ w: z.number().optional(), l: z.number().optional() });
+const playoffMatchupSchema = z.looseObject({
+  r: z.number(),
+  m: z.number(),
+  t1: z
+    .number()
+    .nullish()
+    .transform(value => value ?? 0),
+  t2: z
+    .number()
+    .nullish()
+    .transform(value => value ?? 0),
+  w: z.number().optional(),
+  l: z.number().optional(),
+  t1_from: bracketSourceSchema.optional(),
+  t2_from: bracketSourceSchema.optional(),
+});
+const playoffBracketSchema = z.array(playoffMatchupSchema);
+
 export const usePlayoffBracket = (leagueId?: string) => {
   return useQuery<PlayoffBracketResponse>({
     queryKey: ['playoffBracket', leagueId],
@@ -207,17 +228,24 @@ export const usePlayoffBracket = (leagueId?: string) => {
 
       const result: PlayoffBracketResponse = {};
 
-      // Handle winners bracket. Sleeper's bracket endpoints return shorthand
-      // keys (r/m/t1/t2/w/l) matching local PlayoffMatchup, not
-      // @gauntlet/types's SleeperPlayoffMatchup shape — same pre-existing
-      // looseness noted in unified-client.ts's RosterWithOwner cast.
+      // Handle winners bracket
       if (winnersRes.status === 'fulfilled') {
-        result.winners_bracket = winnersRes.value as unknown as PlayoffMatchup[];
+        const parsed = playoffBracketSchema.safeParse(winnersRes.value);
+        if (parsed.success) {
+          result.winners_bracket = parsed.data;
+        } else {
+          console.warn('Unexpected winners bracket shape:', parsed.error);
+        }
       }
 
       // Handle losers bracket
       if (losersRes.status === 'fulfilled') {
-        result.losers_bracket = losersRes.value as unknown as PlayoffMatchup[];
+        const parsed = playoffBracketSchema.safeParse(losersRes.value);
+        if (parsed.success) {
+          result.losers_bracket = parsed.data;
+        } else {
+          console.warn('Unexpected losers bracket shape:', parsed.error);
+        }
       }
 
       return result;

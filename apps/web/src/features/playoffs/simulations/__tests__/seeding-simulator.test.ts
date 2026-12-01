@@ -264,6 +264,51 @@ const createMockMatchups = (): Week14Matchup[] => [
   },
 ];
 
+// Re-implement calculateExactMarginNeeded for testing
+const calculateExactMarginNeeded = (
+  teamACurrentPoints: number,
+  teamBCurrentPoints: number,
+  teamAMustWin: boolean,
+  teamBMustWin: boolean,
+): { margin: number; achievable: boolean; description: string } | null => {
+  const currentDiff = teamACurrentPoints - teamBCurrentPoints;
+  const marginNeeded = Math.ceil(-currentDiff + 0.1);
+
+  const minAScore = teamAMustWin ? 51 : POINTS_CONSTRAINTS.MIN_SCORE;
+  const maxAScore = POINTS_CONSTRAINTS.MAX_SCORE;
+  const minBScore = teamBMustWin ? 51 : POINTS_CONSTRAINTS.MIN_SCORE;
+  const maxBScore = POINTS_CONSTRAINTS.MAX_SCORE;
+
+  const maxPossibleMargin = maxAScore - minBScore;
+  const minPossibleMargin = minAScore - maxBScore;
+
+  if (marginNeeded > maxPossibleMargin) {
+    return null;
+  }
+
+  if (marginNeeded <= minPossibleMargin) {
+    return {
+      margin: 0,
+      achievable: true,
+      description: 'Tiebreaker guaranteed (already ahead enough)',
+    };
+  }
+
+  if (marginNeeded <= 0) {
+    return {
+      margin: marginNeeded,
+      achievable: true,
+      description: `Can be outscored by up to ${Math.abs(marginNeeded)} pts`,
+    };
+  }
+
+  return {
+    margin: marginNeeded,
+    achievable: true,
+    description: `Must outscore by ${marginNeeded}+ pts`,
+  };
+};
+
 describe('Seeding Simulator', () => {
   describe('generateAllOutcomes', () => {
     it('should generate 2^n outcomes for n matchups', () => {
@@ -381,74 +426,29 @@ describe('Seeding Simulator', () => {
       });
 
       // For each seed that isn't 100%, there should be specific conditions
-      seedOutcomes.forEach((outcomeList, seed) => {
-        if (outcomeList.length < 64) {
-          // Not 100%
-          // Pick one outcome and verify target team's result is included
-          const sampleOutcome = outcomeList[0];
-          const targetMatchup = matchups.find(
-            m => m.team1RosterId === targetRosterId || m.team2RosterId === targetRosterId,
-          );
+      const partialSeeds = [...seedOutcomes].filter(([, outcomeList]) => outcomeList.length < 64);
+      expect(partialSeeds.length).toBeGreaterThan(0);
+      partialSeeds.forEach(([seed, outcomeList]) => {
+        // Not 100%
+        // Pick one outcome and verify target team's result is included
+        const sampleOutcome = outcomeList[0];
+        const targetMatchup = matchups.find(
+          m => m.team1RosterId === targetRosterId || m.team2RosterId === targetRosterId,
+        );
 
-          expect(targetMatchup).toBeDefined();
-          expect(sampleOutcome.get(targetMatchup!.matchupId)).toBeDefined();
+        expect(targetMatchup).toBeDefined();
+        expect(sampleOutcome.get(targetMatchup!.matchupId)).toBeDefined();
 
-          console.log(
-            `Seed #${seed} (${outcomeList.length}/64): Own game result = ${
-              sampleOutcome.get(targetMatchup!.matchupId) === 'team1' ? 'WIN' : 'LOSE'
-            }`,
-          );
-        }
+        console.log(
+          `Seed #${seed} (${outcomeList.length}/64): Own game result = ${
+            sampleOutcome.get(targetMatchup!.matchupId) === 'team1' ? 'WIN' : 'LOSE'
+          }`,
+        );
       });
     });
   });
 
   describe('deterministic path logic', () => {
-    // Re-implement calculateExactMarginNeeded for testing
-    const calculateExactMarginNeeded = (
-      teamACurrentPoints: number,
-      teamBCurrentPoints: number,
-      teamAMustWin: boolean,
-      teamBMustWin: boolean,
-    ): { margin: number; achievable: boolean; description: string } | null => {
-      const currentDiff = teamACurrentPoints - teamBCurrentPoints;
-      const marginNeeded = Math.ceil(-currentDiff + 0.1);
-
-      const minAScore = teamAMustWin ? 51 : POINTS_CONSTRAINTS.MIN_SCORE;
-      const maxAScore = POINTS_CONSTRAINTS.MAX_SCORE;
-      const minBScore = teamBMustWin ? 51 : POINTS_CONSTRAINTS.MIN_SCORE;
-      const maxBScore = POINTS_CONSTRAINTS.MAX_SCORE;
-
-      const maxPossibleMargin = maxAScore - minBScore;
-      const minPossibleMargin = minAScore - maxBScore;
-
-      if (marginNeeded > maxPossibleMargin) {
-        return null;
-      }
-
-      if (marginNeeded <= minPossibleMargin) {
-        return {
-          margin: 0,
-          achievable: true,
-          description: 'Tiebreaker guaranteed (already ahead enough)',
-        };
-      }
-
-      if (marginNeeded <= 0) {
-        return {
-          margin: marginNeeded,
-          achievable: true,
-          description: `Can be outscored by up to ${Math.abs(marginNeeded)} pts`,
-        };
-      }
-
-      return {
-        margin: marginNeeded,
-        achievable: true,
-        description: `Must outscore by ${marginNeeded}+ pts`,
-      };
-    };
-
     it('should calculate correct margin when team A is behind', () => {
       // Team A has 1000 pts, Team B has 1050 pts
       // A needs to outscore B by 51+ pts to win tiebreaker

@@ -118,7 +118,7 @@ export const PositionalSpendComparisonView = memo<PositionalSpendComparisonProps
                 </div>
 
                 {/* Divider */}
-                {pos !== comparisons[comparisons.length - 1] && <div className="border-b pt-2" />}
+                {pos !== comparisons.at(-1) && <div className="border-b pt-2" />}
               </div>
             );
           })}

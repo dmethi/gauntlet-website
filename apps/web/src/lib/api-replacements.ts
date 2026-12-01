@@ -140,34 +140,34 @@ export const getTransactionsByWeek = async (leagueId: string, week: number) => {
     return player?.full_name || `Player ${playerId}`;
   };
 
+  // Transform Sleeper's adds/drops format to UI expected format
+  const transformAddsDrops = (playerMap: Record<string, number> | null) => {
+    if (!playerMap || typeof playerMap !== 'object') return [];
+
+    // Group players by roster ID
+    const grouped = new Map<number, string[]>();
+    Object.entries(playerMap).forEach(([playerId, rosterId]) => {
+      if (!grouped.has(rosterId)) {
+        grouped.set(rosterId, []);
+      }
+      grouped.get(rosterId)!.push(playerId);
+    });
+
+    // Convert to expected format
+    return Array.from(grouped.entries()).map(([rosterId, playerIds]) => ({
+      rosterId,
+      players: playerIds.map(playerId => {
+        const player = getPlayerById(playerId);
+        return {
+          id: playerId,
+          fullName: getPlayerName(playerId),
+          position: player?.position || 'UNKNOWN',
+        };
+      }),
+    }));
+  };
+
   return transactions.map((t: any) => {
-    // Transform Sleeper's adds/drops format to UI expected format
-    const transformAddsDrops = (playerMap: Record<string, number> | null) => {
-      if (!playerMap || typeof playerMap !== 'object') return [];
-
-      // Group players by roster ID
-      const grouped = new Map<number, string[]>();
-      Object.entries(playerMap).forEach(([playerId, rosterId]) => {
-        if (!grouped.has(rosterId)) {
-          grouped.set(rosterId, []);
-        }
-        grouped.get(rosterId)!.push(playerId);
-      });
-
-      // Convert to expected format
-      return Array.from(grouped.entries()).map(([rosterId, playerIds]) => ({
-        rosterId,
-        players: playerIds.map(playerId => {
-          const player = getPlayerById(playerId);
-          return {
-            id: playerId,
-            fullName: getPlayerName(playerId),
-            position: player?.position || 'UNKNOWN',
-          };
-        }),
-      }));
-    };
-
     return {
       id: t.transaction_id,
       leagueId,
@@ -196,6 +196,33 @@ export const getAllTransactionsByLeague = async (leagueId: string) => {
     return player?.full_name || `Player ${playerId}`;
   };
 
+  // Transform Sleeper's adds/drops format to UI expected format
+  const transformAddsDrops = (playerMap: Record<string, number> | null) => {
+    if (!playerMap || typeof playerMap !== 'object') return [];
+
+    // Group players by roster ID
+    const grouped = new Map<number, string[]>();
+    Object.entries(playerMap).forEach(([playerId, rosterId]) => {
+      if (!grouped.has(rosterId)) {
+        grouped.set(rosterId, []);
+      }
+      grouped.get(rosterId)!.push(playerId);
+    });
+
+    // Convert to expected format
+    return Array.from(grouped.entries()).map(([rosterId, playerIds]) => ({
+      rosterId,
+      players: playerIds.map(playerId => {
+        const player = getPlayerById(playerId);
+        return {
+          id: playerId,
+          fullName: getPlayerName(playerId),
+          position: player?.position || 'UNKNOWN',
+        };
+      }),
+    }));
+  };
+
   const allTransactions: any[] = [];
 
   // Fetch transactions for all weeks (1-18)
@@ -205,33 +232,6 @@ export const getAllTransactionsByLeague = async (leagueId: string) => {
 
       // Transform and add to the collection
       const transformedTransactions = weekTransactions.map((t: any) => {
-        // Transform Sleeper's adds/drops format to UI expected format
-        const transformAddsDrops = (playerMap: Record<string, number> | null) => {
-          if (!playerMap || typeof playerMap !== 'object') return [];
-
-          // Group players by roster ID
-          const grouped = new Map<number, string[]>();
-          Object.entries(playerMap).forEach(([playerId, rosterId]) => {
-            if (!grouped.has(rosterId)) {
-              grouped.set(rosterId, []);
-            }
-            grouped.get(rosterId)!.push(playerId);
-          });
-
-          // Convert to expected format
-          return Array.from(grouped.entries()).map(([rosterId, playerIds]) => ({
-            rosterId,
-            players: playerIds.map(playerId => {
-              const player = getPlayerById(playerId);
-              return {
-                id: playerId,
-                fullName: getPlayerName(playerId),
-                position: player?.position || 'UNKNOWN',
-              };
-            }),
-          }));
-        };
-
         return {
           id: t.transaction_id,
           leagueId,
@@ -250,7 +250,9 @@ export const getAllTransactionsByLeague = async (leagueId: string) => {
       allTransactions.push(...transformedTransactions);
 
       // Small delay to be nice to Sleeper API
-      await new Promise(resolve => setTimeout(resolve, 50));
+      await new Promise<void>(resolve => {
+        setTimeout(resolve, 50);
+      });
     } catch (error) {
       console.warn(`Error fetching week ${week} transactions:`, error);
       // Continue with other weeks

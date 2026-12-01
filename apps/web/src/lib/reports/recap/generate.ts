@@ -498,6 +498,9 @@ ${CLOSING_COMMENTARY_PROMPT}
   return generateNarrative(context);
 };
 
+const errorMessage = (error: unknown): string =>
+  error instanceof Error ? error.message : String(error);
+
 /**
  * Main function: Generate complete weekly recap report
  */
@@ -513,31 +516,31 @@ export const generateWeeklyRecap = async (
   try {
     // Step 1: Generate all sections in parallel
     const [leagueOverview, hallOfFame, hallOfShame, powerRankings, standings] = await Promise.all([
-      generateLeagueOverview(week).catch(error => {
-        errors.push(`League Overview: ${error.message}`);
+      generateLeagueOverview(week).catch((error: unknown) => {
+        errors.push(`League Overview: ${errorMessage(error)}`);
         return 'Unable to generate league overview.';
       }),
-      generateHallOfFame(week).catch(error => {
-        errors.push(`Hall of Fame: ${error.message}`);
+      generateHallOfFame(week).catch((error: unknown) => {
+        errors.push(`Hall of Fame: ${errorMessage(error)}`);
         return 'Unable to generate Hall of Fame.';
       }),
-      generateHallOfShame(week).catch(error => {
-        errors.push(`Hall of Shame: ${error.message}`);
+      generateHallOfShame(week).catch((error: unknown) => {
+        errors.push(`Hall of Shame: ${errorMessage(error)}`);
         return 'Unable to generate Hall of Shame.';
       }),
-      generatePowerRankings(week).catch(error => {
-        errors.push(`Power Rankings: ${error.message}`);
+      generatePowerRankings(week).catch((error: unknown) => {
+        errors.push(`Power Rankings: ${errorMessage(error)}`);
         return 'Unable to generate power rankings.';
       }),
-      generateStandings(week).catch(error => {
-        errors.push(`Standings: ${error.message}`);
+      generateStandings(week).catch((error: unknown) => {
+        errors.push(`Standings: ${errorMessage(error)}`);
         return 'Unable to generate standings.';
       }),
     ]);
 
     // Step 2: Generate matchup narratives (sequential, dependent on previous sections)
-    const matchupNarratives = await generateMatchupNarratives(week).catch(error => {
-      errors.push(`Matchup Narratives: ${error.message}`);
+    const matchupNarratives = await generateMatchupNarratives(week).catch((error: unknown) => {
+      errors.push(`Matchup Narratives: ${errorMessage(error)}`);
       return [];
     });
 
@@ -546,8 +549,8 @@ export const generateWeeklyRecap = async (
       leagueOverview,
       powerRankings,
       standings,
-    }).catch(error => {
-      errors.push(`Closing: ${error.message}`);
+    }).catch((error: unknown) => {
+      errors.push(`Closing: ${errorMessage(error)}`);
       return 'Unable to generate closing commentary.';
     });
 

@@ -731,9 +731,9 @@ const generatePathSummary = (
   // Since there are 6 matchups and 1 involves the target team,
   // there are 2^5 = 32 possible outcomes for each of win/lose
 
-  let requiresWin: boolean | null = null;
-  let description = '';
-  let type: 'guaranteed' | 'conditional' = 'conditional';
+  let requiresWin: boolean | null;
+  let description: string;
+  let type: 'guaranteed' | 'conditional';
   const additionalConditions: string[] = [];
 
   if (winPathCount === 32 && losePathCount === 0) {

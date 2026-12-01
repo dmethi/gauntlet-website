@@ -24,7 +24,7 @@ interface CacheStats {
 
 class SimulationCache {
   private cache: Map<string, CachedSimulation> = new Map();
-  private hitCounts: { hits: number; misses: number } = { hits: 0, misses: 0 };
+  private hitCounts = { hits: 0, misses: 0 };
 
   // Cache configuration
   private readonly DEFAULT_TTL_MS = 10 * 60 * 1000; // 10 minutes default

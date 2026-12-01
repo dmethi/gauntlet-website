@@ -187,7 +187,7 @@ export const batchMatchupNarrativesNode = async (
             if (valueStart !== -1) {
               const metadataPos = jsonString.indexOf('",\n  "metadata"', valueStart);
               if (metadataPos !== -1) {
-                const extractedNarrative = jsonString.substring(valueStart + 1, metadataPos);
+                const extractedNarrative = jsonString.slice(valueStart + 1, metadataPos);
 
                 // Try to parse metadata too
                 const metadataStart = jsonString.indexOf('"metadata"');
@@ -204,7 +204,7 @@ export const batchMatchupNarrativesNode = async (
                     const metadataObjStart = jsonString.indexOf('{', metadataStart);
                     const metadataObjEnd = jsonString.lastIndexOf('}');
                     if (metadataObjStart !== -1 && metadataObjEnd !== -1) {
-                      const metadataStr = jsonString.substring(
+                      const metadataStr = jsonString.slice(
                         metadataObjStart,
                         metadataObjEnd + 1,
                       );
@@ -288,7 +288,9 @@ export const batchMatchupNarrativesNode = async (
     }
 
     // Small delay to respect rate limits (1 second between calls)
-    await new Promise(resolve => setTimeout(resolve, 1000));
+    await new Promise<void>(resolve => {
+      setTimeout(resolve, 1000);
+    });
   }
 
   debugLog(`\n✅ Batch processing complete!`);

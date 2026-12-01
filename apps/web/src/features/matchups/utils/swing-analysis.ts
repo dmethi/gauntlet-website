@@ -209,11 +209,7 @@ export const detectAllSwings = (
   consecutiveThreshold: number = 0.05,
   windowThreshold: number = 0.2,
   windowMinutes: number = 15,
-): {
-  consecutive: SwingPoint[];
-  window: SwingPoint[];
-  all: SwingPoint[];
-} => {
+) => {
   const consecutive = detectConsecutiveSwings(series, consecutiveThreshold);
   const window = detectWindowSwings(series, windowThreshold, windowMinutes);
 

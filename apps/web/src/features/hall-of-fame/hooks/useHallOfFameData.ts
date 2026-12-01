@@ -42,6 +42,118 @@ export interface HallOfFameDataService {
 }
 
 /**
+ * Calculate maximum win probability swing
+ */
+const calculateMaxWinProbSwing = (samples: LiveWinProbSample[]): number => {
+  if (samples.length < 2) return 0;
+
+  let maxSwing = 0;
+  for (let i = 1; i < samples.length; i++) {
+    const swingA = Math.abs(samples[i].winProbA - samples[i - 1].winProbA);
+    const swingB = Math.abs(samples[i].winProbB - samples[i - 1].winProbB);
+    maxSwing = Math.max(maxSwing, swingA, swingB);
+  }
+
+  return maxSwing;
+};
+
+/**
+ * Analyze player performances vs projections
+ */
+const analyzePlayerPerformances = (
+  starters: string[],
+  starterPoints: number[],
+  stats: Record<string, PlayerStats>,
+  projections: Record<string, PlayerStats>,
+) => {
+  const performances: Array<{
+    playerId: string;
+    points: number;
+    projected: number;
+    delta: number;
+  }> = [];
+
+  const booms: string[] = [];
+  const busts: string[] = [];
+
+  starters.forEach((playerId, idx) => {
+    const points = starterPoints[idx] || 0;
+    const projected = projections[playerId]?.pts_half_ppr || 0;
+    const delta = points - projected;
+
+    performances.push({ playerId, points, projected, delta });
+
+    // Boom: exceeded projection by 50% or scored 20+ over projection
+    if (delta > projected * 0.5 || delta > 20) {
+      booms.push(playerId);
+    }
+
+    // Bust: fell short by 50% or scored under 5 points
+    if (points < projected * 0.5 || points < 5) {
+      busts.push(playerId);
+    }
+  });
+
+  // Sort by points to find top/worst
+  performances.sort((a, b) => b.points - a.points);
+
+  const top = performances.at(0);
+  const worst = performances.at(-1);
+
+  return {
+    top: top
+      ? {
+          playerId: top.playerId,
+          points: top.points,
+          position: 'N/A', // Would need player data for position
+        }
+      : undefined,
+    worst: worst
+      ? {
+          playerId: worst.playerId,
+          points: worst.points,
+          position: 'N/A',
+        }
+      : undefined,
+    booms,
+    busts,
+  };
+};
+
+/**
+ * Get win probability data from database
+ */
+const getWinProbabilityData = async (
+  _leagueId: string,
+  _week: number,
+): Promise<LiveWinProbSample[]> => {
+  // Skip for now - would need server-side API or different approach
+  // Win probability data would need to be fetched server-side
+  return [];
+};
+/**
+ * Calculate excitement score based on win probability and score
+ */
+const calculateExcitementScore = (
+  samples: LiveWinProbSample[],
+  finalScoreA: number,
+  finalScoreB: number,
+): number => {
+  const totalPoints = finalScoreA + finalScoreB;
+  const margin = Math.abs(finalScoreA - finalScoreB);
+  const maxSwing = calculateMaxWinProbSwing(samples);
+
+  // Normalize components
+  const pointsScore = Math.min(totalPoints / 300, 1); // Cap at 300 points
+  const marginScore = 1 - Math.min(margin / 50, 1); // Closer is better
+  const swingScore = Math.min(maxSwing / 0.5, 1); // 50% swing is max
+
+  // Weighted average
+  return (pointsScore * 0.3 + marginScore * 0.4 + swingScore * 0.3) * 100;
+};
+
+
+/**
  * Create Hall of Fame data service
  */
 export const createHallOfFameDataService = (): HallOfFameDataService => {
@@ -69,120 +181,6 @@ export const createHallOfFameDataService = (): HallOfFameDataService => {
    */
   const setCache = (key: string, data: any, _maxAge: number = CACHE_DURATIONS.ONE_HOUR): void => {
     cache.set(key, { data, timestamp: Date.now() });
-  };
-
-  /**
-   * Calculate maximum win probability swing
-   */
-  const calculateMaxWinProbSwing = (samples: LiveWinProbSample[]): number => {
-    if (samples.length < 2) return 0;
-
-    let maxSwing = 0;
-    for (let i = 1; i < samples.length; i++) {
-      const swingA = Math.abs(samples[i].winProbA - samples[i - 1].winProbA);
-      const swingB = Math.abs(samples[i].winProbB - samples[i - 1].winProbB);
-      maxSwing = Math.max(maxSwing, swingA, swingB);
-    }
-
-    return maxSwing;
-  };
-
-  /**
-   * Calculate excitement score based on win probability and score
-   */
-  const calculateExcitementScore = (
-    samples: LiveWinProbSample[],
-    finalScoreA: number,
-    finalScoreB: number,
-  ): number => {
-    const totalPoints = finalScoreA + finalScoreB;
-    const margin = Math.abs(finalScoreA - finalScoreB);
-    const maxSwing = calculateMaxWinProbSwing(samples);
-
-    // Normalize components
-    const pointsScore = Math.min(totalPoints / 300, 1); // Cap at 300 points
-    const marginScore = 1 - Math.min(margin / 50, 1); // Closer is better
-    const swingScore = Math.min(maxSwing / 0.5, 1); // 50% swing is max
-
-    // Weighted average
-    return (pointsScore * 0.3 + marginScore * 0.4 + swingScore * 0.3) * 100;
-  };
-
-  /**
-   * Analyze player performances vs projections
-   */
-  const analyzePlayerPerformances = (
-    starters: string[],
-    starterPoints: number[],
-    stats: Record<string, PlayerStats>,
-    projections: Record<string, PlayerStats>,
-  ): {
-    top?: { playerId: string; points: number; position: string };
-    worst?: { playerId: string; points: number; position: string };
-    booms: string[];
-    busts: string[];
-  } => {
-    const performances: Array<{
-      playerId: string;
-      points: number;
-      projected: number;
-      delta: number;
-    }> = [];
-
-    const booms: string[] = [];
-    const busts: string[] = [];
-
-    starters.forEach((playerId, idx) => {
-      const points = starterPoints[idx] || 0;
-      const projected = projections[playerId]?.pts_half_ppr || 0;
-      const delta = points - projected;
-
-      performances.push({ playerId, points, projected, delta });
-
-      // Boom: exceeded projection by 50% or scored 20+ over projection
-      if (delta > projected * 0.5 || delta > 20) {
-        booms.push(playerId);
-      }
-
-      // Bust: fell short by 50% or scored under 5 points
-      if (points < projected * 0.5 || points < 5) {
-        busts.push(playerId);
-      }
-    });
-
-    // Sort by points to find top/worst
-    performances.sort((a, b) => b.points - a.points);
-
-    return {
-      top: performances[0]
-        ? {
-            playerId: performances[0].playerId,
-            points: performances[0].points,
-            position: 'N/A', // Would need player data for position
-          }
-        : undefined,
-      worst: performances[performances.length - 1]
-        ? {
-            playerId: performances[performances.length - 1].playerId,
-            points: performances[performances.length - 1].points,
-            position: 'N/A',
-          }
-        : undefined,
-      booms,
-      busts,
-    };
-  };
-
-  /**
-   * Get win probability data from database
-   */
-  const getWinProbabilityData = async (
-    _leagueId: string,
-    _week: number,
-  ): Promise<LiveWinProbSample[]> => {
-    // Skip for now - would need server-side API or different approach
-    // Win probability data would need to be fetched server-side
-    return [];
   };
 
   /**

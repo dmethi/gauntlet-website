@@ -180,7 +180,6 @@ export const matchupNarrativeNode = async (
 
       narrativeData = JSON.parse(jsonString);
     } catch {
-      // eslint-disable-next-line no-console
       console.warn('⚠️  Failed to parse JSON response, using raw text');
       // Fallback: treat entire response as narrative
       narrativeData = {

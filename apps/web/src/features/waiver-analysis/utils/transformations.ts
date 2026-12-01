@@ -57,7 +57,7 @@ export const transformSleeperTransaction = (
     transactionType: isWaiver ? 'waiver' : 'free_agent',
     timestamp: new Date(txn.created ?? 0),
     isWinningBid: isComplete,
-    failureReason: txn.status === 'failed' ? (txn.metadata?.notes as string) : undefined,
+    failureReason: txn.status === 'failed' ? txn.metadata?.notes : undefined,
   };
 };
 

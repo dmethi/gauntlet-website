@@ -71,7 +71,11 @@ export const ProfileForm = ({ mode, teamOptions, defaults }: ProfileFormProps) =
 
   return (
     <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_18rem]">
-      <form onSubmit={saveProfile} className="space-y-8">
+      <form
+        onSubmit={event => {
+          void saveProfile(event);
+        }}
+        className="space-y-8">
         <section className="space-y-4">
           <div>
             <p className="font-display text-sm uppercase tracking-[0.2em] text-secondary">

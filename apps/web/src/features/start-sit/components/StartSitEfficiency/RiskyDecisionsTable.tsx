@@ -9,11 +9,12 @@ import {
 } from '@/components/ui/select';
 import type { DecisionDetail } from '@/features/start-sit/types';
 import { getLeagueLabel, getPlayerDisplayName } from './utils';
+import type { PlayerNameLookup } from './utils';
 import { ChevronDown } from 'lucide-react';
 
 interface RiskyDecisionsTableProps {
   decisions: DecisionDetail[];
-  players: Record<string, any>;
+  players: PlayerNameLookup;
 }
 
 export const RiskyDecisionsTable = memo(({ decisions, players }: RiskyDecisionsTableProps) => {

@@ -29,6 +29,9 @@ export interface TransactionAnalysisProps {
   readonly season: string;
 }
 
+const isFocusableElement = (element: Element | null): element is HTMLElement =>
+  element !== null && 'focus' in element && typeof element.focus === 'function';
+
 /**
  * Transaction Analysis Component
  *
@@ -89,8 +92,8 @@ export const TransactionAnalysis = memo<TransactionAnalysisProps>(props => {
   };
 
   const handleOpenTransaction = (transaction: GradeTxn): void => {
-    transactionTriggerRef.current =
-      document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const activeElement = document.activeElement;
+    transactionTriggerRef.current = isFocusableElement(activeElement) ? activeElement : null;
     setSelectedTxn(transaction);
   };
 
@@ -146,6 +149,7 @@ export const TransactionAnalysis = memo<TransactionAnalysisProps>(props => {
             <div className="text-center py-12">
               <div className="text-muted-foreground">No transactions match your filters</div>
               <button
+                type="button"
                 onClick={handleClearFilters}
                 className="mt-2 min-h-11 rounded-md px-3 text-sm font-medium text-primary hover:bg-primary/10 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >

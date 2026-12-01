@@ -368,8 +368,7 @@ export const calculateWeeklyPerformance = ({
   toWeek: number;
 }): WeeklyPerformanceRow[] => {
   const { leagueId, weeks, leagueAverageByWeek, leagueMedianByWeek } = teamTotals;
-  const [, teamData] =
-    allTeamEntries.find(([key]) => key === selectedTeamKey) ?? ([] as unknown as TeamEntry);
+  const teamData = allTeamEntries.find(([key]) => key === selectedTeamKey)?.[1];
   if (!teamData) return [];
 
   const teamScoreMap = toTeamScoreMap(
@@ -488,7 +487,7 @@ export const calculatePositionalBreakdown = ({
     );
     const posRanks24 = rank(allPosTotals);
     const teamKeys = teamsMapEntries.map(([key]) => key);
-    const teamIndex24 = teamKeys.findIndex(key => key === selectedTeamKey);
+    const teamIndex24 = teamKeys.indexOf(selectedTeamKey);
     const rank24 = posRanks24[teamIndex24] ?? 0;
 
     const leagueTeams =
@@ -541,7 +540,7 @@ export const calculatePositionalBreakdown = ({
           : 0;
 
       const opponentWeeklyRank24 = opponentKey
-        ? (weeklyRanks24[teamKeys.findIndex(key => key === opponentKey)] ?? 0)
+        ? (weeklyRanks24[teamKeys.indexOf(opponentKey)] ?? 0)
         : 0;
       const opponentWeeklyRankLeague =
         opponentKey && leagueId != null

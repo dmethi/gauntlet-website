@@ -1,7 +1,6 @@
 // Mock Draft Data for Draft Analysis Comparison
 // Based on player screenshots provided
 
-/* eslint-disable @typescript-eslint/no-unused-vars, no-case-declarations */
 
 export interface Player {
   id: string;
@@ -754,7 +753,6 @@ export const generateRandomPrice = (aav: number, variancePercent: number = 10): 
 
 // Function to shuffle array
 
-// eslint-disable-next-line prettier/prettier
 export const shuffleArray = <T>(array: T[]): T[] => {
   const shuffled = [...array];
   for (let i = shuffled.length - 1; i > 0; i--) {

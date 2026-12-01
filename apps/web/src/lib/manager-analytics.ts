@@ -1,8 +1,6 @@
 // Manager Behavior Analytics Engine
 // Comprehensive team-by-team breakdown analysis
 
-/* eslint-disable @typescript-eslint/no-unused-vars, @typescript-eslint/no-explicit-any, prefer-const, no-console */
-
 import type { MockDraft } from './draft-generator';
 import type {
   DraftPickRow,
@@ -48,6 +46,28 @@ export type {
 // Re-export utility functions for backwards compatibility
 export { inferStarters, calculateGini, cosineSimilarity, kMeansCluster };
 
+// Calculate league averages
+const calculateLeagueAvg = (leagueProfiles: ManagerProfile[]) => {
+  const count = leagueProfiles.length;
+  if (count === 0) return {} as any;
+
+  return {
+    pctQB: leagueProfiles.reduce((sum, p) => sum + p.spend_shares.pctQB, 0) / count,
+    pctRB: leagueProfiles.reduce((sum, p) => sum + p.spend_shares.pctRB, 0) / count,
+    pctWR: leagueProfiles.reduce((sum, p) => sum + p.spend_shares.pctWR, 0) / count,
+    pctTE: leagueProfiles.reduce((sum, p) => sum + p.spend_shares.pctTE, 0) / count,
+    pctDEF: leagueProfiles.reduce((sum, p) => sum + p.spend_shares.pctDEF, 0) / count,
+    pctStarters: leagueProfiles.reduce((sum, p) => sum + p.spend_shares.pctStarters, 0) / count,
+    pctBench: leagueProfiles.reduce((sum, p) => sum + p.spend_shares.pctBench, 0) / count,
+    top1_share: leagueProfiles.reduce((sum, p) => sum + p.concentration.top1_share, 0) / count,
+    top2_share: leagueProfiles.reduce((sum, p) => sum + p.concentration.top2_share, 0) / count,
+    top3_share: leagueProfiles.reduce((sum, p) => sum + p.concentration.top3_share, 0) / count,
+    top4_share: leagueProfiles.reduce((sum, p) => sum + p.concentration.top4_share, 0) / count,
+    top5_share: leagueProfiles.reduce((sum, p) => sum + p.concentration.top5_share, 0) / count,
+    giniSpend: leagueProfiles.reduce((sum, p) => sum + p.concentration.giniSpend, 0) / count,
+  };
+};
+
 // Generate comprehensive manager analytics
 export const generateManagerAnalytics = (
   draft1: MockDraft,
@@ -59,7 +79,7 @@ export const generateManagerAnalytics = (
   [draft1, draft2].forEach((draft, leagueIndex) => {
     const leagueName = leagueIndex === 0 ? draft.name : draft.name;
 
-    draft.teams.forEach((team, teamIndex) => {
+    draft.teams.forEach(team => {
       const teamPicks = team.picks.map((pick, pickIndex) => ({
         ...pick,
         nomination_index: pickIndex + 1,
@@ -109,7 +129,7 @@ export const generateManagerAnalytics = (
       const totalPicks = teamPicks.length;
       const quartileSize = Math.ceil(totalPicks / 4);
 
-      let patienceQ = [0, 0, 0, 0];
+      const patienceQ = [0, 0, 0, 0];
       teamPicks.forEach((pick, index) => {
         const quartile = Math.floor(index / quartileSize);
         if (quartile < 4) {
@@ -120,16 +140,16 @@ export const generateManagerAnalytics = (
       const patience_score = 1 - (patienceQ[0] + patienceQ[1]);
       const time_to_first_30 = teamPicks.findIndex(pick => pick.actualPrice >= 30) + 1 || null;
       const last_starter_index = Math.max(
-        ...starters.map(pick => teamPicks.findIndex(p => p === pick) + 1),
+        ...starters.map(pick => teamPicks.indexOf(pick) + 1),
       );
 
       const avg_starter_nom_index =
-        starters.reduce((sum, starter) => sum + (teamPicks.findIndex(p => p === starter) + 1), 0) /
+        starters.reduce((sum, starter) => sum + (teamPicks.indexOf(starter) + 1), 0) /
         starters.length;
       const avg_bench_nom_index =
         bench.length > 0
           ? bench.reduce(
-              (sum, benchPlayer) => sum + (teamPicks.findIndex(p => p === benchPlayer) + 1),
+              (sum, benchPlayer) => sum + (teamPicks.indexOf(benchPlayer) + 1),
               0,
             ) / bench.length
           : 0;
@@ -182,8 +202,7 @@ export const generateManagerAnalytics = (
       ];
 
       // Ensure manager name is always populated; fallback to team.teamName
-      const teamNames = team as unknown as { name?: string; teamName?: string };
-      const managerDisplay = teamNames.name ?? teamNames.teamName ?? 'Unknown Manager';
+      const managerDisplay = team.teamName ?? 'Unknown Manager';
       profiles.push({
         manager: managerDisplay,
         league: leagueName,
@@ -245,13 +264,6 @@ export const generateManagerAnalytics = (
     const clusterMembers = clusterProfiles.get(clusterId) || [];
 
     // Calculate cluster averages for comparison
-    const avgGini =
-      clusterMembers.reduce((sum, p) => sum + p.concentration.giniSpend, 0) / clusterMembers.length;
-    const avgTop1 =
-      clusterMembers.reduce((sum, p) => sum + p.concentration.top1_share, 0) /
-      clusterMembers.length;
-    const avgPatienceQ4 =
-      clusterMembers.reduce((sum, p) => sum + p.pacing.patienceQ4, 0) / clusterMembers.length;
     const avgRBPct =
       clusterMembers.reduce((sum, p) => sum + p.spend_shares.pctRB, 0) / clusterMembers.length;
     const avgWRPct =
@@ -260,8 +272,8 @@ export const generateManagerAnalytics = (
       clusterMembers.reduce((sum, p) => sum + p.spend_shares.pctQB, 0) / clusterMembers.length;
 
     // More nuanced labeling based on individual + cluster characteristics
-    let label = '';
-    let description = '';
+    let label: string;
+    let description: string;
 
     // Stars & Scrubs - high concentration
     if (profile.concentration.top1_share > 0.3 && profile.concentration.giniSpend > 0.35) {
@@ -374,28 +386,6 @@ export const generateManagerAnalytics = (
 
     profileB.twins = similarities.sort((a, b) => b.similarity - a.similarity).slice(0, 3);
   });
-
-  // Calculate league averages
-  const calculateLeagueAvg = (leagueProfiles: ManagerProfile[]) => {
-    const count = leagueProfiles.length;
-    if (count === 0) return {} as any;
-
-    return {
-      pctQB: leagueProfiles.reduce((sum, p) => sum + p.spend_shares.pctQB, 0) / count,
-      pctRB: leagueProfiles.reduce((sum, p) => sum + p.spend_shares.pctRB, 0) / count,
-      pctWR: leagueProfiles.reduce((sum, p) => sum + p.spend_shares.pctWR, 0) / count,
-      pctTE: leagueProfiles.reduce((sum, p) => sum + p.spend_shares.pctTE, 0) / count,
-      pctDEF: leagueProfiles.reduce((sum, p) => sum + p.spend_shares.pctDEF, 0) / count,
-      pctStarters: leagueProfiles.reduce((sum, p) => sum + p.spend_shares.pctStarters, 0) / count,
-      pctBench: leagueProfiles.reduce((sum, p) => sum + p.spend_shares.pctBench, 0) / count,
-      top1_share: leagueProfiles.reduce((sum, p) => sum + p.concentration.top1_share, 0) / count,
-      top2_share: leagueProfiles.reduce((sum, p) => sum + p.concentration.top2_share, 0) / count,
-      top3_share: leagueProfiles.reduce((sum, p) => sum + p.concentration.top3_share, 0) / count,
-      top4_share: leagueProfiles.reduce((sum, p) => sum + p.concentration.top4_share, 0) / count,
-      top5_share: leagueProfiles.reduce((sum, p) => sum + p.concentration.top5_share, 0) / count,
-      giniSpend: leagueProfiles.reduce((sum, p) => sum + p.concentration.giniSpend, 0) / count,
-    };
-  };
 
   const league_averages = {
     league_A: calculateLeagueAvg(leagueAProfiles),

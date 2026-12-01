@@ -24,6 +24,9 @@ const signedMoney = (value: number): string => `${value >= 0 ? '+' : '−'}$${Ma
 const allPicksFor = (report: DraftReport): DraftPickReport[] =>
   report.teamGrades.flatMap(team => team.picks);
 
+const spread = (picks: DraftPickReport[]): number =>
+  Math.max(...picks.map(pick => pick.price)) - Math.min(...picks.map(pick => pick.price));
+
 export const DraftLegacyAnalytics = ({ report }: { report: DraftReport }) => {
   const positions = report.marketAnalytics.positionMarkets.map(market => market.position);
   const [curvePosition, setCurvePosition] = useState(positions[0] ?? 'QB');
@@ -75,16 +78,21 @@ export const DraftLegacyAnalytics = ({ report }: { report: DraftReport }) => {
       players.set(pick.playerId, [...(players.get(pick.playerId) ?? []), pick]),
     );
     return [...players.values()]
-      .map(picks => ({
-        playerId: picks[0].playerId,
-        playerName: picks[0].playerName,
-        position: picks[0].position,
-        nflTeam: picks[0].nflTeam,
-        leagues: new Set(picks.map(pick => pick.leagueId)).size,
-        averagePrice: picks.reduce((sum, pick) => sum + pick.price, 0) / picks.length,
-        prices: picks.sort((a, b) => a.leagueName.localeCompare(b.leagueName)),
-      }))
-      .filter(player => player.leagues >= 2)
+      .flatMap(picks => {
+        const leagues = new Set(picks.map(pick => pick.leagueId)).size;
+        if (leagues < 2) return [];
+        return [
+          {
+            playerId: picks[0].playerId,
+            playerName: picks[0].playerName,
+            position: picks[0].position,
+            nflTeam: picks[0].nflTeam,
+            leagues,
+            averagePrice: picks.reduce((sum, pick) => sum + pick.price, 0) / picks.length,
+            prices: picks.sort((a, b) => a.leagueName.localeCompare(b.leagueName)),
+          },
+        ];
+      })
       .sort(
         (a, b) =>
           b.leagues - a.leagues ||
@@ -106,8 +114,6 @@ export const DraftLegacyAnalytics = ({ report }: { report: DraftReport }) => {
     (a, b) => b.giniSpend - a.giniSpend,
   );
   const widestConsensus = [...consensusPlayers].sort((a, b) => {
-    const spread = (picks: DraftPickReport[]) =>
-      Math.max(...picks.map(pick => pick.price)) - Math.min(...picks.map(pick => pick.price));
     return spread(b.prices) - spread(a.prices);
   })[0];
 

@@ -5,7 +5,6 @@
  * Falls back to real-time computation if precomputed data is not available.
  */
 
-/* eslint-disable @typescript-eslint/no-explicit-any */
 
 import type { DraftAnalytics } from '@/features/draft-analysis/utils';
 import type { ManagerAnalytics } from './manager-analytics';

@@ -192,6 +192,10 @@ export const formatPathConditions = (conditions: readonly PathCondition[]): stri
           }
         }
         break;
+      case 'win':
+      case 'lose':
+        // Own result is reported first, above
+        break;
     }
   });
 

@@ -1,3 +1,4 @@
+import { z } from 'zod';
 import { getLeaguesForSeason } from '@/config/leagues';
 import { createStatsClient } from '@/lib/sleeper/unified-client';
 import type { SleeperMatchup, SleeperRoster, SleeperUser } from '@gauntlet/types';
@@ -8,14 +9,21 @@ const sleeperClient = createStatsClient();
 // Sleeper's winners_bracket endpoint returns shorthand keys (r/m/t1/t2/w/l),
 // not @gauntlet/types's SleeperPlayoffMatchup shape — same pre-existing
 // looseness as unified-client.ts's RosterWithOwner cast.
-interface BracketMatch {
-  r: number;
-  m: number;
-  t1: number | null;
-  t2: number | null;
-  w: number | null;
-  l: number | null;
-}
+const nullableRosterId = z
+  .number()
+  .nullish()
+  .transform(value => value ?? null);
+const bracketSchema = z.array(
+  z.object({
+    r: z.number(),
+    m: z.number(),
+    t1: nullableRosterId,
+    t2: nullableRosterId,
+    w: nullableRosterId,
+    l: nullableRosterId,
+  }),
+);
+type BracketMatch = z.infer<typeof bracketSchema>[number];
 
 export interface SeasonStats {
   totals: {
@@ -110,8 +118,8 @@ export const fetchSeasonStats = async (): Promise<SeasonStats> => {
         sleeperClient.fetchUsers(league.id, ISR_REVALIDATE),
         sleeperClient
           .fetchWinnersBracket(league.id, ISR_REVALIDATE)
-          .then(b => b as unknown as BracketMatch[])
-          .catch(() => [] as BracketMatch[]),
+          .then((b): BracketMatch[] => bracketSchema.parse(b))
+          .catch((): BracketMatch[] => []),
       ]);
 
       const weeklyMatchups = await Promise.all(
@@ -302,7 +310,7 @@ export const fetchSeasonStats = async (): Promise<SeasonStats> => {
       topPointsScorer,
       allTimeHighScore: allTimeHighScore.points > 0 ? allTimeHighScore : null,
       weeklyWarrior,
-      narrowestVictory: isFinite(narrowestVictory.margin) ? narrowestVictory : null,
+      narrowestVictory: Number.isFinite(narrowestVictory.margin) ? narrowestVictory : null,
       biggestBlowout: biggestBlowout.margin > 0 ? biggestBlowout : null,
     },
   };

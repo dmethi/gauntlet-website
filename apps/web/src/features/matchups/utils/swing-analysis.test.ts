@@ -9,17 +9,17 @@ import {
 import { formatDelta } from '@/shared/utils/formatting';
 import type { TimeSeriesPoint } from '../hooks/useMatchupTimeSeries';
 
-describe('Swing Analysis Utilities', () => {
-  const createTimeSeriesPoint = (overrides: Partial<TimeSeriesPoint>): TimeSeriesPoint => ({
-    timestamp: new Date('2024-01-01T13:00:00').toISOString(),
-    team1Score: 0,
-    team2Score: 0,
-    team1WinProbability: 0.5,
-    projectedFinalA: 100,
-    projectedFinalB: 100,
-    ...overrides,
-  });
+const createTimeSeriesPoint = (overrides: Partial<TimeSeriesPoint>): TimeSeriesPoint => ({
+  timestamp: new Date('2024-01-01T13:00:00').toISOString(),
+  team1Score: 0,
+  team2Score: 0,
+  team1WinProbability: 0.5,
+  projectedFinalA: 100,
+  projectedFinalB: 100,
+  ...overrides,
+});
 
+describe('Swing Analysis Utilities', () => {
   describe('detectConsecutiveSwings', () => {
     it('detects swing when win probability changes exceed threshold', () => {
       const series: TimeSeriesPoint[] = [

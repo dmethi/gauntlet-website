@@ -272,7 +272,9 @@ export const checkAllHistoricalRecordsTool: ReportTool<
             const teamB = weekRecord.contextData.bothTeams.teamB;
 
             const teamAName = getRealNameByRoster(weekRecord.leagueId, teamA.id) || teamA.name;
-            const teamBName = getRealNameByRoster(weekRecord.leagueId, teamB.id) || teamB.name;
+            const teamBName =
+              (teamB.id === undefined ? undefined : getRealNameByRoster(weekRecord.leagueId, teamB.id)) ||
+              teamB.name;
 
             displayName = `${teamAName} vs ${teamBName}`;
           } else {

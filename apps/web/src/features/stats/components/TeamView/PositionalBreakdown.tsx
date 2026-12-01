@@ -19,16 +19,10 @@ export const PositionalBreakdown = memo(
     const [expandedPositions, setExpandedPositions] = useState<Set<TrackedPosition>>(new Set());
 
     const rows = useMemo(() => {
-      return positionOrder
-        .map(position => {
-          const data = breakdown.get(position);
-          if (!data) return null;
-          return { position, data };
-        })
-        .filter(
-          (entry): entry is { position: TrackedPosition; data: PositionalBreakdownResult } =>
-            entry !== null,
-        );
+      return positionOrder.flatMap(position => {
+        const data = breakdown.get(position);
+        return data ? [{ position, data }] : [];
+      });
     }, [breakdown]);
 
     if (rows.length === 0) {

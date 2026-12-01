@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createHallOfFameDataService } from './useHallOfFameData';
+import { createBrowserServiceClient } from '@/lib/sleeper/browser-client';
 import type { EnhancedMatchup, ProcessedMatchup } from '@/features/hall-of-fame/types';
 import type { League } from '@/config/leagues';
 
@@ -21,12 +22,15 @@ const { MOCK_LEAGUE_REGISTRY } = vi.hoisted(() => ({
       { id: 'lg-2025-a', name: 'League 2025 A', season: 2025, previousLeagueId: 'lg-2024-a' },
       { id: 'lg-2025-b', name: 'League 2025 B', season: 2025, previousLeagueId: 'lg-2024-b' },
     ],
-  } as Record<string, League[]>,
+  },
 }));
+
+const getMockLeagues = (season: string): League[] =>
+  Object.entries(MOCK_LEAGUE_REGISTRY).find(([key]) => key === season)?.[1] ?? [];
 
 vi.mock('@/config/leagues', () => ({
   getAllSeasons: () => Object.keys(MOCK_LEAGUE_REGISTRY),
-  getLeaguesForSeason: (season: string) => MOCK_LEAGUE_REGISTRY[season] ?? [],
+  getLeaguesForSeason: (season: string) => getMockLeagues(season),
   // lib/constants.ts (transitively imported for CACHE_DURATIONS) also reads
   // this at module load time to derive LEAGUE_IDS.
   getCurrentLeagues: () => MOCK_LEAGUE_REGISTRY['2025'],
@@ -214,7 +218,6 @@ describe('createHallOfFameDataService', () => {
   });
 
   it('handles missing matchup data gracefully', async () => {
-    const { createBrowserServiceClient } = await import('@/lib/sleeper/browser-client');
     const mockClient = vi.mocked(createBrowserServiceClient);
 
     mockClient.mockReturnValue({
@@ -240,7 +243,6 @@ describe('createHallOfFameDataService', () => {
   });
 
   it('fetches correct number of weeks based on current week', async () => {
-    const { createBrowserServiceClient } = await import('@/lib/sleeper/browser-client');
     const mockClient = vi.mocked(createBrowserServiceClient);
 
     mockClient.mockReturnValue({
@@ -257,7 +259,6 @@ describe('createHallOfFameDataService', () => {
   });
 
   it('identifies playoff matchups correctly', async () => {
-    const { createBrowserServiceClient } = await import('@/lib/sleeper/browser-client');
     const mockClient = vi.mocked(createBrowserServiceClient);
 
     mockClient.mockReturnValue({
@@ -298,7 +299,6 @@ describe('createHallOfFameDataService', () => {
   });
 
   it('handles API errors gracefully', async () => {
-    const { createBrowserServiceClient } = await import('@/lib/sleeper/browser-client');
     const mockClient = vi.mocked(createBrowserServiceClient);
 
     const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
@@ -330,7 +330,6 @@ describe('createHallOfFameDataService', () => {
   });
 
   it('continues processing if one league fails', async () => {
-    const { createBrowserServiceClient } = await import('@/lib/sleeper/browser-client');
     const mockClient = vi.mocked(createBrowserServiceClient);
 
     let callCount = 0;
@@ -366,7 +365,6 @@ describe('createHallOfFameDataService', () => {
   });
 
   it('processes custom points if available', async () => {
-    const { createBrowserServiceClient } = await import('@/lib/sleeper/browser-client');
     const mockClient = vi.mocked(createBrowserServiceClient);
 
     mockClient.mockReturnValue({
@@ -389,8 +387,6 @@ describe('createHallOfFameDataService', () => {
     const matchups = await testService.getLeagueSeasonMatchups('league123', '2024');
 
     const matchupWithCustom = matchups.find((m: ProcessedMatchup) => m.custom_points);
-    if (matchupWithCustom) {
-      expect(matchupWithCustom.custom_points).toBe(125.0);
-    }
+    expect(matchupWithCustom?.custom_points).toBe(125.0);
   });
 });

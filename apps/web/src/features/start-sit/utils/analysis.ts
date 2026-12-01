@@ -19,27 +19,27 @@ const WAIVER_DISCOUNT = 0.35; // 35%
 const FALLBACK_SEASON = '2025';
 const FALLBACK_WEEKS = [1, 2, 3, 4];
 
-const POSITION_WEIGHTS: Record<string, number> = {
-  FLEX: 1.0,
-  QB: 0.8,
-  RB1: 0.7,
-  RB2: 0.7,
-  WR1: 0.7,
-  WR2: 0.7,
-  TE: 0.6,
-  K: 0.4,
-  DEF: 0.3,
-};
+const POSITION_WEIGHTS = new Map<string, number>([
+  ['FLEX', 1.0],
+  ['QB', 0.8],
+  ['RB1', 0.7],
+  ['RB2', 0.7],
+  ['WR1', 0.7],
+  ['WR2', 0.7],
+  ['TE', 0.6],
+  ['K', 0.4],
+  ['DEF', 0.3],
+]);
 
-const POSITION_ELIGIBILITY: Record<string, string[]> = {
-  QB: ['QB'],
-  RB: ['RB'],
-  WR: ['WR'],
-  TE: ['TE'],
-  FLEX: ['RB', 'WR', 'TE'],
-  K: ['K'],
-  DEF: ['DEF'],
-};
+const POSITION_ELIGIBILITY = new Map<string, string[]>([
+  ['QB', ['QB']],
+  ['RB', ['RB']],
+  ['WR', ['WR']],
+  ['TE', ['TE']],
+  ['FLEX', ['RB', 'WR', 'TE']],
+  ['K', ['K']],
+  ['DEF', ['DEF']],
+]);
 
 const ROSTER_POSITIONS = ['QB', 'RB1', 'RB2', 'WR1', 'WR2', 'TE', 'FLEX', 'K', 'DEF'];
 
@@ -48,7 +48,7 @@ const calculateFantasyPoints = (stats: any, scoring: ScoringSettings): number =>
 };
 
 const isPlayerEligible = (playerPosition: string, rosterSlot: string): boolean => {
-  const eligible = POSITION_ELIGIBILITY[rosterSlot] || [];
+  const eligible = POSITION_ELIGIBILITY.get(rosterSlot) || [];
   return eligible.includes(playerPosition);
 };
 
@@ -244,7 +244,7 @@ const getWorstDecisions = (decisions: PositionDecision[], count = 10) => {
     .filter(d => d.pointsLeft > 0)
     .sort((a, b) => b.pointsLeft - a.pointsLeft)
     .slice(0, count)
-    .map(d => ({ ...d, weight: POSITION_WEIGHTS[d.position] || 0.5 }));
+    .map(d => ({ ...d, weight: POSITION_WEIGHTS.get(d.position) || 0.5 }));
 };
 
 const getBestRiskyDecisions = (decisions: PositionDecision[], count = 10) => {
@@ -252,7 +252,7 @@ const getBestRiskyDecisions = (decisions: PositionDecision[], count = 10) => {
     .filter(d => d.isRiskyDecision && d.actualOutcome > 0)
     .sort((a, b) => b.actualOutcome - a.actualOutcome)
     .slice(0, count)
-    .map(d => ({ ...d, weight: POSITION_WEIGHTS[d.position] || 0.5 }));
+    .map(d => ({ ...d, weight: POSITION_WEIGHTS.get(d.position) || 0.5 }));
 };
 
 const getManagerRosterContext = (decisions: PositionDecision[]): any[] => {
@@ -284,7 +284,7 @@ const getManagerRosterContext = (decisions: PositionDecision[]): any[] => {
 
     for (const alt of decision.alternatives) {
       if (alt.source === 'bench') {
-        if (!weekData.benchPlayers.find((p: any) => p.playerId === alt.playerId)) {
+        if (!weekData.benchPlayers.some((p: any) => p.playerId === alt.playerId)) {
           weekData.benchPlayers.push({
             player: alt,
             pointsScored: alt.actualPoints,
@@ -297,7 +297,7 @@ const getManagerRosterContext = (decisions: PositionDecision[]): any[] => {
         }
       }
       if (alt.source === 'waiver') {
-        if (!weekData.waiverAlternatives.find((p: any) => p.playerId === alt.playerId)) {
+        if (!weekData.waiverAlternatives.some((p: any) => p.playerId === alt.playerId)) {
           weekData.waiverAlternatives.push({
             player: alt,
             pointsScored: alt.actualPoints,
@@ -379,7 +379,7 @@ const calculateManagerEfficiency = (decisions: PositionDecision[]): ManagerEffic
       const pointsLost = group.reduce((sum, d) => sum + Math.max(0, d.pointsLeft), 0);
       const positionMedian = positionMedians.get(position) || 0;
       const pointsLostVsMedian = positionMedian - pointsLost; // positive is better
-      const weight = POSITION_WEIGHTS[position] ?? 0.5;
+      const weight = POSITION_WEIGHTS.get(position) ?? 0.5;
 
       weightedCorrect += correctCount * weight;
       totalWeight += group.length * weight;
@@ -513,8 +513,8 @@ const processLeagueWeek = async (
     const ownerId = rosterToOwner.get(rosterId);
     const user = userMap.get(ownerId);
     const managerName = user?.display_name || `Manager ${rosterId}`;
-    const starters: string[] = (matchup.starters || []).map((s: any) => String(s));
-    const roster: string[] = (matchup.players || []).map((p: any) => String(p));
+    const starters: string[] = (matchup.starters || []).map(String);
+    const roster: string[] = (matchup.players || []).map(String);
 
     const managerDecisions: PositionDecision[] = [];
     for (let i = 0; i < starters.length; i++) {
@@ -576,8 +576,8 @@ export const analyzeStartSitEfficiency = async (options?: {
   // Build positions map once
   const playerPositions = new Map<string, string>();
   for (const [playerId, playerData] of Object.entries(allPlayers || {})) {
-    if (playerData && typeof playerData === 'object' && 'position' in (playerData)) {
-      playerPositions.set(playerId, (playerData).position);
+    if (playerData?.position) {
+      playerPositions.set(playerId, playerData.position);
     }
   }
 

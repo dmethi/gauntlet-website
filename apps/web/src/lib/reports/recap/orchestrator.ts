@@ -164,80 +164,37 @@ const wrapNodeWithTracking = (
  * - Progress tracking and logging
  * - Metadata collection (timing, tokens, errors)
  */
-// eslint-disable-next-line @typescript-eslint/explicit-module-boundary-types, @typescript-eslint/explicit-function-return-type
 export const createRecapOrchestrator = () => {
   // Define the graph with the state annotation
-  const workflow = new StateGraph(RecapStateAnnotation);
-
-  // Add all section nodes with error boundary wrapping
-  // Note: Node names can't match state attribute names, so we use _node suffix
-  workflow.addNode(
-    'league_overview_node',
-    wrapNodeWithTracking('league_overview', leagueOverviewNode),
-  );
-  workflow.addNode('hall_of_fame_node', wrapNodeWithTracking('hall_of_fame', hallOfFameNode));
-  workflow.addNode(
-    'power_rankings_node',
-    wrapNodeWithTracking('power_rankings', powerRankingsNode),
-  );
-  workflow.addNode('standings_node', wrapNodeWithTracking('standings', standingsNode));
-  workflow.addNode('upcoming_node', wrapNodeWithTracking('upcoming', upcomingMatchupsNode));
-  workflow.addNode(
-    'batch_matchup_narratives_node',
-    wrapNodeWithTracking('batch_matchup_narratives', batchMatchupNarrativesNode),
-  );
-  workflow.addNode(
-    'closing_commentary_node',
-    wrapNodeWithTracking('closing_commentary', closingCommentaryNode),
-  );
-
-  // Define edges for workflow
-  // Note: TypeScript has trouble inferring node types with LangGraph 0.4.9
-  // but the code works correctly at runtime
-
-  // Start with all parallel sections
-  // eslint-disable-next-line @typescript-eslint/ban-ts-comment
-  // @ts-expect-error - LangGraph type inference limitation
-  workflow.addEdge(START, 'league_overview_node');
-  // eslint-disable-next-line @typescript-eslint/ban-ts-comment
-  // @ts-expect-error - LangGraph type inference limitation
-  workflow.addEdge(START, 'hall_of_fame_node');
-  // eslint-disable-next-line @typescript-eslint/ban-ts-comment
-  // @ts-expect-error - LangGraph type inference limitation
-  workflow.addEdge(START, 'power_rankings_node');
-  // eslint-disable-next-line @typescript-eslint/ban-ts-comment
-  // @ts-expect-error - LangGraph type inference limitation
-  workflow.addEdge(START, 'standings_node');
-  // eslint-disable-next-line @typescript-eslint/ban-ts-comment
-  // @ts-expect-error - LangGraph type inference limitation
-  workflow.addEdge(START, 'upcoming_node');
-
-  // All parallel sections flow into batch matchup narratives
-  // eslint-disable-next-line @typescript-eslint/ban-ts-comment
-  // @ts-expect-error - LangGraph type inference limitation
-  workflow.addEdge('league_overview_node', 'batch_matchup_narratives_node');
-  // eslint-disable-next-line @typescript-eslint/ban-ts-comment
-  // @ts-expect-error - LangGraph type inference limitation
-  workflow.addEdge('hall_of_fame_node', 'batch_matchup_narratives_node');
-  // eslint-disable-next-line @typescript-eslint/ban-ts-comment
-  // @ts-expect-error - LangGraph type inference limitation
-  workflow.addEdge('power_rankings_node', 'batch_matchup_narratives_node');
-  // eslint-disable-next-line @typescript-eslint/ban-ts-comment
-  // @ts-expect-error - LangGraph type inference limitation
-  workflow.addEdge('standings_node', 'batch_matchup_narratives_node');
-  // eslint-disable-next-line @typescript-eslint/ban-ts-comment
-  // @ts-expect-error - LangGraph type inference limitation
-  workflow.addEdge('upcoming_node', 'batch_matchup_narratives_node');
-
-  // Matchup narratives flow into closing commentary
-  // eslint-disable-next-line @typescript-eslint/ban-ts-comment
-  // @ts-expect-error - LangGraph type inference limitation
-  workflow.addEdge('batch_matchup_narratives_node', 'closing_commentary_node');
-
-  // Closing commentary is the final node before END
-  // eslint-disable-next-line @typescript-eslint/ban-ts-comment
-  // @ts-expect-error - LangGraph type inference limitation
-  workflow.addEdge('closing_commentary_node', END);
+  // Chained calls let LangGraph infer the node names for addEdge.
+  // Node names can't match state attribute names, so we use _node suffix.
+  const workflow = new StateGraph(RecapStateAnnotation)
+    .addNode('league_overview_node', wrapNodeWithTracking('league_overview', leagueOverviewNode))
+    .addNode('hall_of_fame_node', wrapNodeWithTracking('hall_of_fame', hallOfFameNode))
+    .addNode('power_rankings_node', wrapNodeWithTracking('power_rankings', powerRankingsNode))
+    .addNode('standings_node', wrapNodeWithTracking('standings', standingsNode))
+    .addNode('upcoming_node', wrapNodeWithTracking('upcoming', upcomingMatchupsNode))
+    .addNode(
+      'batch_matchup_narratives_node',
+      wrapNodeWithTracking('batch_matchup_narratives', batchMatchupNarrativesNode),
+    )
+    .addNode('closing_commentary_node', wrapNodeWithTracking('closing_commentary', closingCommentaryNode))
+    // Start with all parallel sections
+    .addEdge(START, 'league_overview_node')
+    .addEdge(START, 'hall_of_fame_node')
+    .addEdge(START, 'power_rankings_node')
+    .addEdge(START, 'standings_node')
+    .addEdge(START, 'upcoming_node')
+    // All parallel sections flow into batch matchup narratives
+    .addEdge('league_overview_node', 'batch_matchup_narratives_node')
+    .addEdge('hall_of_fame_node', 'batch_matchup_narratives_node')
+    .addEdge('power_rankings_node', 'batch_matchup_narratives_node')
+    .addEdge('standings_node', 'batch_matchup_narratives_node')
+    .addEdge('upcoming_node', 'batch_matchup_narratives_node')
+    // Matchup narratives flow into closing commentary
+    .addEdge('batch_matchup_narratives_node', 'closing_commentary_node')
+    // Closing commentary is the final node before END
+    .addEdge('closing_commentary_node', END);
 
   // Compile the graph
   return workflow.compile();
@@ -250,10 +207,7 @@ export const createRecapOrchestrator = () => {
  * @param season - NFL season year
  * @returns Complete recap report state with all sections
  */
-export const generateRecapReport = async (
-  week: number,
-  season: number = 2025,
-): Promise<RecapReportState> => {
+export const generateRecapReport = async (week: number, season: number = 2025): Promise<RecapReportState> => {
   const overallStartTime = Date.now();
 
   debugLog('\n' + '='.repeat(80));
@@ -293,7 +247,7 @@ export const generateRecapReport = async (
 
     if (result.errors && result.errors.length > 0) {
       debugLog(`\n⚠️  Errors (${result.errors.length}):`);
-      result.errors.forEach(err => debugLog(`   - ${err}`));
+      result.errors.forEach((err) => debugLog(`   - ${err}`));
     }
 
     debugLog('\n✨ Report generation complete!');

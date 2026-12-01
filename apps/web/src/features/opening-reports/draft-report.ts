@@ -465,14 +465,14 @@ export const buildDraftReport = ({
   const leagueAgreement = leagues.flatMap((leagueA, index) =>
     leagues.slice(index + 1).map(leagueB => {
       const pricesA = new Map(
-        allPicks
-          .filter(pick => pick.leagueId === leagueA.leagueId)
-          .map(pick => [pick.playerId, pick.price]),
+        allPicks.flatMap(pick =>
+          pick.leagueId === leagueA.leagueId ? [[pick.playerId, pick.price] as const] : [],
+        ),
       );
       const pricesB = new Map(
-        allPicks
-          .filter(pick => pick.leagueId === leagueB.leagueId)
-          .map(pick => [pick.playerId, pick.price]),
+        allPicks.flatMap(pick =>
+          pick.leagueId === leagueB.leagueId ? [[pick.playerId, pick.price] as const] : [],
+        ),
       );
       const sharedIds = [...pricesA.keys()].filter(playerId => pricesB.has(playerId));
       return {
@@ -505,8 +505,9 @@ export const buildDraftReport = ({
     position,
     leagues: leagues.map(league => {
       const prices = allPicks
-        .filter(pick => pick.leagueId === league.leagueId && pick.position === position)
-        .map(pick => pick.price)
+        .flatMap(pick =>
+          pick.leagueId === league.leagueId && pick.position === position ? [pick.price] : [],
+        )
         .sort((a, b) => b - a);
       return {
         leagueId: league.leagueId,

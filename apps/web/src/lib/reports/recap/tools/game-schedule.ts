@@ -127,14 +127,14 @@ export const normalizeTeamAbbreviation = (team: string | undefined): string => {
   const normalized = team.toUpperCase();
 
   // Handle common mismatches
-  const mapping: Record<string, string> = {
-    JAC: 'JAX',
-    JAX: 'JAX',
-    LA: 'LAR',
-    LV: 'LV',
-  };
+  const mapping = new Map([
+    ['JAC', 'JAX'],
+    ['JAX', 'JAX'],
+    ['LA', 'LAR'],
+    ['LV', 'LV'],
+  ]);
 
-  return mapping[normalized] || normalized;
+  return mapping.get(normalized) || normalized;
 };
 
 /**

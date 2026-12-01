@@ -1,7 +1,5 @@
 // Draft Generation System for Mock Draft Analysis
 
-/* eslint-disable @typescript-eslint/no-unused-vars, no-console, sort-imports */
-
 import type {
   Player,
   DraftPick,
@@ -283,8 +281,6 @@ export class DraftGenerator {
 
       // Smart budget management: if we're close to end of draft and have remaining budget, spend it
       const remainingPicks = totalPicks - pickNum;
-      const averagePriceNeeded =
-        team.remaining / Math.max(1, ROSTER_CONSTRAINTS.TOTAL_ROSTER - team.picks.length);
 
       if (remainingPicks <= 3 && team.remaining > actualPrice) {
         // On last few picks, try to spend remaining budget more evenly

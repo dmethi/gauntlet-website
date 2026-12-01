@@ -189,7 +189,12 @@ export const getUniqueValues = (
   field: 'teamName' | 'leagueName',
 ): string[] => {
   return Array.from(
-    new Set(transactions.map(txn => txn[field]).filter((value): value is string => Boolean(value))),
+    new Set(
+      transactions.flatMap(txn => {
+        const value = txn[field];
+        return value ? [value] : [];
+      }),
+    ),
   ).sort();
 };
 
@@ -202,14 +207,7 @@ export const getUniqueValues = (
  * @example
  * calculateStats(txns) // { positive: 10, negative: 5, neutral: 2, total: 17 }
  */
-export const calculateTransactionStats = (
-  transactions: GradeTxn[],
-): {
-  positive: number;
-  negative: number;
-  neutral: number;
-  total: number;
-} => {
+export const calculateTransactionStats = (transactions: GradeTxn[]) => {
   return {
     positive: transactions.filter(t => t.score > 0).length,
     negative: transactions.filter(t => t.score < 0).length,
@@ -240,14 +238,7 @@ export const calculateScoreRange = (transactions: GradeTxn[]): number => {
  * @example
  * calculateScoreBreakdown(txn)
  */
-export const calculateScoreBreakdown = (
-  transaction: GradeTxn,
-): {
-  contribution: number;
-  selfHarm: number;
-  oppHarm: number;
-  totalPenalties: number;
-} => {
+export const calculateScoreBreakdown = (transaction: GradeTxn) => {
   const contribution = transaction.players
     .filter(p => p.role === 'add' && p.forYou)
     .reduce((s, p) => s + (p.forYou?.weightedPoints || 0), 0);

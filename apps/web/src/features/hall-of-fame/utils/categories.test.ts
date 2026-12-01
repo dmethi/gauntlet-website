@@ -114,7 +114,7 @@ describe('categories', () => {
     it('should return a Map of grouped categories', () => {
       const grouped = getCategoriesGrouped();
       expect(grouped).toBeDefined();
-      expect(grouped instanceof Map).toBe(true);
+      expect(grouped).toBeInstanceOf(Map);
     });
 
     it('should have multiple category groups', () => {

@@ -105,7 +105,7 @@ export const buildManagerWaiverStats = (
       : null;
 
   const mostRecentPickup =
-    managerTxns.filter(t => t.isWinningBid).length > 0
+    managerTxns.some(t => t.isWinningBid)
       ? managerTxns
           .filter(t => t.isWinningBid)
           .sort((a, b) => b.timestamp.getTime() - a.timestamp.getTime())[0]

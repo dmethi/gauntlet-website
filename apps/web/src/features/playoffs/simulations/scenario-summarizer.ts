@@ -279,7 +279,9 @@ export const generateLeagueScenarioSummaries = async (
     summaries.set(team.rosterId, summary);
 
     // Small delay between requests to avoid rate limits
-    await new Promise(resolve => setTimeout(resolve, 500));
+    await new Promise<void>(resolve => {
+      setTimeout(resolve, 500);
+    });
   }
 
   return summaries;

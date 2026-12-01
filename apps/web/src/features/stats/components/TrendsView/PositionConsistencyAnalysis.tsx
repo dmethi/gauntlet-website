@@ -28,14 +28,14 @@ const buildPositionConsistency = (
 ): PositionConsistencyRow[] => {
   const positionTeams = new Map(positionData?.teams ?? []);
 
-  const rows = allTeamEntries
-    .map(([teamKey, team]) => {
+  const rows: PositionConsistencyRow[] = allTeamEntries
+    .flatMap(([teamKey, team]) => {
       const teamPosition = positionTeams.get(teamKey);
       const weeklyScores =
         teamPosition?.scores.filter(score => score.value !== 0).map(score => score.value) ?? [];
 
       if (!weeklyScores.length) {
-        return null;
+        return [];
       }
 
       const meanValue = mean(weeklyScores);
@@ -48,23 +48,24 @@ const buildPositionConsistency = (
           weeklyScores.length,
       );
 
-      return {
-        teamKey,
-        teamName: team.teamInfo.teamName,
-        leagueName: team.teamInfo.leagueName,
-        median: medianValue,
-        mean: meanValue,
-        min: minScore,
-        max: maxScore,
-        range,
-        stdDev,
-        gamesPlayed: weeklyScores.length,
-        scores: weeklyScores,
-        consistency: 100 - Math.min(stdDev * 4, 100),
-      };
+      return [
+        {
+          teamKey,
+          teamName: team.teamInfo.teamName,
+          leagueName: team.teamInfo.leagueName,
+          median: medianValue,
+          mean: meanValue,
+          min: minScore,
+          max: maxScore,
+          range,
+          stdDev,
+          gamesPlayed: weeklyScores.length,
+          scores: weeklyScores,
+          consistency: 100 - Math.min(stdDev * 4, 100),
+        },
+      ];
     })
-    .filter(Boolean)
-    .sort((a, b) => (b!.consistency ?? 0) - (a!.consistency ?? 0)) as PositionConsistencyRow[];
+    .sort((a, b) => b.consistency - a.consistency);
 
   return rows;
 };

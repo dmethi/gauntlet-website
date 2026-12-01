@@ -89,7 +89,6 @@ export const rateLimitedDelay = async (requestCount: number): Promise<void> => {
     // Every 10 requests, wait 5 seconds
     debugLog('[RATE LIMIT] Pausing for 5s to avoid limits...');
     await new Promise(resolve => {
-      // eslint-disable-next-line no-undef
       setTimeout(resolve, 5000);
     });
   }

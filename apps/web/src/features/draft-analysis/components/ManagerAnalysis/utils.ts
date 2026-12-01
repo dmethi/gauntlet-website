@@ -42,7 +42,7 @@ const calculateLuminance = (r: number, g: number, b: number): number => {
  * @param color - CSS color string
  * @returns Object with r, g, b values (0-255)
  */
-const parseRgb = (color: string): { r: number; g: number; b: number } => {
+const parseRgb = (color: string) => {
   // Handle rgba() format
   const rgbaMatch = color.match(/rgba\((\d+),\s*(\d+),\s*(\d+),\s*[\d.]+\)/);
   if (rgbaMatch) {

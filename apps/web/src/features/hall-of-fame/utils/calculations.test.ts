@@ -71,7 +71,7 @@ describe('calculations', () => {
     it('should calculate records from matchups', () => {
       const records = calculateHallOfFameRecords(mockMatchups);
       expect(records).toBeDefined();
-      expect(records instanceof Map).toBe(true);
+      expect(records).toBeInstanceOf(Map);
     });
 
     it('should handle empty matchups', () => {
@@ -92,15 +92,14 @@ describe('calculations', () => {
     it('should include manager and team identity in records', () => {
       const records = calculateHallOfFameRecords(mockMatchups);
       const firstCategory = Array.from(records.values())[0];
-      if (firstCategory && firstCategory.length > 0) {
-        const record = firstCategory[0];
-        expect(record).toHaveProperty('managerName');
-        expect(record).toHaveProperty('teamName');
-        expect(record).toHaveProperty('teamId');
-        expect(record).toHaveProperty('leagueId');
-        expect(record).toHaveProperty('week');
-        expect(record).toHaveProperty('season');
-      }
+      expect(firstCategory?.length).toBeGreaterThan(0);
+      const record = firstCategory?.[0];
+      expect(record).toHaveProperty('managerName');
+      expect(record).toHaveProperty('teamName');
+      expect(record).toHaveProperty('teamId');
+      expect(record).toHaveProperty('leagueId');
+      expect(record).toHaveProperty('week');
+      expect(record).toHaveProperty('season');
     });
 
     it('should deduplicate matchup-scoped categories', () => {
@@ -227,7 +226,7 @@ describe('calculations', () => {
     it('should return grouped categories as a Map', () => {
       const grouped = getCategoriesByGroup();
       expect(grouped).toBeDefined();
-      expect(grouped instanceof Map).toBe(true);
+      expect(grouped).toBeInstanceOf(Map);
     });
 
     it('should have multiple category group keys', () => {
@@ -248,13 +247,12 @@ describe('calculations', () => {
     it('should have categories with required properties', () => {
       const grouped = getCategoriesByGroup();
       const scoreMargin = grouped.get('Score & Margin');
-      if (scoreMargin && scoreMargin.length > 0) {
-        const firstCategory = scoreMargin[0];
-        expect(firstCategory).toHaveProperty('id');
-        expect(firstCategory).toHaveProperty('name');
-        expect(firstCategory).toHaveProperty('description');
-        expect(firstCategory).toHaveProperty('formatValue');
-      }
+      expect(scoreMargin?.length).toBeGreaterThan(0);
+      const firstCategory = scoreMargin?.[0];
+      expect(firstCategory).toHaveProperty('id');
+      expect(firstCategory).toHaveProperty('name');
+      expect(firstCategory).toHaveProperty('description');
+      expect(firstCategory).toHaveProperty('formatValue');
     });
   });
 

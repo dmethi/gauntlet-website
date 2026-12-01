@@ -70,7 +70,7 @@ export const calculateHallOfFameRecords = (
       }
 
       const value = category.calculateValue(matchup, matchups);
-      if (value !== null && !isNaN(value)) {
+      if (value !== null && !Number.isNaN(value)) {
         const record: HallOfFameRecord = {
           category: category.id,
           categoryDisplay: category.name,

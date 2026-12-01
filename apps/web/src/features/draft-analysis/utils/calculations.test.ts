@@ -415,11 +415,13 @@ describe('calculatePlayerLevelAnalytics', () => {
     const analytics = calculatePlayerLevelAnalytics(draft1, draft2);
 
     // Check tier assignments exist and are valid (1-4)
-    analytics.players.forEach(player => {
-      if (player.tiers.LEAGUE_A !== null) {
-        expect(player.tiers.LEAGUE_A).toBeGreaterThanOrEqual(1);
-        expect(player.tiers.LEAGUE_A).toBeLessThanOrEqual(4);
-      }
+    const leagueATiers = analytics.players.flatMap(player =>
+      player.tiers.LEAGUE_A === null ? [] : [player.tiers.LEAGUE_A],
+    );
+    expect(leagueATiers.length).toBeGreaterThan(0);
+    leagueATiers.forEach(tier => {
+      expect(tier).toBeGreaterThanOrEqual(1);
+      expect(tier).toBeLessThanOrEqual(4);
     });
   });
 

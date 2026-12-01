@@ -131,7 +131,7 @@ export const buildMatchupNarrativePrompt = (
   leagueId: string,
   week: number,
   matchupId: number,
-  data: any, // eslint-disable-line @typescript-eslint/no-explicit-any
+  data: any,
 ): string => {
   return `${MATCHUP_NARRATIVE_PROMPT}
 

@@ -153,6 +153,12 @@ const formatLeagueOverviewSection = (
   };
 };
 
+// Format team records
+const formatRecord = (record: any) => {
+  if (!record) return '';
+  return `${record.wins}-${record.losses}${record.ties > 0 ? `-${record.ties}` : ''}`;
+};
+
 /**
  * Format Matchup Narratives sections.
  * Uses fetched data from matchup.data to populate boxScore and other fields.
@@ -168,12 +174,6 @@ const formatMatchupNarratives = async (
   return Promise.all(
     state.matchupNarratives.map(async matchup => {
       const data = matchup.data;
-
-      // Format team records
-      const formatRecord = (record: any) => {
-        if (!record) return '';
-        return `${record.wins}-${record.losses}${record.ties > 0 ? `-${record.ties}` : ''}`;
-      };
 
       // Build boxScore from fetched data
       const boxScore = data
@@ -430,6 +430,16 @@ const formatPowerRankingsSection = (
   };
 };
 
+// Convert structured standings data to expected format
+const formatTeamStanding = (team: any): any => ({
+  rank: team.playoffSeed || 0,
+  teamName: team.teamName,
+  record: `${team.wins}-${team.losses}${team.ties > 0 ? `-${team.ties}` : ''}`,
+  pointsFor: team.points,
+  pointsAgainst: 0, // Not tracked in current structure
+  streak: '', // Not tracked in current structure
+});
+
 /**
  * Format Standings section.
  */
@@ -438,16 +448,6 @@ const formatStandingsSection = (
 ): WeeklyRecapReport['sections']['standings'] => {
   const narrative = state.standings || 'Standings not available.';
   const metadata = state.sectionMetadata?.standings;
-
-  // Convert structured standings data to expected format
-  const formatTeamStanding = (team: any): any => ({
-    rank: team.playoffSeed || 0,
-    teamName: team.teamName,
-    record: `${team.wins}-${team.losses}${team.ties > 0 ? `-${team.ties}` : ''}`,
-    pointsFor: team.points,
-    pointsAgainst: 0, // Not tracked in current structure
-    streak: '', // Not tracked in current structure
-  });
 
   const afcTeams: any[] = state.standingsData?.afc
     ? Object.values(state.standingsData.afc.divisions).flat().map(formatTeamStanding)

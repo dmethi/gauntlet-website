@@ -34,12 +34,12 @@ interface StandingsResult {
  * Division name mapping (1 = North, 2 = South, 3 = East).
  */
 const getDivisionName = (divisionNum: number | null): string => {
-  const divisionNames: Record<number, string> = {
-    1: 'North',
-    2: 'South',
-    3: 'East',
-  };
-  return divisionNum ? divisionNames[divisionNum] || `Division ${divisionNum}` : 'Unknown';
+  const divisionNames = new Map([
+    [1, 'North'],
+    [2, 'South'],
+    [3, 'East'],
+  ]);
+  return divisionNum ? divisionNames.get(divisionNum) || `Division ${divisionNum}` : 'Unknown';
 };
 
 /**
@@ -161,25 +161,24 @@ const calculateStandings = async (
   });
 
   // Group teams by division
-  const divisionGroups: Record<number, StandingsEntry[]> = {
-    1: [],
-    2: [],
-    3: [],
-  };
+  const divisionGroups = new Map<number, StandingsEntry[]>([
+    [1, []],
+    [2, []],
+    [3, []],
+  ]);
 
   standings.forEach(team => {
-    if (team.division && divisionGroups[team.division]) {
-      divisionGroups[team.division].push(team);
+    if (team.division) {
+      divisionGroups.get(team.division)?.push(team);
     }
   });
 
   // Create division standings array with proper names
-  const divisionStandings: DivisionStandings[] = divisions
-    .map(divNum => ({
-      name: getDivisionName(divNum),
-      teams: divisionGroups[divNum] || [],
-    }))
-    .filter(div => div.teams.length > 0); // Only include divisions with teams
+  const divisionStandings: DivisionStandings[] = divisions.flatMap(divNum => {
+    const teams = divisionGroups.get(divNum) || [];
+    // Only include divisions with teams
+    return teams.length > 0 ? [{ name: getDivisionName(divNum), teams }] : [];
+  });
 
   return {
     league: leagueName,

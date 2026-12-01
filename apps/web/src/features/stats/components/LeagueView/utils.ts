@@ -77,8 +77,7 @@ export const calculateLeagueRankings = (
   weekNum: number | null,
   isSeasonView: boolean,
 ): LeagueRanking[] => {
-  const teams = allTeamEntries
-    .map(([key, t]) => {
+  const teams = allTeamEntries.flatMap(([key, t]) => {
       const teamTotal = isSeasonView
         ? t.teamScores
             .filter((d: TeamScore) => d.value > 0)
@@ -108,14 +107,18 @@ export const calculateLeagueRankings = (
         }
       }
 
-      return {
-        key,
-        teamInfo: t.teamInfo,
-        teamTotal,
-        positions: posScores,
-      };
-    })
-    .filter(team => team.teamTotal > 0); // Only include teams with data
+      // Only include teams with data
+      if (teamTotal <= 0) return [];
+
+      return [
+        {
+          key,
+          teamInfo: t.teamInfo,
+          teamTotal,
+          positions: posScores,
+        },
+      ];
+    });
 
   // Calculate ranks
   const teamTotals = teams.map(t => t.teamTotal);
@@ -170,13 +173,12 @@ export const calculatePositionRankings = (
   weekNum: number | null,
   isSeasonView: boolean,
 ): PositionRanking[] => {
-  const teams = allTeamEntries
-    .map(([key, t]) => {
+  const teams = allTeamEntries.flatMap(([key, t]) => {
       const posData = positionsMap.get(position);
       const posTeamsMap = new Map(posData?.teams || []);
       const teamPosData = posTeamsMap.get(key);
 
-      if (!teamPosData) return null;
+      if (!teamPosData) return [];
 
       const posScore = isSeasonView
         ? teamPosData.scores
@@ -184,18 +186,16 @@ export const calculatePositionRankings = (
             .reduce((a: number, d: any) => a + d.value, 0)
         : teamPosData.scores.find((d: any) => d.week === weekNum)?.value || 0;
 
-      return {
-        key,
-        teamInfo: t.teamInfo,
-        posScore,
-      };
-    })
-    .filter(Boolean)
-    .filter(team => team!.posScore > 0) as Array<{
-    key: string;
-    teamInfo: TeamInfo;
-    posScore: number;
-  }>;
+      if (posScore <= 0) return [];
+
+      return [
+        {
+          key,
+          teamInfo: t.teamInfo,
+          posScore,
+        },
+      ];
+    });
 
   // Calculate ranks
   const posScores = teams.map(t => t.posScore);

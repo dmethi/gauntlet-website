@@ -149,6 +149,7 @@ export const TransactionFilters = memo<TransactionFiltersProps>(props => {
           </Select>
 
           <button
+            type="button"
             title={`Sort ${sortOrder === 'asc' ? 'descending' : 'ascending'}`}
             aria-label={`Sort ${sortOrder === 'asc' ? 'descending' : 'ascending'}`}
             onClick={onSortOrderToggle}

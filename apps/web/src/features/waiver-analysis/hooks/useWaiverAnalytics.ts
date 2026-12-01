@@ -75,7 +75,9 @@ const fetchAllLeagueTransactions = async (
 
     // Small delay between batches
     if (i + batchSize < weeks.length) {
-      await new Promise(resolve => setTimeout(resolve, 200));
+      await new Promise<void>(resolve => {
+        setTimeout(resolve, 200);
+      });
     }
   }
 
@@ -109,26 +111,23 @@ const fetchTeamInfo = async (season: string): Promise<Map<string, TeamInfo>> => 
   return teamsMap;
 };
 
+const loadPlayersModule = () => import('@/data/players-loader');
+
 /**
  * Create player data loader using local player data
  */
-const createPlayerLoader = (): PlayerDataLoader => {
-  // Dynamically import player data
-  let playerData: any = null;
+const createPlayerLoader = async (): Promise<PlayerDataLoader> => {
+  // Lazy load player data so the large static JSON stays out of the initial bundle
+  let playersModule: Awaited<ReturnType<typeof loadPlayersModule>>;
+  try {
+    playersModule = await loadPlayersModule();
+  } catch (error) {
+    console.error('Failed to load player data:', error);
+    return () => null;
+  }
 
   return (playerId: string) => {
-    if (!playerData) {
-      // Lazy load player data
-      try {
-        const { getPlayerById } = require('@/data/players-loader');
-        playerData = { getPlayerById };
-      } catch (error) {
-        console.error('Failed to load player data:', error);
-        return null;
-      }
-    }
-
-    const player = playerData.getPlayerById(playerId);
+    const player = playersModule.getPlayerById(playerId);
 
     if (!player) {
       return {
@@ -200,7 +199,7 @@ export const useWaiverAnalytics = (
       );
 
       // Create player loader
-      const playerLoader = createPlayerLoader();
+      const playerLoader = await createPlayerLoader();
 
       // Process data (handles multi-league logic internally)
       const analysisData = await processWaiverData(
@@ -224,6 +223,8 @@ export const useWaiverAnalytics = (
     isLoading: queryResult.isLoading,
     isError: queryResult.isError,
     error: queryResult.error,
-    refetch: queryResult.refetch,
+    refetch: () => {
+      void queryResult.refetch();
+    },
   };
 };

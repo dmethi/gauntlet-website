@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { fetchPowerRankingsTool } from './power-rankings';
 
 /**
  * Multi-league safety for power rankings: rosters are only unique *within* a
@@ -82,22 +83,18 @@ beforeEach(() => {
 
 describe('fetchPowerRankingsTool: leagues fetched separately', () => {
   it('fetches matchups and rosters once per league, scoped to that league id', async () => {
-    const { fetchPowerRankingsTool } = await import('./power-rankings');
-
     await fetchPowerRankingsTool.execute({ currentWeek: 1 });
 
-    const matchupLeagueIds = fetchMatchups.mock.calls.map(call => call[0]);
-    expect(matchupLeagueIds.sort()).toEqual([LEAGUE_A.id, LEAGUE_B.id].sort());
+    const matchupLeagueIds = fetchMatchups.mock.calls.map(call => String(call[0]));
+    expect(matchupLeagueIds.sort((a, b) => a.localeCompare(b))).toEqual([LEAGUE_A.id, LEAGUE_B.id].sort((a, b) => a.localeCompare(b)));
 
-    const rosterLeagueIds = fetchRostersWithOwners.mock.calls.map(call => call[0]);
-    expect(rosterLeagueIds.sort()).toEqual([LEAGUE_A.id, LEAGUE_B.id].sort());
+    const rosterLeagueIds = fetchRostersWithOwners.mock.calls.map(call => String(call[0]));
+    expect(rosterLeagueIds.sort((a, b) => a.localeCompare(b))).toEqual([LEAGUE_A.id, LEAGUE_B.id].sort((a, b) => a.localeCompare(b)));
   });
 });
 
 describe('fetchPowerRankingsTool: composite key {leagueId, rosterId} prevents collisions', () => {
   it('keeps colliding roster_ids from both leagues as distinct ranking entries', async () => {
-    const { fetchPowerRankingsTool } = await import('./power-rankings');
-
     const result = await fetchPowerRankingsTool.execute({ currentWeek: 1 });
 
     // 2 leagues x 2 rosters = 4 entries, not deduped down to 2 by roster_id alone.
@@ -109,8 +106,6 @@ describe('fetchPowerRankingsTool: composite key {leagueId, rosterId} prevents co
   });
 
   it("does not let one league's roster data overwrite the other's", async () => {
-    const { fetchPowerRankingsTool } = await import('./power-rankings');
-
     const result = await fetchPowerRankingsTool.execute({ currentWeek: 1 });
 
     const leagueARoster1 = result.rankings.find(
@@ -142,7 +137,6 @@ describe('fetchPowerRankingsTool: composite key {leagueId, rosterId} prevents co
       throw new Error(`unexpected leagueId ${leagueId}`);
     });
 
-    const { fetchPowerRankingsTool } = await import('./power-rankings');
     const result = await fetchPowerRankingsTool.execute({ currentWeek: 2 });
 
     const leagueARoster1 = result.rankings.find(
@@ -166,8 +160,6 @@ describe('fetchPowerRankingsTool: composite key {leagueId, rosterId} prevents co
 
 describe('fetchPowerRankingsTool: cross-league combination is presentation-layer only', () => {
   it('computes expected-wins from all leagues combined only after each league is fetched separately', async () => {
-    const { fetchPowerRankingsTool } = await import('./power-rankings');
-
     const result = await fetchPowerRankingsTool.execute({ currentWeek: 1 });
 
     // Scores across both leagues this week: A1=100, A2=50, B1=30, B2=80.

@@ -39,12 +39,11 @@ const buildRowsForPosition = (
 
   for (let week = 1; week <= Math.max(0, dataset.currentWeek - 1); week++) {
     const weekTeams = allTeamEntries
-      .map(([key, team]) => {
+      .flatMap(([key, team]) => {
         const scores = teamScores.get(key)?.scores ?? [];
         const weekScore = scores.find(score => score.week === week)?.value || 0;
-        return { key, teamInfo: team.teamInfo, weekScore };
+        return weekScore === 0 ? [] : [{ key, teamInfo: team.teamInfo, weekScore }];
       })
-      .filter(entry => entry.weekScore !== 0)
       .sort((a, b) => b.weekScore - a.weekScore);
 
     const weekScores = weekTeams.map(team => team.weekScore);

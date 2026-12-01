@@ -30,7 +30,7 @@ import type { MockDraft } from '@/lib/draft-generator';
  * console.log(`Starters: ${starters.length}, Bench: ${bench.length}`);
  * ```
  */
-export const inferStarters = (teamPicks: any[]): { starters: any[]; bench: any[] } => {
+export const inferStarters = (teamPicks: any[]) => {
   const starters: any[] = [];
   const bench: any[] = [];
 
@@ -166,7 +166,7 @@ export const kMeansCluster = (
   data: number[][],
   k: number = 4,
   maxIterations: number = 100,
-): { clusters: number[]; centroids: number[][] } => {
+) => {
   if (data.length === 0) return { clusters: [], centroids: [] };
 
   const n = data.length;
@@ -260,12 +260,10 @@ export const calculatePlayerOverlap = (
 
       // Find shared players
       const sharedPlayerIds = [...playerSetA].filter(id => playerSetB.has(id));
-      const sharedPlayerNames = sharedPlayerIds
-        .map(id => {
-          const pick = managerA.picks.find(p => p.player.id === id);
-          return pick?.player.name || '';
-        })
-        .filter(name => name);
+      const sharedPlayerNames = sharedPlayerIds.flatMap(id => {
+        const name = managerA.picks.find(p => p.player.id === id)?.player.name;
+        return name ? [name] : [];
+      });
 
       // Find unique players for each manager
       const managerAOnly = [...playerSetA].filter(id => !playerSetB.has(id));
@@ -366,6 +364,92 @@ export const calculatePlayerOverlap = (
 // Player-Level Analytics
 // ============================================================================
 
+// Calculate position z-scores for normalization
+const calculatePositionZScores = (draft: MockDraft): Map<string, number> => {
+  const posByPosition = new Map<string, number[]>();
+
+  draft.teams.forEach(team => {
+    team.picks.forEach(pick => {
+      const pos = pick.player.position;
+      if (!posByPosition.has(pos)) {
+        posByPosition.set(pos, []);
+      }
+      posByPosition.get(pos)!.push(pick.actualPrice);
+    });
+  });
+
+  const zScores = new Map<string, number>();
+
+  draft.teams.forEach(team => {
+    team.picks.forEach(pick => {
+      const pos = pick.player.position;
+      const prices = posByPosition.get(pos) || [];
+      const mean = prices.reduce((sum, p) => sum + p, 0) / prices.length;
+      const std = Math.sqrt(
+        prices.reduce((sum, p) => sum + Math.pow(p - mean, 2), 0) / prices.length,
+      );
+
+      const z = std > 0 ? (pick.actualPrice - mean) / std : 0;
+      zScores.set(pick.player.id, z);
+    });
+  });
+
+  return zScores;
+};
+
+// Calculate tiers (price quantiles: 1=top 25%, 2=25-50%, 3=50-75%, 4=bottom 25%)
+const calculateTiers = (draft: MockDraft): Map<string, number> => {
+  const allPrices: { id: string; price: number }[] = [];
+  draft.teams.forEach(team => {
+    team.picks.forEach(pick => {
+      allPrices.push({ id: pick.player.id, price: pick.actualPrice });
+    });
+  });
+
+  allPrices.sort((a, b) => b.price - a.price);
+  const tiers = new Map<string, number>();
+
+  allPrices.forEach((item, index) => {
+    const percentile = index / allPrices.length;
+    let tier = 4;
+    if (percentile < 0.25) tier = 1;
+    else if (percentile < 0.5) tier = 2;
+    else if (percentile < 0.75) tier = 3;
+
+    tiers.set(item.id, tier);
+  });
+
+  return tiers;
+};
+
+// Calculate price ranks
+const calculateRanks = (draft: MockDraft): Map<string, number> => {
+  const allPrices: { id: string; price: number }[] = [];
+  draft.teams.forEach(team => {
+    team.picks.forEach(pick => {
+      allPrices.push({ id: pick.player.id, price: pick.actualPrice });
+    });
+  });
+
+  allPrices.sort((a, b) => b.price - a.price);
+  const ranks = new Map<string, number>();
+
+  allPrices.forEach((item, index) => {
+    ranks.set(item.id, index + 1);
+  });
+
+  return ranks;
+};
+
+// Calculate nomination quartiles
+const calculateNomQuartiles = (nomIndex: number, totalPicks: number): number => {
+  const percentile = nomIndex / totalPicks;
+  if (percentile <= 0.25) return 1;
+  if (percentile <= 0.5) return 2;
+  if (percentile <= 0.75) return 3;
+  return 4;
+};
+
 /**
  * Calculate comprehensive player-level analytics across two drafts
  *
@@ -430,88 +514,11 @@ export const calculatePlayerLevelAnalytics = (
     });
   });
 
-  // Calculate position z-scores for normalization
-  const calculatePositionZScores = (draft: MockDraft): Map<string, number> => {
-    const posByPosition = new Map<string, number[]>();
-
-    draft.teams.forEach(team => {
-      team.picks.forEach(pick => {
-        const pos = pick.player.position;
-        if (!posByPosition.has(pos)) {
-          posByPosition.set(pos, []);
-        }
-        posByPosition.get(pos)!.push(pick.actualPrice);
-      });
-    });
-
-    const zScores = new Map<string, number>();
-
-    draft.teams.forEach(team => {
-      team.picks.forEach(pick => {
-        const pos = pick.player.position;
-        const prices = posByPosition.get(pos) || [];
-        const mean = prices.reduce((sum, p) => sum + p, 0) / prices.length;
-        const std = Math.sqrt(
-          prices.reduce((sum, p) => sum + Math.pow(p - mean, 2), 0) / prices.length,
-        );
-
-        const z = std > 0 ? (pick.actualPrice - mean) / std : 0;
-        zScores.set(pick.player.id, z);
-      });
-    });
-
-    return zScores;
-  };
-
   const zScoresA = calculatePositionZScores(draft1);
   const zScoresB = calculatePositionZScores(draft2);
 
-  // Calculate tiers (price quantiles: 1=top 25%, 2=25-50%, 3=50-75%, 4=bottom 25%)
-  const calculateTiers = (draft: MockDraft): Map<string, number> => {
-    const allPrices: { id: string; price: number }[] = [];
-    draft.teams.forEach(team => {
-      team.picks.forEach(pick => {
-        allPrices.push({ id: pick.player.id, price: pick.actualPrice });
-      });
-    });
-
-    allPrices.sort((a, b) => b.price - a.price);
-    const tiers = new Map<string, number>();
-
-    allPrices.forEach((item, index) => {
-      const percentile = index / allPrices.length;
-      let tier = 4;
-      if (percentile < 0.25) tier = 1;
-      else if (percentile < 0.5) tier = 2;
-      else if (percentile < 0.75) tier = 3;
-
-      tiers.set(item.id, tier);
-    });
-
-    return tiers;
-  };
-
   const tiersA = calculateTiers(draft1);
   const tiersB = calculateTiers(draft2);
-
-  // Calculate price ranks
-  const calculateRanks = (draft: MockDraft): Map<string, number> => {
-    const allPrices: { id: string; price: number }[] = [];
-    draft.teams.forEach(team => {
-      team.picks.forEach(pick => {
-        allPrices.push({ id: pick.player.id, price: pick.actualPrice });
-      });
-    });
-
-    allPrices.sort((a, b) => b.price - a.price);
-    const ranks = new Map<string, number>();
-
-    allPrices.forEach((item, index) => {
-      ranks.set(item.id, index + 1);
-    });
-
-    return ranks;
-  };
 
   const ranksA = calculateRanks(draft1);
   const ranksB = calculateRanks(draft2);
@@ -526,15 +533,6 @@ export const calculatePlayerLevelAnalytics = (
   sortedByAAV.forEach(([playerId], index) => {
     realADPRanks.set(playerId, index + 1);
   });
-
-  // Calculate nomination quartiles
-  const calculateNomQuartiles = (nomIndex: number, totalPicks: number): number => {
-    const percentile = nomIndex / totalPicks;
-    if (percentile <= 0.25) return 1;
-    if (percentile <= 0.5) return 2;
-    if (percentile <= 0.75) return 3;
-    return 4;
-  };
 
   // Build player analyses
   const players: PlayerAnalysis[] = [];
@@ -657,8 +655,7 @@ export const calculatePlayerLevelAnalytics = (
 
   // Price gap histogram
   const priceGaps = players
-    .filter(p => p.price_gap !== null)
-    .map(p => p.price_gap!)
+    .flatMap(p => (p.price_gap === null ? [] : [p.price_gap]))
     .sort((a, b) => a - b);
 
   const minGap = Math.min(...priceGaps);
