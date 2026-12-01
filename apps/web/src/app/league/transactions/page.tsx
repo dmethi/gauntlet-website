@@ -15,6 +15,8 @@ import { playoffWeight } from '@/shared/utils/calculations';
 import { debugLog } from '@/lib/debug-log';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import type { GradeTxn, RawTxn } from '@/features/transactions/types';
+import { transactionsPageSchema } from './transactions-schema';
+
 import {
   DataList,
   DataListDescription,
@@ -27,6 +29,10 @@ import {
   DataListTitle,
 } from '@/components/ui/data-list';
 import { ChevronRight } from 'lucide-react';
+
+const SORT_KEYS = ['date_desc', 'score_desc', 'score_asc'] as const;
+type SortKey = (typeof SORT_KEYS)[number];
+const isSortKey = (value: string): value is SortKey => (SORT_KEYS as readonly string[]).includes(value);
 
 const isHTMLElement = (element: Element | null): element is HTMLElement =>
   element !== null && 'focus' in element && typeof element.focus === 'function';
@@ -46,7 +52,7 @@ const LeagueTransactionsContent = () => {
   const [pos, setPos] = useState('ALL');
   const [type, setType] = useState('ALL');
   const [team, setTeam] = useState<number | 'ALL'>('ALL');
-  const [sort, setSort] = useState<'date_desc' | 'score_desc' | 'score_asc'>('date_desc');
+  const [sort, setSort] = useState<SortKey>('date_desc');
   const [selected, setSelected] = useState<GradeTxn | null>(null);
   const transactionTriggerRef = useRef<HTMLElement | null>(null);
   const [view, setView] = useState<'paged' | 'all'>('paged');
@@ -82,7 +88,7 @@ const LeagueTransactionsContent = () => {
             if (!res.ok) {
               break;
             }
-            const json = (await res.json()) as { ok: boolean; data?: RawTxn[] };
+            const json = transactionsPageSchema.parse(await res.json());
 
             const page = json.data || [];
             all = all.concat(page);
@@ -451,7 +457,7 @@ const LeagueTransactionsContent = () => {
   // Create roster map once for team name lookups
   const rosterMap = useMemo(() => {
     const map = new Map<number, string>();
-    (league?.rosters || []).forEach((r: any) => {
+    (league?.rosters || []).forEach((r) => {
       const name = r?.owner?.metadata?.team_name || r?.owner?.displayName || r?.owner?.username || `Team ${r.id}`;
       // Map unique roster ID
       map.set(Number(r.id), name);
@@ -579,7 +585,10 @@ const LeagueTransactionsContent = () => {
               id="txn-sort"
               className="h-11 rounded border border-border bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               value={sort}
-              onChange={(e) => setSort(e.target.value as 'date_desc' | 'score_desc' | 'score_asc')}
+              onChange={(e) => {
+                const value = e.target.value;
+                if (isSortKey(value)) setSort(value);
+              }}
             >
               <option value="date_desc">Most Recent</option>
               <option value="score_desc">Score (best)</option>

@@ -1,20 +1,11 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { leagueStructureResponseSchema, okResponseSchema } from './schemas';
 
 interface ReturningTeamOptionGroup {
   leagueName: string;
   teams: string[];
-}
-
-interface LeagueStructureResponse {
-  ok: boolean;
-  data?: {
-    year1: Array<{
-      leagueName: string;
-      teams: Array<{ name: string }>;
-    }>;
-  };
 }
 
 const YEAR_IN_REVIEW_STRUCTURE_REFRESH_EVENT = 'year-in-review:refresh-structure';
@@ -67,7 +58,7 @@ export const ReturnForm = () => {
 
   useEffect(() => {
     void fetch('/api/year-in-review/league-structure', { cache: 'no-store' })
-      .then((res) => res.json() as Promise<LeagueStructureResponse>)
+      .then(async (res) => leagueStructureResponseSchema.parse(await res.json()))
       .then((data) => {
         if (!data.ok || !data.data) return;
 
@@ -93,7 +84,7 @@ export const ReturnForm = () => {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(form),
       });
-      const data = await res.json();
+      const data = okResponseSchema.parse(await res.json());
       if (data.ok) {
         notifyStructureRefresh();
         setStatus('done');
@@ -185,7 +176,7 @@ export const RegistrationForm = () => {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(form),
       });
-      const data = await res.json();
+      const data = okResponseSchema.parse(await res.json());
       if (data.ok) {
         notifyStructureRefresh();
         setStatus('done');
@@ -276,7 +267,7 @@ export const ProposalForm = () => {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(form),
       });
-      const data = await res.json();
+      const data = okResponseSchema.parse(await res.json());
       setStatus(data.ok ? 'done' : 'error');
     } catch {
       setStatus('error');

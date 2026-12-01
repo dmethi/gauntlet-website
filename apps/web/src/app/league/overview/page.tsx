@@ -14,6 +14,7 @@ import Image from 'next/image';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { TransactionList } from '@/components/transactions';
 import { useSearchParams } from 'next/navigation';
+import { z } from 'zod';
 import {
   DataList,
   DataListDescription,
@@ -26,13 +27,17 @@ import {
   DataListTitle,
 } from '@/components/ui/data-list';
 
+const SORT_KEYS = ['team', 'record', 'points', 'expectedWins', 'luck'] as const;
+type SortKey = (typeof SORT_KEYS)[number];
+const isSortKey = (value: string): value is SortKey => (SORT_KEYS as readonly string[]).includes(value);
+
 const LeagueOverviewContent = () => {
   const searchParams = useSearchParams();
   const leagueIdParam = searchParams.get('leagueId');
 
   // Use the new client-side calculation hook
   const { league, loading, teamStats, weeklyAverages } = useLeagueOverviewClient(leagueIdParam || undefined);
-  const [sortKey, setSortKey] = useState<'team' | 'record' | 'points' | 'expectedWins' | 'luck'>('points');
+  const [sortKey, setSortKey] = useState<SortKey>('points');
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('desc');
 
   const sortedTeamStats = useMemo(() => {
@@ -132,7 +137,10 @@ const LeagueOverviewContent = () => {
               Sort teams by
               <select
                 value={sortKey}
-                onChange={(event) => setSortKey(event.target.value as typeof sortKey)}
+                onChange={(event) => {
+                  const value = event.target.value;
+                  if (isSortKey(value)) setSortKey(value);
+                }}
                 className="mt-1 block min-h-11 w-full rounded-md border border-input bg-background px-3 text-base font-medium text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <option value="points">Points for</option>
@@ -352,26 +360,28 @@ export default function LeagueOverview() {
   );
 }
 
-interface TransactionPlayer {
-  fullName: string;
-}
+const playerGroupsSchema = z
+  .array(z.looseObject({ rosterId: z.number(), players: z.array(z.looseObject({ fullName: z.string() })) }))
+  .optional();
 
-interface TransactionRosterData {
-  rosterId: number;
-  players: TransactionPlayer[];
-}
-
-interface TransactionData {
-  id: string;
-  type: string;
-  status?: string;
-  createdAt: string;
-  adds?: TransactionRosterData[];
-  drops?: TransactionRosterData[];
-  settings?: {
-    waiver_bid?: number;
-  };
-}
+// The fields of `/api/league/[leagueId]/transactions` the widget reads.
+const transactionsResponseSchema = z.object({
+  ok: z.boolean(),
+  data: z
+    .array(
+      z.looseObject({
+        id: z.string(),
+        type: z.string(),
+        status: z.string().optional(),
+        createdAt: z.string(),
+        adds: playerGroupsSchema,
+        drops: playerGroupsSchema,
+        settings: z.looseObject({ waiver_bid: z.number().optional() }).optional(),
+      }),
+    )
+    .optional(),
+});
+type TransactionData = NonNullable<z.output<typeof transactionsResponseSchema>['data']>[number];
 
 interface TransactionPlayerDetail {
   player: string;
@@ -404,7 +414,7 @@ const RecentTransactionsWidget = ({
     void (async () => {
       try {
         const res = await fetch(`/api/league/${String(league.id)}/transactions`);
-        const json = (await res.json()) as { ok: boolean; data?: TransactionData[] };
+        const json = transactionsResponseSchema.parse(await res.json());
         if (!cancelled && json.ok) setItems(json.data || []);
       } catch {
         if (!cancelled) setItems([]);
@@ -477,17 +487,15 @@ const RecentTransactionsWidget = ({
         >();
 
         rawAdds.forEach((add) => {
-          if (!playersByRoster.has(add.rosterId)) {
-            playersByRoster.set(add.rosterId, { adds: [], drops: [] });
-          }
-          playersByRoster.get(add.rosterId)!.adds.push(add);
+          const legs = playersByRoster.get(add.rosterId) ?? { adds: [], drops: [] };
+          legs.adds.push(add);
+          playersByRoster.set(add.rosterId, legs);
         });
 
         rawDrops.forEach((drop) => {
-          if (!playersByRoster.has(drop.rosterId)) {
-            playersByRoster.set(drop.rosterId, { adds: [], drops: [] });
-          }
-          playersByRoster.get(drop.rosterId)!.drops.push(drop);
+          const legs = playersByRoster.get(drop.rosterId) ?? { adds: [], drops: [] };
+          legs.drops.push(drop);
+          playersByRoster.set(drop.rosterId, legs);
         });
 
         // Reconstruct trade: if a player appears in both adds/drops for same roster, it's likely incorrect

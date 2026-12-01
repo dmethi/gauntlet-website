@@ -2,6 +2,7 @@
 
 import { Suspense, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
+import { z } from 'zod';
 import Link from 'next/link';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -22,28 +23,41 @@ import {
 } from '@/components/ui/data-list';
 import { ChevronDown } from 'lucide-react';
 
-type ApiResponse = {
-  ok: boolean;
-  data?: {
-    league: { id: string; name: string; season: string };
-    draft: {
-      id: string;
-      status: string;
-      type: string;
-      slotToRosterId: number[];
-    } | null;
-    picks: Array<{
-      pickNo: number;
-      round: number;
-      rosterId: number;
-      rosterName: string;
-      ownerName: string;
-      isKeeper: boolean;
-      player: { id: string; name: string; position: string | null; team: string | null };
-    }>;
-  };
-  error?: string;
-};
+// `/api/league/draft`, parsed at the page.
+const apiResponseSchema = z.object({
+  ok: z.boolean(),
+  data: z
+    .object({
+      league: z.object({ id: z.string(), name: z.string(), season: z.string() }),
+      draft: z
+        .object({
+          id: z.string(),
+          status: z.string(),
+          type: z.string(),
+          slotToRosterId: z.array(z.number()),
+        })
+        .nullable(),
+      picks: z.array(
+        z.object({
+          pickNo: z.number(),
+          round: z.number(),
+          rosterId: z.number(),
+          rosterName: z.string(),
+          ownerName: z.string(),
+          isKeeper: z.boolean(),
+          player: z.object({
+            id: z.string(),
+            name: z.string(),
+            position: z.string().nullable(),
+            team: z.string().nullable(),
+          }),
+        }),
+      ),
+    })
+    .optional(),
+  error: z.string().optional(),
+});
+type ApiResponse = z.output<typeof apiResponseSchema>;
 
 const POSITIONS = ['ALL', 'QB', 'RB', 'WR', 'TE', 'K', 'DEF'];
 
@@ -203,7 +217,7 @@ const DraftPageContent = () => {
       let result: ApiResponse;
       try {
         const res = await fetch(requestUrl);
-        result = (await res.json()) as ApiResponse;
+        result = apiResponseSchema.parse(await res.json());
       } catch {
         result = { ok: false, error: 'Failed to fetch draft data' };
       }
